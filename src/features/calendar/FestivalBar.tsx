@@ -54,7 +54,10 @@ export function FestivalBar({ festivalId, name, attendees }: FestivalBarProps) {
       <div
         ref={dotsRef}
         data-slot="festival-dots"
-        aria-hidden="true"
+        // The colours alone say nothing to a screen reader: name everyone coming.
+        role={attendees.length > 0 ? 'img' : undefined}
+        aria-label={attendees.length > 0 ? `Viennent : ${attendees.map((p) => p.name).join(', ')}` : undefined}
+        aria-hidden={attendees.length > 0 ? undefined : true}
         className="flex h-2.5 items-center gap-0.5 overflow-hidden"
       >
         {attendees.slice(0, shown).map((person) => (

@@ -63,7 +63,7 @@ test.describe('Story 4: Je viens and attendee dots', () => {
 
     // Switch identity with the header picker.
     await page.getByRole('button', { name: /Je suis : Théo/ }).click()
-    await page.getByRole('button', { name: 'Léa' }).click()
+    await page.getByRole('button', { name: 'Léa', exact: true }).click()
     await expect(page.getByRole('button', { name: /Je suis : Léa/ })).toBeVisible()
 
     await openJazz(page)

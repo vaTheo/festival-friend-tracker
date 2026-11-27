@@ -7,6 +7,8 @@ interface FestivalPanelProps {
   onOpenChange(open: boolean): void
   /** Panel heading: the festival name, or the form title. */
   title: string
+  /** Element to focus again when the panel closes (the bar or button that opened it). */
+  returnFocus?: { current: HTMLElement | null }
   children: ReactNode
 }
 
@@ -14,13 +16,18 @@ interface FestivalPanelProps {
  * One panel for reading and editing festivals (research.md R5): slides from
  * the right at 640 px and wider, from the bottom below. The body scrolls.
  */
-export function FestivalPanel({ open, onOpenChange, title, children }: FestivalPanelProps) {
+export function FestivalPanel({ open, onOpenChange, title, returnFocus, children }: FestivalPanelProps) {
   const wide = useMediaQuery(WIDE_QUERY)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={wide ? 'right' : 'bottom'}
         aria-describedby={undefined}
+        // Without a Radix trigger, focus would fall back to the page body.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          returnFocus?.current?.focus({ preventScroll: true })
+        }}
         className={
           wide
             ? 'w-full gap-0 sm:max-w-md'

@@ -41,8 +41,12 @@ export default function App({ store }: AppProps) {
   const [peopleOpen, setPeopleOpen] = useState(false)
   // Story 3: the calendar is back at the same place when a panel closes.
   const savedScroll = useRef(0)
+  // T049: keyboard users land back on the bar or button that opened the panel.
+  const returnFocus = useRef<HTMLElement | null>(null)
   const saveScroll = () => {
     savedScroll.current = calendar.current?.getScrollTop() ?? 0
+    const active = document.activeElement
+    returnFocus.current = active instanceof HTMLElement && !active.closest('[role=dialog]') ? active : null
     // A pending phone range start would otherwise finish on the next tap.
     calendar.current?.cancelRangeSelection()
   }
@@ -135,6 +139,7 @@ export default function App({ store }: AppProps) {
         open={open}
         onOpenChange={(open) => !open && closePanel()}
         title={title}
+        returnFocus={returnFocus}
       >
         {shownPanel?.mode === 'add' && (
           <FestivalForm
@@ -182,7 +187,7 @@ export default function App({ store }: AppProps) {
         )}
       </FestivalPanel>
 
-      <FestivalPanel open={peopleOpen} onOpenChange={(open) => (open ? openPeople() : closePeople())} title="Personnes">
+      <FestivalPanel open={peopleOpen} onOpenChange={(open) => (open ? openPeople() : closePeople())} title="Personnes" returnFocus={returnFocus}>
         <PeopleScreen
           people={data.people}
           attendance={data.attendance}
