@@ -10,7 +10,7 @@ import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, use
 import { Button } from '@/components/ui/button'
 import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
-import { TOUCH_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { FestivalBar } from './FestivalBar'
 import { MonthLabel } from './MonthLabel'
 import { useDragAutoScroll } from './useDragAutoScroll'
@@ -22,6 +22,8 @@ export interface RollingCalendarHandle {
   /** Current scroll offset of the calendar, to restore it later. */
   getScrollTop(): number
   setScrollTop(top: number): void
+  /** Forgets a pending phone two-tap range start (another panel opened). */
+  cancelRangeSelection(): void
 }
 
 interface RollingCalendarProps {
@@ -114,6 +116,7 @@ export function RollingCalendar({
       setScrollTop: (top) => {
         if (scrollerRef.current) scrollerRef.current.scrollTop = top
       },
+      cancelRangeSelection: () => setRangeStart(null),
     }),
     [scrollToToday],
   )
@@ -122,6 +125,8 @@ export function RollingCalendar({
   // narrow screens, tap the first day then the last day.
   const touch = useMediaQuery(TOUCH_QUERY)
   const [rangeStart, setRangeStart] = useState<IsoDate | null>(null)
+  // "1 septembre" does not fit a phone-width cell; "1 sept." does.
+  const wide = useMediaQuery(WIDE_QUERY)
 
   const handleMouseDown = useDragAutoScroll(scrollerRef, visibleTop)
 
@@ -218,11 +223,15 @@ export function RollingCalendar({
           visibleRange={range}
           headerToolbar={false}
           firstDay={1}
+          monthStartFormat={{ day: 'numeric', month: wide ? 'long' : 'short' }}
           height="auto"
           // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
           aspectRatio={100}
           dayRowClass="min-h-24"
           events={events}
+          // Plain neutral bars so every person's dot stays readable (final colours: design PR).
+          eventColor="#e5e7eb"
+          eventContrastColor="#111827"
           // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
           dayMaxEventRows={true}
           eventContent={(info) => (

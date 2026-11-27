@@ -12,6 +12,8 @@ export default defineConfig({
     baseURL,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
+    // Date and time inputs follow the browser process locale, not `locale`.
+    launchOptions: { env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' } },
     trace: 'retain-on-failure',
   },
   projects: [

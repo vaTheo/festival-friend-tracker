@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { IsoDate } from '@/domain/types'
+import type { Festival, IsoDate } from '@/domain/types'
 import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
 import { FestivalCard } from '@/features/festival/FestivalCard'
 import { FestivalForm, festivalToForm } from '@/features/festival/FestivalForm'
@@ -39,33 +39,57 @@ export default function App({ store }: AppProps) {
 
   const [panel, setPanel] = useState<Panel | null>(null)
   const [peopleOpen, setPeopleOpen] = useState(false)
-  // Story 3: the calendar is back at the same place when the panel closes.
+  // Story 3: the calendar is back at the same place when a panel closes.
   const savedScroll = useRef(0)
-  const openPanel = (next: Panel) => {
+  const saveScroll = () => {
     savedScroll.current = calendar.current?.getScrollTop() ?? 0
-    setPanel(next)
+    // A pending phone range start would otherwise finish on the next tap.
+    calendar.current?.cancelRangeSelection()
   }
-  const closePanel = () => {
-    setPanel(null)
+  const restoreScroll = () => {
     const top = savedScroll.current
     calendar.current?.setScrollTop(top)
     // Focus returning to the page can move the scroller; restore after it too.
     requestAnimationFrame(() => calendar.current?.setScrollTop(top))
   }
+  const openPanel = (next: Panel) => {
+    saveScroll()
+    setPanel(next)
+  }
+  const closePanel = () => {
+    setPanel(null)
+    restoreScroll()
+  }
+  const openPeople = () => {
+    saveScroll()
+    setPeopleOpen(true)
+  }
+  const closePeople = () => {
+    setPeopleOpen(false)
+    restoreScroll()
+  }
 
-  const viewed = panel && panel.mode !== 'add' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined
+  const current = panel && panel.mode !== 'add' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined
+  // While the panel slides out, keep showing what it showed (also after a delete).
+  const [shown, setShown] = useState<{ panel: Panel; festival?: Festival } | null>(null)
+  if (panel && (shown?.panel !== panel || shown.festival !== current)) setShown({ panel, festival: current })
+  const open = panel?.mode === 'add' || !!current
+  const shownPanel = panel ?? shown?.panel
+  const viewed = panel ? current : shown?.festival
   const attendees = viewed
     ? data.people.filter((p) =>
         data.attendance.some((a) => a.festivalId === viewed.id && a.personId === p.id),
       )
     : []
+  const title =
+    shownPanel?.mode === 'edit' ? 'Modifier le festival' : viewed && shownPanel?.mode === 'view' ? viewed.name : 'Ajouter un festival'
 
   return (
     <div className="min-h-svh bg-background text-foreground">
       {error && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+          className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
           <p>{error}</p>
           <Button variant="ghost" size="sm" onClick={dismissError}>
@@ -80,15 +104,20 @@ export default function App({ store }: AppProps) {
           people={data.people}
           me={person}
           onChoose={setMe}
-          onManagePeople={() => setPeopleOpen(true)}
+          onManagePeople={openPeople}
         />
-        <Button variant="outline" onClick={() => calendar.current?.scrollToToday()}>
-          Aujourd'hui
-        </Button>
-        <Button onClick={() => openPanel({ mode: 'add' })}>Ajouter un festival</Button>
-        <Button variant="outline" onClick={() => setPeopleOpen(true)}>
-          Personnes
-        </Button>
+        {/* On a phone the three actions share one row under the title. */}
+        <div className="flex gap-2 max-sm:w-full max-sm:justify-between">
+          <Button variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>
+            Aujourd'hui
+          </Button>
+          <Button className="max-sm:px-2 max-sm:text-[13px]" onClick={() => openPanel({ mode: 'add' })}>
+            Ajouter un festival
+          </Button>
+          <Button variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
+            Personnes
+          </Button>
+        </div>
       </header>
 
       <main className="px-4 pb-4">
@@ -103,20 +132,20 @@ export default function App({ store }: AppProps) {
       </main>
 
       <FestivalPanel
-        open={panel?.mode === 'add' || !!viewed}
+        open={open}
         onOpenChange={(open) => !open && closePanel()}
-        title={viewed ? viewed.name : 'Ajouter un festival'}
+        title={title}
       >
-        {panel?.mode === 'add' && (
+        {shownPanel?.mode === 'add' && (
           <FestivalForm
-            defaultValues={{ startDate: panel.startDate ?? '', endDate: panel.endDate ?? '' }}
+            defaultValues={{ startDate: shownPanel.startDate ?? '', endDate: shownPanel.endDate ?? '' }}
             onSubmit={(values) => {
               if (addFestival(values)) closePanel()
             }}
             onCancel={closePanel}
           />
         )}
-        {viewed && panel?.mode === 'edit' && (
+        {viewed && shownPanel?.mode === 'edit' && (
           <FestivalForm
             key={viewed.id}
             defaultValues={festivalToForm(viewed)}
@@ -126,7 +155,7 @@ export default function App({ store }: AppProps) {
             onCancel={() => setPanel({ mode: 'view', festivalId: viewed.id })}
           />
         )}
-        {viewed && panel?.mode === 'view' && (
+        {viewed && shownPanel?.mode === 'view' && (
           <FestivalCard
             key={viewed.id}
             festival={viewed}
@@ -143,7 +172,7 @@ export default function App({ store }: AppProps) {
             }}
             onManagePeople={() => {
               closePanel()
-              setPeopleOpen(true)
+              openPeople()
             }}
             onEdit={() => setPanel({ mode: 'edit', festivalId: viewed.id })}
             onDelete={() => {
@@ -153,7 +182,7 @@ export default function App({ store }: AppProps) {
         )}
       </FestivalPanel>
 
-      <FestivalPanel open={peopleOpen} onOpenChange={setPeopleOpen} title="Personnes">
+      <FestivalPanel open={peopleOpen} onOpenChange={(open) => (open ? openPeople() : closePeople())} title="Personnes">
         <PeopleScreen
           people={data.people}
           attendance={data.attendance}

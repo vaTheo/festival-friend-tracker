@@ -91,7 +91,7 @@ export function FestivalForm({ defaultValues, onSubmit, onCancel }: FestivalForm
     <Form {...form}>
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
         {text('name', 'Nom', { autoComplete: 'off' })}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-start gap-3">
           {text('startDate', 'Date de début', { type: 'date' })}
           {text('endDate', 'Date de fin', { type: 'date' })}
           {text('startTime', 'Heure de début', { type: 'time' })}
