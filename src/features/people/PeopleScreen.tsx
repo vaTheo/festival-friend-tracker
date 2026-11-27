@@ -1,0 +1,209 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { COLOR_NAMES, isPaletteColor, PERSON_COLORS } from '@/domain/palette'
+import { makePersonFormSchema, type PersonFormValues } from '@/domain/schema'
+import type { Attendance, Person } from '@/domain/types'
+import { cn } from '@/lib/utils'
+import { PersonDot } from './PersonDot'
+
+interface PeopleScreenProps {
+  people: Person[]
+  attendance: Attendance[]
+  /** Each returns false when nothing was saved. */
+  onAdd(values: PersonFormValues): boolean
+  onUpdate(id: string, values: PersonFormValues): boolean
+  onDelete(id: string): void
+}
+
+/** First palette colour nobody uses yet, so new people get distinct dots. */
+function freeColor(people: Person[]): string {
+  const used = new Set(people.map((p) => p.color.toUpperCase()))
+  return PERSON_COLORS.find((c) => !used.has(c)) ?? PERSON_COLORS[0]
+}
+
+function deleteMessage(name: string, count: number): string {
+  if (count === 0) return `${name} ne vient à aucun festival.`
+  if (count === 1) return `${name} vient à 1 festival ; son point disparaîtra du calendrier.`
+  return `${name} vient à ${count} festivals ; ses points disparaîtront du calendrier.`
+}
+
+interface PersonFormProps {
+  people: Person[]
+  editing?: Person
+  onSubmit(values: PersonFormValues): boolean
+  onCancel(): void
+}
+
+/** "Nom" and the 12 colour swatches; "Ce nom existe déjà" under the name. */
+function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
+  const emptyValues = (): PersonFormValues => ({ name: '', color: freeColor(people) })
+  const form = useForm<PersonFormValues>({
+    resolver: zodResolver(makePersonFormSchema(people, editing?.id)),
+    defaultValues: editing
+      ? { name: editing.name, color: isPaletteColor(editing.color) ? editing.color.toUpperCase() : '' }
+      : emptyValues(),
+  })
+
+  return (
+    <Form {...form}>
+      <form
+        noValidate
+        onSubmit={form.handleSubmit((values) => {
+          if (onSubmit(values) && !editing) {
+            // Next free colour, computed with the person just added.
+            form.reset({ name: '', color: freeColor([...people, { id: '', ...values }]) })
+          }
+        })}
+        className="grid gap-4"
+      >
+        <h3 className="font-semibold">{editing ? `Modifier ${editing.name}` : 'Ajouter une personne'}</h3>
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nom</FormLabel>
+              <FormControl>
+                <Input autoComplete="off" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="color"
+          render={({ field }) => (
+            <FormItem>
+              <p id="person-color-label" className="text-sm font-medium">
+                Couleur
+              </p>
+              <div role="radiogroup" aria-labelledby="person-color-label" className="flex flex-wrap gap-2">
+                {PERSON_COLORS.map((color) => (
+                  <label key={color} className="relative block">
+                    <input
+                      type="radio"
+                      name={field.name}
+                      value={color}
+                      checked={field.value === color}
+                      onChange={() => field.onChange(color)}
+                      onBlur={field.onBlur}
+                      aria-label={COLOR_NAMES[color]}
+                      className="peer absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-full opacity-0"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'block size-8 rounded-full ring-offset-2 ring-offset-background',
+                        'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
+                      )}
+                      style={{ backgroundColor: color }}
+                    />
+                  </label>
+                ))}
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="flex justify-end gap-2">
+          {editing && (
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Annuler
+            </Button>
+          )}
+          <Button type="submit">Enregistrer</Button>
+        </div>
+      </form>
+    </Form>
+  )
+}
+
+/** People screen (contracts/ui.md): list, add/edit form, delete confirmation. */
+export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete }: PeopleScreenProps) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const editing = people.find((p) => p.id === editingId)
+  const deleting = people.find((p) => p.id === deletingId)
+
+  const festivalCount = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const a of attendance) counts.set(a.personId, (counts.get(a.personId) ?? 0) + 1)
+    return counts
+  }, [attendance])
+
+  return (
+    <div className="grid gap-6 text-sm">
+      {people.length === 0 ? (
+        <p className="text-muted-foreground">Personne dans la liste pour l’instant.</p>
+      ) : (
+        <ul className="divide-y border-y">
+          {people.map((person) => (
+            <li key={person.id} className="flex items-center gap-2 py-2">
+              <PersonDot color={person.color} />
+              <span className="mr-auto min-w-0 truncate font-medium">{person.name}</span>
+              <Button variant="outline" size="sm" onClick={() => setEditingId(person.id)}>
+                Modifier
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setDeletingId(person.id)}>
+                Supprimer
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <PersonForm
+        // A fresh form when switching between adding and editing someone.
+        key={editing?.id ?? 'new'}
+        people={people}
+        editing={editing}
+        onSubmit={(values) => {
+          if (!editing) return onAdd(values)
+          const saved = onUpdate(editing.id, values)
+          if (saved) setEditingId(null)
+          return saved
+        }}
+        onCancel={() => setEditingId(null)}
+      />
+
+      <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeletingId(null)}>
+        {deleting && (
+          <DialogContent role="alertdialog" showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle>Supprimer {deleting.name} ?</DialogTitle>
+              <DialogDescription>{deleteMessage(deleting.name, festivalCount.get(deleting.id) ?? 0)}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDeletingId(null)}>
+                Annuler
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  onDelete(deleting.id)
+                  if (editingId === deleting.id) setEditingId(null)
+                  setDeletingId(null)
+                }}
+              >
+                Supprimer
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+    </div>
+  )
+}

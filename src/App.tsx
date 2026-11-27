@@ -5,6 +5,8 @@ import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar
 import { FestivalCard } from '@/features/festival/FestivalCard'
 import { FestivalForm } from '@/features/festival/FestivalForm'
 import { FestivalPanel } from '@/features/festival/FestivalPanel'
+import { IdentityPicker } from '@/features/people/IdentityPicker'
+import { PeopleScreen } from '@/features/people/PeopleScreen'
 import { useAppData, type AppStore } from '@/storage/store'
 
 /** What the festival panel shows: the add form (maybe with dates) or a festival card. */
@@ -16,11 +18,23 @@ interface AppProps {
 }
 
 export default function App({ store }: AppProps) {
-  const { data, me, error, dismissError, addFestival } = useAppData(store)
+  const {
+    data,
+    me,
+    error,
+    dismissError,
+    addFestival,
+    setMe,
+    toggleAttendance,
+    addPerson,
+    updatePerson,
+    deletePerson,
+  } = useAppData(store)
   const person = data.people.find((p) => p.id === me)
   const calendar = useRef<RollingCalendarHandle>(null)
 
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [peopleOpen, setPeopleOpen] = useState(false)
   // Story 3: the calendar is back at the same place when the panel closes.
   const savedScroll = useRef(0)
   const openPanel = (next: Panel) => {
@@ -58,32 +72,27 @@ export default function App({ store }: AppProps) {
 
       <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <h1 className="mr-auto text-lg font-semibold">Festivals entre amis</h1>
-        {/* Slots: wired to the identity picker, calendar and panels in later stories. */}
-        <Button variant="outline">
-          {person ? (
-            <>
-              <span
-                aria-hidden="true"
-                className="size-3 rounded-full"
-                style={{ backgroundColor: person.color }}
-              />
-              Je suis : {person.name}
-            </>
-          ) : (
-            'Qui es-tu ?'
-          )}
-        </Button>
+        <IdentityPicker
+          people={data.people}
+          me={person}
+          onChoose={setMe}
+          onManagePeople={() => setPeopleOpen(true)}
+        />
         <Button variant="outline" onClick={() => calendar.current?.scrollToToday()}>
           Aujourd'hui
         </Button>
         <Button onClick={() => openPanel({ mode: 'add' })}>Ajouter un festival</Button>
-        <Button variant="outline">Personnes</Button>
+        <Button variant="outline" onClick={() => setPeopleOpen(true)}>
+          Personnes
+        </Button>
       </header>
 
       <main className="px-4 pb-4">
         <RollingCalendar
           ref={calendar}
           festivals={data.festivals}
+          people={data.people}
+          attendance={data.attendance}
           onSelectRange={(startDate, endDate) => openPanel({ mode: 'add', startDate, endDate })}
           onFestivalClick={(festivalId) => openPanel({ mode: 'view', festivalId })}
         />
@@ -103,7 +112,37 @@ export default function App({ store }: AppProps) {
             onCancel={closePanel}
           />
         )}
-        {viewed && <FestivalCard festival={viewed} attendees={attendees} />}
+        {viewed && (
+          <FestivalCard
+            key={viewed.id}
+            festival={viewed}
+            attendees={attendees}
+            people={data.people}
+            me={person}
+            onToggleAttendance={() => toggleAttendance(viewed.id)}
+            onChooseIdentity={(personId) => {
+              setMe(personId)
+              // They pressed "Je viens": mark them unless they already are.
+              if (!data.attendance.some((a) => a.festivalId === viewed.id && a.personId === personId)) {
+                toggleAttendance(viewed.id)
+              }
+            }}
+            onManagePeople={() => {
+              closePanel()
+              setPeopleOpen(true)
+            }}
+          />
+        )}
+      </FestivalPanel>
+
+      <FestivalPanel open={peopleOpen} onOpenChange={setPeopleOpen} title="Personnes">
+        <PeopleScreen
+          people={data.people}
+          attendance={data.attendance}
+          onAdd={(values) => addPerson(values) !== null}
+          onUpdate={updatePerson}
+          onDelete={deletePerson}
+        />
       </FestivalPanel>
     </div>
   )

@@ -1,11 +1,24 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 import { formatDateRange } from '@/domain/dates'
 import type { Festival, Person } from '@/domain/types'
+import { PersonChoices } from '@/features/people/IdentityPicker'
+import { PersonDot } from '@/features/people/PersonDot'
 
 interface FestivalCardProps {
   festival: Festival
   /** People coming, in display order. */
   attendees: Person[]
+  /** Everyone, to ask "who are you?" when no identity is chosen. */
+  people: Person[]
+  /** The chosen identity, if any. */
+  me?: Person
+  /** "Je viens" / "Je ne viens plus" for the identity. */
+  onToggleAttendance(): void
+  /** No identity yet: the user picked who they are after pressing "Je viens". */
+  onChooseIdentity(personId: string): void
+  /** Opens the People screen (when the list is empty). */
+  onManagePeople(): void
 }
 
 const yesNo = (value: boolean) => (value ? 'Oui' : 'Non')
@@ -36,7 +49,18 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
  * Read mode of the festival panel (contracts/ui.md). The name is the panel
  * title; empty optional fields are left out.
  */
-export function FestivalCard({ festival, attendees }: FestivalCardProps) {
+export function FestivalCard({
+  festival,
+  attendees,
+  people,
+  me,
+  onToggleAttendance,
+  onChooseIdentity,
+  onManagePeople,
+}: FestivalCardProps) {
+  // Story 4: "Je viens" without an identity asks who you are first.
+  const [askingIdentity, setAskingIdentity] = useState(false)
+  const coming = !!me && attendees.some((p) => p.id === me.id)
   const links = [
     festival.eventUrl && { href: festival.eventUrl, label: 'Site du festival' },
     festival.ticketUrl && { href: festival.ticketUrl, label: 'Billetterie' },
@@ -78,17 +102,45 @@ export function FestivalCard({ festival, attendees }: FestivalCardProps) {
           <ul className="grid gap-1">
             {attendees.map((person) => (
               <li key={person.id} className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="size-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: person.color }}
-                />
+                <PersonDot color={person.color} />
                 {person.name}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {askingIdentity && !me ? (
+        <section aria-labelledby="qui-es-tu" className="grid gap-2 rounded-md border p-3">
+          <h3 id="qui-es-tu" className="font-semibold">
+            Qui es-tu ?
+          </h3>
+          <p className="text-muted-foreground">Choisis ton nom pour dire que tu viens.</p>
+          <PersonChoices
+            people={people}
+            onChoose={(id) => {
+              setAskingIdentity(false)
+              onChooseIdentity(id)
+            }}
+          />
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button variant="link" className="px-0" onClick={onManagePeople}>
+              Gérer les personnes
+            </Button>
+            <Button variant="outline" onClick={() => setAskingIdentity(false)}>
+              Annuler
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <Button
+          variant={coming ? 'outline' : 'default'}
+          className="justify-self-start"
+          onClick={() => (me ? onToggleAttendance() : setAskingIdentity(true))}
+        >
+          {coming ? 'Je ne viens plus' : 'Je viens'}
+        </Button>
+      )}
     </div>
   )
 }

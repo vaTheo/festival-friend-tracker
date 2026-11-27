@@ -9,7 +9,7 @@ import '@fullcalendar/react/themes/classic/palette.css'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
-import type { Festival, IsoDate } from '@/domain/types'
+import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { TOUCH_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { FestivalBar } from './FestivalBar'
 import { MonthLabel } from './MonthLabel'
@@ -26,6 +26,9 @@ export interface RollingCalendarHandle {
 
 interface RollingCalendarProps {
   festivals: Festival[]
+  /** People and attendance, for the dots on each bar. */
+  people: Person[]
+  attendance: Attendance[]
   /** A range of days was selected (both days included). */
   onSelectRange?(startDate: IsoDate, endDate: IsoDate): void
   onFestivalClick?(festivalId: string): void
@@ -73,7 +76,14 @@ function scrollToWeek(scroller: HTMLElement, date: IsoDate, behavior: ScrollBeha
   return true
 }
 
-export function RollingCalendar({ festivals, onSelectRange, onFestivalClick, ref }: RollingCalendarProps) {
+export function RollingCalendar({
+  festivals,
+  people,
+  attendance,
+  onSelectRange,
+  onFestivalClick,
+  ref,
+}: RollingCalendarProps) {
   const [today] = useState(() => toIsoDate(new Date()))
   const [range, setRange] = useState<CalendarRange>(() => initialRange(today))
   const [label, setLabel] = useState(() => monthLabel(startOfWeek(today)))
@@ -165,17 +175,18 @@ export function RollingCalendar({ festivals, onSelectRange, onFestivalClick, ref
     }
   }
 
-  const events = useMemo(
-    () =>
-      festivals.map((f) => ({
-        id: f.id,
-        title: f.name,
-        start: f.startDate,
-        end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
-        allDay: true,
-      })),
-    [festivals],
-  )
+  const events = useMemo(() => {
+    const attendeesOf = (festivalId: string) =>
+      people.filter((p) => attendance.some((a) => a.festivalId === festivalId && a.personId === p.id))
+    return festivals.map((f) => ({
+      id: f.id,
+      title: f.name,
+      start: f.startDate,
+      end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
+      allDay: true,
+      extendedProps: { attendees: attendeesOf(f.id) },
+    }))
+  }, [festivals, people, attendance])
 
   return (
     <section data-testid="calendar" aria-label="Calendrier" className="relative">
@@ -214,7 +225,13 @@ export function RollingCalendar({ festivals, onSelectRange, onFestivalClick, ref
           events={events}
           // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
           dayMaxEventRows={true}
-          eventContent={(info) => <FestivalBar festivalId={info.event.id} name={info.event.title} />}
+          eventContent={(info) => (
+            <FestivalBar
+              festivalId={info.event.id}
+              name={info.event.title}
+              attendees={info.event.extendedProps.attendees as Person[]}
+            />
+          )}
           eventClick={(info) => {
             info.jsEvent.preventDefault()
             onFestivalClick?.(info.event.id)
