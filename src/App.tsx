@@ -1,7 +1,14 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { IsoDate } from '@/domain/types'
 import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
+import { FestivalCard } from '@/features/festival/FestivalCard'
+import { FestivalForm } from '@/features/festival/FestivalForm'
+import { FestivalPanel } from '@/features/festival/FestivalPanel'
 import { useAppData, type AppStore } from '@/storage/store'
+
+/** What the festival panel shows: the add form (maybe with dates) or a festival card. */
+type Panel = { mode: 'add'; startDate?: IsoDate; endDate?: IsoDate } | { mode: 'view'; festivalId: string }
 
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
@@ -9,9 +16,31 @@ interface AppProps {
 }
 
 export default function App({ store }: AppProps) {
-  const { data, me, error, dismissError } = useAppData(store)
+  const { data, me, error, dismissError, addFestival } = useAppData(store)
   const person = data.people.find((p) => p.id === me)
   const calendar = useRef<RollingCalendarHandle>(null)
+
+  const [panel, setPanel] = useState<Panel | null>(null)
+  // Story 3: the calendar is back at the same place when the panel closes.
+  const savedScroll = useRef(0)
+  const openPanel = (next: Panel) => {
+    savedScroll.current = calendar.current?.getScrollTop() ?? 0
+    setPanel(next)
+  }
+  const closePanel = () => {
+    setPanel(null)
+    const top = savedScroll.current
+    calendar.current?.setScrollTop(top)
+    // Focus returning to the page can move the scroller; restore after it too.
+    requestAnimationFrame(() => calendar.current?.setScrollTop(top))
+  }
+
+  const viewed = panel?.mode === 'view' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined
+  const attendees = viewed
+    ? data.people.filter((p) =>
+        data.attendance.some((a) => a.festivalId === viewed.id && a.personId === p.id),
+      )
+    : []
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -47,13 +76,35 @@ export default function App({ store }: AppProps) {
         <Button variant="outline" onClick={() => calendar.current?.scrollToToday()}>
           Aujourd'hui
         </Button>
-        <Button>Ajouter un festival</Button>
+        <Button onClick={() => openPanel({ mode: 'add' })}>Ajouter un festival</Button>
         <Button variant="outline">Personnes</Button>
       </header>
 
       <main className="px-4 pb-4">
-        <RollingCalendar ref={calendar} festivals={data.festivals} />
+        <RollingCalendar
+          ref={calendar}
+          festivals={data.festivals}
+          onSelectRange={(startDate, endDate) => openPanel({ mode: 'add', startDate, endDate })}
+          onFestivalClick={(festivalId) => openPanel({ mode: 'view', festivalId })}
+        />
       </main>
+
+      <FestivalPanel
+        open={panel?.mode === 'add' || !!viewed}
+        onOpenChange={(open) => !open && closePanel()}
+        title={viewed ? viewed.name : 'Ajouter un festival'}
+      >
+        {panel?.mode === 'add' && (
+          <FestivalForm
+            defaultValues={{ startDate: panel.startDate ?? '', endDate: panel.endDate ?? '' }}
+            onSubmit={(values) => {
+              if (addFestival(values)) closePanel()
+            }}
+            onCancel={closePanel}
+          />
+        )}
+        {viewed && <FestivalCard festival={viewed} attendees={attendees} />}
+      </FestivalPanel>
     </div>
   )
 }

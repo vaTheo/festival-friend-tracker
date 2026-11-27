@@ -77,13 +77,13 @@ description: "Task list for the Festival Calendar UI"
 
 **Independent test**: add Hellfest 18/06/2027 → 21/06/2027 with camping and links; one bar spans 18–21 June; still there after reload.
 
-- [ ] T023 [P] [US2] Write the failing Playwright test for Story 2 (button → empty form; drag 10–12 July on desktop and two taps on phone → dates pre-filled; validation errors for empty name, end before start, bad URL; save → bar spans the right days; reload keeps it; creator auto-marked when an identity is set) in `tests/e2e/us2-add.spec.ts`
-- [ ] T024 [US2] Build `FestivalForm` with react-hook-form + the schema from T011, fields and French labels per contracts/ui.md (form mode), covering data-model.md `Festival.name`, `Festival.startDate`, `Festival.endDate`, `Festival.startTime`, `Festival.endTime`, `Festival.camping`, `Festival.musicStyle`, `Festival.volunteering`, `Festival.eventUrl`, `Festival.ticketUrl`, `Festival.notes`, errors under each field, in `src/features/festival/FestivalForm.tsx`
-- [ ] T025 [US2] Build the responsive side panel wrapper (Sheet from the right ≥640 px, from the bottom below, research.md R5) used for both form and card, in `src/features/festival/FestivalPanel.tsx`
-- [ ] T026 [US2] Implement the `addFestival` action (generates `Festival.id`, `Festival.createdAt`, `Festival.updatedAt` per data-model.md; adds an attendance for the current identity, D6) in `src/storage/store.ts`
-- [ ] T027 [US2] Render festivals as bars on the calendar (name on line 1; reserved empty line 2 for dots; overlapping festivals stacked with "+N more") in `src/features/calendar/FestivalBar.tsx`
-- [ ] T028 [US2] Add range selection (desktop click-drag via `selectable`; phone tap-start/tap-end with hint "Choisis le dernier jour" and "Annuler", research.md R4) opening the form with dates, in `src/features/calendar/RollingCalendar.tsx`
-- [ ] T029 [US2] Wire the "Ajouter un festival" header button to open the empty form in `src/App.tsx`
+- [x] T023 [P] [US2] Write the failing Playwright test for Story 2 (button → empty form; drag 10–12 July on desktop and two taps on phone → dates pre-filled; validation errors for empty name, end before start, bad URL; save → bar spans the right days; reload keeps it; creator auto-marked when an identity is set) in `tests/e2e/us2-add.spec.ts`
+- [x] T024 [US2] Build `FestivalForm` with react-hook-form + the schema from T011, fields and French labels per contracts/ui.md (form mode), covering data-model.md `Festival.name`, `Festival.startDate`, `Festival.endDate`, `Festival.startTime`, `Festival.endTime`, `Festival.camping`, `Festival.musicStyle`, `Festival.volunteering`, `Festival.eventUrl`, `Festival.ticketUrl`, `Festival.notes`, errors under each field, in `src/features/festival/FestivalForm.tsx`
+- [x] T025 [US2] Build the responsive side panel wrapper (Sheet from the right ≥640 px, from the bottom below, research.md R5) used for both form and card, in `src/features/festival/FestivalPanel.tsx`
+- [x] T026 [US2] Implement the `addFestival` action (generates `Festival.id`, `Festival.createdAt`, `Festival.updatedAt` per data-model.md; adds an attendance for the current identity, D6) in `src/storage/store.ts`
+- [x] T027 [US2] Render festivals as bars on the calendar (name on line 1; reserved empty line 2 for dots; overlapping festivals stacked with "+N more") in `src/features/calendar/FestivalBar.tsx`
+- [x] T028 [US2] Add range selection (desktop click-drag via `selectable`; phone tap-start/tap-end with hint "Choisis le dernier jour" and "Annuler", research.md R4) opening the form with dates, in `src/features/calendar/RollingCalendar.tsx`
+- [x] T029 [US2] Wire the "Ajouter un festival" header button to open the empty form in `src/App.tsx`
 
 **Checkpoint**: `tests/e2e/us2-add.spec.ts` passes; US1 test still passes.
 
@@ -95,9 +95,9 @@ description: "Task list for the Festival Calendar UI"
 
 **Independent test**: with one seeded festival, click it; all fields show; links have `target="_blank"`; close returns to the same scroll position.
 
-- [ ] T030 [P] [US3] Write the failing Playwright test for Story 3 (all fields in order per contracts/ui.md read mode; empty optional fields hidden; links open in a new tab; scroll position kept after close) in `tests/e2e/us3-card.spec.ts`
-- [ ] T031 [US3] Build `FestivalCard` (read mode) showing data-model.md `Festival.name`, `Festival.startDate`/`Festival.endDate` with `Festival.startTime`/`Festival.endTime` when set, `Festival.camping`, `Festival.musicStyle`, `Festival.volunteering`, `Festival.eventUrl`, `Festival.ticketUrl` (new tab, `rel="noopener noreferrer"`), `Festival.notes` (scroll inside the card when long), and a "Qui vient" list, in `src/features/festival/FestivalCard.tsx`
-- [ ] T032 [US3] Open the card in `FestivalPanel` on bar click and restore the calendar scroll position on close in `src/App.tsx`
+- [x] T030 [P] [US3] Write the failing Playwright test for Story 3 (all fields in order per contracts/ui.md read mode; empty optional fields hidden; links open in a new tab; scroll position kept after close) in `tests/e2e/us3-card.spec.ts`
+- [x] T031 [US3] Build `FestivalCard` (read mode) showing data-model.md `Festival.name`, `Festival.startDate`/`Festival.endDate` with `Festival.startTime`/`Festival.endTime` when set, `Festival.camping`, `Festival.musicStyle`, `Festival.volunteering`, `Festival.eventUrl`, `Festival.ticketUrl` (new tab, `rel="noopener noreferrer"`), `Festival.notes` (scroll inside the card when long), and a "Qui vient" list, in `src/features/festival/FestivalCard.tsx`
+- [x] T032 [US3] Open the card in `FestivalPanel` on bar click and restore the calendar scroll position on close in `src/App.tsx`
 
 **Checkpoint**: US1–US3 tests pass. This is the MVP: browse, add, read.
 
