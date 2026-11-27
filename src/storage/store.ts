@@ -73,6 +73,25 @@ export function addFestival(data: AppData, values: FestivalFormValues, { id, now
   }
 }
 
+/** Replaces a festival's fields from validated form values; keeps id, createdAt and attendance. */
+export function updateFestival(data: AppData, id: string, values: FestivalFormValues, now: string): AppData {
+  return {
+    ...data,
+    festivals: data.festivals.map((f) =>
+      f.id === id ? { ...values, id, createdAt: f.createdAt, updatedAt: now } : f,
+    ),
+  }
+}
+
+/** Removes a festival and all its attendance. */
+export function deleteFestival(data: AppData, id: string): AppData {
+  return {
+    ...data,
+    festivals: data.festivals.filter((f) => f.id !== id),
+    attendance: data.attendance.filter((a) => a.festivalId !== id),
+  }
+}
+
 /**
  * Marks or unmarks a person as coming ("Je viens" / "Je ne viens plus").
  * The (festival, person) pair stays unique; unknown ids change nothing.
@@ -195,6 +214,10 @@ export interface AppStore {
   update(change: (data: AppData) => AppData): boolean
   /** Saves a new festival; returns its id, or null when it could not be saved. */
   addFestival(values: FestivalFormValues): string | null
+  /** False when the festival is unknown or nothing was saved. */
+  updateFestival(id: string, values: FestivalFormValues): boolean
+  /** Also removes its attendance; false when the festival is unknown or nothing was saved. */
+  deleteFestival(id: string): boolean
   /** "Je viens" / "Je ne viens plus" for the current identity; false when there is none or nothing was saved. */
   toggleAttendance(festivalId: string): boolean
   /** Saves a new person; returns their id, or null when invalid (e.g. duplicate name) or not saved. */
@@ -274,6 +297,17 @@ export function createAppStore(
       return store.update((data) => addFestival(data, values, options)) ? id : null
     },
 
+    updateFestival(id, values) {
+      if (!state.data.festivals.some((f) => f.id === id)) return false
+      const stamp = now().toISOString()
+      return store.update((data) => updateFestival(data, id, values, stamp))
+    },
+
+    deleteFestival(id) {
+      if (!state.data.festivals.some((f) => f.id === id)) return false
+      return store.update((data) => deleteFestival(data, id))
+    },
+
     toggleAttendance(festivalId) {
       const me = state.me
       if (me === null) return false
@@ -325,6 +359,8 @@ export function useAppData(store: AppStore = getAppStore()) {
     ...state,
     setMe: store.setMe,
     addFestival: store.addFestival,
+    updateFestival: store.updateFestival,
+    deleteFestival: store.deleteFestival,
     toggleAttendance: store.toggleAttendance,
     addPerson: store.addPerson,
     updatePerson: store.updatePerson,
