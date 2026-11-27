@@ -1,0 +1,136 @@
+import type { Page } from '@playwright/test'
+import type { AppData, Festival } from '../../src/domain/types'
+
+/** "Today" for every seeded test: Tuesday 1 June 2027, noon local time. */
+export const SEED_NOW = new Date(2027, 5, 1, 12, 0, 0)
+
+export const people = {
+  theo: { id: 'p-theo', name: 'Théo', color: '#2563EB' },
+  lea: { id: 'p-lea', name: 'Léa', color: '#16A34A' },
+  sam: { id: 'p-sam', name: 'Sam', color: '#EA580C' },
+} as const
+
+const stamp = '2027-05-01T10:00:00.000Z'
+
+function festival(fields: Partial<Festival> & Pick<Festival, 'id' | 'name' | 'startDate' | 'endDate'>): Festival {
+  return {
+    startTime: null,
+    endTime: null,
+    camping: false,
+    musicStyle: '',
+    volunteering: false,
+    eventUrl: null,
+    ticketUrl: null,
+    notes: '',
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...fields,
+  }
+}
+
+export const festivals = {
+  nuitsSonores: festival({
+    id: 'f-nuits-sonores',
+    name: 'Nuits sonores',
+    startDate: '2027-06-09',
+    endDate: '2027-06-13',
+    musicStyle: 'Électro',
+  }),
+  hellfest: festival({
+    id: 'f-hellfest',
+    name: 'Hellfest',
+    startDate: '2027-06-18',
+    endDate: '2027-06-21',
+    startTime: '14:00',
+    camping: true,
+    musicStyle: 'Metal',
+    eventUrl: 'https://hellfest.fr',
+    ticketUrl: 'https://tickets.hellfest.fr',
+    notes: 'Covoiturage depuis Nantes.',
+  }),
+  // Overlaps Hellfest on 20–21 June.
+  download: festival({
+    id: 'f-download',
+    name: 'Download Festival',
+    startDate: '2027-06-20',
+    endDate: '2027-06-22',
+    musicStyle: 'Rock',
+  }),
+  // Crosses from June into July.
+  eurockeennes: festival({
+    id: 'f-eurockeennes',
+    name: 'Les Eurockéennes',
+    startDate: '2027-06-30',
+    endDate: '2027-07-03',
+    camping: true,
+    musicStyle: 'Pop rock',
+    volunteering: true,
+    eventUrl: 'https://www.eurockeennes.fr',
+  }),
+  // One day, with times.
+  jazzAVienne: festival({
+    id: 'f-jazz-a-vienne',
+    name: 'Jazz à Vienne',
+    startDate: '2027-07-10',
+    endDate: '2027-07-10',
+    startTime: '20:00',
+    endTime: '23:30',
+    musicStyle: 'Jazz',
+  }),
+  rockEnSeine: festival({
+    id: 'f-rock-en-seine',
+    name: 'Rock en Seine',
+    startDate: '2027-08-27',
+    endDate: '2027-08-29',
+    musicStyle: 'Rock',
+  }),
+} as const
+
+export const seedData: AppData = {
+  version: 1,
+  people: [people.theo, people.lea, people.sam],
+  festivals: Object.values(festivals),
+  attendance: [
+    { festivalId: festivals.nuitsSonores.id, personId: people.lea.id },
+    { festivalId: festivals.hellfest.id, personId: people.theo.id },
+    { festivalId: festivals.hellfest.id, personId: people.sam.id },
+    { festivalId: festivals.download.id, personId: people.sam.id },
+    { festivalId: festivals.eurockeennes.id, personId: people.theo.id },
+    { festivalId: festivals.eurockeennes.id, personId: people.lea.id },
+    { festivalId: festivals.eurockeennes.id, personId: people.sam.id },
+    { festivalId: festivals.rockEnSeine.id, personId: people.lea.id },
+  ],
+}
+
+export const emptyData: AppData = { version: 1, festivals: [], people: [], attendance: [] }
+
+export interface SeedOptions {
+  /** Document written to `fft:data`; null leaves the key absent. Default: `seedData`. */
+  data?: AppData | null
+  /** Raw string for `fft:data`, e.g. broken JSON; overrides `data`. */
+  rawData?: string
+  /** Person id written to `fft:me`; null leaves it absent. Default: Théo. */
+  me?: string | null
+  /** Frozen "now". Default: `SEED_NOW`. */
+  now?: Date
+}
+
+/**
+ * Call before `page.goto`. Freezes the date and writes `fft:data` / `fft:me`
+ * into localStorage before the app script runs. The data is written once per
+ * tab, so reloading the page keeps whatever the app saved since.
+ */
+export async function seed(page: Page, options: SeedOptions = {}): Promise<void> {
+  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW } = options
+  await page.clock.setFixedTime(now)
+  await page.addInitScript(
+    ({ raw, me }) => {
+      if (sessionStorage.getItem('fft:e2e-seeded')) return
+      sessionStorage.setItem('fft:e2e-seeded', '1')
+      localStorage.clear()
+      if (raw !== null) localStorage.setItem('fft:data', raw)
+      if (me !== null) localStorage.setItem('fft:me', me)
+    },
+    { raw: rawData ?? (data ? JSON.stringify(data) : null), me },
+  )
+}
