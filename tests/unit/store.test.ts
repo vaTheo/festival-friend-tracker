@@ -149,6 +149,21 @@ describe('loadState', () => {
     const state = loadState(blocked, now)
     expect(state.data).toEqual(emptyData())
     expect(state.error).toBe(storageMessages.unavailable)
+    expect(state.readOnly).toBe(true)
+  })
+
+  test('a failed read is read-only, so data that exists is never overwritten', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const realGet = storage.getItem.bind(storage)
+    let failReads = true
+    storage.getItem = (key: string) => {
+      if (failReads) throw new DOMException('blocked', 'SecurityError')
+      return realGet(key)
+    }
+    const store = createAppStore(storage, now)
+    failReads = false
+    store.update(() => emptyData())
+    expect(JSON.parse(storage.getItem(DATA_KEY)!)).toEqual(sample)
   })
 })
 

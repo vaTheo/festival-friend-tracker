@@ -24,7 +24,7 @@ export interface AppState {
   data: AppData
   /** Chosen identity (`fft:me`), always an existing person id or null. */
   me: string | null
-  /** True when stored data must not be overwritten (newer version, or backup failed). */
+  /** True when stored data must not be overwritten (newer version, failed read, or failed backup). */
   readOnly: boolean
   /** French message for the error banner, or null. */
   error: string | null
@@ -55,7 +55,8 @@ function readData(storage: StorageLike, now: () => Date): ReadResult {
   try {
     raw = storage.getItem(DATA_KEY)
   } catch {
-    return { data: emptyData(), readOnly: false, error: storageMessages.unavailable }
+    // Data may exist but cannot be read: never overwrite it.
+    return { data: emptyData(), readOnly: true, error: storageMessages.unavailable }
   }
   if (raw === null) return { data: emptyData(), readOnly: false, error: null }
 
