@@ -86,4 +86,29 @@ test.describe('accessibility', () => {
     await expect(confirm).toBeHidden()
     await expect(dialog(page)).toBeVisible()
   })
+
+  test('closing People opened from the card or the identity popover returns focus to "Personnes"', async ({ page }) => {
+    await seed(page, { me: null })
+    await page.goto('/')
+    const header = page.getByRole('banner')
+    const peopleButton = header.getByRole('button', { name: 'Personnes' })
+
+    // From the festival card: "Je viens" without identity, then "Gérer les personnes".
+    await page.getByRole('button', { name: /Hellfest/ }).first().focus()
+    await page.keyboard.press('Enter')
+    await dialog(page).getByRole('button', { name: 'Je viens' }).click()
+    await dialog(page).getByRole('button', { name: 'Gérer les personnes' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Personnes' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeHidden()
+    await expect(peopleButton).toBeFocused()
+
+    // From the identity popover.
+    await header.getByRole('button', { name: 'Qui es-tu ?' }).click()
+    await page.getByRole('button', { name: 'Gérer les personnes' }).click()
+    await expect(page.getByRole('heading', { name: 'Personnes' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { name: 'Personnes' })).toBeHidden()
+    await expect(peopleButton).toBeFocused()
+  })
 })

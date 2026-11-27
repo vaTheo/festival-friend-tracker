@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Festival, IsoDate } from '@/domain/types'
 import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
@@ -23,6 +23,7 @@ export default function App({ store }: AppProps) {
   const {
     data,
     me,
+    readOnly,
     error,
     dismissError,
     addFestival,
@@ -30,6 +31,7 @@ export default function App({ store }: AppProps) {
     deleteFestival,
     setMe,
     toggleAttendance,
+    markComing,
     addPerson,
     updatePerson,
     deletePerson,
@@ -43,10 +45,12 @@ export default function App({ store }: AppProps) {
   const savedScroll = useRef(0)
   // T049: keyboard users land back on the bar or button that opened the panel.
   const returnFocus = useRef<HTMLElement | null>(null)
-  const saveScroll = () => {
+  const peopleButton = useRef<HTMLButtonElement>(null)
+  /** `fallback` gets focus back when the opener sits in a panel or popover that will be gone. */
+  const saveScroll = (fallback: HTMLElement | null = null) => {
     savedScroll.current = calendar.current?.getScrollTop() ?? 0
     const active = document.activeElement
-    returnFocus.current = active instanceof HTMLElement && !active.closest('[role=dialog]') ? active : null
+    returnFocus.current = active instanceof HTMLElement && !active.closest('[role=dialog]') ? active : fallback
     // A pending phone range start would otherwise finish on the next tap.
     calendar.current?.cancelRangeSelection()
   }
@@ -65,7 +69,7 @@ export default function App({ store }: AppProps) {
     restoreScroll()
   }
   const openPeople = () => {
-    saveScroll()
+    saveScroll(peopleButton.current)
     setPeopleOpen(true)
   }
   const closePeople = () => {
@@ -78,6 +82,11 @@ export default function App({ store }: AppProps) {
   const [shown, setShown] = useState<{ panel: Panel; festival?: Festival } | null>(null)
   if (panel && (shown?.panel !== panel || shown.festival !== current)) setShown({ panel, festival: current })
   const open = panel?.mode === 'add' || !!current
+  // The festival was deleted in another tab: close its panel as if the user had.
+  const gone = !!panel && panel.mode !== 'add' && !current
+  useEffect(() => {
+    if (gone) closePanel()
+  })
   const shownPanel = panel ?? shown?.panel
   const viewed = panel ? current : shown?.festival
   const attendees = viewed
@@ -96,9 +105,12 @@ export default function App({ store }: AppProps) {
           className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
           <p>{error}</p>
-          <Button variant="ghost" size="sm" onClick={dismissError}>
-            Fermer
-          </Button>
+          {/* Read-only: the reason stays on screen, since nothing will be saved (FR-013). */}
+          {!readOnly && (
+            <Button variant="ghost" size="sm" onClick={dismissError}>
+              Fermer
+            </Button>
+          )}
         </div>
       )}
 
@@ -118,7 +130,7 @@ export default function App({ store }: AppProps) {
           <Button className="max-sm:px-2 max-sm:text-[13px]" onClick={() => openPanel({ mode: 'add' })}>
             Ajouter un festival
           </Button>
-          <Button variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
+          <Button ref={peopleButton} variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
             Personnes
           </Button>
         </div>
@@ -169,11 +181,8 @@ export default function App({ store }: AppProps) {
             me={person}
             onToggleAttendance={() => toggleAttendance(viewed.id)}
             onChooseIdentity={(personId) => {
-              setMe(personId)
               // They pressed "Je viens": mark them unless they already are.
-              if (!data.attendance.some((a) => a.festivalId === viewed.id && a.personId === personId)) {
-                toggleAttendance(viewed.id)
-              }
+              if (setMe(personId)) markComing(viewed.id, personId)
             }}
             onManagePeople={() => {
               closePanel()

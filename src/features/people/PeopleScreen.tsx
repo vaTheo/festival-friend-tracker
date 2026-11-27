@@ -24,7 +24,7 @@ interface PeopleScreenProps {
   /** Each returns false when nothing was saved. */
   onAdd(values: PersonFormValues): boolean
   onUpdate(id: string, values: PersonFormValues): boolean
-  onDelete(id: string): void
+  onDelete(id: string): boolean
 }
 
 /** First palette colour nobody uses yet, so new people get distinct dots. */
@@ -193,7 +193,8 @@ export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete }: 
               <Button
                 variant="destructive"
                 onClick={() => {
-                  onDelete(deleting.id)
+                  // Nothing deleted: keep the dialog open, the banner says why.
+                  if (!onDelete(deleting.id)) return
                   if (editingId === deleting.id) setEditingId(null)
                   setDeletingId(null)
                 }}
