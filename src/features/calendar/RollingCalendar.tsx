@@ -213,7 +213,7 @@ export function RollingCalendar({ festivals, onSelectRange, onFestivalClick, ref
           dayRowClass="min-h-24"
           events={events}
           // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
-          dayMaxEvents={2}
+          dayMaxEventRows={true}
           eventContent={(info) => <FestivalBar festivalId={info.event.id} name={info.event.title} />}
           eventClick={(info) => {
             info.jsEvent.preventDefault()

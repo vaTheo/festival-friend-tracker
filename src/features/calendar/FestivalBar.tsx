@@ -13,10 +13,10 @@ export function FestivalBar({ festivalId, name }: FestivalBarProps) {
       data-testid="festival-bar"
       data-festival-id={festivalId}
       title={name}
-      className="w-full min-w-0 cursor-pointer px-1 py-0.5 text-xs leading-4"
+      className="w-full min-w-0 cursor-pointer px-1 text-[11px] leading-[14px]"
     >
       <div className="truncate font-medium">{name}</div>
-      <div data-slot="festival-dots" aria-hidden="true" className="h-3" />
+      <div data-slot="festival-dots" aria-hidden="true" className="h-2.5" />
     </div>
   )
 }

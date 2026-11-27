@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { people, seed } from './fixtures'
+import { festivals, people, seed, seedData } from './fixtures'
 import { barDays, bars, dayCell, scroller, scrollToWeek, storedData } from './helpers'
 
 const onlyTheo: AppData = { version: 1, festivals: [], people: [people.theo], attendance: [] }
@@ -222,5 +222,22 @@ test.describe('Story 2: add a festival', () => {
     await expect(form).toBeHidden()
     const id = await festivalId(page, 'Jazz à Vienne')
     expect(await barDays(page, id)).toEqual(['2027-07-10', '2027-07-11', '2027-07-12'])
+  })
+
+  test('overlapping festivals stack; when they do not fit, "+N" opens the rest', async ({ page }) => {
+    const third = { ...festivals.download, id: 'f-third', name: 'Troisième', startDate: '2027-06-20', endDate: '2027-06-20' }
+    await seed(page, { data: { ...seedData, festivals: [...seedData.festivals, third] } })
+    await page.goto('/')
+
+    // Hellfest and Download overlap on 21 June: both bars are visible in that week.
+    expect(await barDays(page, festivals.hellfest.id)).toContain('2027-06-21')
+    expect(await barDays(page, festivals.download.id)).toContain('2027-06-21')
+
+    // Three festivals on 20 June do not fit: a "+N" link opens the hidden ones.
+    const more = dayCell(page, '2027-06-20').getByText(/^\+\d/)
+    await expect(more).toBeVisible()
+    await more.click()
+    await bars(page, third.id).last().click()
+    await expect(dialog(page).getByRole('heading', { name: 'Troisième' })).toBeVisible()
   })
 })
