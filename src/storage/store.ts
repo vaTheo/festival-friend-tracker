@@ -3,7 +3,13 @@
 // React reads through `useAppData`. Later features add actions as
 // `(data: AppData) => AppData` transforms passed to `store.update`.
 import { useSyncExternalStore } from 'react'
-import { appDataSchema, type FestivalFormValues } from '@/domain/schema'
+import { newId } from '@/domain/id'
+import {
+  appDataSchema,
+  makePersonFormSchema,
+  type FestivalFormValues,
+  type PersonFormValues,
+} from '@/domain/schema'
 import { DATA_VERSION, type AppData, type Festival } from '@/domain/types'
 
 export const DATA_KEY = 'fft:data'
@@ -64,6 +70,43 @@ export function addFestival(data: AppData, values: FestivalFormValues, { id, now
     ...data,
     festivals: [...data.festivals, festival],
     attendance: attending ? [...data.attendance, { festivalId: id, personId: me }] : data.attendance,
+  }
+}
+
+/**
+ * Marks or unmarks a person as coming ("Je viens" / "Je ne viens plus").
+ * The (festival, person) pair stays unique; unknown ids change nothing.
+ */
+export function toggleAttendance(data: AppData, festivalId: string, personId: string): AppData {
+  if (!data.festivals.some((f) => f.id === festivalId) || !data.people.some((p) => p.id === personId)) {
+    return data
+  }
+  const isPair = (a: { festivalId: string; personId: string }) =>
+    a.festivalId === festivalId && a.personId === personId
+  const attendance = data.attendance.some(isPair)
+    ? data.attendance.filter((a) => !isPair(a))
+    : [...data.attendance, { festivalId, personId }]
+  return { ...data, attendance }
+}
+
+/** Adds a person; throws when the name is taken or the values are invalid. */
+export function addPerson(data: AppData, values: PersonFormValues, id: string): AppData {
+  const { name, color } = makePersonFormSchema(data.people).parse(values)
+  return { ...data, people: [...data.people, { id, name, color }] }
+}
+
+/** Renames or recolours a person; throws when the name is taken or the values are invalid. */
+export function updatePerson(data: AppData, id: string, values: PersonFormValues): AppData {
+  const { name, color } = makePersonFormSchema(data.people, id).parse(values)
+  return { ...data, people: data.people.map((p) => (p.id === id ? { id, name, color } : p)) }
+}
+
+/** Removes a person and all their attendance. */
+export function deletePerson(data: AppData, id: string): AppData {
+  return {
+    ...data,
+    people: data.people.filter((p) => p.id !== id),
+    attendance: data.attendance.filter((a) => a.personId !== id),
   }
 }
 
@@ -152,6 +195,14 @@ export interface AppStore {
   update(change: (data: AppData) => AppData): boolean
   /** Saves a new festival; returns its id, or null when it could not be saved. */
   addFestival(values: FestivalFormValues): string | null
+  /** "Je viens" / "Je ne viens plus" for the current identity; false when there is none or nothing was saved. */
+  toggleAttendance(festivalId: string): boolean
+  /** Saves a new person; returns their id, or null when invalid (e.g. duplicate name) or not saved. */
+  addPerson(values: PersonFormValues): string | null
+  /** False when invalid or not saved. */
+  updatePerson(id: string, values: PersonFormValues): boolean
+  /** Also removes their attendance and clears the identity if it was them. */
+  deletePerson(id: string): boolean
   setMe(personId: string | null): void
   dismissError(): void
 }
@@ -218,9 +269,30 @@ export function createAppStore(
     },
 
     addFestival(values) {
-      const id = crypto.randomUUID()
+      const id = newId()
       const options = { id, now: now().toISOString(), me: state.me }
       return store.update((data) => addFestival(data, values, options)) ? id : null
+    },
+
+    toggleAttendance(festivalId) {
+      const me = state.me
+      if (me === null) return false
+      return store.update((data) => toggleAttendance(data, festivalId, me))
+    },
+
+    addPerson(values) {
+      if (!makePersonFormSchema(state.data.people).safeParse(values).success) return null
+      const id = newId()
+      return store.update((data) => addPerson(data, values, id)) ? id : null
+    },
+
+    updatePerson(id, values) {
+      if (!makePersonFormSchema(state.data.people, id).safeParse(values).success) return false
+      return store.update((data) => updatePerson(data, id, values))
+    },
+
+    deletePerson(id) {
+      return store.update((data) => deletePerson(data, id))
     },
 
     setMe(personId) {
@@ -253,6 +325,10 @@ export function useAppData(store: AppStore = getAppStore()) {
     ...state,
     setMe: store.setMe,
     addFestival: store.addFestival,
+    toggleAttendance: store.toggleAttendance,
+    addPerson: store.addPerson,
+    updatePerson: store.updatePerson,
+    deletePerson: store.deletePerson,
     dismissError: store.dismissError,
   }
 }
