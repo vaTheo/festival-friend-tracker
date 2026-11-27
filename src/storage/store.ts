@@ -3,8 +3,8 @@
 // React reads through `useAppData`. Later features add actions as
 // `(data: AppData) => AppData` transforms passed to `store.update`.
 import { useSyncExternalStore } from 'react'
-import { appDataSchema } from '@/domain/schema'
-import { DATA_VERSION, type AppData } from '@/domain/types'
+import { appDataSchema, type FestivalFormValues } from '@/domain/schema'
+import { DATA_VERSION, type AppData, type Festival } from '@/domain/types'
 
 export const DATA_KEY = 'fft:data'
 export const ME_KEY = 'fft:me'
@@ -46,6 +46,25 @@ function cleanAttendance(data: AppData): AppData {
     return true
   })
   return { ...data, attendance }
+}
+
+interface CreateOptions {
+  id: string
+  /** ISO timestamp for `createdAt` and `updatedAt`. */
+  now: string
+  /** Current identity; when it is a known person, they are marked as coming (D6). */
+  me: string | null
+}
+
+/** Adds a festival from validated form values. */
+export function addFestival(data: AppData, values: FestivalFormValues, { id, now, me }: CreateOptions): AppData {
+  const festival: Festival = { ...values, id, createdAt: now, updatedAt: now }
+  const attending = me !== null && data.people.some((p) => p.id === me)
+  return {
+    ...data,
+    festivals: [...data.festivals, festival],
+    attendance: attending ? [...data.attendance, { festivalId: id, personId: me }] : data.attendance,
+  }
 }
 
 type ReadResult = Pick<AppState, 'data' | 'readOnly' | 'error'>
@@ -126,8 +145,13 @@ export function loadState(storage: StorageLike, now: () => Date = () => new Date
 export interface AppStore {
   getState(): AppState
   subscribe(listener: () => void): () => void
-  /** Applies a change to the document and saves it whole; rolled back if the write fails. */
-  update(change: (data: AppData) => AppData): void
+  /**
+   * Applies a change to the document and saves it whole; rolled back if the
+   * write fails. Returns false when nothing was saved (failed write or read-only).
+   */
+  update(change: (data: AppData) => AppData): boolean
+  /** Saves a new festival; returns its id, or null when it could not be saved. */
+  addFestival(values: FestivalFormValues): string | null
   setMe(personId: string | null): void
   dismissError(): void
 }
@@ -166,7 +190,7 @@ export function createAppStore(
     }
   }
 
-  return {
+  const store: AppStore = {
     getState: () => state,
 
     subscribe(listener) {
@@ -175,13 +199,13 @@ export function createAppStore(
     },
 
     update(change) {
-      if (state.readOnly) return
+      if (state.readOnly) return false
       const data = change(state.data)
       try {
         storage.setItem(DATA_KEY, JSON.stringify(data))
       } catch {
         set({ ...state, error: storageMessages.unavailable })
-        return
+        return false
       }
       const error = state.error === storageMessages.unavailable ? null : state.error
       let me = state.me
@@ -190,6 +214,13 @@ export function createAppStore(
         me = null
       }
       set({ ...state, data, me, error })
+      return true
+    },
+
+    addFestival(values) {
+      const id = crypto.randomUUID()
+      const options = { id, now: now().toISOString(), me: state.me }
+      return store.update((data) => addFestival(data, values, options)) ? id : null
     },
 
     setMe(personId) {
@@ -204,6 +235,7 @@ export function createAppStore(
       set({ ...state, error: null })
     },
   }
+  return store
 }
 
 let defaultStore: AppStore | undefined
@@ -220,6 +252,7 @@ export function useAppData(store: AppStore = getAppStore()) {
   return {
     ...state,
     setMe: store.setMe,
+    addFestival: store.addFestival,
     dismissError: store.dismissError,
   }
 }

@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { AppData, Festival } from '@/domain/types'
+import type { FestivalFormValues } from '@/domain/schema'
 import {
+  addFestival,
   BACKUP_PREFIX,
   createAppStore,
   DATA_KEY,
@@ -236,5 +238,82 @@ describe('useAppData', () => {
     localStorage.setItem(DATA_KEY, JSON.stringify(sample))
     const { result } = renderHook(() => useAppData(createAppStore()))
     expect(result.current.data).toEqual(sample)
+  })
+})
+
+const formValues: FestivalFormValues = {
+  name: 'Jazz à Vienne',
+  startDate: '2027-07-10',
+  endDate: '2027-07-12',
+  startTime: '20:00',
+  endTime: null,
+  camping: false,
+  musicStyle: 'Jazz',
+  volunteering: true,
+  eventUrl: 'https://jazzavienne.com',
+  ticketUrl: null,
+  notes: '',
+}
+
+describe('addFestival (pure)', () => {
+  const stamp = '2027-06-01T08:00:00.000Z'
+
+  test('appends the festival with id and timestamps, keeping existing data', () => {
+    const next = addFestival(sample, formValues, { id: 'f2', now: stamp, me: null })
+    expect(next.festivals).toHaveLength(2)
+    expect(next.festivals[0]).toBe(festival)
+    expect(next.festivals[1]).toEqual({ ...formValues, id: 'f2', createdAt: stamp, updatedAt: stamp })
+    expect(next.attendance).toEqual(sample.attendance)
+    expect(sample.festivals).toHaveLength(1) // input untouched
+  })
+
+  test('marks the creator as coming when an identity is set (D6)', () => {
+    const next = addFestival(sample, formValues, { id: 'f2', now: stamp, me: 'p1' })
+    expect(next.attendance).toEqual([...sample.attendance, { festivalId: 'f2', personId: 'p1' }])
+  })
+
+  test('ignores an identity that is not a known person', () => {
+    const next = addFestival(sample, formValues, { id: 'f2', now: stamp, me: 'ghost' })
+    expect(next.attendance).toEqual(sample.attendance)
+  })
+})
+
+describe('store.addFestival', () => {
+  test('saves with a generated id and the current identity, returns the id', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample), [ME_KEY]: 'p1' })
+    const store = createAppStore(storage, now)
+    const id = store.addFestival(formValues)
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    const saved = JSON.parse(storage.getItem(DATA_KEY)!)
+    expect(saved.festivals[1]).toMatchObject({
+      ...formValues,
+      id,
+      createdAt: '2027-06-01T08:00:00.000Z',
+      updatedAt: '2027-06-01T08:00:00.000Z',
+    })
+    expect(saved.attendance).toContainEqual({ festivalId: id, personId: 'p1' })
+    // The saved document passes validation on the next load.
+    expect(loadState(storage, now).data.festivals).toHaveLength(2)
+  })
+
+  test('returns null and saves nothing when the write fails or the store is read-only', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    storage.failWrites = true
+    expect(store.addFestival(formValues)).toBeNull()
+    expect(store.getState().data).toEqual(sample)
+
+    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 2 }) })
+    expect(createAppStore(newer, now).addFestival(formValues)).toBeNull()
+  })
+
+  test('useAppData exposes addFestival', () => {
+    const store = createAppStore(new FakeStorage(), now)
+    const { result } = renderHook(() => useAppData(store))
+    act(() => {
+      result.current.addFestival(formValues)
+    })
+    expect(result.current.data.festivals.map((f) => f.name)).toEqual(['Jazz à Vienne'])
+    expect(result.current.data.attendance).toEqual([])
   })
 })
