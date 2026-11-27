@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = 'http://localhost:5173'
+// E2E_BASE_URL runs the tests against an already running server (e.g. `vite preview`).
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -31,9 +32,11 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npm run dev -- --port 5173 --strictPort',
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: 'npm run dev -- --port 5173 --strictPort',
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+      },
 })
