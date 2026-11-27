@@ -1,0 +1,184 @@
+import { z } from 'zod'
+import { isValidIsoDate } from './dates'
+import type { Person } from './types'
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+const COLOR = /^#[0-9A-Fa-f]{6}$/
+
+export const messages = {
+  nameRequired: 'Le nom est obligatoire',
+  festivalNameTooLong: 'Le nom ne doit pas dépasser 100 caractères',
+  personNameTooLong: 'Le nom ne doit pas dépasser 40 caractères',
+  startDateRequired: 'La date de début est obligatoire',
+  endDateRequired: 'La date de fin est obligatoire',
+  invalidDate: 'Date invalide',
+  endBeforeStart: 'La date de fin doit être le même jour ou après la date de début',
+  invalidTime: 'Heure invalide (format HH:mm)',
+  endTimeBeforeStart: "L'heure de fin doit être après l'heure de début",
+  invalidUrl: 'Adresse web invalide (elle doit commencer par http:// ou https://)',
+  musicStyleTooLong: '60 caractères maximum',
+  notesTooLong: '5 000 caractères maximum',
+  duplicatePersonName: 'Ce nom existe déjà',
+  invalidColor: 'Couleur invalide',
+} as const
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname !== ''
+  } catch {
+    return false
+  }
+}
+
+const isoDate = (requiredMessage: string) =>
+  z
+    .string()
+    .min(1, { error: requiredMessage, abort: true })
+    .refine(isValidIsoDate, messages.invalidDate)
+
+const festivalName = z
+  .string()
+  .trim()
+  .min(1, messages.nameRequired)
+  .max(100, messages.festivalNameTooLong)
+const musicStyle = z.string().trim().max(60, messages.musicStyleTooLong)
+const notes = z.string().max(5000, messages.notesTooLong)
+
+const time = z.string().regex(TIME, messages.invalidTime)
+const url = z.string().refine(isHttpUrl, messages.invalidUrl)
+
+/** Form field: empty string means "not set" and becomes null. */
+const optionalTimeInput = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || TIME.test(v), messages.invalidTime)
+  .transform((v) => v || null)
+const optionalUrlInput = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || isHttpUrl(v), messages.invalidUrl)
+  .transform((v) => v || null)
+
+interface FestivalRange {
+  startDate: string
+  endDate: string
+  startTime: string | null
+  endTime: string | null
+}
+
+/**
+ * Cross-field rules, attached to the field the user must fix. `when` lets them
+ * run even if unrelated fields are invalid, so every error shows at once.
+ */
+function withRangeRules<T extends z.ZodType<FestivalRange, unknown>>(schema: T) {
+  const fieldsValid =
+    (...fields: string[]) =>
+    (payload: { issues: readonly { path?: readonly PropertyKey[] }[] }) =>
+      !payload.issues.some((issue) => fields.includes(String(issue.path?.[0])))
+
+  return schema
+    .refine((f) => f.endDate >= f.startDate, {
+      message: messages.endBeforeStart,
+      path: ['endDate'],
+      when: fieldsValid('startDate', 'endDate'),
+    })
+    .refine(
+      (f) =>
+        f.startDate !== f.endDate || !f.startTime || !f.endTime || f.endTime > f.startTime,
+      {
+        message: messages.endTimeBeforeStart,
+        path: ['endTime'],
+        when: fieldsValid('startDate', 'endDate', 'startTime', 'endTime'),
+      },
+    )
+}
+
+/** Add/edit festival form. Input uses '' for empty optional fields; output uses null. */
+export const festivalFormSchema = withRangeRules(
+  z.object({
+    name: festivalName,
+    startDate: isoDate(messages.startDateRequired),
+    endDate: isoDate(messages.endDateRequired),
+    startTime: optionalTimeInput,
+    endTime: optionalTimeInput,
+    camping: z.boolean(),
+    musicStyle,
+    volunteering: z.boolean(),
+    eventUrl: optionalUrlInput,
+    ticketUrl: optionalUrlInput,
+    notes,
+  }),
+)
+
+export type FestivalFormInput = z.input<typeof festivalFormSchema>
+export type FestivalFormValues = z.output<typeof festivalFormSchema>
+
+/** A festival as stored in `fft:data`. */
+export const festivalSchema = withRangeRules(
+  z.object({
+    id: z.string().min(1),
+    name: festivalName,
+    startDate: isoDate(messages.startDateRequired),
+    endDate: isoDate(messages.endDateRequired),
+    startTime: time.nullable(),
+    endTime: time.nullable(),
+    camping: z.boolean(),
+    musicStyle,
+    volunteering: z.boolean(),
+    eventUrl: url.nullable(),
+    ticketUrl: url.nullable(),
+    notes,
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  }),
+)
+
+const personName = z
+  .string()
+  .trim()
+  .min(1, messages.nameRequired)
+  .max(40, messages.personNameTooLong)
+const color = z.string().regex(COLOR, messages.invalidColor)
+
+export const personSchema = z.object({
+  id: z.string().min(1),
+  name: personName,
+  color,
+})
+
+const sameName = (a: string, b: string) =>
+  a.trim().localeCompare(b.trim(), 'fr', { sensitivity: 'accent' }) === 0
+
+/**
+ * Add/edit person form. Names are unique ignoring case; `editingId` is the
+ * person being edited, who may keep their own name.
+ */
+export function makePersonFormSchema(people: readonly Person[], editingId?: string) {
+  return z.object({
+    name: personName.refine(
+      (name) => !people.some((p) => p.id !== editingId && sameName(p.name, name)),
+      messages.duplicatePersonName,
+    ),
+    color,
+  })
+}
+
+export type PersonFormValues = z.output<ReturnType<typeof makePersonFormSchema>>
+
+export const attendanceSchema = z.object({
+  festivalId: z.string().min(1),
+  personId: z.string().min(1),
+})
+
+/**
+ * The stored document. Unknown fields are dropped. The version is checked by
+ * the store before parsing; orphan and duplicate attendance rows are cleaned
+ * by the store, not rejected here.
+ */
+export const appDataSchema = z.object({
+  version: z.number().int(),
+  festivals: z.array(festivalSchema),
+  people: z.array(personSchema),
+  attendance: z.array(attendanceSchema),
+})
