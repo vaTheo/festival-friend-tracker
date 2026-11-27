@@ -1,0 +1,224 @@
+// Browser storage for the whole app (contracts/storage.md).
+// Pure functions over a `StorageLike`, wrapped in a tiny external store that
+// React reads through `useAppData`. Later features add actions as
+// `(data: AppData) => AppData` transforms passed to `store.update`.
+import { useSyncExternalStore } from 'react'
+import { appDataSchema } from '@/domain/schema'
+import { DATA_VERSION, type AppData } from '@/domain/types'
+
+export const DATA_KEY = 'fft:data'
+export const ME_KEY = 'fft:me'
+export const BACKUP_PREFIX = 'fft:data:backup-'
+
+export const storageMessages = {
+  unreadable: 'Données illisibles, le calendrier repart de zéro',
+  unavailable: "Impossible d'enregistrer : le stockage du navigateur est indisponible",
+  newerVersion:
+    "Ces données viennent d'une version plus récente de l'application : lecture seule, aucune modification ne sera enregistrée",
+} as const
+
+/** The part of `Storage` the app uses, so tests can inject a fake. */
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+export interface AppState {
+  data: AppData
+  /** Chosen identity (`fft:me`), always an existing person id or null. */
+  me: string | null
+  /** True when stored data must not be overwritten (newer version, or backup failed). */
+  readOnly: boolean
+  /** French message for the error banner, or null. */
+  error: string | null
+}
+
+export function emptyData(): AppData {
+  return { version: DATA_VERSION, festivals: [], people: [], attendance: [] }
+}
+
+/** Drops attendance rows pointing to a missing festival or person, and duplicate pairs. */
+function cleanAttendance(data: AppData): AppData {
+  const festivalIds = new Set(data.festivals.map((f) => f.id))
+  const personIds = new Set(data.people.map((p) => p.id))
+  const seen = new Set<string>()
+  const attendance = data.attendance.filter((a) => {
+    const key = JSON.stringify([a.festivalId, a.personId])
+    if (seen.has(key) || !festivalIds.has(a.festivalId) || !personIds.has(a.personId)) return false
+    seen.add(key)
+    return true
+  })
+  return { ...data, attendance }
+}
+
+type ReadResult = Pick<AppState, 'data' | 'readOnly' | 'error'>
+
+function readData(storage: StorageLike, now: () => Date): ReadResult {
+  let raw: string | null
+  try {
+    raw = storage.getItem(DATA_KEY)
+  } catch {
+    return { data: emptyData(), readOnly: false, error: storageMessages.unavailable }
+  }
+  if (raw === null) return { data: emptyData(), readOnly: false, error: null }
+
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    return backUpUnreadable(storage, raw, now)
+  }
+
+  const version = (json as { version?: unknown } | null)?.version
+  if (typeof version === 'number' && version > DATA_VERSION) {
+    // Written by a newer app: show what we can understand, never overwrite.
+    const parsed = appDataSchema.safeParse(json)
+    return {
+      data: parsed.success ? cleanAttendance(parsed.data) : emptyData(),
+      readOnly: true,
+      error: storageMessages.newerVersion,
+    }
+  }
+
+  const parsed = appDataSchema.safeParse(json)
+  if (!parsed.success || parsed.data.version !== DATA_VERSION) {
+    return backUpUnreadable(storage, raw, now)
+  }
+  return { data: cleanAttendance(parsed.data), readOnly: false, error: null }
+}
+
+/**
+ * Keeps the raw value under a backup key and starts empty. If the backup
+ * cannot be written, the original is left untouched and the app is read-only.
+ */
+function backUpUnreadable(storage: StorageLike, raw: string, now: () => Date): ReadResult {
+  try {
+    storage.setItem(`${BACKUP_PREFIX}${now().toISOString()}`, raw)
+    storage.removeItem(DATA_KEY)
+    return { data: emptyData(), readOnly: false, error: storageMessages.unreadable }
+  } catch {
+    return { data: emptyData(), readOnly: true, error: storageMessages.unreadable }
+  }
+}
+
+function readMe(storage: StorageLike, data: AppData): string | null {
+  let me: string | null = null
+  try {
+    me = storage.getItem(ME_KEY)
+  } catch {
+    return null
+  }
+  if (me !== null && !data.people.some((p) => p.id === me)) {
+    try {
+      storage.removeItem(ME_KEY)
+    } catch {
+      // Nothing to do: the stale id is ignored anyway.
+    }
+    return null
+  }
+  return me
+}
+
+/** Reads, validates and cleans both keys. */
+export function loadState(storage: StorageLike, now: () => Date = () => new Date()): AppState {
+  const result = readData(storage, now)
+  return { ...result, me: readMe(storage, result.data) }
+}
+
+export interface AppStore {
+  getState(): AppState
+  subscribe(listener: () => void): () => void
+  /** Applies a change to the document and saves it whole; rolled back if the write fails. */
+  update(change: (data: AppData) => AppData): void
+  setMe(personId: string | null): void
+  dismissError(): void
+}
+
+/** Accessing `window.localStorage` itself can throw when storage is blocked. */
+function browserStorage(): StorageLike {
+  try {
+    return window.localStorage
+  } catch {
+    const blocked = () => {
+      throw new DOMException('Storage unavailable', 'SecurityError')
+    }
+    return { getItem: blocked, setItem: blocked, removeItem: blocked }
+  }
+}
+
+export function createAppStore(
+  storage: StorageLike = browserStorage(),
+  now: () => Date = () => new Date(),
+): AppStore {
+  let state = loadState(storage, now)
+  const listeners = new Set<() => void>()
+
+  const set = (next: AppState) => {
+    state = next
+    listeners.forEach((listener) => listener())
+  }
+
+  const writeMe = (personId: string | null): boolean => {
+    try {
+      if (personId === null) storage.removeItem(ME_KEY)
+      else storage.setItem(ME_KEY, personId)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  return {
+    getState: () => state,
+
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+
+    update(change) {
+      if (state.readOnly) return
+      const data = change(state.data)
+      try {
+        storage.setItem(DATA_KEY, JSON.stringify(data))
+      } catch {
+        set({ ...state, error: storageMessages.unavailable })
+        return
+      }
+      const error = state.error === storageMessages.unavailable ? null : state.error
+      let me = state.me
+      if (me !== null && !data.people.some((p) => p.id === me)) {
+        writeMe(null)
+        me = null
+      }
+      set({ ...state, data, me, error })
+    },
+
+    setMe(personId) {
+      if (!writeMe(personId)) {
+        set({ ...state, error: storageMessages.unavailable })
+        return
+      }
+      set({ ...state, me: personId })
+    },
+
+    dismissError() {
+      set({ ...state, error: null })
+    },
+  }
+}
+
+let defaultStore: AppStore | undefined
+
+/** The app-wide store over `window.localStorage`, created on first use. */
+export function getAppStore(): AppStore {
+  defaultStore ??= createAppStore()
+  return defaultStore
+}
+
+/** App state plus actions. Pass a store in tests; the app uses the default one. */
+export function useAppData(store: AppStore = getAppStore()) {
+  const state = useSyncExternalStore(store.subscribe, store.getState)
+  return {
+    ...state,
+    setMe: store.setMe,
+    dismissError: store.dismissError,
+  }
+}

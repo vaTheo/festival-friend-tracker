@@ -1,0 +1,225 @@
+import { act, renderHook } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
+import type { AppData, Festival } from '@/domain/types'
+import {
+  BACKUP_PREFIX,
+  createAppStore,
+  DATA_KEY,
+  emptyData,
+  loadState,
+  ME_KEY,
+  storageMessages,
+  useAppData,
+  type StorageLike,
+} from '@/storage/store'
+
+/** In-memory storage; `failWrites` makes writes throw like a full or blocked storage. */
+class FakeStorage implements StorageLike {
+  items = new Map<string, string>()
+  failWrites = false
+  constructor(initial: Record<string, string> = {}) {
+    for (const [k, v] of Object.entries(initial)) this.items.set(k, v)
+  }
+  getItem(key: string) {
+    return this.items.get(key) ?? null
+  }
+  setItem(key: string, value: string) {
+    if (this.failWrites) throw new DOMException('quota', 'QuotaExceededError')
+    this.items.set(key, value)
+  }
+  removeItem(key: string) {
+    if (this.failWrites) throw new DOMException('blocked', 'SecurityError')
+    this.items.delete(key)
+  }
+}
+
+const festival: Festival = {
+  id: 'f1',
+  name: 'Hellfest',
+  startDate: '2027-06-18',
+  endDate: '2027-06-21',
+  startTime: '14:00',
+  endTime: null,
+  camping: true,
+  musicStyle: 'Metal',
+  volunteering: false,
+  eventUrl: 'https://hellfest.fr',
+  ticketUrl: null,
+  notes: '',
+  createdAt: '2026-11-27T10:00:00.000Z',
+  updatedAt: '2026-11-27T10:00:00.000Z',
+}
+
+const sample: AppData = {
+  version: 1,
+  festivals: [festival],
+  people: [{ id: 'p1', name: 'Théo', color: '#2563EB' }],
+  attendance: [{ festivalId: 'f1', personId: 'p1' }],
+}
+
+const now = () => new Date('2027-06-01T08:00:00.000Z')
+
+describe('loadState', () => {
+  test('missing key gives the empty document, no error', () => {
+    const state = loadState(new FakeStorage(), now)
+    expect(state.data).toEqual({ version: 1, festivals: [], people: [], attendance: [] })
+    expect(state.data).toEqual(emptyData())
+    expect(state.me).toBeNull()
+    expect(state.error).toBeNull()
+    expect(state.readOnly).toBe(false)
+  })
+
+  test('round trip: what is saved is loaded back', () => {
+    const storage = new FakeStorage()
+    const store = createAppStore(storage, now)
+    store.update(() => sample)
+    store.setMe('p1')
+    const state = loadState(storage, now)
+    expect(state.data).toEqual(sample)
+    expect(state.me).toBe('p1')
+    expect(JSON.parse(storage.getItem(DATA_KEY)!)).toEqual(sample)
+  })
+
+  test('invalid JSON: raw value kept under a backup key, empty data, error flag', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: '{not json' })
+    const state = loadState(storage, now)
+    expect(state.data).toEqual(emptyData())
+    expect(state.error).toBe(storageMessages.unreadable)
+    expect(storageMessages.unreadable).toBe('Données illisibles, le calendrier repart de zéro')
+    expect(storage.getItem(`${BACKUP_PREFIX}2027-06-01T08:00:00.000Z`)).toBe('{not json')
+  })
+
+  test('a document that fails validation is backed up the same way', () => {
+    const raw = JSON.stringify({ ...sample, festivals: [{ ...festival, endDate: '2027-01-01' }] })
+    const storage = new FakeStorage({ [DATA_KEY]: raw })
+    const state = loadState(storage, now)
+    expect(state.data).toEqual(emptyData())
+    expect(state.error).toBe(storageMessages.unreadable)
+    expect(storage.getItem(`${BACKUP_PREFIX}2027-06-01T08:00:00.000Z`)).toBe(raw)
+  })
+
+  test('unknown fields are dropped', () => {
+    const raw = JSON.stringify({ ...sample, extra: 1, festivals: [{ ...festival, extra: 2 }] })
+    expect(loadState(new FakeStorage({ [DATA_KEY]: raw }), now).data).toEqual(sample)
+  })
+
+  test('orphan and duplicate attendance rows are dropped', () => {
+    const raw = JSON.stringify({
+      ...sample,
+      attendance: [
+        { festivalId: 'f1', personId: 'p1' },
+        { festivalId: 'f1', personId: 'p1' },
+        { festivalId: 'gone', personId: 'p1' },
+        { festivalId: 'f1', personId: 'gone' },
+      ],
+    })
+    const state = loadState(new FakeStorage({ [DATA_KEY]: raw }), now)
+    expect(state.data.attendance).toEqual([{ festivalId: 'f1', personId: 'p1' }])
+    expect(state.error).toBeNull()
+  })
+
+  test('a higher version opens read-only with a message and never overwrites', () => {
+    const raw = JSON.stringify({ ...sample, version: 2 })
+    const storage = new FakeStorage({ [DATA_KEY]: raw })
+    const store = createAppStore(storage, now)
+    expect(store.getState().readOnly).toBe(true)
+    expect(store.getState().error).toBe(storageMessages.newerVersion)
+    store.update((d) => ({ ...d, festivals: [] }))
+    expect(storage.getItem(DATA_KEY)).toBe(raw)
+    expect(store.getState().data.festivals).toHaveLength(1)
+  })
+
+  test('fft:me is cleared when the person is missing', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample), [ME_KEY]: 'ghost' })
+    const state = loadState(storage, now)
+    expect(state.me).toBeNull()
+    expect(storage.getItem(ME_KEY)).toBeNull()
+  })
+
+  test('unreadable storage opens empty with the storage message', () => {
+    const blocked: StorageLike = {
+      getItem: () => {
+        throw new DOMException('blocked', 'SecurityError')
+      },
+      setItem: () => {
+        throw new DOMException('blocked', 'SecurityError')
+      },
+      removeItem: () => {},
+    }
+    const state = loadState(blocked, now)
+    expect(state.data).toEqual(emptyData())
+    expect(state.error).toBe(storageMessages.unavailable)
+  })
+})
+
+describe('createAppStore', () => {
+  test('write failure: error message and the change is rolled back', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    storage.failWrites = true
+    store.update((d) => ({ ...d, festivals: [] }))
+    expect(store.getState().data).toEqual(sample)
+    expect(store.getState().error).toBe(storageMessages.unavailable)
+    expect(storageMessages.unavailable).toBe(
+      "Impossible d'enregistrer : le stockage du navigateur est indisponible",
+    )
+    expect(JSON.parse(storage.getItem(DATA_KEY)!)).toEqual(sample)
+  })
+
+  test('a later successful write clears the write error', () => {
+    const storage = new FakeStorage()
+    const store = createAppStore(storage, now)
+    storage.failWrites = true
+    store.update(() => sample)
+    storage.failWrites = false
+    store.update(() => sample)
+    expect(store.getState().error).toBeNull()
+    expect(store.getState().data).toEqual(sample)
+  })
+
+  test('setMe stores the identity; a failed write keeps the previous one', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    store.setMe('p1')
+    expect(storage.getItem(ME_KEY)).toBe('p1')
+    storage.failWrites = true
+    store.setMe(null)
+    expect(store.getState().me).toBe('p1')
+    expect(store.getState().error).toBe(storageMessages.unavailable)
+  })
+
+  test('identity is cleared when an update removes that person', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample), [ME_KEY]: 'p1' })
+    const store = createAppStore(storage, now)
+    store.update((d) => ({ ...d, people: [], attendance: [] }))
+    expect(store.getState().me).toBeNull()
+    expect(storage.getItem(ME_KEY)).toBeNull()
+  })
+
+  test('notifies subscribers and dismisses errors', () => {
+    const store = createAppStore(new FakeStorage({ [DATA_KEY]: '???' }), now)
+    let calls = 0
+    store.subscribe(() => calls++)
+    store.dismissError()
+    expect(store.getState().error).toBeNull()
+    expect(calls).toBe(1)
+  })
+})
+
+describe('useAppData', () => {
+  test('exposes state and actions and re-renders on change', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    const { result } = renderHook(() => useAppData(store))
+    expect(result.current.data.people[0].name).toBe('Théo')
+    expect(result.current.me).toBeNull()
+    act(() => result.current.setMe('p1'))
+    expect(result.current.me).toBe('p1')
+  })
+
+  test('defaults to window.localStorage', () => {
+    localStorage.setItem(DATA_KEY, JSON.stringify(sample))
+    const { result } = renderHook(() => useAppData(createAppStore()))
+    expect(result.current.data).toEqual(sample)
+  })
+})
