@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { festivalFormSchema, type FestivalFormInput, type FestivalFormValues } from '@/domain/schema'
+import type { Festival } from '@/domain/types'
 
 export const emptyFestivalForm: FestivalFormInput = {
   name: '',
@@ -22,8 +23,25 @@ export const emptyFestivalForm: FestivalFormInput = {
   notes: '',
 }
 
+/** Form values for editing an existing festival (null becomes an empty field). */
+export function festivalToForm(festival: Festival): FestivalFormInput {
+  return {
+    name: festival.name,
+    startDate: festival.startDate,
+    endDate: festival.endDate,
+    startTime: festival.startTime ?? '',
+    endTime: festival.endTime ?? '',
+    camping: festival.camping,
+    musicStyle: festival.musicStyle,
+    volunteering: festival.volunteering,
+    eventUrl: festival.eventUrl ?? '',
+    ticketUrl: festival.ticketUrl ?? '',
+    notes: festival.notes,
+  }
+}
+
 interface FestivalFormProps {
-  /** Pre-filled values, e.g. the dates of a range selected on the calendar. */
+  /** Pre-filled values: the dates of a range selected on the calendar, or a festival being edited. */
   defaultValues?: Partial<FestivalFormInput>
   onSubmit(values: FestivalFormValues): void
   onCancel(): void

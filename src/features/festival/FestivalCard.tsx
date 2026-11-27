@@ -1,5 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatDateRange } from '@/domain/dates'
 import type { Festival, Person } from '@/domain/types'
 import { PersonChoices } from '@/features/people/IdentityPicker'
@@ -19,6 +27,10 @@ interface FestivalCardProps {
   onChooseIdentity(personId: string): void
   /** Opens the People screen (when the list is empty). */
   onManagePeople(): void
+  /** "Modifier": the panel switches to the pre-filled form. */
+  onEdit(): void
+  /** Called after the user confirmed "Supprimer ce festival ?". */
+  onDelete(): void
 }
 
 const yesNo = (value: boolean) => (value ? 'Oui' : 'Non')
@@ -57,9 +69,12 @@ export function FestivalCard({
   onToggleAttendance,
   onChooseIdentity,
   onManagePeople,
+  onEdit,
+  onDelete,
 }: FestivalCardProps) {
   // Story 4: "Je viens" without an identity asks who you are first.
   const [askingIdentity, setAskingIdentity] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const coming = !!me && attendees.some((p) => p.id === me.id)
   const links = [
     festival.eventUrl && { href: festival.eventUrl, label: 'Site du festival' },
@@ -141,6 +156,40 @@ export function FestivalCard({
           {coming ? 'Je ne viens plus' : 'Je viens'}
         </Button>
       )}
+
+      <div className="flex flex-wrap gap-2 border-t pt-4">
+        <Button variant="outline" onClick={onEdit}>
+          Modifier
+        </Button>
+        <Button variant="outline" className="text-destructive" onClick={() => setConfirmingDelete(true)}>
+          Supprimer
+        </Button>
+      </div>
+
+      <Dialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+        <DialogContent role="alertdialog" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Supprimer ce festival ?</DialogTitle>
+            <DialogDescription>
+              {festival.name} et la liste de qui vient disparaîtront du calendrier.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmingDelete(false)}>
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmingDelete(false)
+                onDelete()
+              }}
+            >
+              Supprimer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
