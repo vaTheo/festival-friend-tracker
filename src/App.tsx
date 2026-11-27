@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
+import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
 import { useAppData, type AppStore } from '@/storage/store'
 
 interface AppProps {
@@ -9,6 +11,7 @@ interface AppProps {
 export default function App({ store }: AppProps) {
   const { data, me, error, dismissError } = useAppData(store)
   const person = data.people.find((p) => p.id === me)
+  const calendar = useRef<RollingCalendarHandle>(null)
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -41,12 +44,16 @@ export default function App({ store }: AppProps) {
             'Qui es-tu ?'
           )}
         </Button>
-        <Button variant="outline">Aujourd'hui</Button>
+        <Button variant="outline" onClick={() => calendar.current?.scrollToToday()}>
+          Aujourd'hui
+        </Button>
         <Button>Ajouter un festival</Button>
         <Button variant="outline">Personnes</Button>
       </header>
 
-      <main className="p-4">{/* Calendar slot (Story 1). */}</main>
+      <main className="px-4 pb-4">
+        <RollingCalendar ref={calendar} festivals={data.festivals} />
+      </main>
     </div>
   )
 }

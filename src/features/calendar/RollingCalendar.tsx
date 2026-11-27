@@ -1,0 +1,167 @@
+import FullCalendar from '@fullcalendar/react'
+import dayGridPlugin from '@fullcalendar/react/daygrid'
+import frLocale from '@fullcalendar/react/locales/fr'
+import classicTheme from '@fullcalendar/react/themes/classic'
+import '@fullcalendar/react/skeleton.css'
+import '@fullcalendar/react/themes/classic/theme.css'
+import '@fullcalendar/react/themes/classic/palette.css'
+import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
+import type { Festival, IsoDate } from '@/domain/types'
+import { MonthLabel } from './MonthLabel'
+import { initialRange, monthLabel, widenRange, type CalendarRange } from './range'
+
+export interface RollingCalendarHandle {
+  /** Scrolls so the week of today is the top row. */
+  scrollToToday(): void
+}
+
+interface RollingCalendarProps {
+  festivals: Festival[]
+  ref?: Ref<RollingCalendarHandle>
+}
+
+/** Widen the range when the view is this close (in px, about 3 rows) to either end. */
+const EDGE_PX = 300
+
+// research.md R1 / T018: a FullCalendar day grid over a long range, at natural height,
+// inside a scroll container about 5 rows tall. Rows are Monday-first weeks.
+
+/** Top of the visible days: below the sticky weekday header. */
+function visibleTop(scroller: HTMLElement): number {
+  const header = scroller.querySelector('[role=columnheader]')
+  return Math.max(scroller.getBoundingClientRect().top, header?.getBoundingClientRect().bottom ?? 0)
+}
+
+function dayCell(scroller: HTMLElement, date: IsoDate): HTMLElement | null {
+  return scroller.querySelector<HTMLElement>(`[role=cell][data-date="${date}"]`)
+}
+
+/** Monday of the first week row whose bottom is below the visible top. */
+function topWeek(scroller: HTMLElement): IsoDate | null {
+  const cells = scroller.querySelectorAll<HTMLElement>('[role=cell][data-date]')
+  const weeks = Math.floor(cells.length / 7)
+  if (weeks === 0) return null
+  const top = visibleTop(scroller) + 1
+  let lo = 0
+  let hi = weeks - 1
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (cells[mid * 7].getBoundingClientRect().bottom > top) hi = mid
+    else lo = mid + 1
+  }
+  return cells[lo * 7].dataset.date ?? null
+}
+
+/** Scrolls so the week of `date` is the top row. Returns false when that row is not rendered yet. */
+function scrollToWeek(scroller: HTMLElement, date: IsoDate, behavior: ScrollBehavior): boolean {
+  const cell = dayCell(scroller, startOfWeek(date))
+  if (!cell) return false
+  const delta = cell.getBoundingClientRect().top - visibleTop(scroller)
+  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior })
+  return true
+}
+
+export function RollingCalendar({ festivals, ref }: RollingCalendarProps) {
+  const [today] = useState(() => toIsoDate(new Date()))
+  const [range, setRange] = useState<CalendarRange>(() => initialRange(today))
+  const [label, setLabel] = useState(() => monthLabel(startOfWeek(today)))
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  // Week row kept in place while weeks are added above it.
+  const anchor = useRef<{ date: IsoDate; offset: number } | null>(null)
+  const widening = useRef(false)
+
+  const scrollToToday = useCallback(
+    (behavior: ScrollBehavior) => {
+      const scroller = scrollerRef.current
+      if (!scroller) return
+      // The grid can paint a frame after mount; retry briefly.
+      let tries = 0
+      const attempt = () => {
+        if (!scrollToWeek(scroller, today, behavior) && ++tries < 10) requestAnimationFrame(attempt)
+      }
+      attempt()
+    },
+    [today],
+  )
+
+  useImperativeHandle(ref, () => ({ scrollToToday: () => scrollToToday('smooth') }), [scrollToToday])
+
+  useLayoutEffect(() => scrollToToday('instant'), [scrollToToday])
+
+  // After weeks were added above, put the anchored row back where it was.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    const saved = anchor.current
+    if (!scroller) return
+    const restore = () => {
+      if (!saved) return
+      const cell = dayCell(scroller, saved.date)
+      if (cell) scroller.scrollTop += cell.getBoundingClientRect().top - visibleTop(scroller) - saved.offset
+    }
+    restore()
+    const frame = requestAnimationFrame(() => {
+      restore()
+      anchor.current = null
+      widening.current = false
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [range])
+
+  const handleScroll = () => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const week = topWeek(scroller)
+    if (week) setLabel(monthLabel(week))
+    if (widening.current || !week) return
+
+    if (scroller.scrollTop < EDGE_PX) {
+      const cell = dayCell(scroller, week)!
+      anchor.current = { date: week, offset: cell.getBoundingClientRect().top - visibleTop(scroller) }
+      widening.current = true
+      setRange((r) => widenRange(r, 'start'))
+    } else if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < EDGE_PX) {
+      widening.current = true
+      setRange((r) => widenRange(r, 'end'))
+    }
+  }
+
+  const events = useMemo(
+    () =>
+      festivals.map((f) => ({
+        id: f.id,
+        title: f.name,
+        start: f.startDate,
+        end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
+        allDay: true,
+      })),
+    [festivals],
+  )
+
+  return (
+    <section data-testid="calendar" aria-label="Calendrier">
+      <MonthLabel label={label} />
+      <div
+        data-calendar-scroller
+        ref={scrollerRef}
+        onScroll={handleScroll}
+        // 5 week rows of 6rem plus the weekday header.
+        className="h-[calc(5*6rem+2rem)] overflow-y-auto overscroll-contain"
+      >
+        <FullCalendar
+          plugins={[dayGridPlugin, classicTheme]}
+          locale={frLocale}
+          initialView="dayGrid"
+          visibleRange={range}
+          headerToolbar={false}
+          firstDay={1}
+          height="auto"
+          // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
+          aspectRatio={100}
+          dayRowClass="min-h-24"
+          events={events}
+        />
+      </div>
+    </section>
+  )
+}
