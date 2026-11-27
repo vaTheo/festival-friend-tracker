@@ -3,7 +3,7 @@
 // The shadcn 4.23 registry ships an empty "form" item, so this is the classic
 // shadcn/ui Form (react-hook-form wrapper), adapted to the `radix-ui` package.
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 import {
   Controller,
