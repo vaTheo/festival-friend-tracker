@@ -4,9 +4,9 @@ import { seed } from './fixtures'
 import { scroller } from './helpers'
 
 // T048 / SC-004: with 50 festivals and 10 people, scrolling and opening a card
-// respond in under 1 second. Timings are attached to the report; run against the
-// production build with `E2E_BASE_URL=http://localhost:4173` after `npm run build
-// && npm run preview`.
+// respond in under 1 second. Timings are attached to the report. Run with
+// `npm run perf` (production build, one worker); `npm run e2e` leaves it out
+// because timings on a busy dev server say little.
 
 const colors = ['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
 
@@ -54,7 +54,7 @@ function record(name: string, ms: number) {
 const bar = (page: Page, id: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${id}"]`).first()
 
-test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004)', async ({ page }) => {
+test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) @perf', async ({ page }) => {
   await seed(page, { data: bigData(), me: 'p0' })
   record(
     'load to first bar',

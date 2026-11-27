@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "e2e": "playwright test --grep-invert @screenshots",
-    "screenshots": "playwright test --grep @screenshots"
+    "e2e": "playwright test --grep-invert \"@screenshots|@perf\"",
+    "screenshots": "playwright test --grep @screenshots",
+    "perf": "vite build && E2E_PREVIEW=1 playwright test --grep @perf --workers 1"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
