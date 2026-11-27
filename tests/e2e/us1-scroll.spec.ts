@@ -87,8 +87,8 @@ test.describe('Story 1: rolling scroll calendar', () => {
     await expect
       .poll(() => page.locator('[data-date]').first().getAttribute('data-date'))
       .not.toBe(firstBefore)
-    const shown = await visibleDates(scroller(page))
-    expect(shown[0]).toBe(firstBefore)
+    // The anchored row is put back over one frame; wait for it to settle.
+    await expect.poll(async () => (await visibleDates(scroller(page)))[0]).toBe(firstBefore)
 
     // Same at the bottom.
     const lastBefore = await page.locator('[data-date]').last().getAttribute('data-date')
@@ -96,6 +96,6 @@ test.describe('Story 1: rolling scroll calendar', () => {
     await expect
       .poll(() => page.locator('[data-date]').last().getAttribute('data-date'))
       .not.toBe(lastBefore)
-    expect(await visibleDates(scroller(page))).toContain(lastBefore)
+    await expect.poll(() => visibleDates(scroller(page))).toContain(lastBefore)
   })
 })
