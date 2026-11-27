@@ -151,11 +151,11 @@ description: "Task list for the Festival Calendar UI"
 
 ## Phase 9: Polish, screenshot loop and documentation
 
-- [ ] T046 Write the screenshot loop (seeded data, frozen date, desktop + phone; states: empty calendar, filled calendar, scrolled +3 months, add form, form errors, range selection, festival card, after "Je viens", identity picker, People screen, delete confirmation, storage error banner) saving to `test-results/screenshots/` in `tests/e2e/screenshots.spec.ts`
-- [ ] T047 Run `npm run screenshots`, open and review every image (Read tool), fix layout or UX problems found (no horizontal scroll at 375 px, readable labels, consistent panel behaviour), and repeat until clean; copy the final set to `/tmp/ratatouille/bootstrap-fft-t/screenshots/`
-- [ ] T048 [P] Performance check with 50 festivals and 10 people (scroll smoothness, card opens under 1 s, SC-004) using the seed helper in `tests/e2e/perf.spec.ts`
-- [ ] T049 [P] Accessibility pass: keyboard access to bars, panel focus trap and Escape to close, labels on all inputs, colour dots also have names (`title`/`aria-label`) in `src/features/`
-- [ ] T050 Run the full quickstart.md validation (`npm run typecheck`, `npm run test`, `npm run e2e`, `npm run build`) and record the outputs
+- [x] T046 Write the screenshot loop (seeded data, frozen date, desktop + phone; states: empty calendar, filled calendar, scrolled +3 months, add form, form errors, range selection, festival card, after "Je viens", identity picker, People screen, delete confirmation, storage error banner) saving to `test-results/screenshots/` in `tests/e2e/screenshots.spec.ts`
+- [x] T047 Run `npm run screenshots`, open and review every image (Read tool), fix layout or UX problems found (no horizontal scroll at 375 px, readable labels, consistent panel behaviour), and repeat until clean; copy the final set to `/tmp/ratatouille/bootstrap-fft-t/screenshots/`
+- [x] T048 [P] Performance check with 50 festivals and 10 people (scroll smoothness, card opens under 1 s, SC-004) using the seed helper in `tests/e2e/perf.spec.ts`
+- [x] T049 [P] Accessibility pass: keyboard access to bars, panel focus trap and Escape to close, labels on all inputs, colour dots also have names (`title`/`aria-label`) in `src/features/`
+- [x] T050 Run the full quickstart.md validation (`npm run typecheck`, `npm run test`, `npm run e2e`, `npm run build`) and record the outputs
 - [ ] T051 Final step (plan.md, decision D8): start a subagent that studies how the document-service repository documents code and agents, then reproduce that structure in this repo with fft content; verify every documented command; commit separately. Needs the document-service location from the user first
 
 ---
