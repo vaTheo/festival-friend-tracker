@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidIsoDate } from './dates'
+import { isPaletteColor } from './palette'
 import type { Person } from './types'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -152,7 +153,8 @@ const sameName = (a: string, b: string) =>
 
 /**
  * Add/edit person form. Names are unique ignoring case; `editingId` is the
- * person being edited, who may keep their own name.
+ * person being edited, who may keep their own name. Colours come from the
+ * preset palette.
  */
 export function makePersonFormSchema(people: readonly Person[], editingId?: string) {
   return z.object({
@@ -160,7 +162,7 @@ export function makePersonFormSchema(people: readonly Person[], editingId?: stri
       (name) => !people.some((p) => p.id !== editingId && sameName(p.name, name)),
       messages.duplicatePersonName,
     ),
-    color,
+    color: z.string().refine(isPaletteColor, messages.invalidColor),
   })
 }
 
