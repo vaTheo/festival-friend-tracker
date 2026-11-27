@@ -3,14 +3,16 @@ import { Button } from '@/components/ui/button'
 import type { IsoDate } from '@/domain/types'
 import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
 import { FestivalCard } from '@/features/festival/FestivalCard'
-import { FestivalForm } from '@/features/festival/FestivalForm'
+import { FestivalForm, festivalToForm } from '@/features/festival/FestivalForm'
 import { FestivalPanel } from '@/features/festival/FestivalPanel'
 import { IdentityPicker } from '@/features/people/IdentityPicker'
 import { PeopleScreen } from '@/features/people/PeopleScreen'
 import { useAppData, type AppStore } from '@/storage/store'
 
-/** What the festival panel shows: the add form (maybe with dates) or a festival card. */
-type Panel = { mode: 'add'; startDate?: IsoDate; endDate?: IsoDate } | { mode: 'view'; festivalId: string }
+/** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */
+type Panel =
+  | { mode: 'add'; startDate?: IsoDate; endDate?: IsoDate }
+  | { mode: 'view' | 'edit'; festivalId: string }
 
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
@@ -24,6 +26,8 @@ export default function App({ store }: AppProps) {
     error,
     dismissError,
     addFestival,
+    updateFestival,
+    deleteFestival,
     setMe,
     toggleAttendance,
     addPerson,
@@ -49,7 +53,7 @@ export default function App({ store }: AppProps) {
     requestAnimationFrame(() => calendar.current?.setScrollTop(top))
   }
 
-  const viewed = panel?.mode === 'view' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined
+  const viewed = panel && panel.mode !== 'add' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined
   const attendees = viewed
     ? data.people.filter((p) =>
         data.attendance.some((a) => a.festivalId === viewed.id && a.personId === p.id),
@@ -112,7 +116,17 @@ export default function App({ store }: AppProps) {
             onCancel={closePanel}
           />
         )}
-        {viewed && (
+        {viewed && panel?.mode === 'edit' && (
+          <FestivalForm
+            key={viewed.id}
+            defaultValues={festivalToForm(viewed)}
+            onSubmit={(values) => {
+              if (updateFestival(viewed.id, values)) setPanel({ mode: 'view', festivalId: viewed.id })
+            }}
+            onCancel={() => setPanel({ mode: 'view', festivalId: viewed.id })}
+          />
+        )}
+        {viewed && panel?.mode === 'view' && (
           <FestivalCard
             key={viewed.id}
             festival={viewed}
@@ -130,6 +144,10 @@ export default function App({ store }: AppProps) {
             onManagePeople={() => {
               closePanel()
               setPeopleOpen(true)
+            }}
+            onEdit={() => setPanel({ mode: 'edit', festivalId: viewed.id })}
+            onDelete={() => {
+              if (deleteFestival(viewed.id)) closePanel()
             }}
           />
         )}

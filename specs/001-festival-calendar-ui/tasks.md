@@ -143,7 +143,7 @@ description: "Task list for the Festival Calendar UI"
 
 - [x] T043 [P] [US6] Write the failing Playwright test for Story 6 (edit end date → bar length changes; invalid edit refused; delete → confirm → gone after reload; cancel → unchanged) in `tests/e2e/us6-edit-delete.spec.ts`
 - [x] T044 [US6] Implement `updateFestival` (updates data-model.md `Festival.updatedAt`) and `deleteFestival` (cascades attendance) in `src/storage/store.ts`
-- [ ] T045 [US6] Add "Modifier" (opens `FestivalForm` pre-filled in the same panel) and "Supprimer" with the "Supprimer ce festival ?" dialog to `src/features/festival/FestivalCard.tsx`
+- [x] T045 [US6] Add "Modifier" (opens `FestivalForm` pre-filled in the same panel) and "Supprimer" with the "Supprimer ce festival ?" dialog to `src/features/festival/FestivalCard.tsx`
 
 **Checkpoint**: all six story tests pass.
 
