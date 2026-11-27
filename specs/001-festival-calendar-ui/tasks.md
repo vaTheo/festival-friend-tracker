@@ -110,11 +110,11 @@ description: "Task list for the Festival Calendar UI"
 **Independent test**: seed Théo (blue) and Léa (green); as Théo press "Je viens", switch to Léa and do the same; two dots; as Léa unmark; reload; one blue dot, identity still Léa.
 
 - [x] T033 [P] [US4] Write failing unit tests for attendance actions (toggle on/off, pair uniqueness per data-model.md `Attendance.festivalId` + `Attendance.personId`, no identity → refused) in `tests/unit/attendance.test.ts`
-- [ ] T034 [P] [US4] Write the failing Playwright test for Story 4 (no identity → asked to pick; toggle adds/removes dot; "+N" with many people; reload keeps dots and identity) in `tests/e2e/us4-attendance.spec.ts`
+- [x] T034 [P] [US4] Write the failing Playwright test for Story 4 (no identity → asked to pick; toggle adds/removes dot; "+N" with many people; reload keeps dots and identity) in `tests/e2e/us4-attendance.spec.ts`
 - [x] T035 [US4] Implement `toggleAttendance` and identity get/set (`fft:me`) in `src/storage/store.ts`
-- [ ] T036 [US4] Build `IdentityPicker` ("Je suis : <nom>" with dot, or "Qui es-tu ?"; list of people; link to "Personnes") in `src/features/people/IdentityPicker.tsx` and place it in the header in `src/App.tsx`
-- [ ] T037 [US4] Add the "Je viens" / "Je ne viens plus" button and the "Qui vient" list to `src/features/festival/FestivalCard.tsx`, asking for an identity first when none is set
-- [ ] T038 [US4] Render attendee dots (`data-testid="attendee-dot"`, `title` = person name, colour from data-model.md `Person.color`) on line 2 of the bar, with "+N" when they don't fit, in `src/features/calendar/FestivalBar.tsx`
+- [x] T036 [US4] Build `IdentityPicker` ("Je suis : <nom>" with dot, or "Qui es-tu ?"; list of people; link to "Personnes") in `src/features/people/IdentityPicker.tsx` and place it in the header in `src/App.tsx`
+- [x] T037 [US4] Add the "Je viens" / "Je ne viens plus" button and the "Qui vient" list to `src/features/festival/FestivalCard.tsx`, asking for an identity first when none is set
+- [x] T038 [US4] Render attendee dots (`data-testid="attendee-dot"`, `title` = person name, colour from data-model.md `Person.color`) on line 2 of the bar, with "+N" when they don't fit, in `src/features/calendar/FestivalBar.tsx`
 
 **Checkpoint**: US1–US4 tests pass.
 
@@ -126,10 +126,10 @@ description: "Task list for the Festival Calendar UI"
 
 **Independent test**: add a person, use them as identity, remove them; their dots disappear; a duplicate name is refused.
 
-- [ ] T039 [P] [US5] Write the failing Playwright test for Story 5 (add with name and colour; duplicate name → "Ce nom existe déjà"; rename/recolour updates dots; delete with confirmation removes dots and clears identity if needed) in `tests/e2e/us5-people.spec.ts`
+- [x] T039 [P] [US5] Write the failing Playwright test for Story 5 (add with name and colour; duplicate name → "Ce nom existe déjà"; rename/recolour updates dots; delete with confirmation removes dots and clears identity if needed) in `tests/e2e/us5-people.spec.ts`
 - [x] T040 [US5] Implement `addPerson`, `updatePerson`, `deletePerson` (generates `Person.id`; enforces data-model.md `Person.name` uniqueness and `Person.color` from the 12-colour preset palette; delete cascades attendance and clears `fft:me`) in `src/storage/store.ts`
-- [ ] T041 [US5] Build `PeopleScreen` (list with dot, name, "Modifier", "Supprimer"; form with "Nom" and 12 swatches; delete confirmation saying how many festivals the person was coming to) in `src/features/people/PeopleScreen.tsx`
-- [ ] T042 [US5] Wire the "Personnes" header button and the link from `IdentityPicker` to open `PeopleScreen` in `src/App.tsx`
+- [x] T041 [US5] Build `PeopleScreen` (list with dot, name, "Modifier", "Supprimer"; form with "Nom" and 12 swatches; delete confirmation saying how many festivals the person was coming to) in `src/features/people/PeopleScreen.tsx`
+- [x] T042 [US5] Wire the "Personnes" header button and the link from `IdentityPicker` to open `PeopleScreen` in `src/App.tsx`
 
 **Checkpoint**: US1–US5 tests pass.
 
