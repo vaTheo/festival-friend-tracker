@@ -108,6 +108,12 @@ export function toggleAttendance(data: AppData, festivalId: string, personId: st
   return { ...data, attendance }
 }
 
+/** Marks a person as coming; already coming or unknown ids change nothing. */
+export function markComing(data: AppData, festivalId: string, personId: string): AppData {
+  const coming = data.attendance.some((a) => a.festivalId === festivalId && a.personId === personId)
+  return coming ? data : toggleAttendance(data, festivalId, personId)
+}
+
 /** Adds a person; throws when the name is taken or the values are invalid. */
 export function addPerson(data: AppData, values: PersonFormValues, id: string): AppData {
   const { name, color } = makePersonFormSchema(data.people).parse(values)
@@ -198,6 +204,11 @@ function readMe(storage: StorageLike, data: AppData): string | null {
   return me
 }
 
+/** The identity if it is still a known person, else null. */
+function validMe(me: string | null, data: AppData): string | null {
+  return me !== null && data.people.some((p) => p.id === me) ? me : null
+}
+
 /** Reads, validates and cleans both keys. */
 export function loadState(storage: StorageLike, now: () => Date = () => new Date()): AppState {
   const result = readData(storage, now)
@@ -208,8 +219,9 @@ export interface AppStore {
   getState(): AppState
   subscribe(listener: () => void): () => void
   /**
-   * Applies a change to the document and saves it whole; rolled back if the
-   * write fails. Returns false when nothing was saved (failed write or read-only).
+   * Re-reads the stored document (another tab may have saved since), applies
+   * the change to it and saves it whole; rolled back if the write fails.
+   * Returns false when nothing was saved (failed write or read-only).
    */
   update(change: (data: AppData) => AppData): boolean
   /** Saves a new festival; returns its id, or null when it could not be saved. */
@@ -220,14 +232,20 @@ export interface AppStore {
   deleteFestival(id: string): boolean
   /** "Je viens" / "Je ne viens plus" for the current identity; false when there is none or nothing was saved. */
   toggleAttendance(festivalId: string): boolean
+  /** Marks a person as coming unless they already are; false when an id is unknown or nothing was saved. */
+  markComing(festivalId: string, personId: string): boolean
   /** Saves a new person; returns their id, or null when invalid (e.g. duplicate name) or not saved. */
   addPerson(values: PersonFormValues): string | null
   /** False when invalid or not saved. */
   updatePerson(id: string, values: PersonFormValues): boolean
   /** Also removes their attendance and clears the identity if it was them. */
   deletePerson(id: string): boolean
-  setMe(personId: string | null): void
+  /** False when the person is unknown, the store is read-only, or the write failed. */
+  setMe(personId: string | null): boolean
+  /** Clears the banner; the read-only message stays while the store is read-only. */
   dismissError(): void
+  /** Reloads both keys from storage, e.g. after another tab changed them. */
+  reload(): void
 }
 
 /** Accessing `window.localStorage` itself can throw when storage is blocked. */
@@ -264,6 +282,13 @@ export function createAppStore(
     }
   }
 
+  let readOnlyMessage = state.error ?? storageMessages.unavailable
+  /** While read-only, the message explaining why stays on screen (FR-013). */
+  const refuse = () => {
+    if (state.error === null) set({ ...state, error: readOnlyMessage })
+    return false
+  }
+
   const store: AppStore = {
     getState: () => state,
 
@@ -273,15 +298,29 @@ export function createAppStore(
     },
 
     update(change) {
-      if (state.readOnly) return false
-      const data = change(state.data)
+      if (state.readOnly) return refuse()
+      // Another tab may have saved since: build on what is stored, never discard it.
+      const fresh = readData(storage, now)
+      if (fresh.readOnly) {
+        readOnlyMessage = fresh.error ?? storageMessages.unavailable
+        set({ ...state, ...fresh, me: validMe(state.me, fresh.data) })
+        return false
+      }
+      let data: AppData
+      try {
+        data = change(fresh.data)
+      } catch {
+        // Invalid against the fresh data (e.g. a name another tab just took).
+        set({ ...state, data: fresh.data, me: validMe(state.me, fresh.data) })
+        return false
+      }
       try {
         storage.setItem(DATA_KEY, JSON.stringify(data))
       } catch {
-        set({ ...state, error: storageMessages.unavailable })
+        set({ ...state, data: fresh.data, me: validMe(state.me, fresh.data), error: storageMessages.unavailable })
         return false
       }
-      const error = state.error === storageMessages.unavailable ? null : state.error
+      const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
       let me = state.me
       if (me !== null && !data.people.some((p) => p.id === me)) {
         writeMe(null)
@@ -314,6 +353,13 @@ export function createAppStore(
       return store.update((data) => toggleAttendance(data, festivalId, me))
     },
 
+    markComing(festivalId, personId) {
+      const known = (data: AppData) =>
+        data.festivals.some((f) => f.id === festivalId) && data.people.some((p) => p.id === personId)
+      if (!known(state.data)) return false
+      return store.update((data) => markComing(data, festivalId, personId)) && known(state.data)
+    },
+
     addPerson(values) {
       if (!makePersonFormSchema(state.data.people).safeParse(values).success) return null
       const id = newId()
@@ -330,16 +376,32 @@ export function createAppStore(
     },
 
     setMe(personId) {
+      if (personId !== null && !state.data.people.some((p) => p.id === personId)) return false
+      if (state.readOnly) return refuse()
       if (!writeMe(personId)) {
         set({ ...state, error: storageMessages.unavailable })
-        return
+        return false
       }
       set({ ...state, me: personId })
+      return true
     },
 
     dismissError() {
+      if (state.readOnly) return
       set({ ...state, error: null })
     },
+
+    reload() {
+      const next = loadState(storage, now)
+      if (next.readOnly) readOnlyMessage = next.error ?? storageMessages.unavailable
+      set(next)
+    },
+  }
+  // SC-003: another tab saved; show its data instead of a stale copy.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (event) => {
+      if (event.key === null || event.key === DATA_KEY || event.key === ME_KEY) store.reload()
+    })
   }
   return store
 }
@@ -362,6 +424,7 @@ export function useAppData(store: AppStore = getAppStore()) {
     updateFestival: store.updateFestival,
     deleteFestival: store.deleteFestival,
     toggleAttendance: store.toggleAttendance,
+    markComing: store.markComing,
     addPerson: store.addPerson,
     updatePerson: store.updatePerson,
     deletePerson: store.deletePerson,

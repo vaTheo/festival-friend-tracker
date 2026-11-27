@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 import App from '@/App'
@@ -38,5 +38,27 @@ describe('App shell', () => {
     expect(alert).toHaveTextContent(storageMessages.unreadable)
     await userEvent.click(within(alert).getByRole('button', { name: 'Fermer' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('read-only mode (FR-013)', () => {
+  test('the read-only message cannot be dismissed and a refused delete keeps its dialog open', async () => {
+    localStorage.setItem(DATA_KEY, JSON.stringify({ ...data, version: 2 }))
+    const store = createAppStore()
+    render(<App store={store} />)
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent(storageMessages.newerVersion)
+    expect(within(alert).queryByRole('button', { name: 'Fermer' })).not.toBeInTheDocument()
+    act(() => store.dismissError())
+    expect(screen.getByRole('alert')).toHaveTextContent(storageMessages.newerVersion)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Personnes' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    const confirm = await screen.findByRole('alertdialog')
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Supprimer' }))
+    // Nothing was deleted: the confirmation stays open and Théo is still listed.
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    // The modal hides the banner from the accessibility tree while it is open.
+    expect(screen.getByRole('alert', { hidden: true })).toHaveTextContent(storageMessages.newerVersion)
   })
 })

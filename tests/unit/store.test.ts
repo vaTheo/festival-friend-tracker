@@ -298,3 +298,79 @@ describe('store.addFestival', () => {
     expect(result.current.data.attendance).toEqual([])
   })
 })
+
+describe('final review fixes', () => {
+  const lea = { id: 'p2', name: 'Léa', color: '#16A34A' }
+  const otherTabWrites = (storage: FakeStorage, data: AppData) => storage.items.set(DATA_KEY, JSON.stringify(data))
+
+  test('read-only: the message stays visible, even after dismissing it or a refused change', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 2 }) })
+    const store = createAppStore(storage, now)
+    store.dismissError()
+    expect(store.getState().error).toBe(storageMessages.newerVersion)
+    expect(store.deletePerson('p1')).toBe(false)
+    expect(store.getState().error).toBe(storageMessages.newerVersion)
+  })
+
+  test('a write never discards data another tab saved since this tab loaded', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    otherTabWrites(storage, { ...sample, people: [...sample.people, lea] })
+    expect(store.addFestival(formValues)).not.toBeNull()
+    const saved = JSON.parse(storage.getItem(DATA_KEY)!) as AppData
+    expect(saved.people.map((p) => p.id)).toEqual(['p1', 'p2'])
+    expect(saved.festivals).toHaveLength(2)
+    expect(store.getState().data).toEqual(saved)
+  })
+
+  test('a write refused when another tab left newer-version data behind', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    const newer = JSON.stringify({ ...sample, version: 2 })
+    storage.items.set(DATA_KEY, newer)
+    expect(store.deleteFestival('f1')).toBe(false)
+    expect(storage.getItem(DATA_KEY)).toBe(newer)
+    expect(store.getState().readOnly).toBe(true)
+    expect(store.getState().error).toBe(storageMessages.newerVersion)
+  })
+
+  test('a storage event from another tab reloads the state', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    let calls = 0
+    store.subscribe(() => calls++)
+    otherTabWrites(storage, { ...sample, people: [...sample.people, lea] })
+    storage.items.set(ME_KEY, 'p2')
+    window.dispatchEvent(new StorageEvent('storage', { key: DATA_KEY }))
+    expect(store.getState().data.people.map((p) => p.id)).toEqual(['p1', 'p2'])
+    expect(store.getState().me).toBe('p2')
+    expect(calls).toBeGreaterThan(0)
+  })
+
+  test('setMe refuses an unknown person and does not write in read-only mode', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
+    const store = createAppStore(storage, now)
+    expect(store.setMe('nobody')).toBe(false)
+    expect(storage.getItem(ME_KEY)).toBeNull()
+    expect(store.getState().me).toBeNull()
+
+    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 2 }) })
+    const readOnly = createAppStore(newer, now)
+    expect(readOnly.setMe('p1')).toBe(false)
+    expect(newer.getItem(ME_KEY)).toBeNull()
+    expect(readOnly.getState().me).toBeNull()
+  })
+
+  test('markComing is idempotent', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, people: [...sample.people, lea] }) })
+    const store = createAppStore(storage, now)
+    expect(store.markComing('f1', 'p1')).toBe(true)
+    expect(store.markComing('f1', 'p2')).toBe(true)
+    expect(store.markComing('f1', 'p2')).toBe(true)
+    expect(store.getState().data.attendance).toEqual([
+      { festivalId: 'f1', personId: 'p1' },
+      { festivalId: 'f1', personId: 'p2' },
+    ])
+    expect(store.markComing('missing', 'p2')).toBe(false)
+  })
+})

@@ -25,15 +25,19 @@ test('seeded app opens on 1 June 2027 with the shell and no error', async ({ pag
   await expect(page.getByRole('button', { name: 'Qui es-tu ?' })).toBeVisible()
 })
 
-test('empty seed and broken data', async ({ page }) => {
+test('empty seed and broken data', async ({ page, browser }) => {
   await seed(page, { data: emptyData, me: null })
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Qui es-tu ?' })).toBeVisible()
 
-  const broken = await page.context().newPage()
+  // Its own browser context: a tab of the same one would see the broken
+  // write through the storage event and back it up first (cross-tab sync).
+  const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
+  const broken = await context.newPage()
   await seed(broken, { rawData: '{broken' })
   await broken.goto('/')
   await expect(broken.getByRole('alert')).toContainText(
     'Données illisibles, le calendrier repart de zéro',
   )
+  await context.close()
 })
