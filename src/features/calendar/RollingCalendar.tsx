@@ -1,23 +1,34 @@
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
+import interactionPlugin from '@fullcalendar/react/interaction'
 import frLocale from '@fullcalendar/react/locales/fr'
 import classicTheme from '@fullcalendar/react/themes/classic'
 import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
 import '@fullcalendar/react/themes/classic/palette.css'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { Button } from '@/components/ui/button'
 import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
 import type { Festival, IsoDate } from '@/domain/types'
+import { TOUCH_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { FestivalBar } from './FestivalBar'
 import { MonthLabel } from './MonthLabel'
+import { useDragAutoScroll } from './useDragAutoScroll'
 import { initialRange, monthLabel, widenRange, type CalendarRange } from './range'
 
 export interface RollingCalendarHandle {
   /** Scrolls so the week of today is the top row. */
   scrollToToday(): void
+  /** Current scroll offset of the calendar, to restore it later. */
+  getScrollTop(): number
+  setScrollTop(top: number): void
 }
 
 interface RollingCalendarProps {
   festivals: Festival[]
+  /** A range of days was selected (both days included). */
+  onSelectRange?(startDate: IsoDate, endDate: IsoDate): void
+  onFestivalClick?(festivalId: string): void
   ref?: Ref<RollingCalendarHandle>
 }
 
@@ -62,7 +73,7 @@ function scrollToWeek(scroller: HTMLElement, date: IsoDate, behavior: ScrollBeha
   return true
 }
 
-export function RollingCalendar({ festivals, ref }: RollingCalendarProps) {
+export function RollingCalendar({ festivals, onSelectRange, onFestivalClick, ref }: RollingCalendarProps) {
   const [today] = useState(() => toIsoDate(new Date()))
   const [range, setRange] = useState<CalendarRange>(() => initialRange(today))
   const [label, setLabel] = useState(() => monthLabel(startOfWeek(today)))
@@ -85,7 +96,35 @@ export function RollingCalendar({ festivals, ref }: RollingCalendarProps) {
     [today],
   )
 
-  useImperativeHandle(ref, () => ({ scrollToToday: () => scrollToToday('smooth') }), [scrollToToday])
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToToday: () => scrollToToday('smooth'),
+      getScrollTop: () => scrollerRef.current?.scrollTop ?? 0,
+      setScrollTop: (top) => {
+        if (scrollerRef.current) scrollerRef.current.scrollTop = top
+      },
+    }),
+    [scrollToToday],
+  )
+
+  // Range selection (research.md R4): click-drag with a mouse; on touch or
+  // narrow screens, tap the first day then the last day.
+  const touch = useMediaQuery(TOUCH_QUERY)
+  const [rangeStart, setRangeStart] = useState<IsoDate | null>(null)
+
+  const handleMouseDown = useDragAutoScroll(scrollerRef, visibleTop)
+
+  const handleDateClick = (date: IsoDate) => {
+    if (!touch) return
+    if (rangeStart === null) {
+      setRangeStart(date)
+      return
+    }
+    setRangeStart(null)
+    const [start, end] = date < rangeStart ? [date, rangeStart] : [rangeStart, date]
+    onSelectRange?.(start, end)
+  }
 
   useLayoutEffect(() => scrollToToday('instant'), [scrollToToday])
 
@@ -139,17 +178,30 @@ export function RollingCalendar({ festivals, ref }: RollingCalendarProps) {
   )
 
   return (
-    <section data-testid="calendar" aria-label="Calendrier">
+    <section data-testid="calendar" aria-label="Calendrier" className="relative">
       <MonthLabel label={label} />
+      {rangeStart && (
+        // Over the month label, so the grid does not move between the two taps.
+        <div
+          role="status"
+          className="absolute inset-x-0 top-0 z-20 flex h-10 items-center justify-between gap-2 rounded-md border bg-muted px-3 text-sm"
+        >
+          <span>Choisis le dernier jour</span>
+          <Button variant="ghost" size="sm" onClick={() => setRangeStart(null)}>
+            Annuler
+          </Button>
+        </div>
+      )}
       <div
         data-calendar-scroller
         ref={scrollerRef}
         onScroll={handleScroll}
+        onMouseDown={touch ? undefined : handleMouseDown}
         // 5 week rows of 6rem plus the weekday header.
         className="h-[calc(5*6rem+2rem)] overflow-y-auto overscroll-contain"
       >
         <FullCalendar
-          plugins={[dayGridPlugin, classicTheme]}
+          plugins={[dayGridPlugin, interactionPlugin, classicTheme]}
           locale={frLocale}
           initialView="dayGrid"
           visibleRange={range}
@@ -160,6 +212,21 @@ export function RollingCalendar({ festivals, ref }: RollingCalendarProps) {
           aspectRatio={100}
           dayRowClass="min-h-24"
           events={events}
+          // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
+          dayMaxEvents={2}
+          eventContent={(info) => <FestivalBar festivalId={info.event.id} name={info.event.title} />}
+          eventClick={(info) => {
+            info.jsEvent.preventDefault()
+            onFestivalClick?.(info.event.id)
+          }}
+          selectable={!touch}
+          select={(info) => {
+            info.view.calendar.unselect()
+            onSelectRange?.(info.startStr, addDays(info.endStr, -1)) // FullCalendar ends are exclusive
+          }}
+          dateClick={(info) => handleDateClick(info.dateStr)}
+          // Phone: mark the first tapped day until the last one is chosen.
+          dayCellClass={(info) => (toIsoDate(info.date) === rangeStart ? 'range-start bg-primary/15' : '')}
         />
       </div>
     </section>
