@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test'
+import { emptyData, seed } from './fixtures'
+
+test('seeded app opens on 1 June 2027 with the shell and no error', async ({ page }) => {
+  await seed(page)
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Je suis : Théo/ })).toBeVisible()
+  for (const name of ["Aujourd'hui", 'Ajouter un festival', 'Personnes']) {
+    await expect(page.getByRole('button', { name })).toBeVisible()
+  }
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(await page.evaluate(() => new Date().toDateString())).toBe('Tue Jun 01 2027')
+
+  // No horizontal scroll, also at phone width.
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+
+  // Reload keeps what is stored rather than seeding again.
+  await page.evaluate(() => localStorage.removeItem('fft:me'))
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Qui es-tu ?' })).toBeVisible()
+})
+
+test('empty seed and broken data', async ({ page }) => {
+  await seed(page, { data: emptyData, me: null })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Qui es-tu ?' })).toBeVisible()
+
+  const broken = await page.context().newPage()
+  await seed(broken, { rawData: '{broken' })
+  await broken.goto('/')
+  await expect(broken.getByRole('alert')).toContainText(
+    'Données illisibles, le calendrier repart de zéro',
+  )
+})

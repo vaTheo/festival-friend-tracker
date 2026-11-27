@@ -24,14 +24,14 @@ description: "Task list for the Festival Calendar UI"
 
 **Purpose**: a running, empty Vite app with the chosen tools.
 
-- [ ] T001 Scaffold Vite + React + TypeScript in the repository root (`package.json`, `index.html`, `vite.config.ts`, `tsconfig.json`, `src/main.tsx`, `src/App.tsx`), keeping README.md, `.claude/` and `.specify/` untouched
-- [ ] T002 Add `.gitignore` for `node_modules/`, `dist/`, `test-results/`, `playwright-report/` in `.gitignore`
-- [ ] T003 Install Tailwind CSS 4 with its Vite plugin and import it in `src/index.css`
-- [ ] T004 Initialise shadcn/ui (`components.json`, `src/lib/utils.ts`) and add Button, Sheet, Dialog, Input, Textarea, Switch, Label, Popover, Form components under `src/components/ui/`
-- [ ] T005 [P] Install `@fullcalendar/react` 7.1 and `temporal-polyfill`, plus react-hook-form, `@hookform/resolvers` and zod 4 (research.md R2, R7) in `package.json`
-- [ ] T006 [P] Configure Vitest + Testing Library + jsdom in `vite.config.ts` and `tests/unit/setup.ts`
-- [ ] T007 [P] Configure Playwright (Chromium; projects `desktop` 1280×800 and `phone` 375×812; base URL from the Vite dev server) in `playwright.config.ts`
-- [ ] T008 Add npm scripts `dev`, `build`, `typecheck`, `test`, `e2e`, `screenshots` as listed in quickstart.md, in `package.json`
+- [x] T001 Scaffold Vite + React + TypeScript in the repository root (`package.json`, `index.html`, `vite.config.ts`, `tsconfig.json`, `src/main.tsx`, `src/App.tsx`), keeping README.md, `.claude/` and `.specify/` untouched
+- [x] T002 Add `.gitignore` for `node_modules/`, `dist/`, `test-results/`, `playwright-report/` in `.gitignore`
+- [x] T003 Install Tailwind CSS 4 with its Vite plugin and import it in `src/index.css`
+- [x] T004 Initialise shadcn/ui (`components.json`, `src/lib/utils.ts`) and add Button, Sheet, Dialog, Input, Textarea, Switch, Label, Popover, Form components under `src/components/ui/`
+- [x] T005 [P] Install `@fullcalendar/react` 7.1 and `temporal-polyfill`, plus react-hook-form, `@hookform/resolvers` and zod 4 (research.md R2, R7) in `package.json`
+- [x] T006 [P] Configure Vitest + Testing Library + jsdom in `vite.config.ts` and `tests/unit/setup.ts`
+- [x] T007 [P] Configure Playwright (Chromium; projects `desktop` 1280×800 and `phone` 375×812; base URL from the Vite dev server) in `playwright.config.ts`
+- [x] T008 Add npm scripts `dev`, `build`, `typecheck`, `test`, `e2e`, `screenshots` as listed in quickstart.md, in `package.json`
 
 **Checkpoint**: `npm run dev` serves an empty page; `npm run typecheck`, `npm run test` and `npm run e2e` run (with zero or placeholder tests).
 
@@ -41,15 +41,15 @@ description: "Task list for the Festival Calendar UI"
 
 **Purpose**: domain types, validation, storage and the app shell that every story uses.
 
-- [ ] T009 [P] Define `Festival`, `Person`, `Attendance`, `AppData` types per data-model.md (`Festival.*`, `Person.*`, `Attendance.*`) in `src/domain/types.ts`
-- [ ] T010 [P] Write failing unit tests for the schemas (valid festival; empty name; end before start; bad URL; end time before start time on a one-day festival; duplicate person name) in `tests/unit/schema.test.ts`
-- [ ] T011 Implement zod schemas for the festival form and the stored document: data-model.md `Festival.name`, `Festival.startDate`, `Festival.endDate`, `Festival.startTime`, `Festival.endTime`, `Festival.camping`, `Festival.musicStyle`, `Festival.volunteering`, `Festival.eventUrl`, `Festival.ticketUrl`, `Festival.notes`, `Festival.id`, `Festival.createdAt`, `Festival.updatedAt`; `Person.id`, `Person.name`, `Person.color`; `Attendance.festivalId`, `Attendance.personId` (pair unique), with French error messages, in `src/domain/schema.ts`
-- [ ] T012 [P] Write failing unit tests for date helpers (inclusive day count, ISO ↔ `dd/MM/yyyy`, Monday-first week start, "du … au …" label with optional times) in `tests/unit/dates.test.ts`
-- [ ] T013 [P] Implement the date helpers (research.md R9) in `src/domain/dates.ts`
-- [ ] T014 Write failing unit tests for the store per contracts/storage.md: empty default, round trip, invalid JSON → backup key + empty data + error flag, orphan attendance dropped, higher version → read-only, write failure → error and rollback, `fft:me` cleared when the person is missing, in `tests/unit/store.test.ts`
-- [ ] T015 Implement the store (load, validate, save the whole document, `fft:me` identity, error state) and a `useAppData` React hook exposing actions per data-model.md state changes, in `src/storage/store.ts`
-- [ ] T016 Build the app shell per contracts/ui.md: header with title "Festivals entre amis" and placeholder slots for identity picker, "Aujourd'hui", "Ajouter un festival", "Personnes"; storage error banner (`role="alert"`); French `lang`; neutral styling, in `src/App.tsx`
-- [ ] T017 [P] Add the Playwright seed helper (writes a fixed `fft:data` and `fft:me` into localStorage before load, freezes the date at 2027-06-01) and seed fixtures (3 people, 6 festivals incl. one overlap and one crossing June→July) in `tests/e2e/fixtures.ts`
+- [x] T009 [P] Define `Festival`, `Person`, `Attendance`, `AppData` types per data-model.md (`Festival.*`, `Person.*`, `Attendance.*`) in `src/domain/types.ts`
+- [x] T010 [P] Write failing unit tests for the schemas (valid festival; empty name; end before start; bad URL; end time before start time on a one-day festival; duplicate person name) in `tests/unit/schema.test.ts`
+- [x] T011 Implement zod schemas for the festival form and the stored document: data-model.md `Festival.name`, `Festival.startDate`, `Festival.endDate`, `Festival.startTime`, `Festival.endTime`, `Festival.camping`, `Festival.musicStyle`, `Festival.volunteering`, `Festival.eventUrl`, `Festival.ticketUrl`, `Festival.notes`, `Festival.id`, `Festival.createdAt`, `Festival.updatedAt`; `Person.id`, `Person.name`, `Person.color`; `Attendance.festivalId`, `Attendance.personId` (pair unique), with French error messages, in `src/domain/schema.ts`
+- [x] T012 [P] Write failing unit tests for date helpers (inclusive day count, ISO ↔ `dd/MM/yyyy`, Monday-first week start, "du … au …" label with optional times) in `tests/unit/dates.test.ts`
+- [x] T013 [P] Implement the date helpers (research.md R9) in `src/domain/dates.ts`
+- [x] T014 Write failing unit tests for the store per contracts/storage.md: empty default, round trip, invalid JSON → backup key + empty data + error flag, orphan attendance dropped, higher version → read-only, write failure → error and rollback, `fft:me` cleared when the person is missing, in `tests/unit/store.test.ts`
+- [x] T015 Implement the store (load, validate, save the whole document, `fft:me` identity, error state) and a `useAppData` React hook exposing actions per data-model.md state changes, in `src/storage/store.ts`
+- [x] T016 Build the app shell per contracts/ui.md: header with title "Festivals entre amis" and placeholder slots for identity picker, "Aujourd'hui", "Ajouter un festival", "Personnes"; storage error banner (`role="alert"`); French `lang`; neutral styling, in `src/App.tsx`
+- [x] T017 [P] Add the Playwright seed helper (writes a fixed `fft:data` and `fft:me` into localStorage before load, freezes the date at 2027-06-01) and seed fixtures (3 people, 6 festivals incl. one overlap and one crossing June→July) in `tests/e2e/fixtures.ts`
 
 **Checkpoint**: unit tests for schema, dates and store pass; the shell renders and shows the error banner when storage is broken.
 
