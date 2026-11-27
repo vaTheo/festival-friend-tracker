@@ -11,6 +11,7 @@ export default defineConfig({
   use: {
     baseURL,
     locale: 'fr-FR',
+    timezoneId: 'Europe/Paris',
     trace: 'retain-on-failure',
   },
   projects: [
