@@ -1,0 +1,51 @@
+# Guide Agents - tests
+
+Ce guide complète `AGENTS.md` racine pour tout ce qui vit sous `tests/`.
+Lire ce contrat avant toute création ou modification de test.
+Le [guide d'exécution](../book/src/specs/dev-guide/003-testing.md) porte les commandes
+et la boucle de captures ; le skill `.agents/skills/e2e-test-execution/SKILL.md` fournit
+les commandes opératoires Playwright.
+
+## Objectif
+- Prouver chaque story et chaque exigence de `specs/001-festival-calendar-ui/spec.md` par un test qui échoue sans le code.
+- Garder une suite rapide et déterministe : logique pure en Vitest, parcours utilisateur en Playwright.
+
+## Organisation des dossiers
+- `tests/unit/` : Vitest + jsdom (`*.test.ts`, `*.test.tsx`). Domaine (`dates`, `schema`, `id`), store (`store`, `people`, `attendance`, `festival-edit`), calendrier (`calendar-range`, `dots`), rendu (`app`). `setup.ts` charge jest-dom ; `fake-storage.ts` remplace `localStorage`.
+- `tests/e2e/` : Playwright, une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`, `screenshots` (`@screenshots`) et `perf` (`@perf`).
+- `tests/e2e/fixtures.ts` : jeu de données unique (`people`, `festivals`, `SEED_NOW` = 1 juin 2027) et `seed()` qui écrit `localStorage` et fige l'horloge.
+- `tests/e2e/helpers.ts` : sélecteurs et actions partagés (`scroller`, `dayCell`, `bars`, `storedData`, `scrollToWeek`). Les réutiliser plutôt que dupliquer.
+
+## Règles
+- Rouge avant vert : écrire le test, le voir échouer pour la bonne raison, puis implémenter.
+- `1 bug = 2 nouveaux tests minimum` : un test de non-régression qui reproduit le bug, un test de robustesse (cas limite, volume, phone 375 px, deux onglets).
+- Chaque nouveau `test(...)` est précédé d'un bloc d'intention de 3 lignes :
+  ```ts
+  // Given un festival sans participant
+  // When Théo clique sur « Je viens »
+  // Then un point bleu apparaît sous le nom
+  ```
+- Sélectionner par rôle et libellé français (`getByRole('button', { name: 'Je viens' })`), sinon par `data-testid` du contrat `contracts/ui.md`. Jamais par classe CSS de FullCalendar quand un rôle ou un test id existe.
+- Pas d'id en dur quand une clé de fixture existe : utiliser `people.theo.id`, `festivals.<clé>.id` depuis `tests/e2e/fixtures.ts`.
+- Pas d'assertion de cardinalité globale fragile (« 6 barres ») sauf si le test construit lui-même ce jeu de données.
+- Pas de `waitForTimeout`, pas de timeout gonflé, pas de relance jusqu'au vert : attendre une condition observable (`expect(...).toBeVisible()`, `toHaveCount`, `expect.poll`).
+- Dates : toujours via `seed()` et `SEED_NOW` ; aucun test ne dépend de la date réelle.
+- Le stockage s'injecte (`createAppStore(new FakeStorage())`) ; ne pas mocker `window.localStorage` à la main dans un test unitaire.
+
+## Exception admise
+- `tests/e2e/screenshots.spec.ts` attend 400 ms avant chaque capture pour laisser finir les animations de Sheet et Dialog. Conditions : uniquement dans `shoot()`, uniquement pour une image (aucune assertion n'en dépend), hors de `npm run e2e`.
+
+## Commandes utiles
+```bash
+npm run test                                  # tous les tests unitaires
+npx vitest run tests/unit/store.test.ts       # un fichier
+npm run e2e                                   # Playwright desktop + phone
+npx playwright test tests/e2e/us4-attendance.spec.ts --project=desktop
+npm run screenshots                           # captures -> test-results/screenshots/
+```
+
+## Ressources
+- `book/src/specs/dev-guide/003-testing.md` : exécution, boucle de captures, rapport HTML.
+- `playwright.config.ts` : projets `desktop` (1280×800) et `phone` (375×812), locale `fr-FR`, fuseau `Europe/Paris`.
+- `vite.config.ts` (bloc `test`) : environnement jsdom, `tests/unit/setup.ts`.
+- `specs/001-festival-calendar-ui/quickstart.md` : scénarios manuels par story.

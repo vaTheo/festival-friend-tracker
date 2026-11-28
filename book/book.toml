@@ -1,0 +1,9 @@
+[book]
+authors = ["festival-friend-tracker"]
+language = "fr"
+src = "src"
+title = "Festival Friend Tracker Documentation"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"

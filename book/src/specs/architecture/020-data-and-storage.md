@@ -1,0 +1,39 @@
+# Data and Storage
+
+The field tables and the full JSON example live in the spec folder; this page gives the
+shape and the guarantees. Sources: [data-model.md](../../../../specs/001-festival-calendar-ui/data-model.md),
+[contracts/storage.md](../../../../specs/001-festival-calendar-ui/contracts/storage.md).
+
+## Entities
+
+- **Festival**: name, `startDate` / `endDate` (`YYYY-MM-DD`, inclusive), optional times (card only), camping, music style, volunteering, event and ticket links, notes, timestamps.
+- **Person**: name (unique, case-insensitive) and one of 12 colours.
+- **Attendance**: a unique (festivalId, personId) pair. Festival 1 — * Attendance * — 1 Person.
+- **Identity**: the person id chosen in this browser; not part of the shared document.
+
+Vocabulary: `.specify/memory/glossary.md`.
+
+## Keys
+
+| Key | Content |
+|-----|---------|
+| `fft:data` | `{ version: 1, festivals, people, attendance }`, validated with zod on load |
+| `fft:me` | person id of the identity, or absent |
+| `fft:data:backup-<timestamp>` | raw value kept when `fft:data` could not be read |
+
+## Guarantees
+
+- Every change writes the whole document (the data is tiny: tens of festivals).
+- Missing key: empty document. Unknown fields are dropped. Attendance rows pointing to a missing festival or person are dropped on load.
+- Unreadable JSON or failed validation: the app opens empty, shows "Données illisibles, le calendrier repart de zéro", and keeps the raw value as a backup.
+- A `version` higher than the app knows: read-only mode with a message, nothing is overwritten.
+- A failed write (quota or storage blocked): "Impossible d'enregistrer : le stockage du navigateur est indisponible", and the change is rolled back in the UI.
+- `fft:me` pointing to a missing person is cleared on load.
+
+## State changes
+
+- Creating a festival while an identity is chosen also marks that person as coming.
+- Deleting a festival removes its attendance; deleting a person removes their attendance and clears the identity if it was them.
+- Renaming or recolouring a person updates every dot, since dots read from the person.
+
+Implementation: `src/storage/store.ts`, `src/domain/schema.ts`. Why localStorage and how tabs stay in sync: [ADR-0002](700-adr/ADR-0002-localstorage-and-cross-tab-sync.md).

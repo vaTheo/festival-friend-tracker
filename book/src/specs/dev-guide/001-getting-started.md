@@ -1,0 +1,35 @@
+# Démarrage
+
+## Prérequis
+
+- Node 24 et npm.
+- Navigateur Chromium de Playwright, une fois : `npx playwright install chromium`
+  (sur une distribution non reconnue par Playwright, voir `.agents/skills/e2e-test-execution/SKILL.md`).
+
+## Installer et lancer
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Vite 8 refuse de lancer un second serveur de dev pour le même projet (« Found another Vite dev process »). Réutiliser celui qui tourne sur http://localhost:5173, ou forcer un autre port : `npm run dev -- --port 5174 --bypass-lock`.
+
+## Build de production
+
+```bash
+npm run build        # tsc -b && vite build -> dist/
+npm run preview      # sert dist/ sur http://localhost:4173
+```
+
+L'app est un ensemble de fichiers statiques : `dist/` peut être servi par n'importe quel serveur web.
+
+## Vérifier l'installation
+
+```bash
+npm run typecheck
+npm run test
+npm run e2e
+```
+
+Scénarios manuels par story : [quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md).

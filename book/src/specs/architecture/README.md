@@ -1,0 +1,24 @@
+# Architecture
+
+This section describes how festival-friend-tracker is built and the decisions behind it.
+
+## Reading order
+
+1. `001-overview.md`
+2. `010-source-layout.md`
+3. `020-data-and-storage.md`
+4. `030-ui-contract.md`
+5. `700-adr/` (ADR-0001 to ADR-0003)
+6. `800-limits-roadmap.md`
+
+## Use this section for
+
+- understanding the app end to end before changing it
+- finding where a piece of logic lives
+- the stored data format and its guarantees
+- why FullCalendar, localStorage and shadcn/ui were chosen
+
+## Related sections
+
+- [Dev Guide](../dev-guide/README.md) for setup, coding rules and tests
+- [Implementation](../implementation/README.md) for feature specs, plans and tasks

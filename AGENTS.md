@@ -1,0 +1,103 @@
+# Repository Guidelines
+
+`CLAUDE.md` est un lien symbolique vers ce fichier. Conserver ce lien : Claude et
+Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diverger.
+
+## Project Structure & Module Organization
+
+- `src/` contient l'application React (Vite) ; point d'entrée `src/main.tsx`, mise en page `src/App.tsx`.
+- `src/domain/` : types, schémas zod, dates, palette, ids. Aucun import React ni accès au stockage.
+- `src/storage/store.ts` : seul module qui lit et écrit `localStorage` (document versionné, identité, synchro entre onglets).
+- `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`).
+- `src/components/ui/` : composants shadcn/ui générés par la CLI ; ne les modifier qu'en connaissance de cause.
+- `tests/unit/` (Vitest + Testing Library) et `tests/e2e/` (Playwright) ; obligations dans `tests/AGENTS.md`.
+- `specs/<NNN-feature>/` : artefacts spec-kit par fonctionnalité (spec, plan, research, data-model, contracts, quickstart, tasks).
+- La documentation officielle vit **exclusivement** dans le mdBook `book/` (sources sous `book/src/`, config `book/book.toml`, sommaire `book/src/SUMMARY.md`).
+- **INTERDIT : répertoire `docs/`.** Ne jamais créer de `docs/` ni de notes ad hoc à la racine. Toute page va dans `book/src/specs/` au bon emplacement (`architecture/`, `dev-guide/`, `implementation/`) et doit être déclarée dans `book/src/SUMMARY.md` dans le même lot.
+
+## Sources of Truth
+
+- Source de vérité produit : `specs/001-festival-calendar-ui/spec.md` (stories, FR, SC) ; en cas de doute sur un comportement, la spec tranche.
+- Source de vérité données et stockage : `specs/001-festival-calendar-ui/data-model.md` + `specs/001-festival-calendar-ui/contracts/storage.md`.
+- Source de vérité UI (libellés français, rôles, `data-testid`) : `specs/001-festival-calendar-ui/contracts/ui.md`.
+- Source de vérité principes : `.specify/memory/constitution.md` ; vocabulaire métier : `.specify/memory/glossary.md`.
+- Source de vérité tests : obligations dans `tests/AGENTS.md`, exécution dans `book/src/specs/dev-guide/003-testing.md`, commandes opératoires dans `.agents/skills/e2e-test-execution/SKILL.md`.
+- Source de vérité architecture : `book/src/specs/architecture/` (pages + ADR) et le code effectif sous `src/`.
+- `README.md` reste un point d'entrée vers ces sources, pas une copie.
+- En cas de conflit documentation vs scripts réels, `package.json` (scripts npm) et le code priment.
+
+## Reusable Workflows (Skills)
+
+- Les politiques obligatoires restent dans les `AGENTS.md` de périmètre.
+- Les procédures réutilisables sont externalisées dans `.agents/skills/**` (`.claude/skills` est un lien symbolique vers ce dossier ; le conserver) :
+  - `global-rules` : comportement de l'agent, arbitrage AGENTS vs SKILL, maintenance des skills et de la doc.
+  - `e2e-test-execution` : lancer Playwright ici (projets desktop/phone, tags `@screenshots` / `@perf`, locale fr, override de plateforme).
+  - `speckit-*` : cycle spec-kit (`specify`, `clarify`, `plan`, `tasks`, `analyze`, `checklist`, `implement`, `converge`, `constitution`).
+
+## Architecture First
+
+- Toute fonctionnalité commence par une réflexion avant le code : comportement attendu (spec), invariants des données, impact sur le document `fft:data` (version, migration), stratégie de test.
+- Les sujets structurants passent par spec-kit (`specs/<NNN-feature>/`) ; les décisions durables deviennent un ADR dans `book/src/specs/architecture/700-adr/`.
+- Garder la logique métier hors de React : transformations pures `(data: AppData) => AppData` dans `src/storage/store.ts` ou `src/domain/`, testées en unitaire.
+- Tout changement du format stocké incrémente `version` et prévoit la lecture des anciennes données ; ne jamais écraser des données illisibles (sauvegarde `fft:data:backup-*`).
+
+## Build, Test, and Development Commands
+
+```bash
+npm install          # install dependencies
+npm run dev          # Vite dev server on http://localhost:5173
+npm run typecheck    # tsc -b, no errors expected
+npm run test         # Vitest unit tests (tests/unit)
+npm run e2e          # Playwright, desktop + phone, without @screenshots and @perf
+npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
+npm run perf         # production build + @perf check (SC-004), one worker
+npm run build        # tsc -b && vite build -> dist/
+npm run preview      # serve dist/ on http://localhost:4173
+```
+
+## Coding Style & Naming Conventions
+
+- TypeScript strict ; 2 espaces, apostrophes simples, pas de point-virgule (style du code existant).
+- Imports applicatifs via l'alias `@/` (`@/domain/...`, `@/storage/store`) ; `import type` pour les références purement typées.
+- Composants React en PascalCase (`FestivalCard.tsx`), modules utilitaires en camelCase ou kebab-case (`range.ts`, `use-media-query.ts`).
+- Interdiction d'introduire `any` (code et tests) sauf absence d'alternative typée, justifiée au plus près du code.
+- Éviter les fonctions définies dans d'autres fonctions quand une fonction de module nommée suffit.
+- Avant d'ajouter du code, chercher si un helper existant couvre déjà le besoin (`src/domain/dates.ts`, `src/lib/utils.ts`, `tests/e2e/helpers.ts`).
+- Textes visibles en français ; les libellés du contrat UI ne changent pas sans mettre à jour `contracts/ui.md` et les tests.
+- Style visuel volontairement neutre (Tailwind + shadcn/ui par défaut) jusqu'à la PR de design.
+
+## Generated Code Objectives
+
+- Chaque module commence par un commentaire court sur son objectif quand il n'est pas évident (voir `src/storage/store.ts`, `src/domain/dates.ts`).
+- Commentaires : 1 à 2 lignes, le pourquoi (décision, invariant, garde de régression), jamais une paraphrase du code.
+- Code le plus court correct ; code mort supprimé dans le périmètre touché.
+
+## Testing Guidelines
+
+- Lire `tests/AGENTS.md` avant de créer ou modifier un test.
+- Une régression doit échouer avant la correction (rouge avant vert).
+- Règle bugfix : `1 bug = 2 nouveaux tests minimum` (un test de non-régression qui reproduit le bug, un test de robustesse : cas limite, volume, autre largeur d'écran).
+- Ne pas stabiliser un test en augmentant un timeout, en ajoutant un sleep ou en relançant jusqu'au vert ; attendre une condition observable.
+- **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer les e2e (`npm run e2e`), prendre des captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
+- Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
+- Lancer `npm run typecheck`, `npm run test` et `npm run e2e` avant chaque commit qui touche `src/` ou `tests/`.
+
+## Commit & Pull Request Guidelines
+
+- Sujets courts à l'impératif ou préfixés par l'identifiant de tâche spec-kit (`T049: ...`), comme l'historique.
+- Une PR décrit le problème, les notes d'implémentation, les preuves de test (`npm run test`, `npm run e2e`, `npm run build`) et des captures pour tout changement d'UI. Gabarit : `.github/pull_request_template.md`.
+- Toute PR de bugfix documente : symptôme, cause racine, stratégie de correction, raison des 2 nouveaux tests.
+- Cocher la tâche correspondante dans `specs/<NNN-feature>/tasks.md` dans le même commit.
+
+## Delivery Workflow (Bugfix)
+
+1. Reproduire le bug et identifier la story ou l'exigence (FR/SC) touchée dans la spec.
+2. Écrire un test qui reproduit le bug (il doit échouer).
+3. Écrire un test de robustesse (cas limite, volume, phone 375 px, plusieurs onglets).
+4. Implémenter la correction, avec un commentaire court sur l'invariant protégé.
+5. Exécuter `npm run typecheck`, `npm run test`, `npm run e2e` (et `npm run screenshots` si l'UI change), puis joindre les preuves dans la PR.
+
+## Security & Configuration Tips
+
+- Aucune donnée ne quitte le navigateur : pas d'appel réseau, pas d'analytics, pas de secret dans le dépôt.
+- Aucun fichier d'environnement n'est nécessaire aujourd'hui ; si un backend arrive, les secrets vont dans un `.env` non versionné.
