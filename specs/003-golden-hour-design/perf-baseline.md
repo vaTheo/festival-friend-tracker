@@ -152,3 +152,62 @@ gags. The card-opening time is reported only (no cut, owner decision 2026-11-28)
 The card scene starts after the measured card paint, so the open-card time barely moves. Toggle
 attendance on desktop rose (485 → 759 ms, under the 1 s budget), probably because the attendee
 change now also rebuilds the card scene (one run, not isolated); T079 re-measures on the final tree.
+
+## Final tree (T079, 2026-11-28)
+
+Two `npm run perf` runs back to back at HEAD `d114e5c` (working tree clean, T074 to T077
+included), i9-13900H, load average 8.6 then 6.8 (other agent sessions running). Both runs:
+bundle check OK (three and the scene engine reached only through dynamic imports;
+`scene-engine` chunk 624 kB / 162 kB gzip, entry 819 kB / 249 kB gzip), 3 passed, 1 skipped
+(the drag test runs on desktop only).
+
+| Measure | desktop run 1 | desktop run 2 | phone run 1 | phone run 2 |
+|---|---|---|---|---|
+| Load to first bar, 5 samples (ms) | 731 / 668 / 642 / 631 / 639 | 750 / 682 / 657 / 646 / 634 | 722 / 714 / 666 / 660 / 661 | 741 / 667 / 680 / 674 / 676 |
+| **Load to first bar, median (ms)** (budget 694 / 724) | **642** | **657** | **666** | **676** |
+| Scroll steps, 13 × one week (ms) | 746 / 563 / 853 / 47 / 269 / 175 / 43 / 49 / 151 / 169 / 55 / 37 / 40 | 782 / 674 / 790 / 43 / 31 / 44 / 40 / 147 / 63 / 59 / 58 / 95 / 149 | 27 / 23 / 35 / 35 / 48 / 137 / 25 / 39 / 146 / 26 / 32 / 148 / 24 | 25 / 146 / 26 / 34 / 33 / 140 / 25 / 35 / 39 / 34 / 36 / 44 / 26 |
+| Slowest scroll step (ms) | 853 | 790 | 148 | 146 |
+| Open card (ms) | 337 | 356 | 183 | 180 |
+| **Toggle attendance (ms)** | **973** | **851** | 358 | 194 |
+| Slowest drag step (ms) | 684 | 774 | n/a | n/a |
+| Drop to painted toast (ms) | 477 | 482 | n/a | n/a |
+| Slowest resize step (ms) | 181 | 168 | n/a | n/a |
+| Resize release to painted toast (ms) | 289 | 280 | n/a | n/a |
+
+Verdict:
+
+- **SC-011 met**: desktop medians 642 / 657 ms against 694 ms (+1.7 % / +4.1 % over the 631 ms
+  baseline), phone 666 / 676 ms against 724 ms (+1.2 % / +2.7 % over 658 ms).
+- **SC-004 met** with scenes animated: every measured interaction is under 1 000 ms.
+- **Bundle split met**: `scripts/check-bundle.mjs` OK in both runs.
+- **Thin margin, to watch**: desktop toggle attendance is the closest to the budget, 973 ms in
+  run 1 (27 ms of margin) and 851 ms in run 2. It was 211 ms before 003, 485 ms with scenes
+  (T061) and 759 ms with the card stage (T073). The likely cause is the one noted at T073: an
+  attendee change rebuilds the card scene and the calendar scenes on the SwiftShader canvas
+  in the same frames. It passes but may fail on a busier machine; deferring the card-scene
+  rebuild after the toggle paint (for example in an idle callback) would restore the margin.
+  Not changed here (T079 only measures).
+- The first three desktop scroll steps (790 to 853 ms) are unchanged from T061 / T073: animated
+  scenes before the governor reaches still mode, under SwiftShader.
+
+### Run 3, after the T078 fixes (2026-11-28)
+
+T078 changed two engine files (`scene-engine.ts`: a `paused` engine now clears the canvas instead
+of leaving the last scenes over empty weeks; `circus.ts`: festoon poles inside the sky window), so
+`npm run perf` ran once more on that tree (load average 7.9): bundle check OK (`scene-engine`
+624 kB / 162 kB gzip, entry 819 kB / 249 kB gzip), 3 passed, 1 skipped.
+
+| Measure | desktop | phone |
+|---|---|---|
+| **Load to first bar, median (ms)** (budget 694 / 724) | **657** (+4.1 %) | **684** (+4.0 %) |
+| Slowest scroll step (ms) | 736 | 145 |
+| Open card (ms) | 344 | 187 |
+| **Toggle attendance (ms)** | **743** | 386 |
+| Slowest drag step (ms) | 711 | n/a |
+| Drop to painted toast (ms) | 472 | n/a |
+| Slowest resize step / release to toast (ms) | 175 / 281 | n/a |
+
+SC-004, SC-011 and the bundle split stay met. The clear on `paused` costs one `clear()` per measure
+pass while no stage is visible and nothing otherwise. The thin desktop toggle-attendance margin is
+an accepted risk (owner decision 2026-11-28: a failing `@perf` budget is reported, not blocking);
+deferring the card-scene rebuild is listed as optional follow-up T083 in `tasks.md`.

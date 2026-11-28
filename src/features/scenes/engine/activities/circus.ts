@@ -535,7 +535,7 @@ export function circusStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, see
 
   return {
     sunX: spec.sunX,
-    layout(width) {
+    layout(width, _usable, frame) {
       const rng = mulberry32(seed)
       const half = width / 2
       pieces = []
@@ -582,12 +582,14 @@ export function circusStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, see
       top.obj.position.set(tentX(troupe.map((c, i) => [xs.get(c) ?? 0, reaches[i]]), half, tentHalf, rng()), 0, -1.75)
       add('bigTop', top)
 
-      const string = festoon(rng, -half + 0.1, half - 0.1, 1.22 * scale, 0.45 * scale, 0.16 * scale)
+      // Poles inside the rounded sky window: at `half - 0.1` they stood on the sand margin (T078).
+      const poleX = half - frame.inset - 0.1
+      const string = festoon(rng, -poleX, poleX, 1.22 * scale, 0.45 * scale, 0.16 * scale)
       string.obj.position.z = -1.25
       rope = string.dispose
       add('festoon', string)
       for (const side of [-1, 1]) {
-        const pole = mesh(G.cyl, toon(WOOD), side * (half - 0.1), 0.61 * scale, -1.25)
+        const pole = mesh(G.cyl, toon(WOOD), side * poleX, 0.61 * scale, -1.25)
         pole.scale.set(0.022 * scale, 1.22 * scale, 0.022 * scale)
         add('festoon', pole)
       }

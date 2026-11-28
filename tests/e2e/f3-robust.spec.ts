@@ -40,6 +40,33 @@ async function showStagedWeek(page: Page, monday: string) {
   await scenesReady(page)
 }
 
+/**
+ * Dates of the fully visible day cells whose lower inner area differs from the first cell of the
+ * same kind (weekday or weekend). On a viewport without festival every such area is plain cell
+ * background, so any difference is a scene left on the canvas. The only test reading pixels: the
+ * stale picture is invisible to the overlay markers (it is the bug the markers cannot see).
+ */
+async function cellsShowingPixels(page: Page): Promise<string[]> {
+  const cells = await page.locator('[data-calendar-scroller]').evaluate((sc) => {
+    const header = sc.querySelector('[role=columnheader]')
+    const top = header?.getBoundingClientRect().bottom ?? sc.getBoundingClientRect().top
+    const bottom = sc.getBoundingClientRect().bottom
+    return [...sc.querySelectorAll<HTMLElement>('[role=cell][data-date]')]
+      .map((el, i) => ({ date: el.dataset.date ?? '', weekend: i % 7 >= 5, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.top >= top - 1 && r.bottom <= bottom + 1)
+      .map(({ date, weekend, r }) => ({ date, weekend, clip: { x: r.left + 16, y: r.bottom - 48, width: 96, height: 32 } }))
+  })
+  const reference = new Map<boolean, Buffer>()
+  const different: string[] = []
+  for (const { date, weekend, clip } of cells) {
+    const shot = await page.screenshot({ clip, animations: 'disabled' })
+    const first = reference.get(weekend)
+    if (!first) reference.set(weekend, shot)
+    else if (!shot.equals(first)) different.push(date)
+  }
+  return different
+}
+
 /** Animations of the header mandala that are still playing (finished ones are not returned). */
 async function runningMandalaAnimations(page: Page): Promise<number> {
   const mandala = page.getByTestId('header-mandala')
@@ -187,6 +214,35 @@ test.describe('robust scenes on desktop (reduced motion)', () => {
     await scrollToWeek(page, EMPTY_WEEK)
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
     await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
+  })
+
+  // Given still scenes drawn on Hellfest's week (T078 regression: ghost scenes on empty weeks)
+  // When the calendar scrolls to a week far from any festival
+  // Then no day cell shows a picture: the canvas is cleared, not left with the last scenes
+  test('a week without festival shows no leftover scene', async ({ page }) => {
+    await openApp(page)
+    await showStagedWeek(page, HELLFEST_WEEK)
+    await scrollToWeek(page, EMPTY_WEEK)
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
+    await scenesReady(page)
+    expect(await cellsShowingPixels(page)).toEqual([])
+  })
+
+  // Given still scenes, then an empty week, then scenes again, at 1920×1080
+  // When the calendar scrolls to another empty week
+  // Then the scenes came back in between and the second empty week is clean too
+  test('scrolling between staged and empty weeks never leaves a scene behind at 1920×1080', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await openApp(page)
+    await showStagedWeek(page, HELLFEST_WEEK)
+    await scrollToWeek(page, EMPTY_WEEK)
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
+    await showStagedWeek(page, HELLFEST_WEEK)
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
+    await scrollToWeek(page, '2028-04-03')
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
+    await scenesReady(page)
+    expect(await cellsShowingPixels(page)).toEqual([])
   })
 
   // Given still scenes on Hellfest's week (T059)

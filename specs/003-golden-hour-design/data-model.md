@@ -281,6 +281,8 @@ Rules:
 - `paused` is reached from `running` and from `still` (a hidden tab or an empty week in still mode
   is also `paused`); leaving `paused` returns to the mode that applies (`still` under reduced motion
   or governor level 2, else `running`). Resuming keeps the same stages and specs.
+- `paused` with zero visible stages clears the canvas (one bare draw): no picture of the stages that
+  scrolled away may stay on screen (T078). A hidden tab leaves the canvas as it is.
 - Engine time comes from the `requestAnimationFrame` timestamp (or `performance.now()`), never
   `Date.now()`: the e2e `seed()` freezes `Date`.
 - Stage input of the engine: `useStages` returns `{ stages: { box, freeHeight, spec }[], viewTop } | null`

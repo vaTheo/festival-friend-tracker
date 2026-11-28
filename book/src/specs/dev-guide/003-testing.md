@@ -26,7 +26,9 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
 - Scènes (feature 003) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
   `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`). L'état se lit sur
-  `scene-overlay`, jamais sur le canvas. `disableWebGL(page)` s'appelle avant `page.goto` (script
+  `scene-overlay`, jamais sur le canvas. Seule exception : `cellsShowingPixels` de `f3-robust`
+  compare des captures de l'intérieur des cellules d'une semaine sans festival (une scène restée sur
+  le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` s'appelle avant `page.goto` (script
   d'init qui fait renvoyer `null` à `getContext('webgl'|'webgl2')`) ; `loseContext(page)` perd le
   contexte du `scene-canvas` par `WEBGL_lose_context` et garde l'extension pour `restoreContext`.
   Toute capture attend des scènes prêtes : `shoot()` appelle `scenesReady(page)`, `shootDriven()`
