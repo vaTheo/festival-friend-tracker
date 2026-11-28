@@ -28,7 +28,7 @@ Sync Impact Report
   - ⚠ `book/src/specs/dev-guide/003-testing.md`, `tests/AGENTS.md`,
     `.agents/skills/e2e-test-execution/SKILL.md`: add the 1920x1080 screenshot width
     (planned as tasks of feature 003, T077)
-  - ⚠ `AGENTS.md` (CLAUDE.md symlink): "Style visuel volontairement neutre" rule to be
+  - ✅ `AGENTS.md` (CLAUDE.md symlink): "Style visuel volontairement neutre" rule
     replaced by the Golden Hour token rule (feature 003, T002)
 - Follow-up TODOs:
   - ADR-0005 (design direction and tokens, records the 2.0.1 token-source choice) and

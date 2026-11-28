@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import type { AppData, Festival, Person } from '../../src/domain/types'
 import { seed } from './fixtures'
 import { scroller } from './helpers'
@@ -46,7 +46,7 @@ async function timed(fn: () => Promise<unknown>): Promise<number> {
   return Date.now() - start
 }
 
-function record(name: string, ms: number) {
+function record(name: string, ms: number | string) {
   test.info().annotations.push({ type: 'timing', description: `${name}: ${ms} ms` })
   console.log(`[${test.info().project.name}] ${name}: ${ms} ms`)
 }
@@ -54,30 +54,47 @@ function record(name: string, ms: number) {
 const bar = (page: Page, id: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${id}"]`).first()
 
-test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) @perf', async ({ page }) => {
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+
+/** Opens a fresh seeded page and returns the ms from navigation to the first visible bar. */
+async function loadToFirstBar(context: BrowserContext): Promise<number> {
+  const fresh = await context.newPage()
+  await seed(fresh, { data: bigData(), me: 'p0' })
+  const ms = await timed(async () => {
+    await fresh.goto('/')
+    await expect(bar(fresh, 'f3')).toBeVisible()
+  })
+  await fresh.close()
+  return ms
+}
+
+test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) @perf', async ({ context, page }) => {
+  // 003 R17: one wall-clock sample is too noisy (it moves with machine load), so the value is the
+  // median of 5 fresh pages (logged only; SC-011 compares it with specs/003-golden-hour-design/perf-baseline.md).
+  const samples: number[] = []
+  for (let i = 0; i < 5; i++) samples.push(await loadToFirstBar(context))
+  samples.forEach((ms, i) => record(`load to first bar sample ${i + 1}`, ms))
+  record('load to first bar (median of 5)', median(samples))
+
   await seed(page, { data: bigData(), me: 'p0' })
-  record(
-    'load to first bar',
-    await timed(async () => {
-      await page.goto('/')
-      await expect(bar(page, 'f3')).toBeVisible()
-    }),
-  )
+  await page.goto('/')
+  await expect(bar(page, 'f3')).toBeVisible()
 
   // Scroll a week at a time for 3 months; each step shows its new weeks within 1 s.
   const box = (await scroller(page).boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  let slowest = 0
+  const steps: number[] = []
   for (let step = 0; step < 13; step++) {
     const before = await scroller(page).evaluate((el) => el.scrollTop)
-    slowest = Math.max(
-      slowest,
+    steps.push(
       await timed(async () => {
         await page.mouse.wheel(0, 96)
         await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(before)
       }),
     )
   }
+  record('scroll steps', steps.join(' / '))
+  const slowest = Math.max(...steps)
   record('slowest scroll step', slowest)
   expect(slowest).toBeLessThan(1000)
   await expect(page.getByTestId('calendar-month-label')).toHaveText(/^(août|septembre) 2027$/)

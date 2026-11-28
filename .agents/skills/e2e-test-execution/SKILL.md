@@ -65,6 +65,9 @@ npm run perf
 
 - Serveur : `playwright.config.ts` lance `npm run dev -- --port 5173 --strictPort` et réutilise un serveur déjà ouvert sur 5173 (hors CI). Ne pas tuer le serveur de dev de l'utilisateur.
 - Locale : `locale: 'fr-FR'` ne suffit pas pour les champs date et heure ; la config passe `LANG=fr_FR.UTF-8` et `LANGUAGE=fr` au navigateur. Ne pas retirer ces variables.
+- Mouvement : `reducedMotion: 'reduce'` par défaut (runs déterministes). Une spec qui mesure une animation se met en `test.use({ reducedMotion: 'no-preference' })`.
+- WebGL : `launchOptions.args: ['--enable-unsafe-swiftshader']` donne un contexte WebGL2 en headless sans GPU. Ne pas retirer ce flag.
+- `three` est pré-bundlé (`optimizeDeps.include` dans `vite.config.ts`) ; après une mise à jour de `three`, supprimer `node_modules/.vite` une fois, serveur de dev arrêté, avant de relancer les e2e.
 - Tags : `@screenshots` et `@perf` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`.
 - Installation des navigateurs : `npx playwright install chromium`. Sur une distribution que Playwright ne reconnaît pas (ici LMDE 7, détectée comme ubuntu20.04), forcer la plateforme :
   ```bash

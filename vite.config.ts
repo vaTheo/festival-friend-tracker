@@ -11,6 +11,8 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  // three is only reached through a lazy import: pre-bundled so the dev server never reloads mid-e2e (003 R20).
+  optimizeDeps: { include: ['three'] },
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{ts,tsx}'],
