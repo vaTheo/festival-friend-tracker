@@ -1,11 +1,14 @@
 // SceneSpec → THREE.Scene for one stage (003 R19 port of the mock-up's `buildScene`): a tilted
 // orthographic camera that keeps UNITS_H world units over the free height under the bars, and the
-// sky behind it, the lights and one chibi per CharacterSpec. Ground and props arrive with later
-// tasks (props are named, empty anchors until then). No renderer here.
+// sky behind it, the ground, the lights, one chibi per CharacterSpec and one group per prop. The
+// kind's moves and prop layout live in `activities/<kind>.ts` (circus and river props are still
+// empty named groups and their characters idle until T051 / T052). No renderer here.
 import * as THREE from 'three'
-import type { SceneKind, SceneSpec } from '@/domain/scene-spec'
+import type { CharacterSpec, Prop, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { fnv1a, mulberry32 } from '@/domain/seed'
-import { chibi, sceneLights, type Chibi } from './characters'
+import { dancefloorPiece, dancefloorStage, type Floor } from './activities/dancefloor'
+import { chibi, sceneLights, toon } from './characters'
+import type { KindStage, Piece } from './props'
 import { skyMesh, skyUniforms, type SkyUniforms } from './shaders'
 
 /** Stage size in CSS pixels; `freeHeight` is the part under the lowest bar (useStages). */
@@ -39,14 +42,16 @@ const SUN_RADIUS = 0.19
 const MIN_FREE_RATIO = 0.3
 // Size used when the caller has none yet (unit tests): a 1280×800 day cell under two bar lanes.
 const DEFAULT_SIZE: StageSize = { width: 180, height: 130, freeHeight: 70 }
-// Characters keep this world margin from the stage sides (mock-up `pack()`).
-const SIDE_MARGIN = 0.35
 // CharacterSpec.depth 0 (front) → 1 (back) as world z; at CHARACTER_SCALE the front row's feet
 // must stay clear of the rounded stage bottom (checked in screenshots 24–26).
 const Z_FRONT = 0.8
 const Z_BACK = -1.0
 // The mock-up's chibi (≈ 0.9 world units) spans ~30 % of UNITS_H; R19 asks ~40 % of the free height.
-export const CHARACTER_SCALE = 1.35
+// T050 raised 1.35 → 1.55 (≈ 46 %): at 1.35 a dancer's pose did not read in a 65 px free height.
+export const CHARACTER_SCALE = 1.55
+// Characters keep this world margin from the stage sides (mock-up `pack()` 0.35): half a character
+// with arms out or a totem held high (≈ 0.4 local units), at its scale.
+const SIDE_MARGIN = 0.4 * CHARACTER_SCALE
 
 /** Looks stream (skin, hair, pants): from the spec's own seeded values, as the spec stream is
  *  closed (R9) and the builder never sees the festival id. */
@@ -54,12 +59,48 @@ function looksSeed(spec: SceneSpec): number {
   return fnv1a(`${spec.sunX}:${spec.stillTime}:looks`)
 }
 
-function placeCharacters(characters: Chibi[], spec: SceneSpec, camera: THREE.OrthographicCamera) {
-  const width = camera.right - camera.left
-  const usable = Math.max(0, width - 2 * SIDE_MARGIN)
-  characters.forEach((character, i) => {
-    character.root.position.x = -usable / 2 + spec.characters[i].x * usable
-  })
+/** Seed of the prop and activity draws, beside the looks stream and for the same reason. */
+function propsSeed(spec: SceneSpec): number {
+  return fnv1a(`${spec.sunX}:${spec.stillTime}:props`)
+}
+
+const depthZ = (character: CharacterSpec) => Z_FRONT + (Z_BACK - Z_FRONT) * character.depth
+
+/**
+ * Ground from the horizon to the stage's rounded window. The camera only tilts about x, so the
+ * ground projects to an axis-aligned rectangle: its bottom corners are ellipses in x/z that land on
+ * the sky shader's window corners, as a flat plane would paint over them (sand would not show).
+ */
+function groundGeometry(camera: THREE.OrthographicCamera, kind: SceneKind, upp: number, sky: SkyUniforms): THREE.ShapeGeometry {
+  const inset = Number(sky.uInset.value) * upp
+  const radius = Number(sky.uRadius.value) * upp
+  const lookY = UNITS_H * (0.5 - LOOK_OFFSET[kind])
+  // View-space height of ground point z is -lookY·cos(TILT) - z·sin(TILT); solve it for the window bottom.
+  const near = (-lookY * Math.cos(TILT) - (camera.bottom + inset)) / Math.sin(TILT)
+  const left = camera.left + inset
+  const right = camera.right - inset
+  const rz = Math.min(radius / Math.sin(TILT), (near - HORIZON_Z) / 2)
+  // Shape y is -z (the mesh lies down with rotation.x = -π/2).
+  const shape = new THREE.Shape()
+  shape.moveTo(left, -HORIZON_Z)
+  shape.lineTo(left, -near + rz)
+  shape.absellipse(left + radius, -near + rz, radius, rz, Math.PI, Math.PI * 1.5, false)
+  shape.lineTo(right - radius, -near)
+  shape.absellipse(right - radius, -near + rz, radius, rz, Math.PI * 1.5, Math.PI * 2, false)
+  shape.lineTo(right, -HORIZON_Z)
+  shape.closePath()
+  return new THREE.ShapeGeometry(shape, 6)
+}
+
+/** Kinds not ported yet: no props to lay out, characters spread over the usable width. */
+function plainStage(spec: SceneSpec): KindStage {
+  return {
+    sunX: spec.sunX,
+    layout() {},
+    characterX: (character, usable) => -usable / 2 + character.x * usable,
+    update() {},
+    dispose() {},
+  }
 }
 
 /** Dune phase from the seeded sun position: deterministic without a new draw in the spec stream. */
@@ -95,30 +136,54 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
   const sky = skyUniforms(spec.sky, duneSeed(spec))
-  sky.uSun.value.x = spec.sunX
   const quad = skyMesh(sky)
   scene.add(quad, ...sceneLights())
 
-  const looks = mulberry32(looksSeed(spec))
-  const characters = spec.characters.map((character) => {
-    const built = chibi(character, looks)
-    built.root.scale.setScalar(CHARACTER_SCALE)
-    built.root.position.z = Z_FRONT + (Z_BACK - Z_FRONT) * character.depth
-    scene.add(built.root)
-    return built
-  })
+  // Owned by this stage (its shape follows the stage size): rebuilt on resize, freed on dispose.
+  const ground = new THREE.Mesh(new THREE.BufferGeometry(), toon(spec.sky.ground))
+  ground.rotation.x = -Math.PI / 2
+  scene.add(ground)
+
+  const groups = new Map<Prop, THREE.Group>()
   for (const prop of spec.props) {
-    const anchor = new THREE.Group()
-    anchor.name = prop
-    scene.add(anchor)
+    const group = new THREE.Group()
+    group.name = prop
+    groups.set(prop, group)
+    scene.add(group)
   }
+
+  const seed = propsSeed(spec)
+  const extras = mulberry32(seed + 2)
+  const floor: Floor = { drop: 0 }
+  const dj = spec.characters.find((character) => character.activity === 'dj')
+  const stage =
+    spec.kind === 'dancefloor'
+      ? dancefloorStage(scene, spec, groups, seed, CHARACTER_SCALE, dj ? depthZ(dj) : Z_BACK, floor)
+      : plainStage(spec)
+  const looks = mulberry32(looksSeed(spec))
+  const pieces: Piece[] = spec.characters.map((character) => {
+    const built = chibi(character, looks)
+    const piece = spec.kind === 'dancefloor' ? dancefloorPiece(built, character, extras, floor) : { obj: built.root, update: built.update }
+    piece.obj.scale.setScalar(CHARACTER_SCALE)
+    piece.obj.position.z = depthZ(character)
+    scene.add(piece.obj)
+    return piece
+  })
 
   let current: StageSize | null = null
   const setSize = (next: StageSize) => {
     if (current && current.width === next.width && current.height === next.height && current.freeHeight === next.freeHeight) return
     current = { ...next }
     fitCamera(camera, sky, spec.kind, next)
-    placeCharacters(characters, spec, camera)
+    const width = camera.right - camera.left
+    const usable = Math.max(0, width - 2 * SIDE_MARGIN)
+    ground.geometry.dispose()
+    ground.geometry = groundGeometry(camera, spec.kind, width / Math.max(next.width, 1), sky)
+    stage.layout(width, usable)
+    sky.uSun.value.x = stage.sunX
+    pieces.forEach((piece, i) => {
+      piece.obj.position.x = stage.characterX(spec.characters[i], usable)
+    })
   }
   setSize(size)
 
@@ -128,12 +193,15 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     setSize,
     update(time) {
       sky.uTime.value = time
-      for (const character of characters) character.update(time)
+      stage.update(time)
+      for (const piece of pieces) piece.update(time)
     },
     dispose() {
-      // Quad and character geometries and toon materials are shared by every stage: only the sky
-      // material is owned here.
+      // Other geometries and toon materials are shared by every stage: only the sky material, the
+      // ground shape and what the kind's stage owns (dancefloor dust) are freed here.
       quad.material.dispose()
+      ground.geometry.dispose()
+      stage.dispose()
     },
   }
 }

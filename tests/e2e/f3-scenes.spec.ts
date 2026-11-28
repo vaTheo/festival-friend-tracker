@@ -1,8 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed, seedData } from './fixtures'
 import {
+  barEdge,
   bars,
   dayCell,
+  onBar,
+  sameSpotIn,
   sceneStages,
   scenesReady,
   scroller,
@@ -286,6 +289,87 @@ test.describe('scenes at 1280×800', desktopScenarios)
 test.describe('scenes at 1920×1080', () => {
   test.use({ viewport: { width: 1920, height: 1080 } })
   desktopScenarios()
+})
+
+// T053: scenes stay in step with editing (spec edge cases "while dragging" and "camping or music
+// style edited"). Rock en Seine is seeded circus, so a move keeping it proves the scene follows the id.
+test.describe('scenes follow edits', () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    skipUnlessDesktop(testInfo.project.name)
+    await openApp(page)
+  })
+
+  // Given Rock en Seine (Fri 27 → Sun 29 August, seeded circus)
+  // When its bar is dragged to Tue 24 August (same week row, where the preview would own a stage)
+  // Then during the drag its stage hides while the preview stays visible, and after the drop the
+  // moved festival keeps `data-scene-kind` and its stage follows the new days
+  test('moved festival keeps data-scene-kind and its stage follows the new days', async ({ page }) => {
+    const id = festivals.rockEnSeine.id
+    await showWeek(page, '2027-08-23')
+    expect(stagesOf(await sceneStages(page), id).map((s) => [s.segment, s.kind])).toEqual([[0, 'circus']])
+
+    const from = await onBar(page, id, '2027-08-27')
+    const to = await sameSpotIn(page, from, '2027-08-27', '2027-08-24')
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 10 })
+    await expect.poll(async () => stagesOf(await sceneStages(page), id).length).toBe(0)
+    await expect(bars(page, id).filter({ visible: true }).first()).toBeVisible()
+    await page.mouse.up()
+    await expect(page.getByText('« Rock en Seine » déplacé du 24/08 au 26/08')).toBeVisible()
+
+    await expect.poll(() => stageProblems(page)).toEqual([])
+    await scenesReady(page)
+    const [moved, ...rest] = stagesOf(await sceneStages(page), id)
+    expect(rest).toEqual([])
+    expect([moved.segment, moved.kind]).toEqual([0, 'circus'])
+    const first = (await dayCell(page, '2027-08-24').boundingBox())!
+    const last = (await dayCell(page, '2027-08-26').boundingBox())!
+    expect(Math.abs(moved.box.x - first.x)).toBeLessThanOrEqual(1.5)
+    expect(Math.abs(moved.box.x + moved.box.width - (last.x + last.width))).toBeLessThanOrEqual(1.5)
+  })
+
+  // Given Rock en Seine's circus stage on 27–29 August
+  // When its start edge is stretched to Wed 25 August (the preview stays in the same week row)
+  // Then the stage hides during the stretch, and after the drop covers 25–29 August, still circus
+  test('stretched festival hides its stage until the drop', async ({ page }) => {
+    const id = festivals.rockEnSeine.id
+    await showWeek(page, '2027-08-23')
+    const from = await barEdge(page, id, 'start')
+    const to = await sameSpotIn(page, from, '2027-08-27', '2027-08-25')
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 10 })
+    await expect.poll(async () => stagesOf(await sceneStages(page), id).length).toBe(0)
+    await expect(bars(page, id).filter({ visible: true }).first()).toBeVisible()
+    await page.mouse.up()
+    await expect(page.getByText('« Rock en Seine » déplacé du 25/08 au 29/08')).toBeVisible()
+
+    await expect.poll(() => stageProblems(page)).toEqual([])
+    const [stretched] = stagesOf(await sceneStages(page), id)
+    expect(stretched.kind).toBe('circus')
+    const first = (await dayCell(page, '2027-08-25').boundingBox())!
+    expect(Math.abs(stretched.box.x - first.x)).toBeLessThanOrEqual(1.5)
+  })
+
+  // Given Hadra (not camping, Psytrance: dancefloor)
+  // When "Camping" is switched to oui in its form and saved
+  // Then its stage turns to `river` without a reload
+  test('editing camping to oui turns the stage to river', async ({ page }) => {
+    const id = festivals.hadra.id
+    await showWeek(page, '2027-07-12')
+    expect(stagesOf(await sceneStages(page), id).map((s) => s.kind)).toEqual(['dancefloor'])
+
+    await bars(page, id).first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Modifier' }).click()
+    await dialog.getByRole('switch', { name: 'Camping' }).click()
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialog.getByRole('button', { name: 'Modifier' })).toBeVisible()
+
+    await expect.poll(async () => stagesOf(await sceneStages(page), id).map((s) => s.kind)).toEqual(['river'])
+    await scenesReady(page)
+  })
 })
 
 test.describe('scenes on a 2× screen', () => {

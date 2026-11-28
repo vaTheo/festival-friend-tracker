@@ -22,6 +22,22 @@ export interface StagesLayout {
   viewTop: number
 }
 
+// Calendar → stages signals on the scroller element, so FullCalendar callbacks reach the hook
+// without sharing React state (a new prop identity would re-render ~105 weeks, ADR-0004).
+const STAGES_DIRTY = 'fft:stages-dirty'
+
+/** Asks for a re-measure in the next frame (drag start/stop, stretch, range growth). */
+export function markStagesDirty(scroller: HTMLElement) {
+  scroller.dispatchEvent(new Event(STAGES_DIRTY))
+}
+
+/** Hides the stage(s) of festival `id` while its bar moves; null shows them again (spec edge case "while dragging"). */
+export function hideStagesOf(scroller: HTMLElement, id: string | null) {
+  if (id === null) delete scroller.dataset.stagesHidden
+  else scroller.dataset.stagesHidden = id
+  markStagesDirty(scroller)
+}
+
 interface StagesInput {
   festivals: Festival[]
   people: Person[]
@@ -44,9 +60,11 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
   const startDates = new Map<string, IsoDate>(input.festivals.map((f) => [f.id, f.startDate]))
   const used = new Map<string, SceneSpec>()
   const stages: SceneStage[] = []
+  // The moving festival's preview still owns its cells (no other scene slides under it), unstaged.
+  const hidden = scroller.dataset.stagesHidden
   for (const box of stageSpans(cells, segments, startDates)) {
     const festival = byId.get(box.festivalId)
-    if (!festival) continue
+    if (!festival || festival.id === hidden) continue
     const colors = attendeeColors(input, festival.id)
     const key = specKey(festival, box.segment, box.days, colors)
     const spec =
@@ -97,6 +115,7 @@ export function useStages(
     }
     markDirty.current = dirty
     scroller.addEventListener('scroll', dirty, { passive: true })
+    scroller.addEventListener(STAGES_DIRTY, dirty)
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(dirty)
     resize?.observe(scroller)
     // Row heights change inside a fixed-size scroller: watch the grid box too.
@@ -109,6 +128,7 @@ export function useStages(
       markDirty.current = () => {}
       cancelAnimationFrame(frame)
       scroller.removeEventListener('scroll', dirty)
+      scroller.removeEventListener(STAGES_DIRTY, dirty)
       resize?.disconnect()
       mutations.disconnect()
       setLayout(null)
