@@ -32,7 +32,7 @@ Vocabulary: `.specify/memory/glossary.md`.
 
 ## State changes
 
-- Creating a festival while an identity is chosen also marks that person as coming.
+- The add form pre-ticks the chosen identity in "Qui vient"; saving sets exactly the ticked people as coming (feature 002, `setAttendees`). The store never marks anyone implicitly.
 - Deleting a festival removes its attendance; deleting a person removes their attendance and clears the identity if it was them.
 - Renaming or recolouring a person updates every dot, since dots read from the person.
 

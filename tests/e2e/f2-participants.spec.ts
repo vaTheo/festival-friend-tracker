@@ -1,0 +1,193 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { AppData } from '../../src/domain/types'
+import { festivals, people, seed, seedData } from './fixtures'
+import { bars, storedData } from './helpers'
+
+// Feature 002, Story 2: several participants per festival (FR-004 to FR-007).
+
+const dialog = (page: Page) => page.getByRole('dialog')
+const picker = (page: Page) => dialog(page).getByTestId('attendee-picker')
+const hellfest = festivals.hellfest
+const nuits = festivals.nuitsSonores
+
+/** Who is coming to a festival, as stored. */
+async function storedAttendees(page: Page, festivalId: string): Promise<string[]> {
+  return (await storedData(page)).attendance
+    .filter((a) => a.festivalId === festivalId)
+    .map((a) => a.personId)
+    .sort()
+}
+
+/** Titles of the dots on the first segment of a festival's bar, sorted. */
+async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
+  const titles = await bars(page, festivalId)
+    .first()
+    .locator('[data-testid="attendee-dot"]')
+    .evaluateAll((dots) => dots.map((d) => d.getAttribute('title') ?? ''))
+  return titles.sort()
+}
+
+async function openCard(page: Page, festivalId: string, name: string) {
+  await bars(page, festivalId).first().click()
+  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
+}
+
+async function fillNewFestival(page: Page, name: string) {
+  const form = dialog(page)
+  await form.getByLabel('Nom', { exact: true }).fill(name)
+  await form.getByLabel('Date de début', { exact: true }).fill('2027-06-24')
+  await form.getByLabel('Date de fin', { exact: true }).fill('2027-06-27')
+}
+
+test.describe('Story 2 (002): several participants', () => {
+  // Given Hellfest with Théo and Sam coming
+  // When the user picks Léa and unticks Sam in "Choisir", then "Enregistrer"
+  // Then exactly Théo and Léa are coming: card list, bar dots, storage, after a reload
+  test('the card picker sets exactly the ticked people', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await openCard(page, hellfest.id, hellfest.name)
+
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    const list = picker(page)
+    await expect(list.getByRole('checkbox')).toHaveCount(3)
+    await expect(list.getByRole('checkbox', { name: 'Théo' })).toBeChecked()
+    await expect(list.getByRole('checkbox', { name: 'Léa' })).not.toBeChecked()
+    await expect(list.getByRole('checkbox', { name: 'Sam' })).toBeChecked()
+
+    await list.getByRole('checkbox', { name: 'Léa' }).click()
+    await list.getByRole('checkbox', { name: 'Sam' }).click()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+
+    await expect(picker(page)).toHaveCount(0)
+    const coming = dialog(page).getByRole('region', { name: 'Qui vient' }).getByRole('listitem')
+    await expect(coming).toHaveText(['Théo', 'Léa'])
+    expect(await storedAttendees(page, hellfest.id)).toEqual([people.lea.id, people.theo.id].sort())
+    expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
+    // Other festivals keep their rows.
+    expect((await storedData(page)).attendance).toContainEqual({ festivalId: festivals.download.id, personId: people.sam.id })
+
+    await page.reload()
+    expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
+  })
+
+  // Given the picker open with a change ticked
+  // When the user presses "Annuler"
+  // Then nothing changes and reopening shows the saved ticks again
+  test('"Annuler" in the card picker changes nothing', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await openCard(page, hellfest.id, hellfest.name)
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    await picker(page).getByRole('checkbox', { name: 'Léa' }).click()
+    await picker(page).getByRole('checkbox', { name: 'Théo' }).click()
+    await dialog(page).getByRole('button', { name: 'Annuler' }).click()
+
+    await expect(picker(page)).toHaveCount(0)
+    await expect(dialog(page).getByRole('region', { name: 'Qui vient' }).getByRole('listitem')).toHaveText(['Théo', 'Sam'])
+    expect((await storedData(page)).attendance).toEqual(seedData.attendance)
+
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    await expect(picker(page).getByRole('checkbox', { name: 'Léa' })).not.toBeChecked()
+    await expect(picker(page).getByRole('checkbox', { name: 'Théo' })).toBeChecked()
+  })
+
+  // Given identity Théo
+  // When the user adds a festival and also ticks Léa in "Qui vient"
+  // Then the form showed Théo pre-ticked and exactly Théo and Léa are coming
+  test('the add form pre-ticks the identity and saves the ticked people', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+    const list = picker(page)
+    await expect(list.getByRole('checkbox', { name: 'Théo' })).toBeChecked()
+    await expect(list.getByRole('checkbox', { name: 'Léa' })).not.toBeChecked()
+    await expect(list.getByRole('checkbox', { name: 'Sam' })).not.toBeChecked()
+
+    await fillNewFestival(page, 'Garorock')
+    await list.getByRole('checkbox', { name: 'Léa' }).click()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialog(page)).toBeHidden()
+
+    const id = (await storedData(page)).festivals.find((f) => f.name === 'Garorock')!.id
+    expect(await storedAttendees(page, id)).toEqual([people.lea.id, people.theo.id].sort())
+    expect(await dotTitles(page, id)).toEqual(['Léa', 'Théo'])
+  })
+
+  // Given identity Théo
+  // When the user unticks Théo in the add form
+  // Then the new festival has nobody coming (the pre-tick is only a default)
+  test('unticking the identity in the add form leaves nobody coming', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+    await fillNewFestival(page, 'Garorock')
+    await picker(page).getByRole('checkbox', { name: 'Théo' }).click()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialog(page)).toBeHidden()
+
+    const id = (await storedData(page)).festivals.find((f) => f.name === 'Garorock')!.id
+    expect(await storedAttendees(page, id)).toEqual([])
+  })
+
+  // Given Nuits sonores with Léa coming
+  // When the user edits it, unticks Léa and ticks Sam
+  // Then the form showed Léa ticked and only Sam is coming afterwards
+  test('the edit form shows and changes the participants', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await openCard(page, nuits.id, nuits.name)
+    await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+
+    const list = picker(page)
+    await expect(list.getByRole('checkbox', { name: 'Léa' })).toBeChecked()
+    await expect(list.getByRole('checkbox', { name: 'Théo' })).not.toBeChecked()
+    await list.getByRole('checkbox', { name: 'Léa' }).click()
+    await list.getByRole('checkbox', { name: 'Sam' }).click()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+
+    await expect(dialog(page).getByRole('region', { name: 'Qui vient' }).getByRole('listitem')).toHaveText(['Sam'])
+    expect(await storedAttendees(page, nuits.id)).toEqual([people.sam.id])
+    expect(await dotTitles(page, nuits.id)).toEqual(['Sam'])
+  })
+
+  // Given no people at all
+  // When the user opens "Choisir" on a card, then the add form
+  // Then both invite to "Gérer les personnes", which opens the People screen
+  test('with no people, the picker invites to add some', async ({ page }) => {
+    const noPeople: AppData = { version: 1, people: [], festivals: [hellfest], attendance: [] }
+    await seed(page, { data: noPeople, me: null })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+    await expect(picker(page)).toContainText('Aucune personne pour l’instant')
+    await expect(picker(page).getByRole('button', { name: 'Gérer les personnes' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+
+    await openCard(page, hellfest.id, hellfest.name)
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    await expect(picker(page)).toContainText('Aucune personne pour l’instant')
+    await picker(page).getByRole('button', { name: 'Gérer les personnes' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Personnes' })).toBeVisible()
+  })
+
+  // Given identity Théo and the picker used once
+  // When Théo presses "Je ne viens plus" then "Je viens"
+  // Then the one-tap shortcut still works on top of the picker
+  test('"Je viens" still toggles the identity', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await openCard(page, hellfest.id, hellfest.name)
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    await picker(page).getByRole('checkbox', { name: 'Léa' }).click()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+
+    await dialog(page).getByRole('button', { name: 'Je ne viens plus' }).click()
+    await expect(dialog(page).getByRole('button', { name: 'Je viens' })).toBeVisible()
+    expect(await storedAttendees(page, hellfest.id)).toEqual([people.lea.id, people.sam.id].sort())
+
+    await dialog(page).getByRole('button', { name: 'Je viens' }).click()
+    await expect(dialog(page).getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
+    expect(await storedAttendees(page, hellfest.id)).toEqual([people.lea.id, people.sam.id, people.theo.id].sort())
+  })
+})

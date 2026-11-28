@@ -240,7 +240,7 @@ describe('addFestival (pure)', () => {
   const stamp = '2027-06-01T08:00:00.000Z'
 
   test('appends the festival with id and timestamps, keeping existing data', () => {
-    const next = addFestival(sample, formValues, { id: 'f2', now: stamp, me: null })
+    const next = addFestival(sample, formValues, { id: 'f2', now: stamp })
     expect(next.festivals).toHaveLength(2)
     expect(next.festivals[0]).toBe(festival)
     expect(next.festivals[1]).toEqual({ ...formValues, id: 'f2', createdAt: stamp, updatedAt: stamp })
@@ -248,19 +248,13 @@ describe('addFestival (pure)', () => {
     expect(sample.festivals).toHaveLength(1) // input untouched
   })
 
-  test('marks the creator as coming when an identity is set (D6)', () => {
-    const next = addFestival(sample, formValues, { id: 'f2', now: stamp, me: 'p1' })
-    expect(next.attendance).toEqual([...sample.attendance, { festivalId: 'f2', personId: 'p1' }])
-  })
-
-  test('ignores an identity that is not a known person', () => {
-    const next = addFestival(sample, formValues, { id: 'f2', now: stamp, me: 'ghost' })
-    expect(next.attendance).toEqual(sample.attendance)
-  })
 })
 
 describe('store.addFestival', () => {
-  test('saves with a generated id and the current identity, returns the id', () => {
+  // Given an identity is chosen
+  // When a festival is added
+  // Then nobody is marked implicitly: the form's pre-ticked "Qui vient" saves attendance (002 T014)
+  test('saves with a generated id, returns the id, and marks nobody as coming', () => {
     const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample), [ME_KEY]: 'p1' })
     const store = createAppStore(storage, now)
     const id = store.addFestival(formValues)
@@ -272,7 +266,7 @@ describe('store.addFestival', () => {
       createdAt: '2027-06-01T08:00:00.000Z',
       updatedAt: '2027-06-01T08:00:00.000Z',
     })
-    expect(saved.attendance).toContainEqual({ festivalId: id, personId: 'p1' })
+    expect(saved.attendance).toEqual(sample.attendance)
     // The saved document passes validation on the next load.
     expect(loadState(storage, now).data.festivals).toHaveLength(2)
   })

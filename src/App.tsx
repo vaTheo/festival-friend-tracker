@@ -32,6 +32,7 @@ export default function App({ store }: AppProps) {
     setMe,
     toggleAttendance,
     markComing,
+    setAttendees,
     addPerson,
     updatePerson,
     deletePerson,
@@ -72,6 +73,11 @@ export default function App({ store }: AppProps) {
   const openPeople = () => {
     saveScroll(peopleButton.current)
     setPeopleOpen(true)
+  }
+  /** "Gérer les personnes" from the festival panel: the People screen replaces it. */
+  const managePeople = () => {
+    closePanel()
+    openPeople()
   }
   const closePeople = () => {
     setPeopleOpen(false)
@@ -158,20 +164,29 @@ export default function App({ store }: AppProps) {
         {shownPanel?.mode === 'add' && (
           <FestivalForm
             defaultValues={{ startDate: shownPanel.startDate ?? '', endDate: shownPanel.endDate ?? '' }}
-            onSubmit={(values) => {
-              if (addFestival(values)) closePanel()
+            people={data.people}
+            defaultAttendees={person ? [person.id] : []}
+            onSubmit={(values, attendeeIds) => {
+              const id = addFestival(values)
+              if (id && setAttendees(id, attendeeIds)) closePanel()
             }}
             onCancel={closePanel}
+            onManagePeople={managePeople}
           />
         )}
         {viewed && shownPanel?.mode === 'edit' && (
           <FestivalForm
             key={viewed.id}
             defaultValues={festivalToForm(viewed)}
-            onSubmit={(values) => {
-              if (updateFestival(viewed.id, values)) setPanel({ mode: 'view', festivalId: viewed.id })
+            people={data.people}
+            defaultAttendees={attendees.map((p) => p.id)}
+            onSubmit={(values, attendeeIds) => {
+              if (updateFestival(viewed.id, values) && setAttendees(viewed.id, attendeeIds)) {
+                setPanel({ mode: 'view', festivalId: viewed.id })
+              }
             }}
             onCancel={() => setPanel({ mode: 'view', festivalId: viewed.id })}
+            onManagePeople={managePeople}
           />
         )}
         {viewed && shownPanel?.mode === 'view' && (
@@ -181,15 +196,13 @@ export default function App({ store }: AppProps) {
             attendees={attendees}
             people={data.people}
             me={person}
+            onSaveAttendees={(personIds) => setAttendees(viewed.id, personIds)}
             onToggleAttendance={() => toggleAttendance(viewed.id)}
             onChooseIdentity={(personId) => {
               // They pressed "Je viens": mark them unless they already are.
               if (setMe(personId)) markComing(viewed.id, personId)
             }}
-            onManagePeople={() => {
-              closePanel()
-              openPeople()
-            }}
+            onManagePeople={managePeople}
             onEdit={() => setPanel({ mode: 'edit', festivalId: viewed.id })}
             onDelete={() => {
               if (deleteFestival(viewed.id)) closePanel()

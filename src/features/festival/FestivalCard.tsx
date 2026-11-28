@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { formatDateRange } from '@/domain/dates'
 import type { Festival, Person } from '@/domain/types'
+import { AttendeePicker } from '@/features/festival/AttendeePicker'
 import { PersonChoices } from '@/features/people/IdentityPicker'
 import { PersonDot } from '@/features/people/PersonDot'
 
@@ -21,6 +22,8 @@ interface FestivalCardProps {
   people: Person[]
   /** The chosen identity, if any. */
   me?: Person
+  /** "Enregistrer" in the "Qui vient" picker: exactly these people are coming. */
+  onSaveAttendees(personIds: string[]): void
   /** "Je viens" / "Je ne viens plus" for the identity. */
   onToggleAttendance(): void
   /** No identity yet: the user picked who they are after pressing "Je viens". */
@@ -66,6 +69,7 @@ export function FestivalCard({
   attendees,
   people,
   me,
+  onSaveAttendees,
   onToggleAttendance,
   onChooseIdentity,
   onManagePeople,
@@ -75,6 +79,8 @@ export function FestivalCard({
   // Story 4: "Je viens" without an identity asks who you are first.
   const [askingIdentity, setAskingIdentity] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  // Story 2 (002): ticks being edited in the "Choisir" picker; null when it is closed.
+  const [picking, setPicking] = useState<string[] | null>(null)
   const coming = !!me && attendees.some((p) => p.id === me.id)
   const links = [
     festival.eventUrl && { href: festival.eventUrl, label: 'Site du festival' },
@@ -108,10 +114,36 @@ export function FestivalCard({
       )}
 
       <section aria-labelledby="qui-vient" className="grid gap-2">
-        <h3 id="qui-vient" className="font-semibold">
-          Qui vient
-        </h3>
-        {attendees.length === 0 ? (
+        <div className="flex items-center justify-between gap-2">
+          <h3 id="qui-vient" className="font-semibold">
+            Qui vient
+          </h3>
+          {picking === null && (
+            <Button variant="outline" size="sm" onClick={() => setPicking(attendees.map((p) => p.id))}>
+              Choisir
+            </Button>
+          )}
+        </div>
+        {picking !== null ? (
+          <>
+            <AttendeePicker people={people} selected={picking} onChange={setPicking} onManagePeople={onManagePeople} />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setPicking(null)}>
+                Annuler
+              </Button>
+              {people.length > 0 && (
+                <Button
+                  onClick={() => {
+                    onSaveAttendees(picking)
+                    setPicking(null)
+                  }}
+                >
+                  Enregistrer
+                </Button>
+              )}
+            </div>
+          </>
+        ) : attendees.length === 0 ? (
           <p className="text-muted-foreground">Personne pour l’instant</p>
         ) : (
           <ul className="grid gap-1">
@@ -125,7 +157,7 @@ export function FestivalCard({
         )}
       </section>
 
-      {askingIdentity && !me ? (
+      {picking !== null ? null : askingIdentity && !me ? (
         <section aria-labelledby="qui-es-tu" className="grid gap-2 rounded-md border p-3">
           <h3 id="qui-es-tu" className="font-semibold">
             Qui es-tu ?

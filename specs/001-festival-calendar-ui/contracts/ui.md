@@ -21,9 +21,11 @@ French labels are part of the contract, as tests select by role and label. `data
 
 ## Festival panel (shadcn Sheet; right on ≥640 px, bottom below)
 
-Read mode, in this order: name; dates "du 18/06/2027 au 21/06/2027" with times when set; Camping Oui/Non; Style; Bénévoles recherchés Oui/Non; "Site du festival" and "Billetterie" links (new tab, hidden when empty); notes; "Qui vient" with dots and names; button "Je viens" / "Je ne viens plus"; buttons "Modifier" and "Supprimer".
+Read mode, in this order: name; dates "du 18/06/2027 au 21/06/2027" with times when set; Camping Oui/Non; Style; Bénévoles recherchés Oui/Non; "Site du festival" and "Billetterie" links (new tab, hidden when empty); notes; "Qui vient" with dots and names and a "Choisir" button, which shows the attendee picker inline with "Enregistrer" and "Annuler" (feature 002); button "Je viens" / "Je ne viens plus"; buttons "Modifier" and "Supprimer".
 
-Form mode (add and edit): fields "Nom", "Date de début", "Date de fin", "Heure de début", "Heure de fin", "Camping", "Style de musique", "Cherche des bénévoles", "Lien du festival", "Lien de la billetterie", "Informations supplémentaires"; buttons "Enregistrer" and "Annuler". Errors appear under each field.
+Form mode (add and edit): fields "Nom", "Date de début", "Date de fin", "Heure de début", "Heure de fin", "Camping", "Style de musique", "Cherche des bénévoles", "Lien du festival", "Lien de la billetterie", "Informations supplémentaires", "Qui vient" (attendee picker; on add the identity is pre-ticked, feature 002); buttons "Enregistrer" and "Annuler". Errors appear under each field.
+
+Attendee picker (`data-testid="attendee-picker"`, feature 002): one row per person with a tick box (`role="checkbox"`, accessible name = person name), dot and name; scrolls inside the panel when long. Empty people list: "Aucune personne pour l’instant" and a "Gérer les personnes" link button.
 
 Delete: confirmation dialog "Supprimer ce festival ?" with "Supprimer" and "Annuler".
 

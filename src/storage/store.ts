@@ -59,19 +59,12 @@ interface CreateOptions {
   id: string
   /** ISO timestamp for `createdAt` and `updatedAt`. */
   now: string
-  /** Current identity; when it is a known person, they are marked as coming (D6). */
-  me: string | null
 }
 
-/** Adds a festival from validated form values. */
-export function addFestival(data: AppData, values: FestivalFormValues, { id, now, me }: CreateOptions): AppData {
+/** Adds a festival from validated form values; who is coming is saved apart (`setAttendees`). */
+export function addFestival(data: AppData, values: FestivalFormValues, { id, now }: CreateOptions): AppData {
   const festival: Festival = { ...values, id, createdAt: now, updatedAt: now }
-  const attending = me !== null && data.people.some((p) => p.id === me)
-  return {
-    ...data,
-    festivals: [...data.festivals, festival],
-    attendance: attending ? [...data.attendance, { festivalId: id, personId: me }] : data.attendance,
-  }
+  return { ...data, festivals: [...data.festivals, festival] }
 }
 
 /** Replaces a festival's fields from validated form values; keeps id, createdAt and attendance. */
@@ -372,7 +365,7 @@ export function createAppStore(
 
     addFestival(values) {
       const id = newId()
-      const options = { id, now: now().toISOString(), me: state.me }
+      const options = { id, now: now().toISOString() }
       return store.update((data) => addFestival(data, values, options)) ? id : null
     },
 
