@@ -35,6 +35,14 @@ async function grid(page: Page): Promise<Grid> {
   })
 }
 
+/** The app opened on the week of today, web fonts applied and rows refitted. */
+async function settledOnToday(page: Page) {
+  await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+  expect((await grid(page)).topWeek).toBe('2027-05-31')
+}
+
 const minRow = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 64 : 72)
 
 async function expectFullPage(page: Page, testInfo: TestInfo) {
@@ -66,6 +74,42 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
       await expectFullPage(page, testInfo)
     })
   }
+
+  test('a taller weekday header (web font swap) refits the rows', async ({ page }, testInfo) => {
+    // Given the calendar laid out, then the weekday header grows without the window changing (003 T019:
+    // Bricolage Grotesque loads after the first layout and its line box is taller than the fallback's)
+    // When the header is 20 px taller
+    // Then 5 weeks fill the space under the new header again and the week of today stays aligned on top
+    await seed(page)
+    await page.goto('/')
+    await settledOnToday(page)
+    const before = await grid(page)
+    await page.addStyleTag({ content: '[role=columnheader] { padding-block: 10px !important }' })
+    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+    await expectFullPage(page, testInfo)
+    const g = await grid(page)
+    expect(g.topWeek).toBe(before.topWeek)
+    expect(Math.abs(g.topOffset - before.topOffset)).toBeLessThanOrEqual(1)
+  })
+
+  test('a header that grows then shrinks back refits the rows both times', async ({ page }, testInfo) => {
+    // Given the weekday header grew a lot (worst case of a font swap, phone and desktop)
+    // When the extra height is removed again
+    // Then the rows refit after each change, with no gap under the grid
+    await seed(page, { data: emptyData, me: null })
+    await page.goto('/')
+    await settledOnToday(page)
+    const before = await grid(page)
+    const style = await page.addStyleTag({ content: '[role=columnheader] { padding-block: 24px !important }' })
+    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+    await style.evaluate((el) => (el as Element).remove())
+    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+    await expectFullPage(page, testInfo)
+    await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
+    const g = await grid(page)
+    expect(g.topWeek).toBe(before.topWeek)
+    expect(Math.abs(g.topOffset - before.topOffset)).toBeLessThanOrEqual(1)
+  })
 
   test('resizing keeps the top week and fills the new height', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'phone', 'a phone window is not resized')

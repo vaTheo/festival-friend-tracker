@@ -132,6 +132,8 @@ export function RollingCalendar({
   // Week row kept in place while weeks are added above it.
   const anchor = useRef<CalendarPosition | null>(null)
   const widening = useRef(false)
+  // Where the last scroll left the view: a layout change alone (font swap) is not a move to keep.
+  const lastPosition = useRef<CalendarPosition | null>(null)
 
   const scrollToToday = useCallback(
     (behavior: ScrollBehavior) => {
@@ -230,7 +232,7 @@ export function RollingCalendar({
       const available = scroller.clientHeight - (visibleTop(scroller) - scroller.getBoundingClientRect().top)
       const height = `${computeRowHeight(available, !(wideList?.matches ?? true))}px`
       if (scroller.style.getPropertyValue('--row-height') === height) return
-      const saved = position(scroller)
+      const saved = lastPosition.current ?? position(scroller)
       const restore = () => saved && restorePosition(scroller, saved)
       scroller.style.setProperty('--row-height', height)
       restore()
@@ -241,6 +243,9 @@ export function RollingCalendar({
     apply()
     const observer = new ResizeObserver(apply)
     observer.observe(scroller)
+    // The weekday header can grow alone (web font loaded after first layout): rows must refit then too.
+    const header = scroller.querySelector('[role=columnheader]')
+    if (header) observer.observe(header, { box: 'border-box' })
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
@@ -268,6 +273,7 @@ export function RollingCalendar({
     const scroller = scrollerRef.current
     if (!scroller) return
     const week = topWeek(scroller)
+    lastPosition.current = position(scroller)
     if (week) setLabel(monthLabel(week))
     if (widening.current || !week) return
 

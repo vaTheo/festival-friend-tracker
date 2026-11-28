@@ -48,7 +48,10 @@ literal (unit test `tests/unit/no-color-literals.test.ts`, allow-list: `Person.c
 | `WHITE` | `#FFFFFF` | `--card`, `--popover` | surfaces, white text on dark bars |
 
 `CSS_TOKENS: Record<string, string>` (token name → constant) is the single list the drift test
-walks: every entry must appear in `src/index.css` `:root` with the same uppercase hex.
+walks: every entry must appear in `src/index.css` `:root` with the same uppercase hex. Besides the
+rows above it also maps the shadcn `--card-foreground`, `--popover-foreground`,
+`--primary-foreground`, `--secondary-foreground` and `--accent-foreground` to `INK`;
+`--border`/`--input` (`#2B0F2E1A`) have no constant.
 
 **Canvas-only palettes** (no CSS token: a canvas cannot read CSS variables; constitution V v2.0.1):
 

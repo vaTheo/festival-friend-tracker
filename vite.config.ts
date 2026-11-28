@@ -19,5 +19,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/unit/setup.ts'],
+    // Vitest blanks CSS by default; tokens.test.ts reads the real index.css source (003 R1).
+    css: { include: [/\/src\/index\.css\?raw$/] },
   },
 })

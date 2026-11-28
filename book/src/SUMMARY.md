@@ -6,6 +6,7 @@
   - [Source Layout](specs/architecture/010-source-layout.md)
   - [Data and Storage](specs/architecture/020-data-and-storage.md)
   - [UI Contract](specs/architecture/030-ui-contract.md)
+  - [Golden Hour Tokens](specs/architecture/040-golden-hour-tokens.md)
   - [ADRs](specs/architecture/700-adr/README.md)
     - [ADR-0001 FullCalendar Rolling Day Grid](specs/architecture/700-adr/ADR-0001-fullcalendar-rolling-day-grid.md)
     - [ADR-0002 localStorage and Cross-Tab Sync](specs/architecture/700-adr/ADR-0002-localstorage-and-cross-tab-sync.md)

@@ -1,19 +1,46 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { emptyData, festivals, seed, seedData } from './fixtures'
-import { bars, scrollToWeek } from './helpers'
+import { bars, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
-// every state at 1280×800 (desktop project) and 375×812 (phone project).
+// every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
+// 1920×1080 copy of every desktop state, `<name>-desktop-1920.png`.
 // Run with `npm run screenshots`; images land in test-results/screenshots/.
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
-async function shoot(page: Page, name: string) {
+const LARGE = { width: 1920, height: 1080 }
+
+/** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
+async function settled(page: Page) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // The overlay lands with T042; until then there is no scene to wait for.
+  if ((await page.locator('[data-testid="scene-overlay"]').count()) > 0) await scenesReady(page)
+}
+
+/** `<name>-phone.png`, `<name>-desktop.png`, or `<name>-desktop-1920.png` when the desktop page is 1920 wide. */
+function shotPath(page: Page, name: string): string {
+  const project = test.info().project.name
+  const suffix = project === 'desktop' && page.viewportSize()?.width === LARGE.width ? 'desktop-1920' : project
+  return `test-results/screenshots/${name}-${suffix}.png`
+}
+
+async function shoot(page: Page, name: string, { large = true }: { large?: boolean } = {}) {
   // Let sheet and dialog animations finish.
   await page.waitForTimeout(400)
-  const project = test.info().project.name
-  await page.screenshot({ path: `test-results/screenshots/${name}-${project}.png` })
+  await settled(page)
+  await page.screenshot({ path: shotPath(page, name) })
+  const size = page.viewportSize()
+  // Desktop states also at 1920×1080, unless already at that size or mid-gesture: a resize under a
+  // held mouse button moves the bars away from the pointer (those tests run a 1920 pass of their own).
+  if (!large || test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
+  await page.setViewportSize(LARGE)
+  await settled(page)
+  await page.screenshot({ path: shotPath(page, name) })
+  // Back to the project size so the rest of the test runs on the layout it was written for.
+  await page.setViewportSize(size)
+  await settled(page)
 }
 
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
@@ -25,6 +52,15 @@ async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
 async function openHellfest(page: Page) {
   await bars(page, festivals.hellfest.id).first().click()
   await expect(dialog(page)).toBeVisible()
+}
+
+/** Hellfest card with the attendee picker open and Léa ticked, not saved yet. */
+async function pickLea(page: Page) {
+  await openApp(page)
+  await openHellfest(page)
+  await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+  await dialog(page).getByRole('checkbox', { name: 'Léa' }).click()
+  await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
 }
 
 test.describe('screenshots @screenshots', () => {
@@ -63,27 +99,34 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '05-form-errors')
   })
 
-  test('06 range selection', async ({ page }, testInfo) => {
-    await openApp(page)
-    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
-    if (testInfo.project.name === 'phone') {
-      // First tap: the hint shows until the last day is tapped.
-      await cell('2027-06-15').click()
-      await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
-      await shoot(page, '06-range-selection')
-      await cell('2027-06-17').click()
-    } else {
-      const a = (await cell('2027-06-15').boundingBox())!
-      const b = (await cell('2027-06-17').boundingBox())!
-      await page.mouse.move(a.x + a.width / 2, a.y + a.height - 10)
-      await page.mouse.down()
-      await page.mouse.move(b.x + b.width / 2, b.y + b.height - 10, { steps: 5 })
-      await shoot(page, '06-range-selection')
-      await page.mouse.up()
-    }
-    await expect(dialog(page).getByLabel('Date de début')).toHaveValue('2027-06-15')
-    await shoot(page, '06b-range-prefilled-form')
-  })
+  // A drag is tied to the layout it started on, so the desktop drag has its own 1920 pass.
+  for (const viewport of [null, LARGE]) {
+    test(`06 range selection${viewport ? ' at 1920×1080' : ''}`, async ({ page }, testInfo) => {
+      const phone = testInfo.project.name === 'phone'
+      test.skip(phone && !!viewport, 'the phone has one size')
+      if (viewport) await page.setViewportSize(viewport)
+      await openApp(page)
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      if (phone) {
+        // First tap: the hint shows until the last day is tapped.
+        await cell('2027-06-15').click()
+        await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
+        await shoot(page, '06-range-selection')
+        await cell('2027-06-17').click()
+      } else {
+        const a = (await cell('2027-06-15').boundingBox())!
+        const b = (await cell('2027-06-17').boundingBox())!
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height - 10)
+        await page.mouse.down()
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height - 10, { steps: 5 })
+        await shoot(page, '06-range-selection', { large: false })
+        await page.mouse.up()
+      }
+      await expect(dialog(page).getByLabel('Date de début')).toHaveValue('2027-06-15')
+      await expect(dialog(page).getByLabel('Date de fin')).toHaveValue('2027-06-17')
+      await shoot(page, '06b-range-prefilled-form', { large: false })
+    })
+  }
 
   test('07 festival card', async ({ page }) => {
     await openApp(page)
@@ -147,12 +190,13 @@ test.describe('screenshots @screenshots', () => {
   })
 
   test('14 card attendee picker', async ({ page }) => {
-    await openApp(page)
-    await openHellfest(page)
-    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
-    await dialog(page).getByRole('checkbox', { name: 'Léa' }).click()
-    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    await pickLea(page)
     await shoot(page, '14-card-attendee-picker')
+  })
+
+  // Split from 14: six captures with the 1920 copies are too many for one test's time budget.
+  test('14b card after save', async ({ page }) => {
+    await pickLea(page)
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
     await expect(dialog(page).getByRole('button', { name: 'Choisir' })).toBeVisible()
     await shoot(page, '14b-card-after-save')
@@ -204,40 +248,44 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // Story 3 (002): drag and stretch are desktop only.
-  test('19 bar drag and move toast', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
-    await openApp(page)
-    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
-    const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
-    const from = (await cell('2027-06-18').boundingBox())!
-    const to = (await cell('2027-06-25').boundingBox())!
-    const y = bar.y + bar.height / 2
-    await page.mouse.move(from.x + from.width / 2, y)
-    await page.mouse.down()
-    await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
-    await shoot(page, '19-bar-mid-drag')
-    await page.mouse.up()
-    await expect(page.getByText('« Hellfest » déplacé du 25/06 au 28/06')).toBeVisible()
-    await shoot(page, '19b-after-move-toast')
-  })
+  for (const viewport of [null, LARGE]) {
+    test(`19 bar drag and move toast${viewport ? ' at 1920×1080' : ''}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
+      if (viewport) await page.setViewportSize(viewport)
+      await openApp(page)
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
+      const from = (await cell('2027-06-18').boundingBox())!
+      const to = (await cell('2027-06-25').boundingBox())!
+      const y = bar.y + bar.height / 2
+      await page.mouse.move(from.x + from.width / 2, y)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
+      await shoot(page, '19-bar-mid-drag', { large: false })
+      await page.mouse.up()
+      await expect(page.getByText('« Hellfest » déplacé du 25/06 au 28/06')).toBeVisible()
+      await shoot(page, '19b-after-move-toast', { large: false })
+    })
 
-  test('20 bar stretch and impossible dates', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'stretching bars is desktop only')
-    const nightOwl = { ...festivals.nuitsSonores, id: 'f-night-owl', name: 'Night Owl', startDate: '2027-06-23', endDate: '2027-06-24', startTime: '22:00', endTime: '04:00' }
-    await openApp(page, { data: { ...seedData, festivals: [...seedData.festivals, nightOwl] } })
-    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
-    const bar = (await bars(page, nightOwl.id).first().boundingBox())!
-    const shift = (await cell('2027-06-23').boundingBox())!.x - (await cell('2027-06-24').boundingBox())!.x
-    const edge = { x: bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
-    await page.mouse.move(edge.x, edge.y)
-    await shoot(page, '20-bar-edge-hover')
-    await page.mouse.down()
-    await page.mouse.move(edge.x + shift, edge.y, { steps: 10 })
-    await shoot(page, '20b-bar-mid-stretch')
-    await page.mouse.up()
-    await expect(page.getByText('Dates impossibles')).toBeVisible()
-    await shoot(page, '20c-dates-impossibles')
-  })
+    test(`20 bar stretch and impossible dates${viewport ? ' at 1920×1080' : ''}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'stretching bars is desktop only')
+      if (viewport) await page.setViewportSize(viewport)
+      const nightOwl = { ...festivals.nuitsSonores, id: 'f-night-owl', name: 'Night Owl', startDate: '2027-06-23', endDate: '2027-06-24', startTime: '22:00', endTime: '04:00' }
+      await openApp(page, { data: { ...seedData, festivals: [...seedData.festivals, nightOwl] } })
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      const bar = (await bars(page, nightOwl.id).first().boundingBox())!
+      const shift = (await cell('2027-06-23').boundingBox())!.x - (await cell('2027-06-24').boundingBox())!.x
+      const edge = { x: bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
+      await page.mouse.move(edge.x, edge.y)
+      await shoot(page, '20-bar-edge-hover', { large: false })
+      await page.mouse.down()
+      await page.mouse.move(edge.x + shift, edge.y, { steps: 10 })
+      await shoot(page, '20b-bar-mid-stretch', { large: false })
+      await page.mouse.up()
+      await expect(page.getByText('Dates impossibles')).toBeVisible()
+      await shoot(page, '20c-dates-impossibles', { large: false })
+    })
+  }
 
   test('23 undo refused', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
@@ -290,8 +338,8 @@ test.describe('screenshots 1920×1080 @screenshots', () => {
   test('22 large screen', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'one large-screen set is enough')
     await openApp(page)
-    await shoot(page, '22-filled-calendar-1920')
+    await shoot(page, '22-filled-calendar')
     await openHellfest(page)
-    await shoot(page, '22b-festival-card-1920')
+    await shoot(page, '22b-festival-card')
   })
 })
