@@ -22,6 +22,16 @@ const nightOwl: Festival = {
 }
 const withNightOwl: AppData = { ...seedData, festivals: [...seedData.festivals, nightOwl] }
 
+// One day, Wed 16 June, from 20:00 to 23:30: back on one day, late times break the time rule.
+const lateSet: Festival = {
+  ...festivals.jazzAVienne,
+  id: 'f-late-set',
+  name: 'Late Set',
+  startDate: '2027-06-16',
+  endDate: '2027-06-16',
+}
+const withLateSet: AppData = { ...seedData, festivals: [...seedData.festivals, lateSet] }
+
 type Point = { x: number; y: number }
 
 async function storedFestival(page: Page, id: string) {
@@ -67,6 +77,22 @@ async function moveHellfestTo25(page: Page) {
   const toast = page.getByText('« Hellfest » déplacé du 25/06 au 28/06')
   await expect(toast).toBeVisible()
   await toast.hover()
+}
+
+/** `data` with festival `id` changed by `fields`. */
+function withFestival(data: AppData, id: string, fields: Partial<Festival>): AppData {
+  return { ...data, festivals: data.festivals.map((f) => (f.id === id ? { ...f, ...fields } : f)) }
+}
+
+/**
+ * Sonner pauses its timers while the page is hidden: a 6 s undo toast cannot
+ * expire during slow drags on a loaded machine.
+ */
+async function pauseToastTimers(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 }
 
 async function drag(page: Page, from: Point, to: Point) {
@@ -213,12 +239,7 @@ test.describe('Story 3 (002): edit a festival easily', () => {
       await seed(page, { data: withNightOwl })
       await page.goto('/')
       await moveHellfestTo25(page)
-      // Sonner pauses its timers while the page is hidden: the 6 s undo toast cannot
-      // expire during the slow second drag on a loaded machine.
-      await page.evaluate(() => {
-        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
+      await pauseToastTimers(page)
       const end = await barEdge(page, nightOwl.id, 'end')
       await drag(page, end, await sameSpotIn(page, end, '2027-06-24', '2027-06-23'))
       await expect(page.getByText('Dates impossibles')).toBeVisible()
@@ -227,6 +248,122 @@ test.describe('Story 3 (002): edit a festival easily', () => {
       const undoToast = page.locator('[data-sonner-toast]').filter({ hasText: '« Hellfest » déplacé du 25/06 au 28/06' })
       await expect(undoToast).toHaveCount(1)
       // Hovering the front toast spreads the stack so the older one can be clicked.
+      await page.getByText('Dates impossibles').hover()
+      await undoToast.getByRole('button', { name: 'Annuler' }).click()
+      await expect.poll(async () => (await storedFestival(page, hellfest.id)).startDate).toBe('2027-06-18')
+    })
+
+    // Given Hellfest was just dragged to 25–28 June
+    // When the user drags Nuits sonores to 2–6 June, then clicks "Annuler"
+    // Then the toast named Nuits sonores, and only Nuits sonores goes back (memoised calendar options)
+    test('a second drag on another festival gets its own toast and undo', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      await pauseToastTimers(page)
+      await moveHellfestTo25(page)
+      const from = await onBar(page, nuits.id, '2027-06-09')
+      await drag(page, from, await sameSpotIn(page, from, '2027-06-09', '2027-06-02'))
+
+      await expect(page.getByText('« Nuits sonores » déplacé du 02/06 au 06/06')).toBeVisible()
+      await expect(page.getByText(/« Hellfest » déplacé/)).toHaveCount(0)
+      expect(await storedFestival(page, hellfest.id)).toMatchObject({ startDate: '2027-06-25', endDate: '2027-06-28' })
+      expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-02', endDate: '2027-06-06' })
+      expect(await barDays(page, hellfest.id)).toEqual(['2027-06-25', '2027-06-26', '2027-06-27', '2027-06-28'])
+      expect(await barDays(page, nuits.id)).toEqual(['2027-06-02', '2027-06-03', '2027-06-04', '2027-06-05', '2027-06-06'])
+
+      await page.getByRole('button', { name: 'Annuler' }).click()
+      await expect.poll(() => barDays(page, nuits.id)).toEqual(['2027-06-09', '2027-06-10', '2027-06-11', '2027-06-12', '2027-06-13'])
+      expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-09', endDate: '2027-06-13' })
+      expect(await storedFestival(page, hellfest.id)).toMatchObject({ startDate: '2027-06-25', endDate: '2027-06-28' })
+      expect(await barDays(page, hellfest.id)).toEqual(['2027-06-25', '2027-06-26', '2027-06-27', '2027-06-28'])
+    })
+
+    // Given Hellfest was dragged, then Nuits sonores renamed "Nuits sonores 2027" through its form
+    // When the user drags Nuits sonores to 2–6 June, then clicks "Annuler"
+    // Then the toast uses the new name, and the undo restores its dates only, keeping the new name
+    test('a drag after a form edit uses the edited festival', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      await pauseToastTimers(page)
+      await moveHellfestTo25(page)
+
+      await bars(page, nuits.id).first().click()
+      await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+      await dialog(page).getByLabel('Nom', { exact: true }).fill('Nuits sonores 2027')
+      await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(dialog(page).getByRole('heading', { name: 'Nuits sonores 2027' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+
+      const from = await onBar(page, nuits.id, '2027-06-09')
+      await drag(page, from, await sameSpotIn(page, from, '2027-06-09', '2027-06-02'))
+      await expect(page.getByText('« Nuits sonores 2027 » déplacé du 02/06 au 06/06')).toBeVisible()
+      expect(await storedFestival(page, nuits.id)).toMatchObject({ name: 'Nuits sonores 2027', startDate: '2027-06-02', endDate: '2027-06-06' })
+      expect(await barDays(page, nuits.id)).toEqual(['2027-06-02', '2027-06-03', '2027-06-04', '2027-06-05', '2027-06-06'])
+
+      await page.getByRole('button', { name: 'Annuler' }).click()
+      await expect.poll(() => barDays(page, nuits.id)).toEqual(['2027-06-09', '2027-06-10', '2027-06-11', '2027-06-12', '2027-06-13'])
+      expect(await storedFestival(page, nuits.id)).toMatchObject({ name: 'Nuits sonores 2027', startDate: '2027-06-09', endDate: '2027-06-13' })
+      expect(await storedFestival(page, hellfest.id)).toMatchObject({ startDate: '2027-06-25', endDate: '2027-06-28' })
+    })
+
+    // Given Late Set (one day, 20:00–23:30) was stretched to 16–17 June, then another tab set it 23:00–02:00
+    // When the user clicks "Annuler"
+    // Then one day from 23:00 to 02:00 is impossible: "Impossible d'annuler", nothing changes
+    test('"Annuler" refuses old dates that break the festival\'s current times', async ({ page }) => {
+      await seed(page, { data: withLateSet })
+      await page.goto('/')
+      await pauseToastTimers(page)
+      const end = await barEdge(page, lateSet.id, 'end')
+      await drag(page, end, await sameSpotIn(page, end, '2027-06-16', '2027-06-17'))
+      await expect(page.getByText('« Late Set » déplacé du 16/06 au 17/06')).toBeVisible()
+
+      const late = withFestival(await storedData(page), lateSet.id, { startTime: '23:00', endTime: '02:00' })
+      await writeFromOtherTab(page, late)
+      await expect.poll(async () => (await storedFestival(page, lateSet.id)).startTime).toBe('23:00')
+
+      await page.getByRole('button', { name: 'Annuler' }).click()
+      await expect(page.getByText("Impossible d'annuler")).toBeVisible()
+      expect(await storedData(page)).toEqual(late)
+      expect(await barDays(page, lateSet.id)).toEqual(['2027-06-16', '2027-06-17'])
+    })
+
+    // Given Nuits sonores 9–13 June without times, and storage changed (no event) to 22:00–04:00
+    // When the user shrinks it to Wed 9 only, valid for the stale copy but not the stored one
+    // Then the bar goes back and "Dates impossibles" shows instead of a silent revert
+    test('a drag refused against fresher stored data says "Dates impossibles"', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      // A same-tab write fires no storage event: the page keeps its stale copy.
+      const fresher = withFestival(seedData, nuits.id, { startTime: '22:00', endTime: '04:00' })
+      await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(fresher))
+      const end = await barEdge(page, nuits.id, 'end')
+      await drag(page, end, await sameSpotIn(page, end, '2027-06-13', '2027-06-09'))
+
+      await expect(page.getByText('Dates impossibles')).toBeVisible()
+      await expect(page.getByText(/déplacé du/)).toHaveCount(0)
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      await expect.poll(() => barDays(page, nuits.id)).toEqual(['2027-06-09', '2027-06-10', '2027-06-11', '2027-06-12', '2027-06-13'])
+      expect(await storedData(page)).toEqual(fresher)
+    })
+
+    // Given Hellfest was just moved (undo toast showing) and storage then changed Nuits sonores to 22:00–04:00 (no event)
+    // When the user shrinks Nuits sonores to one day
+    // Then "Dates impossibles" shows and the Hellfest undo still works
+    test('a drag refused against fresher data keeps the previous undo', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      await pauseToastTimers(page)
+      await moveHellfestTo25(page)
+      const fresher = withFestival(await storedData(page), nuits.id, { startTime: '22:00', endTime: '04:00' })
+      await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(fresher))
+      const end = await barEdge(page, nuits.id, 'end')
+      await drag(page, end, await sameSpotIn(page, end, '2027-06-13', '2027-06-09'))
+
+      await expect(page.getByText('Dates impossibles')).toBeVisible()
+      expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-09', endDate: '2027-06-13' })
+      const undoToast = page.locator('[data-sonner-toast]').filter({ hasText: '« Hellfest » déplacé du 25/06 au 28/06' })
+      await expect(undoToast).toHaveCount(1)
       await page.getByText('Dates impossibles').hover()
       await undoToast.getByRole('button', { name: 'Annuler' }).click()
       await expect.poll(async () => (await storedFestival(page, hellfest.id)).startDate).toBe('2027-06-18')

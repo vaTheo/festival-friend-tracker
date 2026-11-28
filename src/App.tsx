@@ -37,6 +37,7 @@ export default function App({ store }: AppProps) {
     error,
     dismissError,
     getData,
+    storageFailed,
     addFestival,
     updateFestival,
     deleteFestival,
@@ -104,8 +105,12 @@ export default function App({ store }: AppProps) {
       toast.error('Dates impossibles', { id: MOVE_ERROR_TOAST })
       return false
     }
-    // A storage failure shows the error banner; the bar just goes back.
-    if (!moveFestivalDates(id, startDate, endDate)) return false
+    if (!moveFestivalDates(id, startDate, endDate)) {
+      // A storage failure shows the banner; anything else (e.g. fresher data from another
+      // tab breaks the time rule) must not revert silently.
+      if (!storageFailed()) toast.error('Dates impossibles', { id: MOVE_ERROR_TOAST })
+      return false
+    }
     toast(`« ${before.name} » déplacé du ${dayMonth(startDate)} au ${dayMonth(endDate)}`, {
       id: MOVE_TOAST,
       duration: 6000,
