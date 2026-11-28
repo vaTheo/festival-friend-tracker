@@ -77,6 +77,14 @@ export const festivals = {
     endTime: '23:30',
     musicStyle: 'Jazz',
   }),
+  // Alone in the week of 12–18 July so earlier specs are unaffected (003 research R16).
+  hadra: festival({
+    id: 'f-hadra',
+    name: 'Hadra Trance Festival',
+    startDate: '2027-07-14',
+    endDate: '2027-07-18',
+    musicStyle: 'Psytrance',
+  }),
   rockEnSeine: festival({
     id: 'f-rock-en-seine',
     name: 'Rock en Seine',
@@ -98,6 +106,7 @@ export const seedData: AppData = {
     { festivalId: festivals.eurockeennes.id, personId: people.theo.id },
     { festivalId: festivals.eurockeennes.id, personId: people.lea.id },
     { festivalId: festivals.eurockeennes.id, personId: people.sam.id },
+    { festivalId: festivals.hadra.id, personId: people.lea.id },
     { festivalId: festivals.rockEnSeine.id, personId: people.lea.id },
   ],
 }
@@ -113,6 +122,12 @@ export interface SeedOptions {
   me?: string | null
   /** Frozen "now". Default: `SEED_NOW`. */
   now?: Date
+  /**
+   * `'fixed'` (default): only `Date` is frozen, timers and rAF run normally.
+   * `'install'`: fake timers paused at `now`, so a test drives rAF and
+   * `performance.now` with `page.clock.runFor` / `fastForward` (003 R12).
+   */
+  clock?: 'fixed' | 'install'
 }
 
 /**
@@ -121,8 +136,13 @@ export interface SeedOptions {
  * tab, so reloading the page keeps whatever the app saved since.
  */
 export async function seed(page: Page, options: SeedOptions = {}): Promise<void> {
-  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW } = options
-  await page.clock.setFixedTime(now)
+  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed' } = options
+  if (clock === 'install') {
+    await page.clock.install({ time: now })
+    await page.clock.pauseAt(now)
+  } else {
+    await page.clock.setFixedTime(now)
+  }
   await page.addInitScript(
     ({ raw, me }) => {
       if (sessionStorage.getItem('fft:e2e-seeded')) return

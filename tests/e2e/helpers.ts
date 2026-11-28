@@ -43,3 +43,128 @@ export async function barDays(page: Page, festivalId: string): Promise<string[]>
       .map((cell) => cell.dataset.date!)
   }, festivalId)
 }
+
+// --- Scene overlay (feature 003). Tests read the overlay root and its stage markers, never
+// the canvas pixels: the root exists at every width and always mirrors the runtime state.
+
+const sceneOverlay = (page: Page) => page.locator('[data-testid="scene-overlay"]')
+
+/** Waits until every visible stage has drawn since the last stage change (FR-029). */
+export async function scenesReady(page: Page): Promise<void> {
+  // The overlay is aria-hidden and may have no size: wait for attachment, not visibility.
+  await page
+    .locator('[data-testid="scene-overlay"][data-scenes-ready="true"]')
+    .waitFor({ state: 'attached' })
+}
+
+export type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'lost' | 'unsupported'
+
+/** Runtime state read from the overlay root, which exists even when no canvas does. */
+export async function sceneState(page: Page): Promise<SceneState | null> {
+  return (await sceneOverlay(page).getAttribute('data-scene-state')) as SceneState | null
+}
+
+export interface SceneStageMarker {
+  festivalId: string
+  segment: number
+  kind: string
+  characters: number
+  attendeeCharacters: number
+  gagAt: number | null
+  gag: string | null
+  jump: boolean
+  /** Viewport coordinates, like `locator.boundingBox()`. */
+  box: { x: number; y: number; width: number; height: number }
+}
+
+/** Every `scene-stage` marker in DOM order, with its attributes and box. */
+export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
+  return sceneOverlay(page)
+    .locator('[data-testid="scene-stage"]')
+    .evaluateAll((nodes) =>
+      (nodes as HTMLElement[]).map((el) => {
+        const d = el.dataset
+        const r = el.getBoundingClientRect()
+        return {
+          festivalId: d.festivalId ?? '',
+          segment: Number(d.segment),
+          kind: d.sceneKind ?? '',
+          characters: Number(d.characters),
+          attendeeCharacters: Number(d.attendeeCharacters),
+          gagAt: d.gagAt === undefined ? null : Number(d.gagAt),
+          gag: d.gag ?? null,
+          jump: d.jump === 'true',
+          box: { x: r.x, y: r.y, width: r.width, height: r.height },
+        }
+      }),
+    )
+}
+
+/** Call before `page.goto`: WebGL contexts are refused, as on a browser without WebGL. */
+export async function disableWebGL(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    const blocked = new Set(['webgl', 'webgl2', 'experimental-webgl'])
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: Parameters<typeof original>
+    ) {
+      return blocked.has(args[0]) ? null : original.apply(this, args)
+    } as typeof original
+  })
+}
+
+type LoseContextWindow = Window & { __fftLoseContext?: WEBGL_lose_context }
+
+/** Loses the scene canvas context through `WEBGL_lose_context`. */
+export async function loseContext(page: Page): Promise<void> {
+  await page.locator('[data-testid="scene-canvas"]').evaluate((canvas: HTMLCanvasElement) => {
+    // getContext returns the existing context of the same type; three asks for webgl2.
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    const ext = gl?.getExtension('WEBGL_lose_context')
+    if (!ext) throw new Error('scene-canvas has no WEBGL_lose_context')
+    // A lost context returns null from getExtension: keep the handle for restoreContext.
+    ;(window as LoseContextWindow).__fftLoseContext = ext
+    ext.loseContext()
+  })
+}
+
+/** Restores the context lost by `loseContext`. */
+export async function restoreContext(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const ext = (window as LoseContextWindow).__fftLoseContext
+    if (!ext) throw new Error('restoreContext called before loseContext')
+    ext.restoreContext()
+  })
+}
+
+/**
+ * True for a request that loads the scene engine (research R20). Two shapes:
+ * - dev server (`npm run e2e`): the pre-bundled `/node_modules/.vite/deps/three…` or a module
+ *   under `/src/features/scenes/engine/`;
+ * - preview build (`E2E_PREVIEW=1`): the named chunk `/assets/scene-engine-<hash>.js` (the
+ *   engine entry is named, so hashed three chunks are reached only through it).
+ */
+export function isSceneEngineRequest(url: string): boolean {
+  const { pathname } = new URL(url)
+  return (
+    pathname.startsWith('/node_modules/.vite/deps/three') ||
+    pathname.startsWith('/src/features/scenes/engine/') ||
+    /^\/assets\/scene-engine-[^/]*\.js$/.test(pathname)
+  )
+}
+
+export interface SceneEngineRequest {
+  url: string
+  /** Node-side `Date.now()` when the request started; `page.clock` does not fake it. */
+  startedAt: number
+}
+
+/** Call before `page.goto`; the returned array fills as engine requests start. */
+export function trackSceneEngineRequests(page: Page): SceneEngineRequest[] {
+  const requests: SceneEngineRequest[] = []
+  page.on('request', (request) => {
+    if (isSceneEngineRequest(request.url())) requests.push({ url: request.url(), startedAt: Date.now() })
+  })
+  return requests
+}
