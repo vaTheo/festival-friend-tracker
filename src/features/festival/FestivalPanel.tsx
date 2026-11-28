@@ -37,7 +37,7 @@ export function FestivalPanel({ open, onOpenChange, title, action, returnFocus, 
               'max-h-[85svh] gap-0 rounded-t-xl'
         }
       >
-        <SheetHeader className="flex-row items-center gap-2 pr-12">
+        <SheetHeader className="flex-row items-start gap-2 pr-12">
           <SheetTitle className="min-w-0 flex-1 text-lg font-semibold break-words">{title}</SheetTitle>
           {action}
         </SheetHeader>
