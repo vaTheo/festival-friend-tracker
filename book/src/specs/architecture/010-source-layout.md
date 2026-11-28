@@ -15,6 +15,7 @@ React so unit tests run fast; the UI is grouped by feature.
   - `palette.ts`: the 12 person colours. `id.ts`: UUIDs, also outside secure contexts.
   - `golden-hour.ts`: the Golden Hour colour constants, `CSS_TOKENS` (CSS token → hex, drift-tested against `index.css`) and the canvas-only palettes (skies, water, outfits, skin, hair, pants).
   - `contrast.ts`: WCAG `luminance`, `contrast` and `pickText` (ink, white or none on given stops).
+  - `bar-colors.ts`: `BAR_PAIRS` (10 wristband gradient pairs from the Golden Hour constants) and `barColors(festivalId)` (pair `fnv1a(id) % 10`, text ink or white).
   - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and gags; never `Math.random` for visuals, so a festival looks the same on every load.
 - `storage/store.ts`: the only module that touches `localStorage`.
   - Pure transforms `(data: AppData) => AppData`: `addFestival` and `updateFestival` (with the ticked people, in one write), `deleteFestival`, `toggleAttendance`, `markComing`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `deletePerson`.
@@ -27,6 +28,7 @@ React so unit tests run fast; the UI is grouped by feature.
   - `MonthLabel.tsx`, `useDragAutoScroll.ts`: sticky month label, auto-scroll while dragging a selection or a bar near an edge.
 - `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
+- `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px).
 - `components/ui/`: shadcn/ui components (generated, Checkbox and Sonner included; `form.tsx` written by hand).
 - `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px) and `TOUCH_QUERY` (coarse pointer or narrower).
 

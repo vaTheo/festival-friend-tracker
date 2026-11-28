@@ -66,9 +66,9 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
             form.reset({ name: '', color: freeColor([...people, { id: '', ...values }]) })
           }
         })}
-        className="grid gap-4"
+        className="grid gap-4 rounded-card bg-card p-4 ring-1 ring-border"
       >
-        <h3 className="font-semibold">{editing ? `Modifier ${editing.name}` : 'Ajouter une personne'}</h3>
+        <h3 className="font-display text-lg">{editing ? `Modifier ${editing.name}` : 'Ajouter une personne'}</h3>
         <FormField
           control={form.control}
           name="name"
@@ -106,7 +106,7 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'block size-8 rounded-full ring-offset-2 ring-offset-background',
+                        'block size-8 rounded-full ring-offset-2 ring-offset-card',
                         'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
                       )}
                       style={{ backgroundColor: color }}
@@ -149,15 +149,15 @@ export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete }: 
       {people.length === 0 ? (
         <p className="text-muted-foreground">Personne dans la liste pour l’instant.</p>
       ) : (
-        <ul className="divide-y border-y">
+        <ul className="grid gap-2">
           {people.map((person) => (
-            <li key={person.id} className="flex items-center gap-2 py-2">
+            <li key={person.id} className="flex items-center gap-2 rounded-2xl bg-card py-2 pr-2 pl-3 ring-1 ring-border">
               <PersonDot color={person.color} />
               <span className="mr-auto min-w-0 truncate font-medium">{person.name}</span>
-              <Button variant="outline" size="sm" onClick={() => setEditingId(person.id)}>
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setEditingId(person.id)}>
                 Modifier
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setDeletingId(person.id)}>
+              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setDeletingId(person.id)}>
                 Supprimer
               </Button>
             </li>

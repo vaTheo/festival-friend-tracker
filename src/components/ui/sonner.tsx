@@ -30,14 +30,23 @@ const Toaster = ({ ...props }: ToasterProps) => {
         {
           // Sonner sets its own system font; use the app's.
           fontFamily: "var(--font-sans)",
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          // 003: dusk surface with sand text; Sonner also paints its close button from these.
+          "--normal-bg": "var(--dusk)",
+          "--normal-text": "var(--sand)",
+          "--normal-border": "var(--dusk)",
+          "--border-radius": "var(--radius-card)",
         } as React.CSSProperties
       }
+      // Sonner injects unlayered CSS after Tailwind's layers, hence the ! on what it also sets.
       toastOptions={{
         closeButtonAriaLabel: "Fermer",
+        classNames: {
+          toast: "shadow-(--shadow-toast)!",
+          // Sonner's grey description is unreadable on dusk.
+          description: "text-inherit! opacity-85",
+          actionButton:
+            "h-7! rounded-full! bg-sun! px-3! font-bold! text-foreground! focus-visible:ring-2! focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        },
       }}
       {...props}
     />

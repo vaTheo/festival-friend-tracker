@@ -22,7 +22,7 @@ export function PersonChoices({ people, selectedId, onChoose }: PersonChoicesPro
           <Button
             variant={person.id === selectedId ? 'secondary' : 'ghost'}
             aria-pressed={person.id === selectedId}
-            className="w-full justify-start"
+            className="w-full justify-start rounded-full px-3"
             onClick={() => onChoose(person.id)}
           >
             <PersonDot color={person.color} />
@@ -49,7 +49,11 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople }: Identit
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline">
+        {/* Sits on the dusk header: translucent sand chip with a sun edge (research R19). */}
+        <Button
+          variant="ghost"
+          className="h-9 gap-2 rounded-full border-sun/30 bg-background/10 px-3 font-semibold text-background hover:bg-background/20 hover:text-background aria-expanded:bg-background/20 aria-expanded:text-background"
+        >
           {me ? (
             <>
               <PersonDot color={me.color} />
@@ -61,7 +65,7 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople }: Identit
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64">
-        <p className="px-1 font-medium">Qui es-tu ?</p>
+        <p className="px-1 font-display text-lg">Qui es-tu ?</p>
         <PersonChoices
           people={people}
           selectedId={me?.id}
