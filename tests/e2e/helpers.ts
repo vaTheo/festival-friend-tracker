@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 
 export const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
@@ -21,6 +21,45 @@ export async function scrollToWeek(page: Page, monday: string) {
     const header = el.querySelector('[role=columnheader]')!
     el.scrollTop += cell.getBoundingClientRect().top - header.getBoundingClientRect().bottom
   }, monday)
+}
+
+export type Point = { x: number; y: number }
+
+/** The stored festival `id`. */
+export async function storedFestival(page: Page, id: string) {
+  return (await storedData(page)).festivals.find((f) => f.id === id)!
+}
+
+export async function center(locator: Locator): Promise<Point> {
+  const box = (await locator.boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Point on the festival bar segment, straight above the centre of day `date`. */
+export async function onBar(page: Page, festivalId: string, date: string, segment = 0): Promise<Point> {
+  const bar = (await bars(page, festivalId).nth(segment).boundingBox())!
+  return { x: (await center(dayCell(page, date))).x, y: bar.y + bar.height / 2 }
+}
+
+/** Point just inside the left or right end of a bar segment, where its resize edge is. */
+export async function barEdge(page: Page, festivalId: string, side: 'start' | 'end', segment = 0): Promise<Point> {
+  const bar = (await bars(page, festivalId).nth(segment).boundingBox())!
+  return { x: side === 'start' ? bar.x + 2 : bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
+}
+
+/** `from` moved to the same spot in day `date`'s cell as it had in day `fromDate`'s cell. */
+export async function sameSpotIn(page: Page, from: Point, fromDate: string, date: string): Promise<Point> {
+  const a = (await dayCell(page, fromDate).boundingBox())!
+  const b = (await dayCell(page, date).boundingBox())!
+  return { x: from.x + b.x - a.x, y: from.y + b.y - a.y }
+}
+
+/** Mouse drag in 10 steps, so FullCalendar sees a drag and not a click. */
+export async function drag(page: Page, from: Point, to: Point) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 10 })
+  await page.mouse.up()
 }
 
 /**

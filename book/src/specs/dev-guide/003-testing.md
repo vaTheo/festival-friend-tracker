@@ -29,6 +29,11 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   `scene-overlay`, jamais sur le canvas. `isSceneEngineRequest` reconnaît le moteur sous les deux
   formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
   et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
+- Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
+  utilisés par `f2-edit-drag` et `f3-scenes-input`.
+- Pendant la feature 003, une spec `f3-*` ou un test unitaire écrit avant son implémentation peut
+  rester rouge jusqu'à la tâche qui l'implémente (« Green rule » de
+  `specs/003-golden-hour-design/tasks.md`) ; tout le reste doit être vert.
 - Locale `fr-FR`, fuseau `Europe/Paris`, et `LANG=fr_FR.UTF-8` pour les champs date et heure.
 - Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Avant un
   run, vérifier que 5173 et 4173 sont libres (`ss -ltnp | grep -E ':5173|:4173'`) : un serveur

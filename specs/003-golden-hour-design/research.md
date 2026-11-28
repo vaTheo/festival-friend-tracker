@@ -203,6 +203,9 @@ questions, so every open point is decided here with its reason.
   and would disagree with it); a stage element inside `eventContent` (only the bar's box, not the
   cell height below it).
 
+- **API** (fixed by T034): `measureGrid(scroller)` returns `{ cells, segments, barBottoms }`; shapes and
+  row rules in data-model.md "Stage layout".
+
 ## R7. Stages too small, phone, and the scene breakpoint
 
 - **Decision**: Scenes run only when `SCENES_QUERY = '(min-width: 768px)'` matches (new constant in
@@ -402,7 +405,8 @@ questions, so every open point is decided here with its reason.
   2027-07-14 to 2027-07-18, `musicStyle: 'Psytrance'`, `camping: false`, attendee Léa — in a week
   with no other festival, so existing tests are unaffected. Existing data then covers all three
   rules: Hellfest and Eurockéennes (camping → river), Hadra (dancefloor), Nuits sonores / Download /
-  Jazz / Rock en Seine (seeded). Eurockéennes crosses a week boundary (two stages); Hellfest and
+  Jazz / Rock en Seine (seeded). Hellfest (Fri 18 → Mon 21 June) crosses a week boundary (two stages, segments 0 and 1;
+  Eurockéennes, Wed 30 June → Sat 3 July, stays in one row); Hellfest and
   Download overlap (one stage per day area). The kind that `sceneSpec` gives each fixture is pinned
   by a unit test once `scene-spec.ts` lands (T038). If no fixture rolls `circus`, a second named
   fixture with a style that rolls circus is added to `tests/e2e/fixtures.ts` in a free week

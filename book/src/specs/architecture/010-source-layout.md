@@ -23,6 +23,7 @@ React so unit tests run fast; the UI is grouped by feature.
   - `useAppData()`: React hook over `useSyncExternalStore`.
 - `features/calendar/`
   - `RollingCalendar.tsx`: FullCalendar day grid over a long `visibleRange` inside a scroll container; rows refit when the scroller or the weekday header resizes (a web font landing after the first layout), keeping the last scrolled week in place; widens the range near either end; desktop drag selection and phone two-tap selection; desktop drag and stretch of bars ([ADR-0004](700-adr/ADR-0004-desktop-drag-editing.md)). Its FullCalendar options are kept stable, since a changed option re-renders every rendered week.
+  - `grid-dom.ts`: DOM reads on the day grid (`visibleTop` below the sticky weekday header, `topWeek` = Monday of the first visible row), shared by the calendar's scroll position and the scene overlay's measure pass.
   - `range.ts`: initial range (26 weeks back, 79 ahead), `widenRange` (+26 weeks), month label of a week.
   - `FestivalBar.tsx` + `dots.ts`: bar content, name then dots and "+N" fitted to the bar width.
   - `MonthLabel.tsx`, `useDragAutoScroll.ts`: sticky month label, auto-scroll while dragging a selection or a bar near an edge.
@@ -30,7 +31,7 @@ React so unit tests run fast; the UI is grouped by feature.
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
 - `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px).
 - `components/ui/`: shadcn/ui components (generated, Checkbox and Sonner included; `form.tsx` written by hand).
-- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px) and `TOUCH_QUERY` (coarse pointer or narrower).
+- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px), `TOUCH_QUERY` (coarse pointer or narrower), `SCENES_QUERY` (≥ 768 px, scenes on), `REDUCED_MOTION_QUERY` (still scenes) and `FINE_POINTER_QUERY` (hover-only effects).
 
 ## `tests/`
 

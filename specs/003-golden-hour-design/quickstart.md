@@ -36,7 +36,7 @@ Use the e2e data (`tests/e2e/fixtures.ts`, today = 1 June 2027) or equivalent fe
    form, People screen, identity picker, delete confirmation, a toast, and the storage error banner:
    all warm, no grey default left. At 375 px no horizontal scroll anywhere.
 2. **Scenes (Story 2)**, desktop: wait for `data-scenes-ready="true"` on `scene-overlay`. Hellfest and
-   Eurockéennes show the river scene, Hadra the dancefloor; Eurockéennes shows one scene in each week
+   Eurockéennes show the river scene, Hadra the dancefloor; Hellfest (Fri 18 → Mon 21 June) shows one scene in each week
    row; on 20–21 June only Hellfest's or Download's scene (the top bar; the other festival shows no scene on
 those days, FR-011). Reload: same pictures. Click a
    bar (card opens), select empty days (form opens), drag Hellfest a week later and stretch an edge:
@@ -64,7 +64,7 @@ every project):
 |---|---|
 | existing 01–23 | every existing state, now in the new look (review each one again) |
 | `24-scenes-june` | June 2027 with Nuits sonores, Hellfest + Download overlap |
-| `25-scenes-crossing-week` | Eurockéennes across two week rows |
+| `25-scenes-crossing-week` | Hellfest across the weeks of 14 and 21 June |
 | `26-scene-dancefloor` | Hadra week (dancefloor) |
 | `26b-scene-circus` | the circus fixture's week (kind pinned in `tests/unit/scene-spec.test.ts`) |
 | `26c-scene-river` | Hellfest week (river) |
