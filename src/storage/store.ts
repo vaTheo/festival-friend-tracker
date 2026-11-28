@@ -6,11 +6,12 @@ import { useSyncExternalStore } from 'react'
 import { newId } from '@/domain/id'
 import {
   appDataSchema,
+  festivalSchema,
   makePersonFormSchema,
   type FestivalFormValues,
   type PersonFormValues,
 } from '@/domain/schema'
-import { DATA_VERSION, type AppData, type Festival } from '@/domain/types'
+import { DATA_VERSION, type AppData, type Festival, type IsoDate } from '@/domain/types'
 
 export const DATA_KEY = 'fft:data'
 export const ME_KEY = 'fft:me'
@@ -112,6 +113,41 @@ export function toggleAttendance(data: AppData, festivalId: string, personId: st
 export function markComing(data: AppData, festivalId: string, personId: string): AppData {
   const coming = data.attendance.some((a) => a.festivalId === festivalId && a.personId === personId)
   return coming ? data : toggleAttendance(data, festivalId, personId)
+}
+
+/**
+ * Sets who is coming to a festival: exactly the given known people, once each.
+ * An unknown festival changes nothing; other festivals keep their rows.
+ */
+export function setAttendees(data: AppData, festivalId: string, personIds: readonly string[]): AppData {
+  if (!data.festivals.some((f) => f.id === festivalId)) return data
+  const known = new Set(data.people.map((p) => p.id))
+  const ids = [...new Set(personIds)].filter((id) => known.has(id))
+  return {
+    ...data,
+    attendance: [
+      ...data.attendance.filter((a) => a.festivalId !== festivalId),
+      ...ids.map((personId) => ({ festivalId, personId })),
+    ],
+  }
+}
+
+/**
+ * Moves a festival to new dates (drag or resize on the calendar), keeping its
+ * times, attendance and creation date. Throws when the result breaks the
+ * festival rules (end before start, one day with end time before start time).
+ */
+export function moveFestivalDates(
+  data: AppData,
+  id: string,
+  startDate: IsoDate,
+  endDate: IsoDate,
+  now: string,
+): AppData {
+  const festival = data.festivals.find((f) => f.id === id)
+  if (!festival) return data
+  const moved = festivalSchema.parse({ ...festival, startDate, endDate, updatedAt: now })
+  return { ...data, festivals: data.festivals.map((f) => (f.id === id ? moved : f)) }
 }
 
 /** Adds a person; throws when the name is taken or the values are invalid. */
@@ -234,6 +270,10 @@ export interface AppStore {
   toggleAttendance(festivalId: string): boolean
   /** Marks a person as coming unless they already are; false when an id is unknown or nothing was saved. */
   markComing(festivalId: string, personId: string): boolean
+  /** Exactly these people are coming; false when the festival is unknown or nothing was saved. */
+  setAttendees(festivalId: string, personIds: readonly string[]): boolean
+  /** New dates, times kept; false when the festival is unknown, the dates are invalid or nothing was saved. */
+  moveFestivalDates(id: string, startDate: IsoDate, endDate: IsoDate): boolean
   /** Saves a new person; returns their id, or null when invalid (e.g. duplicate name) or not saved. */
   addPerson(values: PersonFormValues): string | null
   /** False when invalid or not saved. */
@@ -360,6 +400,23 @@ export function createAppStore(
       return store.update((data) => markComing(data, festivalId, personId)) && known(state.data)
     },
 
+    setAttendees(festivalId, personIds) {
+      const known = () => state.data.festivals.some((f) => f.id === festivalId)
+      if (!known()) return false
+      // A save that found the festival deleted by another tab changed nothing.
+      return store.update((data) => setAttendees(data, festivalId, personIds)) && known()
+    },
+
+    moveFestivalDates(id, startDate, endDate) {
+      const festival = state.data.festivals.find((f) => f.id === id)
+      if (!festival || !festivalSchema.safeParse({ ...festival, startDate, endDate }).success) return false
+      const stamp = now().toISOString()
+      return (
+        store.update((data) => moveFestivalDates(data, id, startDate, endDate, stamp)) &&
+        state.data.festivals.some((f) => f.id === id)
+      )
+    },
+
     addPerson(values) {
       if (!makePersonFormSchema(state.data.people).safeParse(values).success) return null
       const id = newId()
@@ -425,6 +482,8 @@ export function useAppData(store: AppStore = getAppStore()) {
     deleteFestival: store.deleteFestival,
     toggleAttendance: store.toggleAttendance,
     markComing: store.markComing,
+    setAttendees: store.setAttendees,
+    moveFestivalDates: store.moveFestivalDates,
     addPerson: store.addPerson,
     updatePerson: store.updatePerson,
     deletePerson: store.deletePerson,

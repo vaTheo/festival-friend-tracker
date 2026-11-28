@@ -20,11 +20,11 @@ description: "Task list for feature 002: full-page calendar, editable events, se
 
 ## Phase 2: Foundational (blocks the stories)
 
-- [ ] T002 [P] Write failing unit tests for the row-height maths (clamp between MIN and MAX per research.md R1, visible weeks count, phone MIN) in `tests/unit/rows.test.ts`
-- [ ] T003 [P] Implement `computeRowHeight(available, isPhone)` and `visibleWeeks(available, rowHeight)` in `src/domain/rows.ts`
-- [ ] T004 [P] Write failing unit tests for `setAttendees` per data-model.md (exact set, dedupe, unknown ids ignored, empty list, other festivals untouched; store wrapper honours read-only, failed write and cross-tab re-read) in `tests/unit/attendees.test.ts`
-- [ ] T005 [P] Write failing unit tests for `moveFestivalDates` per data-model.md (keeps `Festival.startTime`/`Festival.endTime`, attendance, `Festival.id`, `Festival.createdAt`; sets `Festival.updatedAt`; refuses `Festival.endDate` before `Festival.startDate` and the one-day time rule) in `tests/unit/move-dates.test.ts`
-- [ ] T006 Implement `setAttendees` and `moveFestivalDates` as pure transforms plus store wrappers (returning boolean, going through `update()`) and expose them in `useAppData`, in `src/storage/store.ts`
+- [x] T002 [P] Write failing unit tests for the row-height maths (clamp between MIN and MAX per research.md R1, visible weeks count, phone MIN) in `tests/unit/rows.test.ts`
+- [x] T003 [P] Implement `computeRowHeight(available, isPhone)` and `visibleWeeks(available, rowHeight)` in `src/domain/rows.ts`
+- [x] T004 [P] Write failing unit tests for `setAttendees` per data-model.md (exact set, dedupe, unknown ids ignored, empty list, other festivals untouched; store wrapper honours read-only, failed write and cross-tab re-read) in `tests/unit/attendees.test.ts`
+- [x] T005 [P] Write failing unit tests for `moveFestivalDates` per data-model.md (keeps `Festival.startTime`/`Festival.endTime`, attendance, `Festival.id`, `Festival.createdAt`; sets `Festival.updatedAt`; refuses `Festival.endDate` before `Festival.startDate` and the one-day time rule) in `tests/unit/move-dates.test.ts`
+- [x] T006 Implement `setAttendees` and `moveFestivalDates` as pure transforms plus store wrappers (returning boolean, going through `update()`) and expose them in `useAppData`, in `src/storage/store.ts`
 
 **Checkpoint**: unit tests green; no UI change yet.
 
