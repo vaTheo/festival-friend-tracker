@@ -32,6 +32,11 @@ function renderBar(festivalId: string, attendees: Person[] = people) {
   return screen.getByTestId('festival-bar')
 }
 
+/** The decorative sunrise rays: aria-hidden spans, so dots and "+N" never count. */
+function rays(bar: HTMLElement) {
+  return bar.querySelectorAll('span[aria-hidden="true"]')
+}
+
 describe('FestivalBar (Golden Hour wristband)', () => {
   beforeEach(() => stubWidth(200))
   afterEach(() => vi.restoreAllMocks())
@@ -111,5 +116,77 @@ describe('FestivalBar (Golden Hour wristband)', () => {
     expect(within(bar).queryAllByTestId('attendee-dot')).toHaveLength(shown)
     expect(within(bar).getByTestId('attendee-more')).toHaveTextContent(`+${people.length - shown}`)
     expect(within(bar).getByRole('img')).toHaveAccessibleName('Viennent : Théo, Léa, Sam, Inès')
+  })
+})
+
+// Feature 003 Story 3 micro-animations (research R14, contracts/ui-delta.md "Motion"): sunrise on the
+// first segment of a just-added festival, a pulse only on dots added after the first mount.
+describe('FestivalBar (motion markers)', () => {
+  beforeEach(() => stubWidth(200))
+  afterEach(() => vi.restoreAllMocks())
+
+  // Given the festival that was just added
+  // When its start segment renders
+  // Then it carries data-fresh="true", animate-sunrise and three aria-hidden rays
+  test('the start segment of the fresh festival gets the sunrise and three rays', () => {
+    render(<FestivalBar festivalId="hadra" name="Hadra" attendees={[]} fresh isStart />)
+    const bar = screen.getByTestId('festival-bar')
+    expect(bar).toHaveAttribute('data-fresh', 'true')
+    expect(bar.className).toMatch(/\banimate-sunrise\b/)
+    expect(rays(bar)).toHaveLength(3)
+  })
+
+  // Given the fresh festival crosses a week, so FullCalendar draws a continuation segment
+  // When that segment (isStart false) renders, with or without attendees
+  // Then it has no data-fresh, no sunrise class and no ray: the sunrise rises once, from the start
+  test('a continuation segment of the fresh festival never gets the sunrise', () => {
+    for (const attendees of [[], people]) {
+      render(<FestivalBar festivalId="hadra" name="Hadra" attendees={attendees} fresh isStart={false} />)
+      const bar = screen.getByTestId('festival-bar')
+      expect(bar).not.toHaveAttribute('data-fresh')
+      expect(bar.className).not.toMatch(/\banimate-sunrise\b/)
+      expect(rays(bar)).toHaveLength(0)
+      cleanup()
+    }
+  })
+
+  // Given a festival that is not the fresh one
+  // When its start segment renders
+  // Then nothing marks it fresh
+  test('the start segment of any other festival gets no sunrise', () => {
+    render(<FestivalBar festivalId="hadra" name="Hadra" attendees={people} fresh={false} isStart />)
+    const bar = screen.getByTestId('festival-bar')
+    expect(bar).not.toHaveAttribute('data-fresh')
+    expect(bar.className).not.toMatch(/\banimate-sunrise\b/)
+    expect(rays(bar)).toHaveLength(0)
+  })
+
+  // Given a festival with attendees on load or reload
+  // When the bar mounts for the first time
+  // Then no dot pulses (the previous attendee list starts empty but the first render is not a change)
+  test('no dot pulses on first mount', () => {
+    renderBar('hadra')
+    for (const dot of screen.getAllByTestId('attendee-dot')) {
+      expect(dot).not.toHaveAttribute('data-pulse')
+      expect(dot.className).not.toMatch(/\banimate-dot-pulse\b/)
+    }
+  })
+
+  // Given a bar showing Théo and Léa
+  // When a re-render adds Sam
+  // Then only Sam's dot gets data-pulse="true" and animate-dot-pulse
+  test('only the dot of a newly added attendee pulses after a re-render', () => {
+    const before = people.slice(0, 2)
+    const after = people.slice(0, 3)
+    const { rerender } = render(<FestivalBar festivalId="hadra" name="Hadra" attendees={before} />)
+    rerender(<FestivalBar festivalId="hadra" name="Hadra" attendees={after} />)
+    const dots = screen.getAllByTestId('attendee-dot')
+    expect(dots).toHaveLength(3)
+    expect(dots[0]).not.toHaveAttribute('data-pulse')
+    expect(dots[1]).not.toHaveAttribute('data-pulse')
+    expect(dots[2]).toHaveAttribute('title', 'Sam')
+    expect(dots[2]).toHaveAttribute('data-pulse', 'true')
+    expect(dots[2].className).toMatch(/\banimate-dot-pulse\b/)
+    expect(dots[0].className).not.toMatch(/\banimate-dot-pulse\b/)
   })
 })
