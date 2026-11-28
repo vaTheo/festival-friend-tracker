@@ -14,7 +14,7 @@ description: "Task list for feature 002: full-page calendar, editable events, se
 
 ## Phase 1: Setup
 
-- [ ] T001 Add shadcn/ui `Checkbox` and `Sonner` components to `src/components/ui/` (French close labels like the other components; import `cn` from `@/lib/utils`) and mount the `Toaster` once in `src/main.tsx`
+- [x] T001 Add shadcn/ui `Checkbox` and `Sonner` components to `src/components/ui/` (French close labels like the other components; import `cn` from `@/lib/utils`) and mount the `Toaster` once in `src/main.tsx`
 
 ---
 
