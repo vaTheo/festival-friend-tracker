@@ -164,7 +164,8 @@ test.describe('screenshots @screenshots', () => {
   test('15 add form qui vient', async ({ page }) => {
     await openApp(page)
     await page.getByRole('button', { name: 'Ajouter un festival' }).click()
-    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    // The end of the form: "Qui vient" and the buttons under it.
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).scrollIntoViewIfNeeded()
     await shoot(page, '15-add-form-qui-vient')
   })
 
@@ -172,7 +173,7 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page)
     await openHellfest(page)
     await dialog(page).getByRole('button', { name: 'Modifier' }).click()
-    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).scrollIntoViewIfNeeded()
     await shoot(page, '16-edit-form-qui-vient')
   })
 
@@ -238,6 +239,38 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '20c-dates-impossibles')
   })
 
+  test('23 undo refused', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
+    await openApp(page)
+    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+    const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
+    const from = (await cell('2027-06-18').boundingBox())!
+    const to = (await cell('2027-06-25').boundingBox())!
+    const y = bar.y + bar.height / 2
+    await page.mouse.move(from.x + from.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
+    await page.mouse.up()
+    const moved = page.getByText('« Hellfest » déplacé du 25/06 au 28/06')
+    await expect(moved).toBeVisible()
+    // Hovering pauses the 6 s toast timer while the other tab loads.
+    await moved.hover()
+    // Another tab deletes Hellfest meanwhile, then "Annuler" is pressed.
+    const other = await page.context().newPage()
+    await other.goto('/')
+    await other.evaluate((id) => {
+      const data = JSON.parse(localStorage.getItem('fft:data')!)
+      data.festivals = data.festivals.filter((f: { id: string }) => f.id !== id)
+      data.attendance = data.attendance.filter((a: { festivalId: string }) => a.festivalId !== id)
+      localStorage.setItem('fft:data', JSON.stringify(data))
+    }, festivals.hellfest.id)
+    await other.close()
+    await expect(bars(page, festivals.hellfest.id)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Annuler' }).click()
+    await expect(page.getByText("Impossible d'annuler")).toBeVisible()
+    await shoot(page, '23-undo-refused')
+  })
+
   test('21 card header with a long name', async ({ page }) => {
     const longName = 'Festival international des musiques du monde de Saint-Jean-de-Luz'
     const data: AppData = {
@@ -247,5 +280,18 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page, { data })
     await openHellfest(page)
     await shoot(page, '21-card-header-long-name')
+  })
+})
+
+// 002 layout check on a large screen; the projects cover 1280×800 and 375×812.
+test.describe('screenshots 1920×1080 @screenshots', () => {
+  test.use({ viewport: { width: 1920, height: 1080 } })
+
+  test('22 large screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'one large-screen set is enough')
+    await openApp(page)
+    await shoot(page, '22-filled-calendar-1920')
+    await openHellfest(page)
+    await shoot(page, '22b-festival-card-1920')
   })
 })
