@@ -8,7 +8,7 @@ shape and the guarantees. Sources: [data-model.md](../../../../specs/001-festiva
 
 - **Festival**: name, `startDate` / `endDate` (`YYYY-MM-DD`, inclusive), optional times (card only), camping, music style, volunteering, event and ticket links, notes, timestamps.
 - **Person**: name (unique, case-insensitive) and one of 12 colours.
-- **Attendance**: a unique (festivalId, personId) pair. Festival 1 — * Attendance * — 1 Person.
+- **Attendance**: a unique (festivalId, personId) pair: a festival has `0..*` attendances, a person has `0..*` attendances, each attendance has exactly one festival and one person.
 - **Identity**: the person id chosen in this browser; not part of the shared document.
 
 Vocabulary: `.specify/memory/glossary.md`.
@@ -33,6 +33,7 @@ Vocabulary: `.specify/memory/glossary.md`.
 ## State changes
 
 - The add form pre-ticks the chosen identity in "Qui vient"; saving sets exactly the ticked people as coming (feature 002, `setAttendees`). The store never marks anyone implicitly.
+- Dragging or stretching a bar (desktop) changes only `startDate` / `endDate` through `moveFestivalDates`; times, people and the rest stay. "Annuler" puts the old dates back only if the festival still has the moved dates (another tab may have changed it).
 - Deleting a festival removes its attendance; deleting a person removes their attendance and clears the identity if it was them.
 - Renaming or recolouring a person updates every dot, since dots read from the person.
 

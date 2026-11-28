@@ -23,6 +23,11 @@ repository root, created and filled by the `speckit-*` skills (`.agents/skills/`
   [plan](../../../../specs/001-festival-calendar-ui/plan.md),
   [tasks](../../../../specs/001-festival-calendar-ui/tasks.md),
   [quickstart](../../../../specs/001-festival-calendar-ui/quickstart.md)
+- `002-fullpage-edit-participants`: calendar fills the page, several participants per festival ("Qui vient"), "Modifier" in the card header, desktop drag and stretch of bars with "Annuler". Done (tasks T001–T025).
+  [spec](../../../../specs/002-fullpage-edit-participants/spec.md),
+  [plan](../../../../specs/002-fullpage-edit-participants/plan.md),
+  [tasks](../../../../specs/002-fullpage-edit-participants/tasks.md),
+  [quickstart](../../../../specs/002-fullpage-edit-participants/quickstart.md)
 
 ## Related sections
 

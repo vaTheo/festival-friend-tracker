@@ -46,6 +46,7 @@ A person id stored on its own (`fft:me`), per browser. It is not part of the sha
 
 - Festival 1 — * Attendance * — 1 Person.
 - **Create festival**: when an identity is chosen, an attendance for that person is added at the same time (D6).
+  Replaced in feature 002: the add form shows a visible "Qui vient" picker with the identity pre-ticked, and saving sets exactly the ticked people ([002 data-model](../002-fullpage-edit-participants/data-model.md)).
 - **Je viens**: adds an attendance for (festival, identity). **Je ne viens plus**: removes it.
 - **Delete festival**: removes the festival and all its attendances.
 - **Delete person**: removes the person and all their attendances; if they were the identity, the identity is cleared.
