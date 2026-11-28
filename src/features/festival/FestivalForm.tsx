@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { useForm, type FieldPath } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { festivalFormSchema, type FestivalFormInput, type FestivalFormValues } from '@/domain/schema'
-import type { Festival } from '@/domain/types'
+import type { Festival, Person } from '@/domain/types'
+import { AttendeePicker } from '@/features/festival/AttendeePicker'
 
 export const emptyFestivalForm: FestivalFormInput = {
   name: '',
@@ -43,14 +44,28 @@ export function festivalToForm(festival: Festival): FestivalFormInput {
 interface FestivalFormProps {
   /** Pre-filled values: the dates of a range selected on the calendar, or a festival being edited. */
   defaultValues?: Partial<FestivalFormInput>
-  onSubmit(values: FestivalFormValues): void
+  /** Everyone, for "Qui vient". */
+  people: Person[]
+  /** Ticked at first: the identity on add, the current participants on edit. */
+  defaultAttendees: string[]
+  onSubmit(values: FestivalFormValues, attendeeIds: string[]): void
   onCancel(): void
+  /** Opens the People screen (empty "Qui vient"). */
+  onManagePeople(): void
 }
 
 type TextField = Exclude<FieldPath<FestivalFormInput>, 'camping' | 'volunteering'>
 
 /** Add/edit form (contracts/ui.md form mode); errors appear under each field. */
-export function FestivalForm({ defaultValues, onSubmit, onCancel }: FestivalFormProps) {
+export function FestivalForm({
+  defaultValues,
+  people,
+  defaultAttendees,
+  onSubmit,
+  onCancel,
+  onManagePeople,
+}: FestivalFormProps) {
+  const [attendees, setAttendees] = useState(defaultAttendees)
   const form = useForm<FestivalFormInput, unknown, FestivalFormValues>({
     resolver: zodResolver(festivalFormSchema),
     defaultValues: { ...emptyFestivalForm, ...defaultValues },
@@ -89,7 +104,7 @@ export function FestivalForm({ defaultValues, onSubmit, onCancel }: FestivalForm
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+      <form noValidate onSubmit={form.handleSubmit((values) => onSubmit(values, attendees))} className="grid gap-4">
         {text('name', 'Nom', { autoComplete: 'off' })}
         <div className="grid grid-cols-2 items-start gap-3">
           {text('startDate', 'Date de début', { type: 'date' })}
@@ -115,6 +130,10 @@ export function FestivalForm({ defaultValues, onSubmit, onCancel }: FestivalForm
             </FormItem>
           )}
         />
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-sm leading-none font-medium">Qui vient</legend>
+          <AttendeePicker people={people} selected={attendees} onChange={setAttendees} onManagePeople={onManagePeople} />
+        </fieldset>
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onCancel}>
             Annuler

@@ -49,10 +49,10 @@ description: "Task list for feature 002: full-page calendar, editable events, se
 **Goal**: tick any number of people on the card and in the form; "Je viens" still works.
 **Independent test**: tick Léa and Sam on Hellfest, save, two dots, reload, still there; untick Sam, dot gone.
 
-- [ ] T011 [P] [US2] Write the failing Playwright test (card "Choisir" → picker → tick/untick several → "Enregistrer" updates dots and list; "Annuler" changes nothing; add form pre-ticks the identity and saves ticked people; edit form changes participants; empty people list shows "Aucune personne pour l'instant" + "Gérer les personnes"; "Je viens" still toggles) in `tests/e2e/f2-participants.spec.ts`
-- [ ] T012 [US2] Build `AttendeePicker` per contracts/ui-delta.md (tick box with person name as accessible name, dot, name; empty state; scrolls inside the panel) in `src/features/festival/AttendeePicker.tsx`
-- [ ] T013 [US2] Add the inline "Qui vient" picker ("Choisir", "Enregistrer", "Annuler") to `src/features/festival/FestivalCard.tsx`, wired to `setAttendees` in `src/App.tsx`
-- [ ] T014 [US2] Add the "Qui vient" field to `src/features/festival/FestivalForm.tsx` (pre-tick the identity on add; current participants on edit) and save it with `setAttendees` after add/edit in `src/App.tsx`, replacing the implicit creator auto-attendance (same result, now visible)
+- [x] T011 [P] [US2] Write the failing Playwright test (card "Choisir" → picker → tick/untick several → "Enregistrer" updates dots and list; "Annuler" changes nothing; add form pre-ticks the identity and saves ticked people; edit form changes participants; empty people list shows "Aucune personne pour l'instant" + "Gérer les personnes"; "Je viens" still toggles) in `tests/e2e/f2-participants.spec.ts`
+- [x] T012 [US2] Build `AttendeePicker` per contracts/ui-delta.md (tick box with person name as accessible name, dot, name; empty state; scrolls inside the panel) in `src/features/festival/AttendeePicker.tsx`
+- [x] T013 [US2] Add the inline "Qui vient" picker ("Choisir", "Enregistrer", "Annuler") to `src/features/festival/FestivalCard.tsx`, wired to `setAttendees` in `src/App.tsx`
+- [x] T014 [US2] Add the "Qui vient" field to `src/features/festival/FestivalForm.tsx` (pre-tick the identity on add; current participants on edit) and save it with `setAttendees` after add/edit in `src/App.tsx`, replacing the implicit creator auto-attendance (same result, now visible)
 - [ ] T015 [US2] Playwright verification loop for Story 2: run `f2-participants` and the us2/us3/us4/us6 tests; screenshots of the card with picker open, form with "Qui vient", empty-people state, at 1280×800 and 375×812; open each, fix, repeat until clean
 
 **Checkpoint**: Story 2 test green; 001 suite green.
