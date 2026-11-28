@@ -12,7 +12,7 @@ French labels are part of the contract, as tests select by role and label. `data
 
 ## Calendar (`data-testid="calendar"`)
 
-- Monday-first week rows; about 5 rows visible; continuous vertical scroll.
+- Monday-first week rows; continuous vertical scroll. The page is exactly the window height and the calendar fills all space under the header and month label, with no empty band and no horizontal scroll at 375 px. Rows are 72 px (64 px on phone) to 160 px tall, about 5 visible; past a limit the number of visible weeks follows (feature 002).
 - Sticky label with the month and year of the top visible row (`data-testid="calendar-month-label"`).
 - Today's cell highlighted.
 - Festival bar (`data-testid="festival-bar"`, `data-festival-id`): line 1 is the name; line 2 holds dots (`data-testid="attendee-dot"`, `title` = person name) and "+N".

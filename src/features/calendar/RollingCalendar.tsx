@@ -9,6 +9,7 @@ import '@fullcalendar/react/themes/classic/palette.css'
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
+import { computeRowHeight } from '@/domain/rows'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { FestivalBar } from './FestivalBar'
@@ -19,11 +20,17 @@ import { initialRange, monthLabel, widenRange, type CalendarRange } from './rang
 export interface RollingCalendarHandle {
   /** Scrolls so the week of today is the top row. */
   scrollToToday(): void
-  /** Current scroll offset of the calendar, to restore it later. */
-  getScrollTop(): number
-  setScrollTop(top: number): void
+  /** Top week row and its offset, to restore later even if rows changed height meanwhile. */
+  getPosition(): CalendarPosition | null
+  setPosition(position: CalendarPosition | null): void
   /** Forgets a pending phone two-tap range start (another panel opened). */
   cancelRangeSelection(): void
+}
+
+/** Monday of the top visible week row and its distance (px) below the weekday header. */
+export interface CalendarPosition {
+  date: IsoDate
+  offset: number
 }
 
 interface RollingCalendarProps {
@@ -41,7 +48,8 @@ interface RollingCalendarProps {
 const EDGE_PX = 300
 
 // research.md R1 / T018: a FullCalendar day grid over a long range, at natural height,
-// inside a scroll container about 5 rows tall. Rows are Monday-first weeks.
+// inside a scroll container that fills the page; rows are Monday-first weeks whose
+// height follows the container (002 research.md R1).
 
 /** Top of the visible days: below the sticky weekday header. */
 function visibleTop(scroller: HTMLElement): number {
@@ -78,6 +86,18 @@ function scrollToWeek(scroller: HTMLElement, date: IsoDate, behavior: ScrollBeha
   return true
 }
 
+function position(scroller: HTMLElement): CalendarPosition | null {
+  const date = topWeek(scroller)
+  const cell = date && dayCell(scroller, date)
+  return cell ? { date, offset: cell.getBoundingClientRect().top - visibleTop(scroller) } : null
+}
+
+/** Puts the saved week row back at its offset; no-op when that row is not rendered. */
+function restorePosition(scroller: HTMLElement, saved: CalendarPosition) {
+  const cell = dayCell(scroller, saved.date)
+  if (cell) scroller.scrollTop += cell.getBoundingClientRect().top - visibleTop(scroller) - saved.offset
+}
+
 export function RollingCalendar({
   festivals,
   people,
@@ -91,7 +111,7 @@ export function RollingCalendar({
   const [label, setLabel] = useState(() => monthLabel(startOfWeek(today)))
   const scrollerRef = useRef<HTMLDivElement>(null)
   // Week row kept in place while weeks are added above it.
-  const anchor = useRef<{ date: IsoDate; offset: number } | null>(null)
+  const anchor = useRef<CalendarPosition | null>(null)
   const widening = useRef(false)
 
   const scrollToToday = useCallback(
@@ -112,9 +132,9 @@ export function RollingCalendar({
     ref,
     () => ({
       scrollToToday: () => scrollToToday('smooth'),
-      getScrollTop: () => scrollerRef.current?.scrollTop ?? 0,
-      setScrollTop: (top) => {
-        if (scrollerRef.current) scrollerRef.current.scrollTop = top
+      getPosition: () => (scrollerRef.current ? position(scrollerRef.current) : null),
+      setPosition: (saved) => {
+        if (scrollerRef.current && saved) restorePosition(scrollerRef.current, saved)
       },
       cancelRangeSelection: () => setRangeStart(null),
     }),
@@ -141,6 +161,34 @@ export function RollingCalendar({
     onSelectRange?.(start, end)
   }
 
+  // Rows fill the scroller (about 5 weeks); on resize the top week stays in place.
+  // Declared before the scroll to today so that scroll lands on rows at their final height.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller || typeof ResizeObserver === 'undefined') return
+    const wideList = typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_QUERY) : null
+    let frame = 0
+    const apply = () => {
+      const available = scroller.clientHeight - (visibleTop(scroller) - scroller.getBoundingClientRect().top)
+      const height = `${computeRowHeight(available, !(wideList?.matches ?? true))}px`
+      if (scroller.style.getPropertyValue('--row-height') === height) return
+      const saved = position(scroller)
+      const restore = () => saved && restorePosition(scroller, saved)
+      scroller.style.setProperty('--row-height', height)
+      restore()
+      // FullCalendar re-lays out its rows a frame later.
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(restore)
+    }
+    apply()
+    const observer = new ResizeObserver(apply)
+    observer.observe(scroller)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
   useLayoutEffect(() => scrollToToday('instant'), [scrollToToday])
 
   // After weeks were added above, put the anchored row back where it was.
@@ -148,11 +196,7 @@ export function RollingCalendar({
     const scroller = scrollerRef.current
     const saved = anchor.current
     if (!scroller) return
-    const restore = () => {
-      if (!saved) return
-      const cell = dayCell(scroller, saved.date)
-      if (cell) scroller.scrollTop += cell.getBoundingClientRect().top - visibleTop(scroller) - saved.offset
-    }
+    const restore = () => saved && restorePosition(scroller, saved)
     restore()
     const frame = requestAnimationFrame(() => {
       restore()
@@ -170,8 +214,7 @@ export function RollingCalendar({
     if (widening.current || !week) return
 
     if (scroller.scrollTop < EDGE_PX) {
-      const cell = dayCell(scroller, week)!
-      anchor.current = { date: week, offset: cell.getBoundingClientRect().top - visibleTop(scroller) }
+      anchor.current = position(scroller)
       widening.current = true
       setRange((r) => widenRange(r, 'start'))
     } else if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < EDGE_PX) {
@@ -194,7 +237,7 @@ export function RollingCalendar({
   }, [festivals, people, attendance])
 
   return (
-    <section data-testid="calendar" aria-label="Calendrier" className="relative">
+    <section data-testid="calendar" aria-label="Calendrier" className="relative flex min-h-0 flex-1 flex-col">
       <MonthLabel label={label} />
       {rangeStart && (
         // Over the month label, so the grid does not move between the two taps.
@@ -213,8 +256,7 @@ export function RollingCalendar({
         ref={scrollerRef}
         onScroll={handleScroll}
         onMouseDown={touch ? undefined : handleMouseDown}
-        // 5 week rows of 6rem plus the weekday header.
-        className="h-[calc(5*6rem+2rem)] overflow-y-auto overscroll-contain"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin, classicTheme]}
@@ -227,7 +269,7 @@ export function RollingCalendar({
           height="auto"
           // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
           aspectRatio={100}
-          dayRowClass="min-h-24"
+          dayRowClass="min-h-(--row-height)"
           events={events}
           // Plain neutral bars so every person's dot stays readable (final colours: design PR).
           eventColor="#e5e7eb"

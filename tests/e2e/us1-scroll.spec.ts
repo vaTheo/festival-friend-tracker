@@ -31,8 +31,13 @@ function expectContinuousWeeks(dates: string[]) {
 
 async function wheelDown(page: Page, rows: number) {
   const box = (await scroller(page).boundingBox())!
+  // Rows follow the window height (feature 002, Story 1): wheel by one actual row.
+  const row = await scroller(page).evaluate((el) => {
+    const mondays = el.querySelectorAll<HTMLElement>('[role=cell][data-date]')
+    return mondays[7].getBoundingClientRect().top - mondays[0].getBoundingClientRect().top
+  })
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  for (let i = 0; i < rows; i++) await page.mouse.wheel(0, 96)
+  for (let i = 0; i < rows; i++) await page.mouse.wheel(0, row)
 }
 
 test.describe('Story 1: rolling scroll calendar', () => {
