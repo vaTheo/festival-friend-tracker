@@ -8,6 +8,10 @@ interface FestivalBarProps {
   name: string
   /** People coming, in display order. */
   attendees: Person[]
+  /** The festival was just added (003 R14 sunrise); rendered by T066. */
+  fresh?: boolean
+  /** First segment of the festival (FullCalendar `isStart`); only it gets the sunrise. */
+  isStart?: boolean
 }
 
 /** Width of an element, kept up to date when it resizes. */

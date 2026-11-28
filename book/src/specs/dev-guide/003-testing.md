@@ -34,6 +34,10 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   gouverneur. Même en `clock: 'fixed'`, le faux `performance` de `page.clock` n'a pas de Resource
   Timing : l'ordre des requêtes s'horodate côté Node. Le gouverneur se teste en comptant des images :
   horloge installée en cours de test, `performance.now` qui saute à chaque appel, `page.clock.runFor`.
+- `f3-motion` (Story 3) vérifie les micro-animations en `reducedMotion: 'no-preference'` : les
+  animations CSS ne suivent pas `page.clock`, on lit `getAnimations()` (fin ≤ 1000 ms) puis on attend
+  leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
+  des barres est comparé à un onglet en mouvement réduit.
 - Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
   utilisés par `f2-edit-drag` et `f3-scenes-input`.
 - Pendant la feature 003, une spec `f3-*` ou un test unitaire écrit avant son implémentation peut

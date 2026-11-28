@@ -3,6 +3,7 @@ import css from '@/index.css?raw'
 import { CSS_TOKENS } from '@/domain/golden-hour'
 
 const rootBlock = /^:root\s*\{([\s\S]*?)^\}/m.exec(css)?.[1] ?? ''
+const reducedRoot = /prefers-reduced-motion:\s*reduce\)\s*\{\s*:root\s*\{([\s\S]*?)\}/.exec(css)?.[1] ?? ''
 
 describe('src/index.css mirrors src/domain/golden-hour.ts', () => {
   // Given Vitest vide les fichiers CSS par défaut
@@ -33,5 +34,16 @@ describe('src/index.css mirrors src/domain/golden-hour.ts', () => {
     expect(rootBlock).toMatch(/--radius-bar:\s*14px;/)
     expect(rootBlock).toMatch(/--radius-card:\s*24px;/)
     expect(rootBlock).toMatch(/--dur-mandala:\s*120s;/)
+  })
+
+  // Given les durées des micro-animations de R14 (rayons, toast, icône : 700 ms ; balayage : 400 ms)
+  // When on lit le bloc :root puis celui de prefers-reduced-motion
+  // Then elles valent 700ms et 400ms, et tombent à 0.01ms en mouvement réduit
+  test.each([
+    ['--dur-glow', '700ms'],
+    ['--dur-sweep', '400ms'],
+  ])('%s is %s and collapses under reduced motion', (token, value) => {
+    expect(rootBlock).toMatch(new RegExp(`^\\s*${token}:\\s*${value};`, 'm'))
+    expect(reducedRoot).toMatch(new RegExp(`^\\s*${token}:\\s*0\\.01ms;`, 'm'))
   })
 })

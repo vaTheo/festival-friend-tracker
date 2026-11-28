@@ -23,7 +23,8 @@ questions, so every open point is decided here with its reason.
   dark bar stop), `--lagoon #2EC4B6` (water only), `--mango #FF9F1C`, `--berry #8E1B7A`; plus
   `--sunset-gradient`, `--glow`, `--glow-strong`, radii (`--radius: 0.875rem`, `--radius-bar: 14px`,
   `--radius-card: 24px`), motion (`--ease-spring: cubic-bezier(.34,1.56,.64,1)`, `--dur-fast 180ms`,
-  `--dur-rise 450ms`, `--dur-pulse 500ms`, `--dur-mandala 120s`). Tailwind 4 only creates utilities
+  `--dur-rise 450ms`, `--dur-pulse 500ms`, `--dur-glow 700ms` and `--dur-sweep 400ms` (added by T065
+  for rays/toast/icon and the hover sweep), `--dur-mandala 120s`). Tailwind 4 only creates utilities
   for `@theme` entries, so `@theme inline` declares `--color-dusk: var(--dusk)` and the same for
   sun, coral, magenta, blush, terracotta, terracotta-deep, lagoon, mango, berry, tangerine; plus
   `--shadow-glow`, `--shadow-glow-strong`, `--ease-spring`, `--radius-bar`, `--radius-card`,
@@ -417,6 +418,16 @@ questions, so every open point is decided here with its reason.
     `:active` scale 0.97.
   - **Mandala**: inline SVG (`src/features/shell/Mandala.tsx`, 24 + 12 string lines generated once)
     rotating one turn per 120 s via CSS; `aria-hidden`.
+- **Implementation note (T065)**: classes `animate-sunrise`, `animate-sun-ray` (one per ray span,
+  angle from an inline `--ray-angle`), `animate-toast-rise`, `animate-spin-once`, the
+  `animate-dot-pulse` utility (ring on `::after`, so the reduced-motion override also targets
+  `[class*='animate-']::after`), and the utilities `hover-sweep`, `hover-lift` (fine pointer only) and
+  `press-scale` (every pointer). The mock-up delays (rays +0.35 s, spin +1.1 s) are dropped so each
+  row stays within the contract's ≤ 700 ms. Toast rise and spin animate `translate` / `rotate`, not
+  `transform`, because Sonner owns the toast's transform; press scale uses the `scale` property, so
+  tests measure the box, not the computed `transform`. Fill `backwards` leaves no clip-path behind.
+  The dot row's `overflow-clip` (2 px margin) would hide the 2.8× ring: T067 must widen it while a
+  dot pulses.
 - **Rationale**: FR-003, FR-021, FR-022, FR-023; CSS animations cost nothing for SC-004.
 - **Alternatives considered**: framer-motion (new dependency for a handful of keyframes); JS-driven
   animations (harder to switch off globally).

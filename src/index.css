@@ -55,6 +55,12 @@
     --shadow-glow-strong: var(--glow-strong);
     --shadow-bar: var(--shadow-bar);
     --ease-spring: var(--ease-spring);
+    /* Micro-animations (003 R14): `backwards` fill so each ends on the element's own style (no stray
+       clip-path or rotation left behind); the rays end invisible on purpose. */
+    --animate-sunrise: sunrise var(--dur-rise) var(--ease-spring) backwards;
+    --animate-sun-ray: sun-ray var(--dur-glow) ease-out both;
+    --animate-toast-rise: toast-rise var(--dur-glow) var(--ease-spring) backwards;
+    --animate-spin-once: spin-once var(--dur-glow) var(--ease-spring) backwards;
     --radius-bar: var(--radius-bar);
     --radius-card: var(--radius-card);
     --radius-sm: calc(var(--radius) * 0.6);
@@ -119,6 +125,8 @@
     --dur-fast: 180ms;
     --dur-rise: 450ms;
     --dur-pulse: 500ms;
+    --dur-glow: 700ms;
+    --dur-sweep: 400ms;
     --dur-mandala: 120s;
 }
 
@@ -144,6 +152,8 @@
         --dur-fast: 0.01ms;
         --dur-rise: 0.01ms;
         --dur-pulse: 0.01ms;
+        --dur-glow: 0.01ms;
+        --dur-sweep: 0.01ms;
         --dur-mandala: 0.01ms;
     }
     * {
@@ -152,9 +162,86 @@
     /* Every CSS animation here comes from an `animate-*` class (tw-animate, mandala). Declaring
        animation-* on `*` made Chrome set up animation style for all ~8,700 nodes: +55 ms style
        recalc at load with 50 festivals (T061, SC-011). */
-    [class*='animate-'] {
+    [class*='animate-'],
+    [class*='animate-']::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+    }
+}
+
+/* Sunrise of a just-added festival (003 R14): the bar opens as a growing disc from its start edge. */
+@keyframes sunrise {
+    0% { clip-path: circle(0 at 14px 50%); }
+    35% { clip-path: circle(16px at 14px 50%); }
+    100% { clip-path: circle(150% at 14px 50%); }
+}
+
+/* Each ray span sets its own `--ray-angle` inline; it shoots outwards and fades. */
+@keyframes sun-ray {
+    0% { opacity: 0; transform: rotate(var(--ray-angle, 0deg)) translateY(6px); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--ray-angle, 0deg)) translateY(22px); }
+}
+
+/* `translate`/`rotate`, not `transform`: Sonner owns the toast's transform (stacking, swipe). The glow
+   peaks then falls back to the toast's own shadow (no 100% keyframe). */
+@keyframes toast-rise {
+    0% { opacity: 0; translate: 0 70px; rotate: -6deg; }
+    60% { box-shadow: var(--glow-strong), var(--shadow-toast); }
+}
+
+@keyframes spin-once {
+    from { rotate: 0deg; }
+    to { rotate: -360deg; }
+}
+
+@keyframes dot-pulse {
+    from { scale: 1; opacity: 1; }
+    to { scale: 2.8; opacity: 0; }
+}
+
+/* A sun ring that leaves the new attendee dot; on ::after so the dot itself keeps its size. */
+@utility animate-dot-pulse {
+    position: relative;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        border: 2px solid var(--sun);
+        border-radius: 9999px;
+        opacity: 0;
+        pointer-events: none;
+        animation: dot-pulse var(--dur-pulse) ease-out;
+    }
+}
+
+/* Hover effects only where hovering exists: on touch a tap would leave them stuck on (003 R14).
+   The bar gradient is 200 % wide (FestivalBar), so sliding it shows its other half. */
+@utility hover-sweep {
+    transition: background-position var(--dur-sweep) ease;
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            background-position: 100% 0;
+        }
+    }
+}
+
+@utility hover-lift {
+    transition-property: translate, scale, box-shadow, color, background-color, border-color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-spring);
+    @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled) {
+            translate: 0 -2px;
+            box-shadow: var(--glow-strong);
+        }
+    }
+}
+
+/* Every pointer, touch included: the press is the only feedback a finger gets. */
+@utility press-scale {
+    &:active:not(:disabled) {
+        scale: 0.97;
     }
 }
 

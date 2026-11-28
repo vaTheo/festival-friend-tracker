@@ -27,7 +27,29 @@ the tokens cannot do are listed under "Generated components" below.
 Composite tokens are built with `color-mix()` on the colour tokens: `--sunset-gradient` (the strip
 under the header), `--glow`, `--glow-strong`, `--shadow-bar`, `--shadow-toast`. Radii:
 `--radius: 0.875rem`, `--radius-bar: 14px`, `--radius-card: 24px`. Motion: `--ease-spring`,
-`--dur-fast`, `--dur-rise`, `--dur-pulse`, `--dur-mandala: 120s`.
+`--dur-fast` 180ms, `--dur-rise` 450ms, `--dur-pulse` 500ms, `--dur-glow` 700ms (sun rays, toast
+rise, undo icon spin), `--dur-sweep` 400ms (bar hover sweep), `--dur-mandala: 120s`.
+
+### Micro-animations (003 R14, T065)
+
+- `@theme inline` declares `--animate-sunrise` (clip-path disc from the bar's start edge,
+  `--dur-rise`, spring), `--animate-sun-ray` (one ray: shoots outward and fades, `--dur-glow`; each
+  ray span sets its own `--ray-angle` inline), `--animate-toast-rise` and `--animate-spin-once`
+  (`--dur-glow`, spring), so Tailwind builds the `animate-*` classes.
+- `animate-dot-pulse` is an `@utility`: a sun ring on `::after` (scale 1 → 2.8, fading, `--dur-pulse`),
+  so the dot keeps its size; it sets `position: relative` on the dot. The dot row clips its
+  overflow, so the component must widen the clip margin while a dot pulses or the ring is hidden.
+- `hover-sweep` (bar gradient `background-position` 0 → 100 %, `--dur-sweep`) and `hover-lift`
+  (2 px up + `--glow-strong`, `--dur-fast`, spring) apply only under
+  `@media (hover: hover) and (pointer: fine)`: on touch a tap would leave them stuck on.
+  `press-scale` (`scale: 0.97` on `:active`) applies to every pointer.
+- Fill modes leave nothing behind: `backwards` for sunrise, toast rise and spin once (no stray
+  clip-path that would cut the bar's glow, no rotation), `both` for the rays, which end invisible.
+- No delays (the mock-up staggers rays and the icon spin): each animation stays within the
+  contract's ≤ 700 ms and reduced motion needs no extra rule.
+- Toast rise and spin once animate the individual `translate` / `rotate` properties, never
+  `transform`: Sonner owns the toast's `transform` (stacking, swipe). Likewise `press-scale` and
+  `hover-lift` use `scale` / `translate`, which tests measure through the element's box.
 
 ## Rules of use
 
@@ -153,7 +175,7 @@ when the weekday header resizes, from the last scrolled position, so the top wee
 
 - One `@media (prefers-reduced-motion: reduce)` block: the `--dur-*` tokens become `0.01ms`, every
   animation is cut to `0.01ms` with a single iteration, and every transition to **`0s`**. The
-  animation override targets `[class*='animate-']` only (every CSS animation here is an
+  animation override targets `[class*='animate-']` and its `::after` (the dot pulse ring) only (every CSS animation here is an
   `animate-*` class: tw-animate, the mandala): declaring `animation-*` on `*` made Chrome set up
   animation style for all ~8,700 nodes, +55 ms of style recalc at load with 50 festivals (T061,
   SC-011). Transitions stay on `*` (cheap). Not
