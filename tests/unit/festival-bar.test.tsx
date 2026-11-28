@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { barColors } from '@/domain/bar-colors'
 import type { Person } from '@/domain/types'
@@ -46,7 +46,7 @@ describe('FestivalBar (Golden Hour wristband)', () => {
       expect(bar).toHaveAttribute('data-bar-from', colors.from)
       expect(bar).toHaveAttribute('data-bar-to', colors.to)
       expect(bar).toHaveAttribute('data-bar-text', colors.text)
-      bar.remove()
+      cleanup()
     }
   })
 

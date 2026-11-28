@@ -37,6 +37,9 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-sand: var(--sand);
+    --color-ink: var(--ink);
+    --color-muted-ink: var(--muted-ink);
     --color-dusk: var(--dusk);
     --color-tangerine: var(--tangerine);
     --color-sun: var(--sun);
@@ -50,6 +53,7 @@
     --color-berry: var(--berry);
     --shadow-glow: var(--glow);
     --shadow-glow-strong: var(--glow-strong);
+    --shadow-bar: var(--shadow-bar);
     --ease-spring: var(--ease-spring);
     --radius-bar: var(--radius-bar);
     --radius-card: var(--radius-card);
@@ -118,7 +122,23 @@
     --dur-mandala: 120s;
 }
 
-/* One switch for every CSS motion (003 R12): the mandala ends its single 0.01ms turn where it started. */
+/* FullCalendar's classic palette, on the calendar only (003 R4): sand view, no yellow today, tangerine selection. */
+[data-testid="calendar"] {
+    --fc-classic-background: var(--background);
+    --fc-classic-border: color-mix(in srgb, var(--ink) 10%, transparent);
+    --fc-classic-today: transparent;
+    --fc-classic-highlight: color-mix(in srgb, var(--tangerine) 20%, transparent);
+    --fc-classic-foreground: var(--foreground);
+    --fc-classic-muted-foreground: var(--muted-foreground);
+    /* Outline colour of focused or selected bars and "+N": the magenta focus ring, not the theme's cyan. */
+    --fc-classic-primary: var(--ring);
+    --fc-classic-primary-foreground: var(--sand);
+}
+
+/* One switch for every CSS motion (003 R12): the mandala ends its single 0.01ms turn where it started.
+   Transitions get 0s, not 0.01ms: `transition-property` defaults to `all`, so a non-zero duration on `*`
+   would start a transition on every style change of every element (frozen under Playwright's fixed
+   clock, which left the calendar rows at a stale height, f2-fullpage.spec.ts). */
 @media (prefers-reduced-motion: reduce) {
     :root {
         --dur-fast: 0.01ms;
@@ -129,7 +149,7 @@
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        transition-duration: 0s !important;
     }
 }
 

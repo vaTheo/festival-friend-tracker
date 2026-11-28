@@ -245,6 +245,21 @@ test.describe('Golden Hour identity', () => {
     expect(ring.outline === MAGENTA || ring.shadow.includes(MAGENTA), JSON.stringify(ring)).toBe(true)
   })
 
+  test('keyboard focus on a festival bar shows a magenta ring, not the theme cyan', async ({ page }) => {
+    // Given the calendar with no pointer interaction
+    // When a festival bar's event element takes keyboard focus
+    // Then its outline uses the magenta ring (FullCalendar's primary is #3788d8 by default)
+    await openApp(page)
+    const event = bars(page, festivals.hellfest.id).first().locator('xpath=ancestor::*[@role="button"][1]')
+    await event.focus()
+    await expect(event).toBeFocused()
+    const outline = await event.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return { style: s.outlineStyle, color: s.outlineColor }
+    })
+    expect(outline, JSON.stringify(outline)).toEqual({ style: 'solid', color: MAGENTA })
+  })
+
   test('panels open with their labels unchanged and never scroll sideways', async ({ page }, testInfo) => {
     // Given the restyled app
     // When the add form, a card, the delete dialog, the People screen and the identity picker open

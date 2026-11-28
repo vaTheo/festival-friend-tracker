@@ -38,6 +38,10 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
 - `prefers-reduced-motion: reduce` par défaut (`use.reducedMotion` dans `playwright.config.ts`) :
   les runs sont déterministes et moins coûteux ; une spec qui mesure le mouvement le réactive
   avec `test.use({ reducedMotion: 'no-preference' })`.
+  Sous reduced motion, `src/index.css` coupe les animations à `0.01ms` et les transitions à `0s` :
+  avec l'horloge figée de `seed()`, une transition non nulle sur `*` ne se termine jamais et laisse
+  des styles intermédiaires (lignes du calendrier à une hauteur périmée). Ne pas remettre de durée
+  de transition non nulle dans ce bloc.
 - Chromium est lancé avec `--enable-unsafe-swiftshader` : sans GPU en headless, SwiftShader
   fournit le contexte WebGL2 des scènes (feature 003). Le Chromium actuel de Playwright le fait
   encore sans le flag ; il est gardé pour le jour où ce repli implicite disparaîtra, et

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { barColors } from '@/domain/bar-colors'
 import type { Person } from '@/domain/types'
 import { visibleDotCount } from './dots'
 
@@ -37,20 +38,31 @@ function useWidth<T extends HTMLElement>() {
 /**
  * Content of one bar segment (research.md R3): the name on line 1, and one
  * dot per person coming on line 2, as many as fit plus "+N". Times never show here.
+ * Golden Hour wristband (003 R19): the festival's own gradient, twice as wide for the hover sweep.
  */
 export function FestivalBar({ festivalId, name, attendees }: FestivalBarProps) {
   const [dotsRef, width] = useWidth<HTMLDivElement>()
   const shown = visibleDotCount(width, attendees.length)
   const hidden = attendees.length - shown
+  const colors = barColors(festivalId)
 
   return (
     <div
       data-testid="festival-bar"
       data-festival-id={festivalId}
+      data-bar-from={colors.from}
+      data-bar-to={colors.to}
+      data-bar-text={colors.text}
       title={name}
-      className="w-full min-w-0 cursor-pointer px-1 text-[11px] leading-[14px]"
+      // 28 px tall like feature 002's bar with its harness border and padding (14 + 12 + 2 × 1).
+      className="w-full min-w-0 cursor-pointer rounded-bar px-2 py-px text-[11px] leading-[14px] shadow-bar max-sm:px-1"
+      style={{
+        backgroundImage: `linear-gradient(100deg, ${colors.from}, ${colors.to} 50%, ${colors.from})`,
+        backgroundSize: '200% 100%',
+        color: colors.text,
+      }}
     >
-      <div className="truncate font-medium">{name}</div>
+      <div className="truncate font-bold sm:text-[13px]">{name}</div>
       <div
         ref={dotsRef}
         data-slot="festival-dots"
@@ -58,14 +70,16 @@ export function FestivalBar({ festivalId, name, attendees }: FestivalBarProps) {
         role={attendees.length > 0 ? 'img' : undefined}
         aria-label={attendees.length > 0 ? `Viennent : ${attendees.map((p) => p.name).join(', ')}` : undefined}
         aria-hidden={attendees.length > 0 ? undefined : true}
-        className="flex h-2.5 items-center gap-0.5 overflow-hidden"
+        // Clip extra dots but not the ring of the first and last one.
+        className="flex h-3 items-center gap-0.5 overflow-clip [overflow-clip-margin:2px]"
       >
         {attendees.slice(0, shown).map((person) => (
           <span
             key={person.id}
             data-testid="attendee-dot"
             title={person.name}
-            className="size-2 shrink-0 rounded-full ring-1 ring-white"
+            // A sand ring keeps every person colour readable on any wristband gradient.
+            className="size-2 shrink-0 rounded-full ring-1 ring-sand sm:ring-2"
             style={{ backgroundColor: person.color }}
           />
         ))}
