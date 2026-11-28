@@ -1,0 +1,237 @@
+# Data Model: Golden Hour Dancefloor design
+
+**No stored change.** Festival, Person, Attendance and the `fft:data` document stay exactly as in
+[../001-festival-calendar-ui/data-model.md](../001-festival-calendar-ui/data-model.md) and
+[contracts/storage.md](../001-festival-calendar-ui/contracts/storage.md); `version` stays 1 and
+there is no migration (FR-033). `src/domain/palette.ts` (person colours) is unchanged.
+
+Everything below is **derived**, recomputed on render, never written to `localStorage`. All of it
+lives in `src/domain/` (pure, no React, no DOM, no `three`) and is unit-tested with Vitest.
+
+## Seed (`src/domain/seed.ts`)
+
+| Function | Contract |
+|---|---|
+| `fnv1a(text: string): number` | 32-bit FNV-1a, unsigned; same text → same number on every platform |
+| `mulberry32(seed: number): Rng` | `Rng = () => number` in `[0, 1)`; same seed → same sequence |
+| `pick(rng, items)`, `range(rng, min, max)`, `shuffle(rng, items)` | consume the generator in a fixed way; `shuffle` returns a copy |
+
+Seeds used: bars `fnv1a(festivalId)`; scene `fnv1a(festivalId + ':' + segment)`; gags
+`fnv1a(festivalId + ':' + segment + ':gags')`; card stage uses `segment = -1`.
+
+## Golden hour palette (`src/domain/golden-hour.ts`)
+
+The TypeScript mirror of the design tokens (constitution V v2.0.1). Every colour used by bars or
+scenes is a named constant here; code under `src/features/` and `src/App.tsx` holds no colour
+literal (unit test `tests/unit/no-color-literals.test.ts`, allow-list: `Person.color` passed through).
+
+**UI palette** (each one has a CSS token in `src/index.css`, uppercase hex; listed in `CSS_TOKENS`):
+
+| Constant | Hex | CSS token | Use |
+|---|---|---|---|
+| `SAND` | `#FFF1DC` | `--background`, `--sand` | page, calendar, sticky weekday header |
+| `INK` | `#2B0F2E` | `--foreground`, `--ink` | text, ink text on light bars |
+| `MUTED_INK` | `#7A4A6E` | `--muted-foreground`, `--muted-ink` | secondary text, weekday labels |
+| `MUTED` | `#FBE3C4` | `--muted` | muted surfaces |
+| `DUSK` | `#3D1A3A` | `--dusk` | header, toasts |
+| `TANGERINE` | `#FF6B35` | `--primary`, `--tangerine` | primary action (ink text only) |
+| `SUN` | `#FFC93C` | `--accent`, `--sun` | today disc, highlights |
+| `CORAL` | `#FF5E5B` | `--coral` | decoration with ink text |
+| `MAGENTA` | `#B5179E` | `--ring`, `--magenta` | focus ring, dark bar stop |
+| `BLUSH` | `#FFB4A2` | `--secondary`, `--blush` | weekend tint, light bar stop |
+| `TERRACOTTA` | `#C8553D` | `--terracotta` | decoration only (scrollbar, shadow tint); never under or as text (3.91:1 on sand, 4.35:1 with white, 3.98:1 with ink) |
+| `TERRACOTTA_DEEP` | `#A94430` | `--terracotta-deep` | weekend weekday labels (5.31:1 on sand), dark bar stop (white 5.90:1) |
+| `LAGOON` | `#2EC4B6` | `--lagoon` | water only |
+| `MANGO` | `#FF9F1C` | `--mango` | light bar stop |
+| `BERRY` | `#8E1B7A` | `--berry` | dark bar stop |
+| `DESTRUCTIVE` | `#B3261E` | `--destructive` | destructive text and buttons (5.87:1 on sand) |
+| `WHITE` | `#FFFFFF` | `--card`, `--popover` | surfaces, white text on dark bars |
+
+`CSS_TOKENS: Record<string, string>` (token name → constant) is the single list the drift test
+walks: every entry must appear in `src/index.css` `:root` with the same uppercase hex.
+
+**Canvas-only palettes** (no CSS token: a canvas cannot read CSS variables; constitution V v2.0.1):
+
+| Constant | Value |
+|---|---|
+| `SKY_DANCEFLOOR` | `{ top: '#3D1A3A', mid: '#B5179E', low: '#FF8A4C', sun: '#FFC93C', hill: '#5B1E4E', ground: '#A84A3E' }` |
+| `SKY_CIRCUS` | `{ top: '#4A1A45', mid: '#E0457B', low: '#FFB25B', sun: '#FFD166', hill: '#7A2E52', ground: '#D2924A' }` |
+| `SKY_RIVER` | `{ top: '#3D1A3A', mid: '#D9487A', low: '#FFB36B', sun: '#FFE08A', hill: '#6E2B55', ground: '#EBC07F' }` |
+| `WATER_A`, `WATER_B`, `WATER_SUN` | `#14A39A`, `#5ED6C6`, `#FFD08A` |
+| `SCENE_OUTFITS` | `#FF4FB5`, `#B388FF`, `#C77DFF`, `#A7E22E`, `#22C3E6`, `#06D6A0`, `#5ED6C6`, `#FFD166`, `#FF9F1C`, `#FFB4A2`, `#FF8FAB`, `#7FDBFF` |
+| `SCENE_SKIN` | `#F7D7B8`, `#EDBB91`, `#D39A6A`, `#A86B45`, `#7A4A2E`, `#F2C7A5` |
+| `SCENE_HAIR` | `#2B1B17`, `#5A3825`, `#C26A2F`, `#E8C26B`, `#1B1B1B`, `#8E3B5B`, `#F2A541` |
+| `SCENE_PANTS` | `#3D1A3A`, `#1F3A68`, `#8E3B5B`, `#1F6F78`, `#5B2A6E`, `#2B2B52` |
+| `PROP_COLORS` | named prop constants ported with the mock-up props (stripes, lycra, lanterns, wood, fire); each a named entry, never a literal in `engine/*` |
+
+Rules (unit tests): no `SCENE_OUTFITS` entry equals a `PERSON_COLORS` entry, and each is at least 60
+apart (Euclidean RGB distance, 0–255 channels) from every person colour, so a decoration outfit is
+never mistaken for a person. Sky, water, skin, hair, pants and props are never used for attendee
+meaning (only `CharacterSpec.outfit` carries it).
+
+## Contrast (`src/domain/contrast.ts`)
+
+| Function | Contract |
+|---|---|
+| `luminance(hex)` | WCAG 2.x relative luminance |
+| `contrast(a, b)` | ratio ≥ 1 |
+| `pickText(stops: string[]): '#2B0F2E' \| '#FFFFFF' \| null` | ink if `contrast(ink, s) ≥ 4.5` for every stop, else white if white passes every stop, else `null` |
+
+## BarColors (`src/domain/bar-colors.ts`)
+
+```ts
+interface BarColors { from: string; to: string; text: '#2B0F2E' | '#FFFFFF' }
+function barColors(festivalId: string): BarColors
+```
+
+`BAR_PAIRS` (exactly these 10 `[from, to]` pairs, built only from the named constants above):
+
+| # | from | to | text |
+|---|---|---|---|
+| 0 | `SUN` | `TANGERINE` | ink |
+| 1 | `SUN` | `CORAL` | ink |
+| 2 | `SUN` | `BLUSH` | ink |
+| 3 | `TANGERINE` | `BLUSH` | ink |
+| 4 | `TANGERINE` | `MANGO` | ink |
+| 5 | `CORAL` | `BLUSH` | ink |
+| 6 | `CORAL` | `MANGO` | ink |
+| 7 | `BLUSH` | `MANGO` | ink |
+| 8 | `MAGENTA` | `BERRY` | white |
+| 9 | `BERRY` | `TERRACOTTA_DEEP` | white |
+
+- Worst stops: ink on coral 5.79:1 (light pairs), white on magenta 5.86:1 (dark pairs). `TERRACOTTA`
+  is never a bar stop (fails 4.5:1 with both text colours).
+- Rule: `pickText([from, to])` is never `null` and equals the table's text for every pair (unit
+  test, SC-002). Every stop is a `CSS_TOKENS` value (unit test).
+- Pair index = `fnv1a(festivalId) % 10`. Same id → same pair (SC-006). Pairs never use a person colour.
+
+## Covered days (`src/domain/stage-layout.ts`)
+
+`coveredDays(festivals: Festival[]): Set<IsoDate>`: every date from `startDate` to `endDate` of every
+festival. Used by `dayCellClass` to make staged cells transparent (research R8).
+
+## Stage layout (`src/domain/stage-layout.ts`)
+
+```ts
+interface Box { left: number; top: number; right: number; bottom: number }
+interface CellBox extends Box { date: IsoDate; rowMonday: IsoDate }
+interface SegmentBox extends Box { festivalId: string }
+interface StageBox extends Box {
+  festivalId: string
+  segment: number      // week rows since the festival's start week (0, 1, …)
+  days: number         // cells in this stage
+  firstDate: IsoDate
+}
+function stageSpans(cells: CellBox[], segments: SegmentBox[], startDates: Map<string, IsoDate>): StageBox[]
+function weekIndex(startDate: IsoDate, rowMonday: IsoDate): number
+```
+
+Rules (FR-015, FR-016, edge cases):
+- A cell is owned by the segment whose box covers the cell's horizontal centre, lies vertically inside
+  the cell's row, and has the smallest `top`; ties (should not happen) go to the smaller `left`.
+- Consecutive owned cells of the same row with the same festival merge into one stage; the stage box
+  is the union of those cells (full cell height).
+- A festival has at most one stage per row; different rows give different `segment` values.
+- Cells owned by nobody produce no stage; segments not passed in (hidden behind "+N") never own cells.
+- Stages narrower than 72 px or shorter than 56 px are dropped (research R7).
+
+## SceneSpec (`src/domain/scene-spec.ts`)
+
+```ts
+type SceneKind = 'dancefloor' | 'circus' | 'river'
+type Activity =
+  | 'stomper' | 'armsUp' | 'spinner' | 'totem' | 'dj'                       // dancefloor
+  | 'juggler' | 'poi' | 'hoop' | 'stilts' | 'slackline' | 'drums' | 'lyra'  // circus
+  | 'swimmer' | 'paddle' | 'cannonball' | 'hammock' | 'tent' | 'guitar'     // river
+type Prop = 'canopy' | 'sails' | 'speakers' | 'flags' | 'mandala'
+          | 'bigTop' | 'festoon' | 'ring'
+          | 'water' | 'jetty' | 'tipis' | 'bushes' | 'campfire'
+type Gag = 'confetti' | 'cannonballSplash' | 'slacklineFall' | 'jugglerDrop'
+
+interface SceneInput {
+  festivalId: string
+  camping: boolean
+  musicStyle: string
+  attendeeColors: string[]  // exact Person.color of people coming, display order
+  segment: number           // -1 = card stage
+  days: number              // 1..7 (card stage: 7)
+  maxCharacters?: number    // default = cap (6, card stage 8); governor level 1 passes 3; always wins
+}
+
+interface CharacterSpec {
+  activity: Activity
+  x: number                 // 0..1 across the stage
+  depth: number             // 0 front .. 1 back
+  outfit: string            // hex: an attendee colour or a SCENE_OUTFITS colour
+  attendee: number | null   // index in attendeeColors when this character stands for a person
+  accessory: 'none' | 'crown' | 'bandana' | 'hat' | 'fringe'
+  phase: number             // 0..2π
+  speed: number             // 0.8..1.2
+}
+
+interface SceneSpec {
+  kind: SceneKind
+  kindFromRule: boolean     // true when camping / music style decided it
+  sky: { top: string; mid: string; low: string; sun: string; hill: string; ground: string }
+  sunX: number              // 0.25..0.75
+  characters: CharacterSpec[]
+  props: Prop[]
+  stillTime: number         // seconds, 1.5..3.5: the pose drawn in still mode
+  gags: { kind: Gag; at: number }[]  // seconds within the first 600 s, ~1 per 20 loops; gags[0].at ≥ 20
+}
+
+function sceneKind(camping: boolean, musicStyle: string, rng: Rng): { kind: SceneKind; fromRule: boolean }
+function isPsyStyle(musicStyle: string): boolean
+function sceneSpec(input: SceneInput): SceneSpec
+```
+
+Validation rules (each one a unit test):
+- **Kind** (FR-013): `camping` → `river`; else `isPsyStyle` → `dancefloor`; else seeded among the three.
+  `isPsyStyle` is case- and accent-insensitive: "Psytrance", "PSYTRANCE", "psy-trance", "Goa / Trance",
+  "Progressive trance" → true; "Électro", "Rock", "" → false.
+- **Determinism** (FR-014, SC-006): equal inputs → deep-equal specs; 10 festivals of the same kind →
+  10 distinct specs.
+- **Counts** (edge cases, FR-032): `cap = 8` for the card stage (`segment = -1`), else `6`.
+  `days = 1` → 2–3 characters (seeded); otherwise `clamp(round(days × 1.2), 4, cap)`. The result is
+  then `min(result, maxCharacters)`: `maxCharacters` always wins, so governor level 1 (3) gives at
+  most 3 even on a 7-day row. `maxCharacters` defaults to `cap`. Examples: 7-day row → 6; card stage
+  (7 days, cap 8) → 8; 7-day row with `maxCharacters: 3` → 3; card stage with `maxCharacters: 3` → 3.
+  Dancefloor always has exactly one `dj` (counted in the total).
+- **Person colours** (FR-019, constitution V): a character's `outfit` equals an attendee colour only
+  when `attendee` is set; at most one character per attendee; attendees beyond the character count
+  get no character; sky and props never use attendee colours.
+- **Stability on kind change** (edge case): changing only `camping` or `musicStyle` keeps `sunX`,
+  `stillTime` and outfit colours (draws after the kind use the same stream positions).
+- **Respectful imagery** (FR-020): the `Activity`, `Prop` and `Gag` unions are the whole vocabulary;
+  nothing else can be drawn. `mandala` is an abstract radial string-art / petal pattern only (spec
+  assumption "Mandala").
+- **Gags** (FR-031): sorted by `at`, each from the scene's kind (`confetti` dancefloor,
+  `slacklineFall` / `jugglerDrop` circus, `cannonballSplash` river); generated from the separate gag
+  stream.
+
+## Runtime state (not data; `src/features/scenes/`)
+
+`data-scene-state` and `data-scenes-ready` are **always** mirrored on the `scene-overlay` root (one
+selector works on every project); the `scene-canvas` carries the same two attributes when it exists.
+
+| State (`data-scene-state`) | Meaning | `data-scenes-ready` | Next |
+|---|---|---|---|
+| `off` | scenes not wanted here (below `SCENES_QUERY`); engine never imported | `"true"` | `loading` when the window widens |
+| `loading` | waiting for first paint or the `scene-engine` chunk | `"false"` | `running`, `still`, `paused`, `unsupported` |
+| `running` | animation loop on, at least one visible stage | `"true"` after the first complete draw of every visible stage since the last stage change, else `"false"` | `paused`, `still`, `lost` |
+| `still` | reduced motion or governor level 2: one frame per layout change | same rule as `running` | `running` if the setting changes |
+| `paused` | zero visible stages, or tab hidden | `"true"` (nothing left to draw) | `running` / `still` when a stage becomes visible or the tab is shown |
+| `lost` | WebGL context lost | `"false"` | `running` / `still` on restore |
+| `unsupported` | WebGL unavailable at creation or the chunk failed to load | `"true"` | final for this page load (spec assumption) |
+
+Rules:
+- With zero visible stages after loading, the state is `paused` and `data-scenes-ready="true"`
+  (the engine still loads so that scrolling to a festival does not wait for the chunk).
+- `paused` is reached from `running` and from `still` (a hidden tab or an empty week in still mode
+  is also `paused`); leaving `paused` returns to the mode that applies (`still` under reduced motion
+  or governor level 2, else `running`). Resuming keeps the same stages and specs.
+- Engine time comes from the `requestAnimationFrame` timestamp (or `performance.now()`), never
+  `Date.now()`: the e2e `seed()` freezes `Date`.
+- Readiness for tests: `scenesReady(page)` waits for
+  `[data-testid="scene-overlay"][data-scenes-ready="true"]`; it never hangs on phone, on an empty
+  calendar or without WebGL, because those states report `"true"` on the root.
