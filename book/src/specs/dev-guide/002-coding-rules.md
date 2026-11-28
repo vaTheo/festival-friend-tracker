@@ -20,7 +20,7 @@ et « Generated Code Objectives ») ; cette page en donne le résumé et le pour
 ## Interface
 
 - Textes en français, libellés conformes au contrat UI ([UI Contract](../architecture/030-ui-contract.md)).
-- Style neutre jusqu'à la fonctionnalité de design.
+- Style Golden Hour : couleurs, polices, rayons, ombres et durées viennent uniquement des tokens de `src/index.css` et de leur miroir `src/domain/golden-hour.ts` ; aucune couleur en dur dans `src/features/` ni `src/App.tsx` (constitution V).
 - Utilisable à 375 px sans défilement horizontal.
 
 ## Vérification

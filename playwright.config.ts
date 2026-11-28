@@ -14,8 +14,14 @@ export default defineConfig({
     baseURL,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
-    // Date and time inputs follow the browser process locale, not `locale`.
-    launchOptions: { env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' } },
+    // Deterministic, cheaper runs; a spec that measures motion opts back in (003 R12).
+    reducedMotion: 'reduce',
+    launchOptions: {
+      // Date and time inputs follow the browser process locale, not `locale`.
+      env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' },
+      // Headless Chromium has no GPU: SwiftShader gives the scenes a WebGL2 context (003 R12).
+      args: ['--enable-unsafe-swiftshader'],
+    },
     trace: 'retain-on-failure',
   },
   projects: [

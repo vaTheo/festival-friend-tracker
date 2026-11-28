@@ -28,6 +28,8 @@ les commandes opératoires Playwright.
 - Sélectionner par rôle et libellé français (`getByRole('button', { name: 'Je viens' })`), sinon par `data-testid` du contrat `contracts/ui.md`. Jamais par classe CSS de FullCalendar quand un rôle ou un test id existe.
 - Pas d'id en dur quand une clé de fixture existe : utiliser `people.theo.id`, `festivals.<clé>.id` depuis `tests/e2e/fixtures.ts`.
 - Pas d'assertion de cardinalité globale fragile (« 6 barres ») sauf si le test construit lui-même ce jeu de données.
+- Navigateur en `prefers-reduced-motion: reduce` par défaut (`playwright.config.ts`, feature 003 R12) : une spec qui vérifie une animation ou un mouvement le réactive avec `test.use({ reducedMotion: 'no-preference' })`, jamais en changeant la config globale.
+- Chromium tourne avec `--enable-unsafe-swiftshader` (WebGL2 sans GPU en headless) ; ne pas retirer ce flag, les scènes 3D en dépendent.
 - Pas de `waitForTimeout`, pas de timeout gonflé, pas de relance jusqu'au vert : attendre une condition observable (`expect(...).toBeVisible()`, `toHaveCount`, `expect.poll`).
 - Dates : toujours via `seed()` et `SEED_NOW` ; aucun test ne dépend de la date réelle.
 - Le stockage s'injecte (`createAppStore(new FakeStorage())`) ; ne pas mocker `window.localStorage` à la main dans un test unitaire.
