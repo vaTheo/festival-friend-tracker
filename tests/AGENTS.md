@@ -31,6 +31,8 @@ les commandes opératoires Playwright.
 - Navigateur en `prefers-reduced-motion: reduce` par défaut (`playwright.config.ts`, feature 003 R12) : une spec qui vérifie une animation ou un mouvement le réactive avec `test.use({ reducedMotion: 'no-preference' })`, jamais en changeant la config globale. Dans ce mode les transitions CSS sont à `0s` (une durée non nulle ne finit jamais sous l'horloge figée) ; ne pas compenser un style intermédiaire par une attente.
 - Une animation CSS se vérifie par `element.getAnimations()` (durée via `effect.getComputedTiming().endTime`, fin via `finished`), jamais par `page.clock` ni une attente : l'horloge factice ne pilote pas les animations CSS. Une échelle Tailwind 4 (`scale-*`, `press-scale`) pose la propriété `scale`, pas `transform` : mesurer la boîte (`getBoundingClientRect`).
 - Chromium tourne avec `--enable-unsafe-swiftshader` (WebGL2 sans GPU en headless) ; ne pas retirer ce flag, les scènes 3D en dépendent.
+- Absence de WebGL et perte de contexte : `disableWebGL(page)` avant `page.goto`, `loseContext(page)` / `restoreContext(page)` de `helpers.ts` ; ne pas réécrire ces scripts dans une spec.
+- Requêtes du moteur de scènes : `isSceneEngineRequest(url)` / `trackSceneEngineRequests(page)` (formes dev et `E2E_PREVIEW=1`), jamais un motif d'URL recopié dans la spec.
 - `page.clock` (installé par `seed()`, même en `'fixed'`) remplace `performance` par un faux sans Resource Timing : pour ordonner des requêtes, horodater côté Node (`Date.now()` du test, comme `trackSceneEngineRequests().startedAt`, et `page.exposeFunction` pour un évènement de la page).
 - Tester le gouverneur en comptant des images, pas du temps : partir de `seed(page, { clock: 'install' })`, envelopper `performance.now` pour qu'il saute de 20 ms à chaque appel (au-dessus du budget de 12 ms, sous les 48 ms qui font sauter le niveau 1), puis `page.clock.runFor` ; voir le test « slow frames » de `f3-robust`.
 - Atteindre un instant de scène (gag) : les scènes suivent le temps rAF absolu modulo 600 s, donc sauter de `at × 1000 − performance.now()` lu dans la page (`page.clock.fastForward`), puis `runFor` court ; jamais `runFor(600_000)` pendant que les scènes tournent (des milliers d'images). Le moteur ignore un écart d'image > 1 s pour le gouverneur, sinon ce saut ferait passer en `still`. `page.clock` garde `performance.now` après `page.reload()` : si la page a dépassé `at`, sauter au même gag une boucle de 600 s plus loin. Pour vérifier qu'un gag est fini, `fastForward` puis un `runFor(100)` plutôt que `runFor` sur toute la durée (chaque image coûte sous SwiftShader).
@@ -47,6 +49,7 @@ les commandes opératoires Playwright.
 - `shoot()` attend aussi `document.fonts.ready` et `scenesReady(page)` (ignoré tant qu'aucun `scene-overlay` n'existe), puis, sur le projet `desktop`, passe en 1920×1080, attend de nouveau, enregistre `<état>-desktop-1920.png` et revient à la taille d'avant.
 - Une capture prise bouton de souris enfoncé (sélection de plage 06, déplacement 19, étirement 20) passe `{ large: false }` : redimensionner pendant un geste éloigne les barres du pointeur et fausse la suite. Ces tests tournent une seconde fois en 1920×1080 (`… at 1920×1080`) pour produire leurs images `-desktop-1920`.
 - Scènes 003 : `24-scenes-june`, `25-scenes-crossing-week`, `26-scene-dancefloor`, `26b-scene-circus` (Rock en Seine, semaine du 23 août 2027, fixture tirée circus en T038), `26c-scene-river` (Hellfest, semaine du 14 juin 2027) ; sur phone ces états n'ont pas de scène.
+- Toute capture passe par `shoot()` ou `shootDriven()` (horloge installée en pause : avance par `driveUntil` jusqu'à `data-scenes-ready="true"`) ; une capture écrite à la main attend d'abord `scenesReady(page)`, sinon une scène peut sortir vide ou étirée.
 - Un test ne prend pas plus de trois captures avec leurs copies 1920 : au-delà, le découper (voir `14` et `14b`) plutôt que d'allonger son délai.
 
 ## Commandes utiles
@@ -56,10 +59,14 @@ npx vitest run tests/unit/store.test.ts       # un fichier
 npm run e2e                                   # Playwright desktop + phone
 npx playwright test tests/e2e/us4-attendance.spec.ts --project=desktop
 npm run screenshots                           # captures -> test-results/screenshots/
+npm run perf                                  # vite build + scripts/check-bundle.mjs + @perf (preview 4173, 1 worker)
+ss -ltnp | grep -E ':5173|:4173'              # avant un run : ports dev et preview libres
+rm -rf node_modules/.vite                     # après un changement de dépendances, serveur de dev arrêté
 ```
+- `scripts/check-bundle.mjs` échoue si `three` (ou le moteur de scènes) est atteignable depuis l'entrée sans `import()` dynamique ; `three` est pré-bundlé par `optimizeDeps: { include: ['three'] }` (`vite.config.ts`) pour que son import paresseux ne recharge pas la page en plein test.
 
 ## Ressources
 - `book/src/specs/dev-guide/003-testing.md` : exécution, boucle de captures, rapport HTML.
-- `playwright.config.ts` : projets `desktop` (1280×800) et `phone` (375×812), locale `fr-FR`, fuseau `Europe/Paris`.
+- `playwright.config.ts` : projets `desktop` (1280×800, captures aussi en 1920×1080) et `phone` (375×812), locale `fr-FR`, fuseau `Europe/Paris`, `reducedMotion: 'reduce'`, `--enable-unsafe-swiftshader`, 6 workers en local.
 - `vite.config.ts` (bloc `test`) : environnement jsdom, `tests/unit/setup.ts`.
 - `specs/001-festival-calendar-ui/quickstart.md` : scénarios manuels par story.

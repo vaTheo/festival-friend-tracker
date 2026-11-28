@@ -32,6 +32,8 @@ React so unit tests run fast; the UI is grouped by feature.
 - `features/scenes/`: the Golden Hour scene overlay (spec 003 Story 2, see [Scene Overlay](050-scene-overlay.md)).
   - `measure.ts`: `measureGrid(scroller)`, the one DOM read pass per layout. From `topWeek` it walks the visible week rows (stops at the first row starting below the scroller), and returns the 7 cell boxes of each row (`rowMonday` from the first cell), the box of every `festival-bar` with its festival id, and the lowest bar bottom per row. Boxes are relative to the scroller; empty bars (collapsed behind "+N") and bars hidden by `visibility` (FullCalendar's measuring copies) are skipped; it never writes to the DOM.
   - `useStages.ts`: dirty flags (scroll, resize, grid mutations, data, and the calendar's explicit `markStagesDirty` signal on drop, stretch and range growth) → one animation frame of `measureGrid` → `stageSpans` → cached `sceneSpec`; returns `{ stages, viewTop } | null`. `hideStagesOf(scroller, id)` hides a moving festival's stage during a drag or stretch.
+  - `governor.ts`: the frame-time governor (pure, no `three`): an average of frame cost steps detail from level 0 to 1 (`maxCharacters: 3`, 20 fps) and 2 (still); `detailOf(level)` is shared by the overlay and the card stage (see [Scene Overlay](050-scene-overlay.md#frame-time-governor)).
+  - `gag-mirror.ts`: `reportGag` / `watchGags`, the gag each stage plays now, from the renderer to the overlay's `data-gag` (no React, no `three`, imported by both chunks).
   - `jump-request.ts`: the attendee jump hand-off (003 R14), without React or DOM so the lazy engine may import it: `addedAttendees` (pure attendance diff), `jumpingCharacters`, and `requestJump` / `takeJump` (a `JumpRequest` held per `SceneSpec` in a `WeakMap`).
   - `SceneOverlay.tsx`: the `scene-overlay` root (state and readiness on every width), the lazy engine import and state machine, the `scene-canvas` and the invisible `scene-stage` markers. Mounted by `RollingCalendar.tsx` behind the scroller (overlay `z-0`, scroller `z-10` and transparent, wrapper `isolate`, sand on the section, `viewClass="bg-transparent!"`).
   - `engine/`: the lazy chunk, the only code importing `three` (see [Scene Overlay](050-scene-overlay.md#renderer)).
@@ -40,10 +42,13 @@ React so unit tests run fast; the UI is grouped by feature.
     - `build-scene.ts`: `buildScene(spec, size?)`, a stage's scene and tilted orthographic camera, sky, ground, prop groups and characters (no renderer, unit-testable).
     - `characters.ts`: procedural chibis, shared geometries and cached toon materials.
     - `props.ts`: `Piece` / `KindStage` interfaces and shared background props (lycra canopy and sails, speaker, flags, string-art mandala).
-    - `activities/dancefloor.ts`: dancefloor moves (stomper, arms up, spinner, totem, DJ), the DJ `booth`, prop layout and crowd placement.
+    - `activities/dancefloor.ts`: dancefloor moves (stomper, arms up, spinner, totem, DJ), the DJ `booth`, prop layout and crowd placement, the `confetti` gag.
+    - `activities/circus.ts`: circus acts (juggler, poi, hoop, stilts, slackline, drums, lyra), each holding its apparatus, around the ring and big top; the `jugglerDrop` and `slacklineFall` gags.
+    - `activities/river.ts`: river and camping kind (tipis on a meadow, campers on the bank, swimmers and a paddler on the lagoon); the `cannonballSplash` gag.
+    - `activities/gags.ts`: the rare-gag schedule read on engine time (`playingGag`, `GAG_S`) and the hand-off from the renderer to the kinds.
     - `activities/jump.ts`: `createJumps`, the joyful jump of a just-added attendee's character, applied over the activity's pose and undone before its next update.
-    - `shaders.ts`: the sky shader (gradient, retro sun, dunes, rounded window).
-- `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
+    - `shaders.ts`: the sky shader (gradient, retro sun, dunes, rounded window) and the river's water material.
+- `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `CardStage` (the 160 px `card-stage` at the top of the card: sunset gradient, and on desktop with WebGL a second, short-lived scene engine drawing the festival's larger stage; see [Scene Overlay](050-scene-overlay.md#card-stage)), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
 - `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px).
 - `components/ui/`: shadcn/ui components (generated, Checkbox and Sonner included; `form.tsx` written by hand).
@@ -51,7 +56,11 @@ React so unit tests run fast; the UI is grouped by feature.
 
 ## `tests/`
 
-- `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf. Rules: `tests/AGENTS.md`.
+- `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf; feature 003 adds the `f3-*` specs (identity, scenes and scene input, WebGL smoke, motion, robustness, offline, gags and card stage). Rules: `tests/AGENTS.md`.
+
+## `scripts/`
+
+- `check-bundle.mjs`: run by `npm run perf` after the production build; reads the Vite manifest and fails if `three` is in the entry's static graph or if `scene-engine.ts` is reached other than through a dynamic import ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)).
 
 ## Data flow
 

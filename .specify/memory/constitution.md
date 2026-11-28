@@ -25,16 +25,16 @@ Sync Impact Report
   - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
   - ✅ `.specify/templates/spec-template.md` (no principle-specific section; no change needed)
   - ✅ `.specify/templates/tasks-template.md` (tests-first ordering already compatible)
-  - ⚠ `book/src/specs/dev-guide/003-testing.md`, `tests/AGENTS.md`,
-    `.agents/skills/e2e-test-execution/SKILL.md`: add the 1920x1080 screenshot width
-    (planned as tasks of feature 003, T077)
+  - ✅ `book/src/specs/dev-guide/003-testing.md`, `tests/AGENTS.md`,
+    `.agents/skills/e2e-test-execution/SKILL.md`: 1920x1080 screenshot width added
+    (feature 003, T077)
   - ✅ `AGENTS.md` (CLAUDE.md symlink): "Style visuel volontairement neutre" rule
     replaced by the Golden Hour token rule (feature 003, T002)
 - Follow-up TODOs:
-  - ADR-0005 (design direction and tokens, records the 2.0.1 token-source choice) and
-    ADR-0006 (WebGL scene overlay) to be written by feature 003 (T075); principle V
-    points at them. ADR-0003's "neutral until the design feature" consequence to be
-    marked superseded by ADR-0005 (T075).
+  - ✅ ADR-0005 (design direction and tokens, records the 2.0.1 token-source choice) and
+    ADR-0006 (WebGL scene overlay) written by feature 003 (T075); principle V points at
+    them. ✅ ADR-0003's "neutral until the design feature" consequence marked superseded
+    by ADR-0005 (T075).
   - Amend principle I when the backend step is specified.
 -->
 
