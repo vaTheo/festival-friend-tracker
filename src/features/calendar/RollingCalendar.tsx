@@ -23,6 +23,7 @@ import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { FestivalBar } from './FestivalBar'
+import { topWeek, visibleTop } from './grid-dom'
 import { MonthLabel } from './MonthLabel'
 import { useDragAutoScroll } from './useDragAutoScroll'
 import { initialRange, monthLabel, widenRange, type CalendarRange } from './range'
@@ -115,30 +116,8 @@ const POPOVER_CLASS = 'overflow-hidden rounded-card bg-card! shadow-glow'
 // inside a scroll container that fills the page; rows are Monday-first weeks whose
 // height follows the container (002 research.md R1).
 
-/** Top of the visible days: below the sticky weekday header. */
-function visibleTop(scroller: HTMLElement): number {
-  const header = scroller.querySelector('[role=columnheader]')
-  return Math.max(scroller.getBoundingClientRect().top, header?.getBoundingClientRect().bottom ?? 0)
-}
-
 function dayCell(scroller: HTMLElement, date: IsoDate): HTMLElement | null {
   return scroller.querySelector<HTMLElement>(`[role=cell][data-date="${date}"]`)
-}
-
-/** Monday of the first week row whose bottom is below the visible top. */
-function topWeek(scroller: HTMLElement): IsoDate | null {
-  const cells = scroller.querySelectorAll<HTMLElement>('[role=cell][data-date]')
-  const weeks = Math.floor(cells.length / 7)
-  if (weeks === 0) return null
-  const top = visibleTop(scroller) + 1
-  let lo = 0
-  let hi = weeks - 1
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if (cells[mid * 7].getBoundingClientRect().bottom > top) hi = mid
-    else lo = mid + 1
-  }
-  return cells[lo * 7].dataset.date ?? null
 }
 
 /** Scrolls so the week of `date` is the top row. Returns false when that row is not rendered yet. */

@@ -127,14 +127,35 @@ interface StageBox extends Box {
 }
 function stageSpans(cells: CellBox[], segments: SegmentBox[], startDates: Map<string, IsoDate>): StageBox[]
 function weekIndex(startDate: IsoDate, rowMonday: IsoDate): number
+function coveredDays(festivals: Festival[]): Set<IsoDate>   // start and end days included
 ```
+
+`CellBox`, `SegmentBox` and `StageBox` are exported types (the tests and `measure.ts` import them).
+
+DOM read pass (`src/features/scenes/measure.ts`, research R6), the input of `stageSpans`:
+
+```ts
+function measureGrid(scroller: HTMLElement): {
+  cells: CellBox[]                 // the 7 cells of each visible row
+  segments: SegmentBox[]           // festival-bar boxes inside visible rows
+  barBottoms: Map<IsoDate, number> // keyed by rowMonday: lowest bar bottom of rows with a bar
+}
+```
+
+Boxes are `getBoundingClientRect()` minus the scroller's left/top (no `scrollTop` added: the canvas
+covers the scroller box). Visible rows run from `topWeek()` to the last row whose top is above the
+scroller's bottom edge. A bar's row is the row of the cell that contains it in the DOM; its festival id
+is read with `closest('[data-festival-id]')`. Reads only, no DOM writes.
 
 Rules (FR-015, FR-016, edge cases):
 - A cell is owned by the segment whose box covers the cell's horizontal centre, lies vertically inside
   the cell's row, and has the smallest `top`; ties (should not happen) go to the smaller `left`.
 - Consecutive owned cells of the same row with the same festival merge into one stage; the stage box
   is the union of those cells (full cell height).
-- A festival has at most one stage per row; different rows give different `segment` values.
+- A festival has at most one stage per row; different rows give different `segment` values. When a
+  festival owns two separate runs of cells in one row, only the widest run is kept (most readable
+  scene; on equal width the earliest, not tested).
+- Size thresholds are inclusive: exactly 72 × 56 px is kept.
 - Cells owned by nobody produce no stage; segments not passed in (hidden behind "+N") never own cells.
 - Stages narrower than 72 px or shorter than 56 px are dropped (research R7).
 
@@ -210,7 +231,12 @@ Validation rules (each one a unit test):
   assumption "Mandala").
 - **Gags** (FR-031): sorted by `at`, each from the scene's kind (`confetti` dancefloor,
   `slacklineFall` / `jugglerDrop` circus, `cannonballSplash` river); generated from the separate gag
-  stream.
+  stream. Every spec has at least one gag (`data-gag-at` reads `gags[0].at`) and at least one prop,
+  without duplicates.
+- **Sky** (R19): `top`, `sun`, `hill`, `ground` equal the kind's `SKY_*` constant; `mid` and `low` are
+  mixed 25 % / 20 % toward the bar's `to` / `from`. The mock-up mixes `THREE.Color` values (linear
+  space), so the unit test does not pin the colour space: it checks uppercase hex, each channel
+  between the base and the bar colour (±1), and nearer the base.
 
 ## Runtime state (not data; `src/features/scenes/`)
 
