@@ -240,9 +240,15 @@ questions, so every open point is decided here with its reason.
 - **Decision**: `src/domain/seed.ts`: `fnv1a(text): number` (32-bit) and `mulberry32(seed): () =>
   number`, plus `pick`, `range`, `shuffle` helpers taking the generator. `src/domain/scene-spec.ts`:
   `sceneSpec(input): SceneSpec`, pure, from festival id, camping, music style, attendee colours,
-  segment index and day count (see [data-model.md](./data-model.md)). Draw order is fixed: kind (if
-  not set by rules), sky hues, sun position, character count, activities, outfit colours, attendee
-  assignment, props, positions, phase and speed (±20 %), gag schedule. The gag stream uses its own
+  segment index and day count (see [data-model.md](./data-model.md)). The kind is drawn from its own
+  generator `mulberry32(fnv1a(festivalId))` (one draw, always taken), not from the per-segment scene
+  stream: FR-013 ties the kind to the festival, the card stage (`segment = -1`) must show the same
+  kind as the calendar, and a festival crossing weeks or being moved keeps one kind (T053). Sky hues
+  come from the kind and the bar colours without a draw. The scene stream
+  `fnv1a(festivalId + ':' + segment)` then draws in a fixed order: sun position, still pose time,
+  character count, activities, outfit colours, attendee shuffle, accessories, 3 optional-prop draws,
+  then per character position jitter, depth, phase and speed (±20 %). Implementation details (dj
+  rule, one-per-scene activities, props and accessory tables) are in data-model.md "SceneSpec". The gag stream uses its own
   generator (`fnv1a(id + ':' + segment + ':gags')`) so adding a gag type never shifts the scene.
   Kind rule: camping → `river`; else music style normalised (NFD, accents stripped, lower case,
   non-letters to spaces) matching `\b(psy|psytrance|psy trance|trance|goa|progressive trance)\b` →

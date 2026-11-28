@@ -17,6 +17,8 @@ React so unit tests run fast; the UI is grouped by feature.
   - `contrast.ts`: WCAG `luminance`, `contrast` and `pickText` (ink, white or none on given stops).
   - `bar-colors.ts`: `BAR_PAIRS` (10 wristband gradient pairs from the Golden Hour constants) and `barColors(festivalId)` (pair `fnv1a(id) % 10`, text ink or white).
   - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and gags; never `Math.random` for visuals, so a festival looks the same on every load.
+  - `stage-layout.ts`: where scenes go, from measured boxes. `coveredDays` (days inside a festival, also used to drop the weekend tint), `weekIndex` (segment number of a week row for a festival), `stageSpans` (per row, the widest run of cells a festival's bars own, dropped under 72 × 56 px).
+  - `scene-spec.ts`: `sceneSpec(input)`, the pure seeded description of one stage (kind, sky, characters, props, gags). The kind is drawn from `fnv1a(festivalId)` alone, so every row and the card stage of a festival share it; the rest from `fnv1a(id + ':' + segment)` in a fixed order (data-model.md "SceneSpec"). `isPsyStyle` and `sceneKind` hold the camping / psytrance rules.
 - `storage/store.ts`: the only module that touches `localStorage`.
   - Pure transforms `(data: AppData) => AppData`: `addFestival` and `updateFestival` (with the ticked people, in one write), `deleteFestival`, `toggleAttendance`, `markComing`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `deletePerson`.
   - `createAppStore(storage, now)`: a small external store; `update()` re-reads the stored document, applies the change, writes it whole, and rolls back if the write fails.
@@ -27,6 +29,8 @@ React so unit tests run fast; the UI is grouped by feature.
   - `range.ts`: initial range (26 weeks back, 79 ahead), `widenRange` (+26 weeks), month label of a week.
   - `FestivalBar.tsx` + `dots.ts`: bar content, name then dots and "+N" fitted to the bar width.
   - `MonthLabel.tsx`, `useDragAutoScroll.ts`: sticky month label, auto-scroll while dragging a selection or a bar near an edge.
+- `features/scenes/`: the Golden Hour scene overlay (being built, spec 003 Story 2).
+  - `measure.ts`: `measureGrid(scroller)`, the one DOM read pass per layout. From `topWeek` it walks the visible week rows (stops at the first row starting below the scroller), and returns the 7 cell boxes of each row (`rowMonday` from the first cell), the box of every `festival-bar` with its festival id, and the lowest bar bottom per row. Boxes are relative to the scroller; empty bars (collapsed behind "+N") are skipped; it never writes to the DOM.
 - `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
 - `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px).

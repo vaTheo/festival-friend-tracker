@@ -19,6 +19,7 @@ import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, use
 import { Button } from '@/components/ui/button'
 import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
 import { computeRowHeight } from '@/domain/rows'
+import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
@@ -72,16 +73,6 @@ function renderEventContent(info: EventDisplayInfo) {
 // through its hooks. Hooks are module-level or memoised: a new identity re-renders ~105 weeks (ADR-0004).
 
 const isWeekend = (dow: number) => dow === 0 || dow === 6
-
-/** Days covered by at least one festival: their weekend tint is dropped (contracts/ui-delta.md).
- *  TODO(T037): replace with the domain coveredDays of src/domain/stage-layout.ts. */
-function coveredDays(festivals: Festival[]): Set<IsoDate> {
-  const days = new Set<IsoDate>()
-  for (const f of festivals) {
-    for (let d = f.startDate; d <= f.endDate; d = addDays(d, 1)) days.add(d)
-  }
-  return days
-}
 
 // Day number chip; `info.text` keeps the month-start label ("1 juillet" / "1 juil.", polish.spec.ts).
 const DAY_CHIP =
