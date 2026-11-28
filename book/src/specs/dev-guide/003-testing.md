@@ -42,7 +42,11 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
   page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)` ; jamais
   `runFor(600_000)` pendant que les scènes tournent. Second passage par `page.reload()` sur la même
-  horloge. Sous mouvement réduit, aucun `data-gag` après `runFor(600_000)` (mode immobile, pas de
+  horloge : `page.clock` garde `performance.now` après le rechargement, la page a donc déjà dépassé
+  `gagAt`, et le test saute au même gag une boucle de 600 s plus loin
+  (`at + ceil((now − at) / 600 000) × 600 000 − now`). La fin du gag se vérifie par
+  `fastForward(2900)` puis `runFor(100)` : faire tourner chaque image des 3 s coûtait ~6 s de
+  SwiftShader par passage et dépassait le délai de 30 s sous six workers. Sous mouvement réduit, aucun `data-gag` après `runFor(600_000)` (mode immobile, pas de
   boucle). Carte : un `MutationObserver` posé avant le clic note la première valeur de
   `data-scenes-ready` du `card-stage` et si le titre et « Qui vient » étaient déjà là quand elle
   passe à `true` ; phone et sans WebGL : dégradé seul, prêt tout de suite, sans canvas.
@@ -101,6 +105,11 @@ le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freeze
 met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 28 et 29 tournent
 horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
 qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
+Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : 8 personnages sous la
+pastille des dates, phone : dégradé seul), aussi par `shootDriven` sur horloge installée : le
+gouverneur lit alors le temps de la page, et six workers chargés ne peuvent plus réduire la scène à
+3 personnages avant la capture. `shoot()` attend aussi `data-scenes-ready="true"` sur un
+`card-stage` ouvert (07, 13, 14, 21, 22b).
 `shoot()` attend deux images avant la copie 1920 : la même série de scènes garde
 `data-scenes-ready` vrai, et une scène animée serait sinon capturée étirée.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail

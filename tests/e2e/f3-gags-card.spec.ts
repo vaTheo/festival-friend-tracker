@@ -45,8 +45,10 @@ async function playFirstGag(page: Page, stage: SceneStageMarker): Promise<string
   expect(stage.gagAt, 'data-gag-at on the stage').not.toBeNull()
   const at = stage.gagAt! * 1000
   const pageNow = await page.evaluate(() => performance.now())
-  expect(pageNow, 'page time still before the first gag (gags[0].at ≥ 20 s)').toBeLessThan(at)
-  await page.clock.fastForward(at - pageNow)
+  // page.clock keeps performance.now across page.reload(): on the second run the page is already past
+  // `at`, so jump to the same gag one 600 s loop later (this also exercises the modulo).
+  const loops = Math.max(0, Math.ceil((pageNow - at) / 600_000))
+  await page.clock.fastForward(at + loops * 600_000 - pageNow)
   await page.clock.runFor(500)
   return (await hellfestStage(page))?.gag ?? null
 }
@@ -71,8 +73,11 @@ test.describe('Story 5 (003): rare gags, motion allowed', () => {
       expect(GAGS_BY_KIND[stage.kind], `gag of a ${stage.kind} stage`).toContain(gag)
       runs.push({ kind: stage.kind, gagAt: stage.gagAt, gag })
 
-      // Never runFor(600_000) here: running scenes would draw 18 000 frames and the governor step down.
-      await page.clock.runFor(3000)
+      // 3 s more of page time, past the gag's end. Never runFor(600_000) here: running scenes would draw
+      // 18 000 frames and the governor step down. A jump then 100 ms of frames: running every frame of
+      // the 3 s took ~6 s of SwiftShader per run and timed the test out under six workers.
+      await page.clock.fastForward(2900)
+      await page.clock.runFor(100)
       expect((await hellfestStage(page))?.gag ?? null, 'data-gag cleared after the gag').toBeNull()
     }
     expect(runs[1]).toEqual(runs[0])

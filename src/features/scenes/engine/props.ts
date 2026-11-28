@@ -1,14 +1,14 @@
 // Background props (003 R19 port of the mock-up's `petalGeo`, `lycraFlower`, `lycraSail`, `speaker`,
 // `flagBanner`, the string-art `mandala`, `rainbowTex`, `hippieTent`, `festoon`, the circus ring,
-// `campfire`, `tipi`, `bush` and the jetty). Geometries are unit-sized and shared, materials and
-// textures cached per colour, so a stage owns almost no GPU resource for its props (the festoon rope
-// is the exception, see there).
+// `campfire`, `tipi`, `bush` and the jetty), plus the comic marks and guest extras of the gags
+// (T071). Geometries are unit-sized and shared, materials and textures cached per colour, so a stage
+// owns almost no GPU resource for its props (the festoon rope is the exception, see there).
 import * as THREE from 'three'
-import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA } from '@/domain/golden-hour'
-import type { CharacterSpec } from '@/domain/scene-spec'
+import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WATER_B } from '@/domain/golden-hour'
+import type { Accessory, Activity, CharacterSpec } from '@/domain/scene-spec'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
-import { G, mesh, toon } from './characters'
+import { chibi, G, mesh, toon, type Chibi } from './characters'
 
 /** A built prop or activity: the object to place, and its motion (also posed at the still time). */
 export interface Piece {
@@ -478,4 +478,85 @@ export function jetty(): THREE.Group {
     }
   }
   return group
+}
+
+/** Five-point star in the xy plane, facing the camera (dancefloor topper, dizzy stars). */
+export function starGeometry(outer: number, inner: number): THREE.ShapeGeometry {
+  const shape = new THREE.Shape()
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2
+    const r = i % 2 ? inner : outer
+    if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+    else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+  }
+  return new THREE.ShapeGeometry(shape)
+}
+
+// Larger than life on purpose: at ~30 px characters a true-scale star or drop would be one pixel.
+const DIZZY_STAR = starGeometry(0.12, 0.05)
+
+export interface GagMarks {
+  obj: THREE.Group
+  /** `sweat` and `dizzy` are envelopes in [0, 1]: drops fly while it struggles, stars circle once dazed. */
+  update(t: number, sweat: number, dizzy: number): void
+}
+
+/**
+ * Cartoon marks for a performer's gag, to add to its head (head-local units): two sweat drops
+ * flying off while it struggles, then three stars circling over it once it is dazed. The group is
+ * named `name` (`gag-<kind>`) so the tests and the screenshot review find it.
+ */
+export function gagMarks(name: string): GagMarks {
+  const group = new THREE.Group()
+  group.name = name
+  const drops = [-1, 1].map((side) => {
+    const drop = mesh(G.ball, flat(WATER_B))
+    group.add(drop)
+    return { side, drop }
+  })
+  const stars = [0, 1, 2].map((i) => {
+    const star = new THREE.Mesh(DIZZY_STAR, flat(i === 1 ? SUN_GLOW : SUN))
+    group.add(star)
+    return star
+  })
+  group.visible = false
+  return {
+    obj: group,
+    update(t, sweat, dizzy) {
+      group.visible = sweat > 0 || dizzy > 0
+      drops.forEach(({ side, drop }, i) => {
+        const p = (t * 2.4 + i * 0.5) % 1
+        drop.visible = sweat > 0
+        drop.position.set(side * (0.24 + p * 0.16), 0.12 + p * 0.1 - p * p * 0.3, 0.1)
+        drop.scale.set(1.3 * sweat * (1 - p * 0.6), 1.7 * sweat * (1 - p * 0.6), 1)
+      })
+      stars.forEach((star, i) => {
+        const a = t * 5 + (i * Math.PI * 2) / 3
+        star.visible = dizzy > 0
+        star.position.set(Math.cos(a) * 0.28, 0.34 + Math.sin(a) * 0.05, Math.sin(a) * 0.14)
+        star.rotation.z = t * 6 + i
+        star.scale.setScalar(dizzy)
+      })
+    },
+  }
+}
+
+/**
+ * A decorative extra who only shows up for a gag (a guest juggler, slackliner or diver): a chibi in
+ * a decorative outfit, never a person colour (FR-019), its root renamed `gag-guest` so it never
+ * counts as one of the spec's characters. `rng` is the stage's own gag stream.
+ */
+export function guestChibi(activity: Activity, accessory: Accessory, rng: Rng): { chibi: Chibi; spec: CharacterSpec } {
+  const spec: CharacterSpec = { activity, x: 0.5, depth: 0, outfit: pick(rng, SCENE_OUTFITS), attendee: null, accessory, phase: rng() * Math.PI * 2, speed: 1 }
+  const guest = chibi(spec, rng)
+  guest.root.name = 'gag-guest'
+  return { chibi: guest, spec }
+}
+
+/** Arc from `a` at `u0` to `b` at `u1`, `h` above the straight line at its middle (thrown balls, leaps). */
+export function arc(out: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, h: number, u0: number, u1: number, u: number): THREE.Vector3 {
+  const s = Math.min(1, Math.max(0, (u - u0) / (u1 - u0)))
+  out.lerpVectors(a, b, s)
+  out.y += 4 * h * s * (1 - s)
+  return out
 }

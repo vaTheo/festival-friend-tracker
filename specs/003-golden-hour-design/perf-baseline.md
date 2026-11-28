@@ -134,3 +134,21 @@ The margins are thin. The desktop load median is 686 against a 694 ms budget. Th
 desktop scroll steps (animated scenes, before the governor reaches still mode) take up to 856 ms
 against 1 000 ms. Under SwiftShader, 003 scenes cost as much as the governor lets them. On a GPU
 these steps take what the phone steps take.
+
+### With the card stage (T073, 2026-11-28, `npm run perf`)
+
+Story 5 adds the card stage (second engine, created after the sheet's open animation) and the
+gags. The card-opening time is reported only (no cut, owner decision 2026-11-28).
+
+| Measure | desktop (1280×800) | phone (375×812) |
+|---|---|---|
+| Load to first bar, median of 5 (ms) (budget 694 / 724) | 680 (722 / 722 / 680 / 654 / 634) | 689 (711 / 752 / 670 / 689 / 676) |
+| Slowest scroll step (ms) | 862 | 148 |
+| **Open card (ms)** | **326** (308 before) | **196** (180 before) |
+| Toggle attendance (ms) | 759 | 192 |
+| Slowest drag step (ms) | 825 | n/a |
+| Drop to painted toast (ms) | 482 | n/a |
+
+The card scene starts after the measured card paint, so the open-card time barely moves. Toggle
+attendance on desktop rose (485 → 759 ms, under the 1 s budget), probably because the attendee
+change now also rebuilds the card scene (one run, not isolated); T079 re-measures on the final tree.

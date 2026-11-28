@@ -2,15 +2,17 @@
 // `tree`, `A_tent`, `A_swimmer`, `A_sup`, `A_cannonball` and its river layout): a meadow of tipis at
 // the back, campers on the sand bank, swimmers and a paddler on the lagoon in front. Each camper's
 // gear is a group named after its activity. Speeds and phases come from `CharacterSpec`, other draws
-// from the builder's streams (FR-014).
+// from the builder's streams (FR-014). The `cannonballSplash` gag (T071) is a guest's belly-flop-sized
+// cannonball into the lagoon.
 import * as THREE from 'three'
-import { CORAL, DUSK, INK, LAGOON, MANGO, SAND, SCENE_HAIR, SUN, TANGERINE, WHITE } from '@/domain/golden-hour'
+import { CORAL, DUSK, INK, LAGOON, MANGO, SAND, SCENE_HAIR, SUN, TANGERINE, WATER_B, WHITE } from '@/domain/golden-hour'
 import type { Activity, CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { G, mesh, stretch, toon, type Chibi } from '../characters'
-import { bush, campfire, flat, jetty, LIME, PINK, stripedToon, tipi, VIOLET, WOOD, type KindStage, type Piece, type StageFrame } from '../props'
+import { arc, bush, campfire, flat, guestChibi, jetty, LIME, PINK, stripedToon, tipi, VIOLET, WOOD, type KindStage, type Piece, type StageFrame } from '../props'
 import { waterMaterial } from '../shaders'
+import { GAG_S, registerGags, type GagNow } from './gags'
 
 // Ground z of the bank edge: water from here to the stage bottom. In-water acts (depth 0–0.2) float
 // in front of it, land acts (depth 0.45–0.75) stand behind it with their gear clear of the water.
@@ -373,6 +375,119 @@ export function riverPiece(c: Chibi, character: CharacterSpec, rng: Rng, spec: S
   return { obj: c.root, update: c.update }
 }
 
+const SPLASH_DROPS = 22
+// Gag timeline in seconds: run-up on the bank, leap, splash, pop up and wave.
+const RUN_END = 0.75
+const LEAP_END = 1.45
+const SURFACE_AT = 2.05
+
+/**
+ * The `cannonballSplash` gag (FR-031): a guest pops up on the bank, sprints, leaps high in a tucked
+ * ball and lands in the lagoon with a splash far too big for it (a white column, a crown of drops
+ * and a ring), then surfaces and waves. Positions are world units around the stage.
+ */
+function splashGag(seed: number, scale: number) {
+  const rng = mulberry32(seed + 9)
+  const group = new THREE.Group()
+  group.name = 'gag-cannonballSplash'
+  group.visible = false
+  const { chibi: c } = guestChibi('cannonball', 'none', rng)
+  c.root.scale.setScalar(scale * 0.9)
+  const column = mesh(G.cone, flat(WHITE))
+  const inner = mesh(G.cone, flat(WATER_B))
+  const ring = mesh(G.torus, flat(WHITE))
+  ring.rotation.x = -Math.PI / 2
+  const drops = Array.from({ length: SPLASH_DROPS }, (_, i) => {
+    const drop = mesh(G.ball, flat(i % 3 ? WHITE : WATER_B))
+    group.add(drop)
+    const a = (i / SPLASH_DROPS) * Math.PI * 2 + rng() * 0.3
+    return { drop, dx: Math.cos(a) * range(rng, 0.5, 1.1), dz: Math.sin(a) * range(rng, 0.2, 0.45), vy: range(rng, 2.4, 3.6), size: range(rng, 2.6, 4) }
+  })
+  group.add(c.root, column, inner, ring)
+  const pick01 = rng()
+  const start = new THREE.Vector3()
+  const takeoff = new THREE.Vector3()
+  const land = new THREE.Vector3()
+  const at = new THREE.Vector3()
+  let facing = 0
+  return {
+    group,
+    /** Run-up on the bank and landing in the water, inside a stage `half` world units wide. */
+    layout(half: number, near: number) {
+      const lx = (pick01 - 0.5) * half * 0.8
+      const run = Math.min(0.95 * scale, half * 0.55)
+      const sx = THREE.MathUtils.clamp(lx + (lx <= 0 ? run : -run), -half + 0.3, half - 0.3)
+      start.set(sx, 0.02, BANK_Z - 0.3)
+      takeoff.set(sx + (lx - sx) * 0.3, 0.02, BANK_Z - 0.05)
+      land.set(lx, 0, BANK_Z + (near - BANK_Z) * 0.4)
+      facing = lx > sx ? 0.9 : -0.9
+    },
+    update(now: GagNow | null) {
+      group.visible = now?.kind === 'cannonballSplash'
+      if (!now || !group.visible) return
+      const t = now.u * GAG_S
+      const k = scale * 0.9
+      c.root.visible = true
+      c.root.rotation.set(0, t < LEAP_END ? facing : 0, 0)
+      c.legL.visible = c.legR.visible = true
+      c.shadow.visible = t < RUN_END
+      if (t < RUN_END) {
+        // Pops up on the bank, then sprints, arms windmilling: the comedy is in the run-up.
+        const s = t / RUN_END
+        c.root.position.lerpVectors(start, takeoff, s * s)
+        c.root.position.y += Math.abs(Math.sin(t * 22)) * 0.06 * k
+        c.root.scale.setScalar(k * Math.min(1, t / 0.12))
+        c.armL.rotation.set(t * 24, 0, -0.5)
+        c.armR.rotation.set(t * 24 + Math.PI, 0, 0.5)
+        c.legL.rotation.x = Math.sin(t * 22) * 0.9
+        c.legR.rotation.x = -Math.sin(t * 22) * 0.9
+      } else if (t < LEAP_END) {
+        // A high tucked cannonball, a full flip on the way down.
+        const s = (t - RUN_END) / (LEAP_END - RUN_END)
+        arc(at, takeoff, land, 0.95, 0, 1, s)
+        c.root.position.copy(at)
+        c.root.scale.setScalar(k)
+        c.root.rotation.x = s * Math.PI * 2
+        c.armL.rotation.set(-2.2, 0, -0.2)
+        c.armR.rotation.set(-2.2, 0, 0.2)
+        c.legL.rotation.x = c.legR.rotation.x = -1.6
+        // Hidden as it goes in: nothing in front hides a body below the water line.
+        c.root.visible = s < 0.8 || at.y > 0.25
+      } else if (t < SURFACE_AT) {
+        c.root.visible = false
+      } else {
+        // Surfaces, stunned for a beat, then a big wave and a sink.
+        const s = (t - SURFACE_AT) / (GAG_S - SURFACE_AT)
+        c.root.position.set(land.x, -0.62 * k + Math.min(1, s * 5) * 0.32 * k - Math.max(0, s - 0.85) * 2 * k, land.z)
+        c.root.scale.setScalar(k)
+        c.legL.visible = c.legR.visible = false
+        c.armR.rotation.set(0, 0, 2.5 + Math.sin(t * 12) * 0.45)
+        c.armL.rotation.set(0, 0, -2.5 - Math.sin(t * 12 + 1) * 0.45)
+        c.head.rotation.z = Math.sin(t * 9) * 0.2
+        c.root.visible = c.root.position.y > -0.42 * k
+      }
+      const sk = t - LEAP_END
+      // The column shoots up and collapses; the ring spreads; the drops fly out and fall back.
+      const rise = sk > 0 ? Math.min(1, sk / 0.15) * Math.max(0, 1 - Math.max(0, sk - 0.25) / 0.55) : 0
+      column.visible = inner.visible = rise > 0
+      column.position.set(land.x, 0.75 * rise * scale * 0.9, land.z)
+      column.scale.set(0.45 * scale * (1.2 - rise * 0.4), 1.5 * rise * scale * 0.9, 0.22 * scale)
+      inner.position.set(land.x, 0.32 * rise * scale * 0.9, land.z + 0.05)
+      inner.scale.set(0.2 * scale, 0.65 * rise * scale * 0.9, 0.1 * scale)
+      const spread = sk > 0 ? Math.min(1, sk / 1.1) : 0
+      ring.visible = sk > 0 && spread < 1
+      ring.position.set(land.x, 0.03, land.z)
+      ring.scale.set((0.2 + spread * 0.85) * scale, (0.12 + spread * 0.3) * scale, 0.5 * (1 - spread) + 0.1)
+      for (const { drop, dx, dz, vy, size } of drops) {
+        const y = vy * sk - 4.2 * sk * sk
+        drop.visible = sk > 0 && y > 0
+        drop.position.set(land.x + dx * sk * scale, y * scale * 0.75, land.z + dz * sk * scale)
+        drop.scale.setScalar(size)
+      }
+    },
+  }
+}
+
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1)
 // The mock-up's meadow green has no token: lime over the sand ground reads as dry summer grass.
 const MEADOW = new THREE.MeshBasicMaterial({ color: LIME, transparent: true, opacity: 0.35, depthWrite: false })
@@ -405,6 +520,14 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
   water.position.y = 0.015
   let pieces: Piece[] = []
   const xs = new Map<CharacterSpec, number>()
+  const splash = splashGag(seed, scale)
+  let gag: GagNow | null = null
+  registerGags(groups.values(), {
+    spec,
+    set(now) {
+      gag = now
+    },
+  })
 
   const place = (prop: Prop, x: number, z: number) => {
     const group = groups.get(prop)
@@ -433,7 +556,8 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
       water.material.uniforms.uSunX.value = (spec.sunX - 0.5) * width
       const edge = mesh(G.box, toon(BANK), 0, 0.02, BANK_Z)
       edge.scale.set(inner, 0.05, 0.06)
-      groups.get('water')?.add(water, edge)
+      groups.get('water')?.add(water, edge, splash.group)
+      splash.layout(inner / 2, frame.near)
 
       xs.clear()
       for (const character of spec.characters) {
@@ -484,6 +608,7 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
     update(t) {
       water.material.uniforms.uTime.value = t
       for (const piece of pieces) piece.update(t)
+      splash.update(gag)
     },
     dispose() {
       water.geometry.dispose()

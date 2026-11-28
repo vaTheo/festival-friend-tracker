@@ -85,3 +85,8 @@ Under `prefers-reduced-motion: reduce` none of these move (the attributes may st
   tall, sunset gradient; on desktop with WebGL a second canvas fades in after the card content and
   sets `data-scenes-ready="true"` on the card stage. Phone or no WebGL: gradient only, no canvas, and
   `data-scenes-ready="true"` on the card stage at once. Removable without other contract change.
+- As built (T072): the date range text (same string as before) sits over the card stage, top left,
+  in a dusk pill outside the `aria-hidden` box; the separate dusk band is gone. No label or testid
+  changed. Desktop without WebGL: `data-scenes-ready="true"` once the engine attempt has failed
+  (after the open animation), not at the first render, because no extra context is opened to probe
+  support (two contexts at most). Tests wait for the attribute rather than read it once.

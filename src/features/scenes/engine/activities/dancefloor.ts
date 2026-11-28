@@ -1,14 +1,16 @@
 // Dancefloor kind (003 R19 port of the mock-up's `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`,
 // `A_dj` and its `buildScene` dance layout): the crowd's moves, the DJ booth with its light beams,
-// and the props fanned around it. Speeds and phases come from `CharacterSpec`, every other draw
-// from the stream the builder hands in, so a stage looks the same on every reload (FR-014).
+// the props fanned around it and the `confetti` gag (T071). Speeds and phases come from
+// `CharacterSpec`, every other draw from the stream the builder hands in, so a stage looks the same
+// on every reload (FR-014).
 import * as THREE from 'three'
-import { INK, SAND, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE } from '@/domain/golden-hour'
+import { INK, SAND, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, WHITE } from '@/domain/golden-hour'
 import type { CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { G, mesh, toon, type Chibi } from '../characters'
-import { flagBanner, LIME, lycraFlower, lycraSail, mandala, PINK, speaker, VIOLET, WOOD, type KindStage, type Piece } from '../props'
+import { flagBanner, flat, LIME, lycraFlower, lycraSail, mandala, PINK, speaker, starGeometry, stripedToon, VIOLET, WOOD, type KindStage, type Piece } from '../props'
+import { GAG_S, registerGags, type GagNow } from './gags'
 
 /** Shared by the crowd: the drop makes the whole floor jump at once. */
 export interface Floor {
@@ -94,16 +96,7 @@ function spinner(c: Chibi, spec: CharacterSpec, rng: Rng): Piece {
   }
 }
 
-const STAR = (() => {
-  const shape = new THREE.Shape()
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2
-    const r = i % 2 ? 0.08 : 0.19
-    if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r)
-    else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r)
-  }
-  return new THREE.ShapeGeometry(shape)
-})()
+const STAR = starGeometry(0.19, 0.08)
 
 /** Sun disc with rays, a five-point star or a smiley: the crowd's marker on a pole. */
 function topper(rng: Rng): THREE.Group {
@@ -262,6 +255,127 @@ function dust(): { points: THREE.Points; seeds: number[][]; update(t: number): v
   }
 }
 
+const CONFETTI = 120
+const CONFETTI_COLORS = [PINK, CYAN, LIME, SUN, TANGERINE, VIOLET, SAND] as const
+const CONFETTO = new THREE.PlaneGeometry(0.2, 0.12)
+// White so the per-instance colours show as they are; double-sided, a confetto flips as it falls.
+const confettoMat = new THREE.MeshBasicMaterial({ color: WHITE, side: THREE.DoubleSide })
+// Linear drag: the burst slows fast and the confetti flutter down at ~DRIFT / DRAG world units/s.
+const DRAG = 3
+const DRIFT = 2.4
+// Speaker box height (props.ts `speaker`), in the props' scale: the cannons sit on top.
+const SPEAKER_TOP = 0.6
+
+interface Confetto {
+  side: number
+  delay: number
+  vx: number
+  vy: number
+  vz: number
+  spin: number
+  sway: number
+}
+
+/** Distance travelled after `t` s with linear drag (closed form, so any frame can be drawn alone). */
+const dragged = (v: number, t: number) => (v * (1 - Math.exp(-DRAG * t))) / DRAG
+
+/**
+ * The `confetti` gag: a cannon pops up on each speaker, both fire a burst of confetti over the
+ * floor, the crowd jumps with the bang, the confetti flutter down and settle (FR-031). The one
+ * instanced mesh is owned by the stage (its matrices and colours), the rest is shared.
+ */
+function confettiGag(seed: number) {
+  const rng = mulberry32(seed + 5)
+  const group = new THREE.Group()
+  group.name = 'gag-confetti'
+  group.visible = false
+  const pieces = new THREE.InstancedMesh(CONFETTO, confettoMat, CONFETTI)
+  pieces.frustumCulled = false
+  const color = new THREE.Color()
+  const flight: Confetto[] = Array.from({ length: CONFETTI }, (_, i) => {
+    pieces.setColorAt(i, color.set(CONFETTI_COLORS[i % CONFETTI_COLORS.length]))
+    return {
+      // Each cannon throws over the floor, a third of its burst back over the crowd behind it.
+      side: (i % 2 ? 1 : -1) * (i % 3 === 0 ? -1 : 1),
+      // Two volleys a beat apart: one bang reads as a pop, two as a celebration.
+      delay: (i % 4 < 2 ? 0 : 0.22) + rng() * 0.06,
+      vx: range(rng, 0.6, 7),
+      vy: range(rng, 2.8, 5),
+      vz: range(rng, -0.9, 0.9),
+      spin: range(rng, 6, 14),
+      sway: rng() * Math.PI * 2,
+    }
+  })
+  const cannons = [-1, 1].map((side) => {
+    const cannon = new THREE.Group()
+    const tube = mesh(G.cyl, stripedToon(TANGERINE, SUN, 4, false), 0, 0.12, 0)
+    tube.scale.set(0.07, 0.24, 0.07)
+    const puff = mesh(G.ball, flat(WHITE), 0, 0.26, 0)
+    cannon.add(tube, puff)
+    // Leans inward, over the floor.
+    cannon.rotation.z = side * 0.45
+    group.add(cannon)
+    return { side, cannon, puff }
+  })
+  group.add(pieces)
+  const at = new THREE.Vector3()
+  const origin = [new THREE.Vector3(), new THREE.Vector3()]
+  const placed = new THREE.Object3D()
+  let half = 1
+  return {
+    group,
+    /** Cannons on the speakers at `left` and `right` (world x), confetti kept within `edge`. */
+    layout(left: number, right: number, z: number, scale: number, edge: number) {
+      half = edge
+      cannons.forEach(({ side, cannon }) => {
+        cannon.position.set(side < 0 ? left : right, SPEAKER_TOP * scale, z)
+        cannon.scale.setScalar(scale)
+        origin[side < 0 ? 0 : 1].set(side < 0 ? left : right, (SPEAKER_TOP + 0.25) * scale, z + 0.1)
+      })
+    },
+    update(now: GagNow | null) {
+      group.visible = now?.kind === 'confetti'
+      if (!now || !group.visible) return
+      const t = now.u * GAG_S
+      // Cannons pop up, recoil on each volley and drop away at the end.
+      const show = Math.min(1, now.u / 0.05, (1 - now.u) / 0.08)
+      cannons.forEach(({ cannon, puff }) => {
+        const kick = Math.max(0, 1 - Math.abs(t - 0.04) / 0.12) + Math.max(0, 1 - Math.abs(t - 0.26) / 0.12)
+        cannon.scale.y = cannon.scale.x * show * (1 - kick * 0.25)
+        puff.visible = kick > 0
+        puff.scale.setScalar(1 + kick * 3)
+      })
+      // Gone in the last tenth: the floor is clean again when the gag ends.
+      const size = Math.min(1, (1 - now.u) / 0.1)
+      flight.forEach((c, i) => {
+        const s = Math.max(0, t - c.delay)
+        const from = origin[i % 2]
+        const x = THREE.MathUtils.clamp(from.x - c.side * dragged(c.vx, s) + Math.sin(s * 3 + c.sway) * 0.18 * Math.min(1, s), -half, half)
+        const y = from.y + dragged(c.vy + DRIFT / DRAG, s) - (DRIFT / DRAG) * s
+        const landed = y <= 0.02
+        at.set(x, landed ? 0.02 : y, from.z + dragged(c.vz, s))
+        placed.position.copy(at)
+        // In the air a confetto tumbles; on the ground it lies flat.
+        if (landed) placed.rotation.set(-Math.PI / 2, 0, c.sway)
+        else placed.rotation.set(s * c.spin, s * c.spin * 0.7 + c.sway, c.sway)
+        placed.scale.setScalar(s > 0 ? size : 0)
+        placed.updateMatrix()
+        pieces.setMatrixAt(i, placed.matrix)
+      })
+      pieces.instanceMatrix.needsUpdate = true
+    },
+    /** The bang, as a [0, 1] envelope the crowd jumps on (added to the floor's drop). */
+    bang(now: GagNow | null) {
+      if (now?.kind !== 'confetti') return 0
+      const t = now.u * GAG_S
+      return t < 0.7 ? Math.sin((t / 0.7) * Math.PI) : 0
+    },
+    dispose() {
+      pieces.dispose()
+    },
+  }
+}
+
 /**
  * Booth behind the sun, canopy fanned behind it, speakers on its sides, sails along the back, flags
  * and the string-art mandala among them, dust in the air (mock-up dance layout). `scale` is the
@@ -277,7 +391,9 @@ export function dancefloorStage(
   floor: Floor,
 ): KindStage {
   const air = dust()
-  scene.add(air.points)
+  const confetti = confettiGag(seed)
+  scene.add(air.points, confetti.group)
+  let gag: GagNow | null = null
   let pieces: Piece[] = []
   let djX = 0
   const drop = (() => {
@@ -309,12 +425,14 @@ export function dancefloorStage(
       const fan = lycraFlower(CANOPY, Math.min(2.1 * scale, width * 0.22))
       fan.obj.position.set(djX, 0.5 * scale, -1.7)
       add('canopy', fan)
-      for (const side of [-1, 1]) {
+      const speakerX = [-1, 1].map((side) => {
         const box = speaker()
         box.scale.setScalar(scale)
         box.position.set(THREE.MathUtils.clamp(djX + side * 0.95 * 1.05 * scale, -edge, edge), 0, boothZ - 0.08)
         add('speakers', box)
-      }
+        return box.position.x
+      })
+      confetti.layout(speakerX[0], speakerX[1], boothZ - 0.08, scale, width / 2 - 0.1)
       // Mock-up spacing (2.6) scaled with the props, or a wide week reads as a strip of bunting.
       const nS = Math.max(3, Math.round(width / (2.6 * scale)))
       const sailColors = shuffle(rng, SAILS)
@@ -364,13 +482,21 @@ export function dancefloorStage(
     },
     update(t) {
       const u = (t + drop.phase) % drop.period
-      floor.drop = u < 1.4 ? Math.sin((u / 1.4) * Math.PI) : 0
+      floor.drop = Math.min(1, (u < 1.4 ? Math.sin((u / 1.4) * Math.PI) : 0) + confetti.bang(gag))
       for (const piece of pieces) piece.update(t)
       air.update(t)
+      confetti.update(gag)
     },
     dispose() {
       air.points.geometry.dispose()
+      confetti.dispose()
     },
   }
+  registerGags(groups.values(), {
+    spec,
+    set(now) {
+      gag = now
+    },
+  })
   return stage
 }
