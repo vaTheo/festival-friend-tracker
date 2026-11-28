@@ -19,8 +19,11 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
 - `isolate` keeps the scroller's `z-10` inside the wrapper. Without it the scroller rose above
   FullCalendar's popover (portalled to `body`) and "+N" lists could no longer be clicked.
 - The theme's `--fc-classic-background` is left alone, so the popover and other theme surfaces
-  keep their fill. The only fill left under a staged cell is the day cell's own `bg-background!`,
-  dropped on covered days by T044.
+  keep their fill. Day cells that a festival covers are `scene-cell bg-transparent!` while scenes
+  are on (`SCENES_QUERY`), so nothing paints between the section's sand and the canvas;
+  `bg-transparent!` rather than no class, or the theme's unlayered today rule would repaint today's
+  cell over the scene. `scene-cell` turns the day chip into a sand pill readable on the sky. Below
+  that width covered cells keep the sand (research R8).
 
 ## Pipeline
 
@@ -60,8 +63,42 @@ createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready) })
 - `setStages` with a changed stage set reports `ready = false` synchronously, then `true` after
   a complete draw.
 - `SceneStage` is imported with `import type`, so no static edge points into the lazy chunk.
-- Until T045 the engine is a stub: it creates the context, draws nothing and is ready in every
-  state but `lost`.
+
+## Renderer
+
+Four files under `engine/` are the only importers of `three`, all inside the lazy chunk:
+
+| File | Role |
+|---|---|
+| `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
+| `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the 30 fps frame loop |
+| `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule) |
+| `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
+
+- One `WebGLRenderer` (`alpha`, pixel ratio ≤ 1.5, transparent clear colour, `autoClear` off).
+  No MSAA for now: a stage is only its sky quad, which has no edge to smooth, and MSAA cost about
+  40 % per draw under SwiftShader (headless e2e); to revisit when characters land (T049). Each draw clears the whole canvas once, then for every stage sets
+  `setViewport` over the whole stage box and `setScissor` over the part of it inside the canvas
+  and below `viewTop` (WebGL counts y from the bottom). Stages with nothing visible are skipped.
+- States: `running` loops on `requestAnimationFrame` capped at 30 fps, with time taken from the
+  rAF timestamp (never `Date.now()`, frozen in e2e); `still` draws each stage once at
+  `spec.stillTime` on `setStages`, `redraw` and `setMode`, skipping a `setStages` whose canvas size,
+  `viewTop`, boxes and free heights equal the last still draw (measure passes after unrelated DOM
+  mutations); `paused` (no visible stage or
+  hidden tab) stops the loop and is ready; `lost` stops it and is not ready.
+- `setStages` draws synchronously, so the canvas matches the DOM measured in the same frame.
+  A stage-set change (the `festivalId:segment` keys, or a spec object, which `useStages` caches)
+  rebuilds only the changed scenes and flips readiness to `false`, then `true` after the draw of
+  every visible stage; boxes moving on scroll only redraw.
+- `webglcontextlost` → `lost`; `webglcontextrestored` rebuilds every scene from its spec (programs
+  and buffers died with the context) and resumes (FR-024).
+- `dispose` stops the loop, disposes every scene and the renderer, then calls `forceContextLoss`
+  one microtask later unless a new engine claims the same canvas first: React StrictMode and HMR
+  dispose and recreate on the same element, and a context lost by force cannot be reused there.
+- The sky quad's geometry is shared by every stage; each stage owns its material. Outside the
+  rounded window (16 px radius, 4 px inset) the shader discards, so the sand shows through the
+  transparent canvas. The window edge is a hard `discard`, not antialiased yet (to revisit with
+  the screenshot loop of T047).
 
 ## Markers
 

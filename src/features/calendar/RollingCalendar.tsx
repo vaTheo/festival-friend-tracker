@@ -22,7 +22,7 @@ import { computeRowHeight } from '@/domain/rows'
 import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { SceneOverlay } from '@/features/scenes/SceneOverlay'
-import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
+import { SCENES_QUERY, TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { FestivalBar } from './FestivalBar'
 import { topWeek, visibleTop } from './grid-dom'
@@ -76,8 +76,9 @@ function renderEventContent(info: EventDisplayInfo) {
 const isWeekend = (dow: number) => dow === 0 || dow === 6
 
 // Day number chip; `info.text` keeps the month-start label ("1 juillet" / "1 juil.", polish.spec.ts).
+// On a staged cell (`scene-cell`) it is a sand pill, so the number stays readable on the sky (R19).
 const DAY_CHIP =
-  'inline-flex h-[22px] min-w-[26px] items-center justify-center rounded-full px-[7px] text-[12.5px] font-bold whitespace-nowrap tabular-nums text-foreground max-sm:h-[18px] max-sm:min-w-5 max-sm:px-1 max-sm:text-[11px] data-today:bg-sun data-today:shadow-[0_0_0_2px_var(--tangerine),0_0_0_4px_color-mix(in_srgb,var(--sun)_40%,transparent),0_0_14px_var(--sun)]'
+  'inline-flex h-[22px] min-w-[26px] items-center justify-center rounded-full px-[7px] text-[12.5px] font-bold whitespace-nowrap tabular-nums text-foreground max-sm:h-[18px] max-sm:min-w-5 max-sm:px-1 max-sm:text-[11px] in-[.scene-cell]:bg-background/90 in-[.scene-cell]:shadow-[0_1px_4px_color-mix(in_srgb,var(--dusk)_20%,transparent)] data-today:bg-sun data-today:shadow-[0_0_0_2px_var(--tangerine),0_0_0_4px_color-mix(in_srgb,var(--sun)_40%,transparent),0_0_14px_var(--sun)]'
 
 // Chips sit top-left as in the mock-up (R19), where a wristband starts.
 const DAY_TOP_CLASS = 'justify-start! px-1'
@@ -233,15 +234,18 @@ export function RollingCalendar({
   const followDrag = useCallback((info: EventDragStartInfo) => follow(info.jsEvent.clientY), [follow])
 
   const covered = useMemo(() => coveredDays(festivals), [festivals])
+  const scenesOn = useMediaQuery(SCENES_QUERY)
   // Sand cells, blush weekends without festival; the phone's first tapped day keeps `range-start`.
+  // With scenes on, festival days are see-through so the scene behind shows (R8).
   const dayCellClass = useCallback(
     (info: DayCellInfo) => {
       const date = toIsoDate(info.date)
       // `!`: the theme's unlayered today rule would otherwise repaint today's cell.
       if (date === rangeStart) return 'range-start bg-primary/15!'
-      return isWeekend(info.dow) && !covered.has(date) ? 'bg-blush/20!' : 'bg-background!'
+      if (!covered.has(date)) return isWeekend(info.dow) ? 'bg-blush/20!' : 'bg-background!'
+      return scenesOn ? 'scene-cell bg-transparent!' : 'bg-background!'
     },
-    [rangeStart, covered],
+    [rangeStart, covered, scenesOn],
   )
 
   const monthStartFormat = useMemo(() => ({ day: 'numeric', month: wide ? 'long' : 'short' }) as const, [wide])

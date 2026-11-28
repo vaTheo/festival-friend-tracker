@@ -1,0 +1,104 @@
+// Sky shader of a stage (003 R19 port of the mock-up's `skyFS` / `sky`): gradient, low retro sun,
+// dunes, and the stage's rounded window, outside which nothing is drawn so the sand shows.
+import * as THREE from 'three'
+import { SUN_DISC_HIGH, SUN_DISC_LOW, SUN_GLOW, type Sky } from '@/domain/golden-hour'
+
+// The window is the stage box inset by WINDOW_INSET_PX with WINDOW_RADIUS_PX corners (CSS pixels).
+const WINDOW_RADIUS_PX = 16
+const WINDOW_INSET_PX = 4
+// The mock-up writes the disc stops and glow as raw shader vec3 (linear, no sRGB decode).
+const DISC_LOW = new THREE.Color().setStyle(SUN_DISC_LOW, THREE.LinearSRGBColorSpace)
+const DISC_HIGH = new THREE.Color().setStyle(SUN_DISC_HIGH, THREE.LinearSRGBColorSpace)
+const GLOW = new THREE.Color().setStyle(SUN_GLOW, THREE.LinearSRGBColorSpace)
+
+const skyVS = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, .9999, 1.); }`
+
+const skyFS = /* glsl */ `
+uniform vec3 cTop, cMid, cLow, cSun, cHill, cDiscLow, cDiscHigh, cGlow;
+uniform float uAspect, uTime, uHorizon, uSunR, uSeed, uRadius, uInset;
+uniform vec2 uSun, uSize;
+varying vec2 vUv;
+void main() {
+  // Rounded window: signed distance to the inset box, in CSS pixels.
+  vec2 hs = uSize * .5 - uInset;
+  float r = min(uRadius, min(hs.x, hs.y));
+  vec2 q = abs(vUv * uSize - uSize * .5) - (hs - r);
+  if (length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r > 0.) discard;
+
+  float y = vUv.y;
+  vec3 col = mix(cLow, cMid, smoothstep(uHorizon, uHorizon + .3, y));
+  col = mix(col, cTop, smoothstep(uHorizon + .22, 1.0, y));
+  vec2 p = vec2((vUv.x - uSun.x) * uAspect, y - uSun.y);
+  float d = length(p);
+  col += cSun * .5 * exp(-d * 3.2) + cGlow * .18 * exp(-d * 9.);
+  float a = atan(p.y, p.x);
+  float rays = smoothstep(.55, 1., sin(a * 16. + uTime * .15));
+  col = mix(col, col + cSun * .12, rays * smoothstep(1.4, .2, d) * step(uSunR, d));
+  // Retro sun: gradient disc with moving cuts in its lower half.
+  vec3 sunCol = mix(cDiscLow, cDiscHigh, smoothstep(-uSunR, uSunR, p.y));
+  float cut = 1.;
+  float band = (uSun.y - y) / uSunR;
+  if (band > 0.05) { float f = fract(band * 4.5 - uTime * .25); cut = step(band * .45, f); }
+  col = mix(col, sunCol, smoothstep(uSunR, uSunR - .008, d) * cut);
+  // Dune silhouettes on the horizon.
+  float x = vUv.x * uAspect;
+  float h1 = uHorizon + .055 + .035 * sin(x * 1.7 + uSeed) + .02 * sin(x * 4.3 + uSeed * 2.);
+  float h2 = uHorizon + .02 + .03 * sin(x * 2.9 + uSeed * 3.) + .012 * sin(x * 7.1);
+  col = mix(col, mix(cHill, cMid, .45), smoothstep(h1 + .003, h1, y));
+  col = mix(col, cHill, smoothstep(h2 + .003, h2, y));
+  gl_FragColor = vec4(col, 1.);
+  #include <colorspace_fragment>
+}`
+
+export interface SkyUniforms {
+  [name: string]: THREE.IUniform
+  uAspect: THREE.IUniform<number>
+  uTime: THREE.IUniform<number>
+  uHorizon: THREE.IUniform<number>
+  uSunR: THREE.IUniform<number>
+  uSun: THREE.IUniform<THREE.Vector2>
+  uSize: THREE.IUniform<THREE.Vector2>
+}
+
+export function skyUniforms(sky: Sky, seed: number): SkyUniforms {
+  return {
+    cTop: { value: new THREE.Color(sky.top) },
+    cMid: { value: new THREE.Color(sky.mid) },
+    cLow: { value: new THREE.Color(sky.low) },
+    cSun: { value: new THREE.Color(sky.sun) },
+    cHill: { value: new THREE.Color(sky.hill) },
+    cDiscLow: { value: DISC_LOW },
+    cDiscHigh: { value: DISC_HIGH },
+    cGlow: { value: GLOW },
+    uAspect: { value: 1 },
+    uTime: { value: 0 },
+    uHorizon: { value: 0.3 },
+    uSunR: { value: 0.19 },
+    uSeed: { value: seed },
+    uSun: { value: new THREE.Vector2(0.5, 0.36) },
+    uSize: { value: new THREE.Vector2(1, 1) },
+    uRadius: { value: WINDOW_RADIUS_PX },
+    uInset: { value: WINDOW_INSET_PX },
+  }
+}
+
+// The full-viewport quad is shared: one geometry for every stage.
+const SKY_QUAD = new THREE.PlaneGeometry(2, 2)
+
+/** Full-viewport quad drawn first and behind everything (no depth), named `sky`. */
+export function skyMesh(uniforms: SkyUniforms): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+  const material = new THREE.ShaderMaterial({
+    vertexShader: skyVS,
+    fragmentShader: skyFS,
+    uniforms,
+    depthWrite: false,
+    depthTest: false,
+  })
+  const quad = new THREE.Mesh(SKY_QUAD, material)
+  quad.name = 'sky'
+  quad.frustumCulled = false
+  quad.renderOrder = -10
+  return quad
+}

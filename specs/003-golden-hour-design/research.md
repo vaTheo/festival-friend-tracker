@@ -147,9 +147,8 @@ questions, so every open point is decided here with its reason.
   border, 1 px padding and a 4 px radius), and the `dayCellClass` backgrounds are `bg-background!` /
   `bg-blush/20!` (the theme's today rule repainted today's cell otherwise). The weekday size and
   weight go through `dayHeaderInnerClass` (the theme sizes the inner element); the colour stays on
-  `dayHeaderClass` and is inherited. The weekend tint is dropped on days a festival covers, through a
-  local `coveredDays` in `RollingCalendar.tsx` memoised on the festivals, until T037 replaces it with
-  the domain `coveredDays`. `dayCellTopClass` (`justify-start! px-1`) moves the chip top-left as in
+  `dayHeaderClass` and is inherited. The weekend tint is dropped on days a festival covers (see R8 for
+  the transparent covered cells under scenes). `dayCellTopClass` (`justify-start! px-1`) moves the chip top-left as in
   the mock-up. `--fc-classic-primary` is overridden with `var(--ring)` (magenta) and its foreground
   with sand: the theme uses primary for the outline of focused or selected bars, "+N" and nav links
   (cyan `#3788d8` by default); `f3-identity.spec.ts` checks the focused bar's outline.
@@ -521,6 +520,19 @@ questions, so every open point is decided here with its reason.
   `skyFS` / `sky` and `waterFS` (788–835) → `shaders.ts`; `buildScene` layout per kind (837–980) →
   `build-scene.ts`. Every colour literal of the mock-up becomes a named constant of
   `golden-hour.ts` (constitution V v2.0.1). `Math.random()` calls become the scene's seeded stream.
+- *Implementation notes (T045/T046)*: (a) `SceneSpec` has no draw for the sun radius or the dune
+  phase and `Math.random()` is forbidden, so the radius is fixed at 0.19 (middle of the mock-up's
+  0.17–0.21) scaled by free height / stage height, and the dune phase is `(sunX × 7919) mod 10`;
+  the seeded spec stream is unchanged. (b) The free height is clamped to at least 0.3 of the stage
+  height, so a row nearly filled by bars does not zoom the world in. (c) The sun-disc stops and glow
+  are the constants `SUN_DISC_LOW` / `SUN_DISC_HIGH` / `SUN_GLOW` (the mock-up's linear
+  (1,.42,.25), (1,.9,.45), (1,.8,.5) as hex), read as linear in the shader. (d) No interim solid
+  `SKY_*.mid` fill: the sky shader landed with the engine. (e) The rounded window is a hard
+  `discard`; a 1 px antialiased edge would need alpha blending with the premultiplied transparent
+  canvas, left for the screenshot loop (T047) if the edge shows.
+  (f) The renderer is created without MSAA (`antialias: false`): the sky quad has no edge to
+  smooth and MSAA cost ~40 % per draw under SwiftShader, which pushed the slowest 002 drag e2e
+  tests past 30 s under a parallel run; T049 decides again once characters bring real edges.
 - **Rationale**: the owner chose the mock-up's look; without these values the target cannot be
   reproduced from the artifacts.
 
