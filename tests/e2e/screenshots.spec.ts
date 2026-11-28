@@ -201,4 +201,51 @@ test.describe('screenshots @screenshots', () => {
     await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
     await shoot(page, '18b-long-people-list-scrolled')
   })
+
+  // Story 3 (002): drag and stretch are desktop only.
+  test('19 bar drag and move toast', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
+    await openApp(page)
+    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+    const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
+    const from = (await cell('2027-06-18').boundingBox())!
+    const to = (await cell('2027-06-25').boundingBox())!
+    const y = bar.y + bar.height / 2
+    await page.mouse.move(from.x + from.width / 2, y)
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
+    await shoot(page, '19-bar-mid-drag')
+    await page.mouse.up()
+    await expect(page.getByText('« Hellfest » déplacé du 25/06 au 28/06')).toBeVisible()
+    await shoot(page, '19b-after-move-toast')
+  })
+
+  test('20 bar stretch and impossible dates', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'stretching bars is desktop only')
+    const nightOwl = { ...festivals.nuitsSonores, id: 'f-night-owl', name: 'Night Owl', startDate: '2027-06-23', endDate: '2027-06-24', startTime: '22:00', endTime: '04:00' }
+    await openApp(page, { data: { ...seedData, festivals: [...seedData.festivals, nightOwl] } })
+    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+    const bar = (await bars(page, nightOwl.id).first().boundingBox())!
+    const shift = (await cell('2027-06-23').boundingBox())!.x - (await cell('2027-06-24').boundingBox())!.x
+    const edge = { x: bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
+    await page.mouse.move(edge.x, edge.y)
+    await shoot(page, '20-bar-edge-hover')
+    await page.mouse.down()
+    await page.mouse.move(edge.x + shift, edge.y, { steps: 10 })
+    await shoot(page, '20b-bar-mid-stretch')
+    await page.mouse.up()
+    await expect(page.getByText('Dates impossibles')).toBeVisible()
+    await shoot(page, '20c-dates-impossibles')
+  })
+
+  test('21 card header with a long name', async ({ page }) => {
+    const longName = 'Festival international des musiques du monde de Saint-Jean-de-Luz'
+    const data: AppData = {
+      ...seedData,
+      festivals: seedData.festivals.map((f) => (f.id === festivals.hellfest.id ? { ...f, name: longName } : f)),
+    }
+    await openApp(page, { data })
+    await openHellfest(page)
+    await shoot(page, '21-card-header-long-name')
+  })
 })

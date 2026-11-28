@@ -98,7 +98,7 @@ export default function App({ store }: AppProps) {
     const before = data.festivals.find((f) => f.id === id)
     if (!before) return false
     if (!festivalSchema.safeParse({ ...before, startDate, endDate }).success) {
-      toast('Dates impossibles', { id: MOVE_TOAST })
+      toast.error('Dates impossibles', { id: MOVE_TOAST })
       return false
     }
     // A storage failure shows the error banner; the bar just goes back.

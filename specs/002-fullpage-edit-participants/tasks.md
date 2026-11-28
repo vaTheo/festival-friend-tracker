@@ -69,7 +69,7 @@ description: "Task list for feature 002: full-page calendar, editable events, se
 - [x] T018 [US3] Enable desktop-only `editable` (start + duration) on FullCalendar and handle `eventDrop`/`eventResize` with `moveFestivalDates` (exclusive end converted; `revert()` on refusal) in `src/features/calendar/RollingCalendar.tsx`
 - [x] T019 [US3] Show the move toast "« <nom> » déplacé du <dd/MM> au <dd/MM>" with "Annuler" (6 s, restores previous dates) and the "Dates impossibles" toast, in `src/App.tsx`
 - [x] T020 [US3] Activate auto-scroll during event drags (`eventDragStart`/`eventDragStop`) in `src/features/calendar/useDragAutoScroll.ts` and `RollingCalendar.tsx`
-- [ ] T021 [US3] Playwright verification loop for Story 3: run `f2-edit-drag` and all 001 e2e tests; screenshots of the card header, a bar during/after a move, the toast, the "Dates impossibles" toast, at 1280×800 (and card header at 375×812); open each, fix, repeat until clean
+- [x] T021 [US3] Playwright verification loop for Story 3: run `f2-edit-drag` and all 001 e2e tests; screenshots of the card header, a bar during/after a move, the toast, the "Dates impossibles" toast, at 1280×800 (and card header at 375×812); open each, fix, repeat until clean
 
 **Checkpoint**: Story 3 test green; full suite green.
 
