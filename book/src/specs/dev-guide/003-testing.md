@@ -115,11 +115,15 @@ le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freeze
 met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 28 et 29 tournent
 horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
 qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
-Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : 8 personnages sous la
+Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : le plafond carte du genre, 16 danseurs, 8 artistes ou 9 campeurs, sous la
 pastille des dates, phone : dégradé seul), aussi par `shootDriven` sur horloge installée : le
 gouverneur lit alors le temps de la page, et six workers chargés ne peuvent plus réduire la scène à
 3 personnages avant la capture. `shoot()` attend aussi `data-scenes-ready="true"` sur un
 `card-stage` ouvert (07, 13, 14, 21, 22b).
+Loader de page (T082) : sur desktop avec mouvement autorisé, `page-loader` couvre la page jusqu'aux
+scènes prêtes ; `settled` (donc `shoot()`) et `shootDriven()` attendent qu'il ait disparu. Seule
+exception, `33-page-loader` (desktop, horloge installée en pause, animations figées à 1,1 s)
+n'attend pas `scenesReady`, sinon le loader serait déjà parti.
 `shoot()` attend deux images avant la copie 1920 : la même série de scènes garde
 `data-scenes-ready` vrai, et une scène animée serait sinon capturée étirée.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail

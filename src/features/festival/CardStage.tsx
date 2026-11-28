@@ -20,9 +20,10 @@ interface CardStageProps {
 // The box height (inline style) and the camera's stage bottom: one value for both.
 const STAGE_HEIGHT = 160
 // Camera fit height (R19 scaling rule): the ground under the dates pill, so the characters stand
-// below it and the card's 8 characters fit across the sheet width instead of 3 oversized ones.
+// below it and the kind's card cap (16 dancers, 8 acts, 9 campers) fits across the sheet width
+// instead of 3 oversized ones.
 const FREE_HEIGHT = 104
-// data-model "SceneInput": the card stage is a whole week wide (count rule up to the card cap of 8).
+// data-model "SceneInput": the card stage is a whole week wide (count rule up to the kind's card cap).
 const CARD_DAYS = 7
 const CARD_SEGMENT = -1
 

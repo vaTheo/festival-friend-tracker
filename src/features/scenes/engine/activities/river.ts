@@ -25,7 +25,8 @@ const landZ = (depth: number) => -0.65 - (depth - 0.45) * 1.2
 const REACH: Partial<Record<Activity, number>> = {
   swimmer: 0.75,
   paddle: 0.7,
-  cannonball: 0.7,
+  // The tucked jump lands ≈ 0.85 out on the jetty side (T081: a 10-camper week put one on a 72 px stage).
+  cannonball: 0.9,
   hammock: 0.72,
   tent: 0.55,
   guitar: 0.55,

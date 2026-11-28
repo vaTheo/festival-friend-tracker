@@ -20,7 +20,7 @@ const SKIES: Record<SceneKind, Sky> = {
 }
 
 const ACTIVITIES: Record<SceneKind, string[]> = {
-  dancefloor: ['stomper', 'armsUp', 'spinner', 'totem', 'dj'],
+  dancefloor: ['stomper', 'armsUp', 'spinner', 'waver', 'clapper', 'shuffler', 'totem', 'dj'],
   circus: ['juggler', 'poi', 'hoop', 'stilts', 'slackline', 'drums', 'lyra'],
   river: ['swimmer', 'paddle', 'cannonball', 'hammock', 'tent', 'guitar'],
 }
@@ -209,46 +209,87 @@ describe('sceneSpec determinism', () => {
 })
 
 describe('sceneSpec character counts', () => {
-  // Given one-day stages of many festivals
+  // T081 (owner: "add more dancers"): the dancefloor is a packed party, circus and river grow less.
+  // Given one-day stages of many festivals of every kind
   // When their specs are built
-  // Then each has 2 or 3 characters, and both counts occur (seeded)
-  test('1 day gives 2 to 3 characters', () => {
-    const counts = IDS.map((festivalId) => sceneSpec(input({ festivalId, days: 1 })).characters.length)
-    for (const count of counts) expect([2, 3]).toContain(count)
+  // Then a dancefloor has 4 or 5 characters, a circus or a river 2 or 3, both counts seeded
+  test.each([
+    ['dancefloor', [4, 5]],
+    ['circus', [2, 3]],
+    ['river', [2, 3]],
+  ] as const)('1 day on %s gives %j characters', (kind, expected) => {
+    const counts = IDS.map((festivalId) => sceneSpec({ ...rolled(festivalId, kind), days: 1 }))
+      .filter((spec) => spec.kind === kind)
+      .map((spec) => spec.characters.length)
+    expect(counts.length).toBeGreaterThan(1)
+    for (const count of counts) expect(expected).toContain(count)
     expect(new Set(counts).size).toBe(2)
   })
 
-  // Given rows of 2 to 7 days
+  // Given rows of 2 to 7 days of every kind
   // When their specs are built
-  // Then the count is clamp(round(days × 1.2), 4, 6)
+  // Then the count is clamp(round(days × perDay), min, row cap) of that kind
   test.each([
-    [2, 4],
-    [3, 4],
-    [4, 5],
-    [5, 6],
-    [7, 6],
-  ])('%i-day row gives %i characters', (days, count) => {
-    expect(sceneSpec(input({ days })).characters).toHaveLength(count)
+    ['dancefloor', 2, 8],
+    ['dancefloor', 3, 12],
+    ['dancefloor', 4, 16],
+    ['dancefloor', 5, 20],
+    ['dancefloor', 7, 28],
+    ['circus', 2, 4],
+    ['circus', 3, 5],
+    ['circus', 4, 7],
+    ['circus', 7, 11],
+    ['river', 2, 4],
+    ['river', 4, 8],
+    ['river', 7, 13],
+  ] as const)('%s %i-day row gives %i characters', (kind, days, count) => {
+    expect(specOfKind(kind, { days }).characters).toHaveLength(count)
   })
 
-  // Given the card stage (segment -1, 7 days)
+  // Given 7-day dancefloor rows of several festivals
+  // When their specs are built
+  // Then each is a crowd of 28, far more than the 6 of the first cut (owner: "add more dancers")
+  test('a week of dancefloor is a crowd of 28', () => {
+    for (const festivalId of IDS.slice(0, 10)) {
+      expect(sceneSpec(input({ festivalId, days: 7 })).characters).toHaveLength(28)
+    }
+  })
+
+  // Given the card stage (segment -1, 7 days) of every kind
   // When its spec is built
-  // Then the cap is 8
-  test('card stage gives 8 characters', () => {
-    expect(sceneSpec(input({ segment: -1, days: 7 })).characters).toHaveLength(8)
+  // Then the card caps apply: dancefloor 16, circus 8, river 9
+  test.each([
+    ['dancefloor', 16],
+    ['circus', 8],
+    ['river', 9],
+  ] as const)('%s card stage gives %i characters', (kind, count) => {
+    expect(specOfKind(kind, { segment: -1, days: 7 }).characters).toHaveLength(count)
   })
 
-  // Given governor level 1 (maxCharacters 3) on a 7-day row and on the card stage
+  // Given governor level 1 (maxCharacters 3) on a 7-day row and on the card stage of every kind
   // When the specs are built
   // Then maxCharacters always wins
   test('maxCharacters always wins', () => {
-    expect(sceneSpec(input({ days: 7, maxCharacters: 3 })).characters).toHaveLength(3)
-    expect(sceneSpec(input({ segment: -1, days: 7, maxCharacters: 3 })).characters).toHaveLength(3)
+    for (const kind of KINDS) {
+      expect(specOfKind(kind, { days: 7, maxCharacters: 3 }).characters).toHaveLength(3)
+      expect(specOfKind(kind, { segment: -1, days: 7, maxCharacters: 3 }).characters).toHaveLength(3)
+    }
     for (const festivalId of IDS) {
       expect(
         sceneSpec(input({ festivalId, days: 1, maxCharacters: 2 })).characters.length,
       ).toBeLessThanOrEqual(2)
     }
+  })
+
+  // Given the same festival row with and without the governor cap
+  // When both specs are built
+  // Then the capped characters are the first ones of the full crowd (same moves, colours, accessories)
+  test('the governor cap keeps the first characters of the crowd', () => {
+    const full = sceneSpec(input({ days: 7 }))
+    const capped = sceneSpec(input({ days: 7, maxCharacters: 3 }))
+    expect(capped.characters.map((c) => [c.activity, c.outfit, c.accessory])).toEqual(
+      full.characters.slice(0, 3).map((c) => [c.activity, c.outfit, c.accessory]),
+    )
   })
 
   // Given dancefloor stages of every count rule (1 day, 7 days, card, governed)
@@ -292,16 +333,16 @@ describe('sceneSpec person colours', () => {
     }
   })
 
-  // Given more attendees than characters (8 on a 6-character row, 5 under maxCharacters 3)
+  // Given more attendees than characters (8 on a 2-day, 4-character river, 5 under maxCharacters 3)
   // When the specs are built
   // Then every character stands for a distinct attendee and the rest get none
   test('attendees beyond the character count get no character', () => {
     const many = PERSON_COLORS.slice(0, 8)
-    const row = sceneSpec(input({ attendeeColors: [...many] }))
-    expect(row.characters).toHaveLength(6)
+    const row = sceneSpec(input({ camping: true, days: 2, attendeeColors: [...many] }))
+    expect(row.characters).toHaveLength(4)
     const rowIndexes = row.characters.map((c) => c.attendee)
     expect(rowIndexes.every((i) => i !== null)).toBe(true)
-    expect(new Set(rowIndexes).size).toBe(6)
+    expect(new Set(rowIndexes).size).toBe(4)
     for (const c of row.characters) expect(c.outfit).toBe(many[c.attendee ?? -1])
 
     const governed = sceneSpec(input({ attendeeColors: [...many.slice(0, 5)], maxCharacters: 3 }))
@@ -361,10 +402,19 @@ describe('sceneSpec sky', () => {
   })
 })
 
+/** The kinds have their own counts (T081): the characters both scenes have keep their colour. */
+function expectSameOutfits(before: SceneSpec, after: SceneSpec) {
+  const shared = Math.min(before.characters.length, after.characters.length)
+  expect(shared).toBeGreaterThan(0)
+  expect(after.characters.slice(0, shared).map((c) => c.outfit)).toEqual(
+    before.characters.slice(0, shared).map((c) => c.outfit),
+  )
+}
+
 describe('sceneSpec stability on kind change', () => {
   // Given a festival whose seeded kind is not river
   // When only camping is switched on (kind becomes river)
-  // Then sunX, stillTime and outfit colours stay the same
+  // Then sunX, stillTime and the outfit colour of every character both scenes have stay the same
   test('camping change keeps sunX, stillTime and outfits', () => {
     const festivalId = findId(
       (id) => sceneSpec(input({ festivalId: id, musicStyle: 'Rock' })).kind !== 'river',
@@ -374,12 +424,12 @@ describe('sceneSpec stability on kind change', () => {
     expect(after.kind).toBe('river')
     expect(after.sunX).toBe(before.sunX)
     expect(after.stillTime).toBe(before.stillTime)
-    expect(after.characters.map((c) => c.outfit)).toEqual(before.characters.map((c) => c.outfit))
+    expectSameOutfits(before, after)
   })
 
   // Given a festival whose seeded kind is not dancefloor
   // When only the music style becomes psy (kind becomes dancefloor)
-  // Then sunX, stillTime and outfit colours stay the same
+  // Then sunX, stillTime and the outfit colour of every character both scenes have stay the same
   test('style change keeps sunX, stillTime and outfits', () => {
     const festivalId = findId(
       (id) => sceneSpec(input({ festivalId: id, musicStyle: 'Rock' })).kind !== 'dancefloor',
@@ -389,7 +439,7 @@ describe('sceneSpec stability on kind change', () => {
     expect(after.kind).toBe('dancefloor')
     expect(after.sunX).toBe(before.sunX)
     expect(after.stillTime).toBe(before.stillTime)
-    expect(after.characters.map((c) => c.outfit)).toEqual(before.characters.map((c) => c.outfit))
+    expectSameOutfits(before, after)
   })
 })
 
@@ -420,6 +470,48 @@ describe('sceneSpec vocabulary and ranges', () => {
           expect(c.phase).toBeLessThanOrEqual(2 * Math.PI)
           expect(c.speed).toBeGreaterThanOrEqual(0.8)
           expect(c.speed).toBeLessThanOrEqual(1.2)
+        }
+      }
+    }
+  })
+})
+
+describe('sceneSpec crowd', () => {
+  // Given 7-day dancefloor rows of several festivals
+  // When their crowds are read
+  // Then at least five different moves dance in each, with one totem at most ("never a forest")
+  test('a full dancefloor mixes the moves', () => {
+    for (const festivalId of IDS.slice(0, 10)) {
+      const crowd = sceneSpec(input({ festivalId, days: 7 })).characters.filter((c) => c.activity !== 'dj')
+      expect(new Set(crowd.map((c) => c.activity)).size, festivalId).toBeGreaterThanOrEqual(5)
+      expect(crowd.filter((c) => c.activity === 'totem').length, festivalId).toBeLessThanOrEqual(1)
+    }
+  })
+
+  // Given a 7-day dancefloor row
+  // When the depths of its dancers are read
+  // Then they stand on three rows (front, middle, back), each row taken by several dancers
+  test('dancers stand on three depth rows', () => {
+    const crowd = sceneSpec(input({ days: 7 })).characters.filter((c) => c.activity !== 'dj')
+    const rows = [0, 0, 0]
+    for (const c of crowd) {
+      const row = [0.05, 0.32, 0.62].findIndex((depth) => Math.abs(c.depth - depth) <= 0.05 + 1e-9)
+      expect(row, `depth ${c.depth}`).toBeGreaterThanOrEqual(0)
+      rows[row]++
+    }
+    for (const taken of rows) expect(taken).toBeGreaterThanOrEqual(4)
+  })
+
+  // Given circus and river weeks
+  // When their characters are read
+  // Then the one-per-scene acts stay single even in the bigger troupes
+  test('one-per-scene acts stay single in bigger troupes', () => {
+    const once = ['totem', 'stilts', 'slackline', 'drums', 'lyra', 'cannonball', 'hammock']
+    for (const kind of KINDS) {
+      for (const festivalId of IDS.slice(0, 20)) {
+        const spec = sceneSpec(rolled(festivalId, kind))
+        for (const activity of once) {
+          expect(spec.characters.filter((c) => c.activity === activity).length, `${kind} ${activity}`).toBeLessThanOrEqual(1)
         }
       }
     }

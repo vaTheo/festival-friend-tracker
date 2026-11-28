@@ -167,7 +167,7 @@ Rules (FR-015, FR-016, edge cases):
 ```ts
 type SceneKind = 'dancefloor' | 'circus' | 'river'
 type Activity =
-  | 'stomper' | 'armsUp' | 'spinner' | 'totem' | 'dj'                       // dancefloor
+  | 'stomper' | 'armsUp' | 'spinner' | 'waver' | 'clapper' | 'shuffler' | 'totem' | 'dj'  // dancefloor
   | 'juggler' | 'poi' | 'hoop' | 'stilts' | 'slackline' | 'drums' | 'lyra'  // circus
   | 'swimmer' | 'paddle' | 'cannonball' | 'hammock' | 'tent' | 'guitar'     // river
 type Prop = 'canopy' | 'sails' | 'speakers' | 'flags' | 'mandala'
@@ -182,7 +182,7 @@ interface SceneInput {
   attendeeColors: string[]  // exact Person.color of people coming, display order
   segment: number           // -1 = card stage
   days: number              // 1..7 (card stage: 7)
-  maxCharacters?: number    // default = cap (6, card stage 8); governor level 1 passes 3; always wins
+  maxCharacters?: number    // default = the kind's cap (row 28/11/13, card 16/8/9); governor level 1 passes 3; always wins
 }
 
 interface CharacterSpec {
@@ -218,26 +218,43 @@ Validation rules (each one a unit test):
   "Progressive trance" → true; "Électro", "Rock", "" → false.
 - **Determinism** (FR-014, SC-006): equal inputs → deep-equal specs; 10 festivals of the same kind →
   10 distinct specs.
-- **Counts** (edge cases, FR-032): `cap = 8` for the card stage (`segment = -1`), else `6`.
-  `days = 1` → 2–3 characters (seeded); otherwise `clamp(round(days × 1.2), 4, cap)`. The result is
-  then `min(result, maxCharacters)`: `maxCharacters` always wins, so governor level 1 (3) gives at
-  most 3 even on a 7-day row. `maxCharacters` defaults to `cap`. Examples: 7-day row → 6; card stage
-  (7 days, cap 8) → 8; 7-day row with `maxCharacters: 3` → 3; card stage with `maxCharacters: 3` → 3.
-  Dancefloor always has exactly one `dj` (counted in the total).
+- **Counts** (edge cases, FR-032; T081 owner decision "add more dancers", beauty before speed): per
+  kind, from `COUNTS` in `scene-spec.ts`:
+
+  | Kind | 1 day (seeded) | 2+ days | Row cap | Card cap (`segment = -1`) |
+  |---|---|---|---|---|
+  | dancefloor | 4–5 | `round(days × 4)`, min 6 | 28 | 16 |
+  | circus | 2–3 | `round(days × 1.7)`, min 4 | 11 | 8 |
+  | river | 2–3 | `round(days × 2)`, min 4 | 13 | 9 |
+
+  The result is then `min(result, maxCharacters)`: `maxCharacters` always wins, so governor level 1
+  (3) gives at most 3 even on a 28-dancer week. `maxCharacters` defaults to the cap. Examples:
+  dancefloor 2 days → 8, 5 days → 20, 7 days → 28, card → 16; circus 3 days → 5, 7 days → 11;
+  river 4 days → 8, 7 days → 13; any 7-day row or card with `maxCharacters: 3` → 3, and those 3 are
+  the first 3 characters of the full crowd (same activity, outfit, accessory). Dancefloor always has
+  exactly one `dj` (counted in the total). Our rows are far lower than the mock-up's (≈ 70 px of
+  free height), so its dancefloor rule (6–15) looked sparse; circus acts and campers sweep more room
+  each and grow less to stay readable.
 - **Person colours** (FR-019, constitution V): a character's `outfit` equals an attendee colour only
   when `attendee` is set; at most one character per attendee; attendees beyond the character count
   get no character; sky and props never use attendee colours.
 - **Stability on kind change** (edge case): changing only `camping` or `musicStyle` keeps `sunX`,
-  `stillTime` and outfit colours (the kind has its own generator, and every draw up to the outfits
-  is taken the same number of times whatever the kind).
-- **Scene-stream draw order** (as implemented, T038): `sunX`, `stillTime`, the one-day count draw
-  (always taken), one activity per character, one outfit per character, the attendee shuffle, one
-  accessory per character, 3 optional-prop draws (always 3, whatever the kind), then per character
-  x jitter (±0.3/n around evenly spread shuffled slots), depth, phase, speed.
+  `stillTime` and the outfit colour of every character both scenes have (the kinds have their own
+  counts since T081): the kind has its own generator, and activities, outfits, the attendee
+  shuffle and accessories are always drawn for `SLOTS` (28, the largest row cap) slots and then cut
+  to the count, so no draw depends on the kind or the count before the props.
+- **Scene-stream draw order** (as implemented, T038; T081 slots): `sunX`, `stillTime`, the one-day
+  count draw (always taken), `SLOTS` activities, `SLOTS` outfits, the attendee shuffle of `SLOTS`
+  indexes (those below the count keep their shuffled order), `SLOTS` accessories, 3 optional-prop
+  draws (always 3, whatever the kind), then per character x jitter (±0.3/n around evenly spread
+  shuffled slots), depth, phase, speed.
 - **Activities**: dancefloor character 0 is always the `dj` (its activity draw is still taken),
   standing at `x = sunX` (sun behind the booth, as in the mock-up). One per scene ("ONCE" in the
   mock-up): `totem`, `stilts`, `slackline`, `drums`, `lyra`, `cannonball`, `hammock`; a repeat falls
-  back to the first repeatable activity of the pool without an extra draw.
+  back to the least used repeatable activity of the pool so far (pool order on ties), without an
+  extra draw, so a big crowd or troupe mixes every move (T081). Dancefloor pool: stomper, armsUp,
+  spinner, waver (hands up in a V swaying together), clapper (hops and claps overhead), shuffler
+  (psytrance shuffle kicks), stomper, armsUp, totem.
 - **Props**: dancefloor `canopy` + `speakers`, then `sails` 85 %, `flags` 70 %, `mandala` 50 %;
   circus `bigTop` + `ring`, then `festoon` 80 % (the two other draws are taken and unused); river
   `water` + `tipis`, then `bushes` 80 %, `jetty` 60 %, `campfire` 60 %. Rendering only (no draw):
@@ -246,7 +263,10 @@ Validation rules (each one a unit test):
 - **Accessories** (one draw each from the kind's pool): dancefloor none/none/bandana/crown; circus
   crown/fringe/hat/none; river hat/none/bandana/none.
 - **Depth**: river water activities (`swimmer`, `paddle`, `cannonball`) 0–0.2, river land 0.45–0.75;
-  circus 0.2–0.6; dancefloor crowd 0–0.6, `dj` 0.8–0.9.
+  circus 0.2–0.6; `dj` 0.8–0.9; dancefloor crowd on three rows (T081, mock-up `rows`): 0.05, 0.32,
+  0.62 ± 0.05, the row being the character's x order modulo 3, so neighbours stand staggered and
+  the back row peeks between the front one. The builder draws the front row larger (×1.12) and the
+  back row smaller (×0.84).
 - **Respectful imagery** (FR-020): the `Activity`, `Prop` and `Gag` unions are the whole vocabulary;
   nothing else can be drawn. `mandala` is an abstract radial string-art / petal pattern only (spec
   assumption "Mandala").

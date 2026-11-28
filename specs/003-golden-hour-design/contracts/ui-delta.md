@@ -67,6 +67,21 @@ Rules:
 - Paint order: the calendar view, cells of staged days and the scroller are transparent so the canvas
   behind them shows; the sticky weekday header and the "+N" popover stay opaque.
 
+## Page loader (T082, owner decision 2026-11-28, desktop with motion allowed)
+
+- One new visible text: "Le festival se prépare…" in `<div data-testid="page-loader" role="status">`,
+  a full-page dusk layer above the app (sun rising over the mandala, `aria-hidden` art, Golden Hour
+  tokens only). While it shows, the app root carries `aria-busy="true"`; the loader sits outside
+  that root so its status is still read.
+- Shown from the first render only when the page is at least 768 px wide (`SCENES_QUERY`), motion is
+  allowed and `WebGL2RenderingContext` exists. Leaves (700 ms fade, `data-state="leaving"`) on the
+  first `data-scenes-ready="true"` of the scene overlay, on the first pointer down or key press, or
+  5 s after navigation start, whichever comes first. Removed at once, without fade, when the scenes
+  report `unsupported`, when reduced motion turns on or when the page narrows below 768 px.
+- `pointer-events: none` from its first frame: every click, drag or tap reaches the calendar. No
+  001/002 label, role or test id changes; tests running under reduced motion (the config default)
+  or on phone never see it. Hidden in print.
+
 ## Micro-animations (no new text)
 
 | Trigger | Element and class | Duration |

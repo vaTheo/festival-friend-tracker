@@ -219,8 +219,8 @@ questions, so every open point is decided here with its reason.
   `src/lib/use-media-query.ts`). Below, the overlay renders only its root with
   `data-scene-state="off"` and `data-scenes-ready="true"` (no canvas, no stage markers) and the
   `scene-engine` chunk is never requested. A stage narrower than 72 px or shorter than 56 px is skipped. Character counts follow
-  the rule of [data-model.md](./data-model.md) "Counts" (one day 2–3, else up to 6 per week row, 8 in
-  the card stage, `maxCharacters` always wins).
+  the rule of [data-model.md](./data-model.md) "Counts" (per kind since T081: up to 28 dancers, 11
+  circus acts or 13 campers per week row, 16 / 8 / 9 in the card stage, `maxCharacters` always wins).
 - **Rationale**: spec assumption "Phone: scenes off by default", edge cases "small rows", "very short
   festival", "wide screen". 768 px gives ≥ 100 px day cells.
 - **Alternatives considered**: the 640 px `WIDE_QUERY` (cells ~85 px at 640, too cramped); simplified
@@ -254,7 +254,9 @@ questions, so every open point is decided here with its reason.
   come from the kind and the bar colours without a draw. The scene stream
   `fnv1a(festivalId + ':' + segment)` then draws in a fixed order: sun position, still pose time,
   character count, activities, outfit colours, attendee shuffle, accessories, 3 optional-prop draws,
-  then per character position jitter, depth, phase and speed (±20 %). Implementation details (dj
+  then per character position jitter, depth, phase and speed (±20 %). Since T081 the counts differ
+  per kind, so activities, outfits, the attendee shuffle and accessories are drawn for a fixed
+  number of slots (the largest cap) and cut to the count: a kind change still keeps the colours. Implementation details (dj
   rule, one-per-scene activities, props and accessory tables) are in data-model.md "SceneSpec". The gag stream uses its own
   generator (`fnv1a(id + ':' + segment + ':gags')`) so adding a gag type never shifts the scene.
   Kind rule: camping → `river`; else music style normalised (NFD, accents stripped, lower case,
@@ -484,10 +486,10 @@ questions, so every open point is decided here with its reason.
 - *As built (T072, T073)*: `CardStage.tsx` waits for the sheet content's `getAnimations()` to
   finish, then one rAF, then imports `scene-engine` and creates the engine with `prewarm: false`
   (it draws one known scene; the three sample kinds would only delay its first frame) and no
-  `maxCharacters`, so the card cap of 8 applies. The engine is disposed when the card unmounts;
+  `maxCharacters`, so the kind's card cap applies (8 before T081; now 16 dancers, 8 acts, 9 campers). The engine is disposed when the card unmounts;
   a governor step lowers the cap through `detailOf`; a `ResizeObserver` follows the sheet width.
   Camera fit: the stage box is 160 px but `freeHeight` is 104 px, the ground under the dates pill,
-  so the 8 characters fit across the ~416 px sheet and stand below the pill (with 160 only about 3
+  so the card's characters (8 at the time, up to 16 dancers since T081) fit across the ~416 px sheet and stand below the pill (with 160 only about 3
   oversized characters showed, R19 scaling rule). The dates moved from the old dusk band into a
   `bg-dusk/85` pill at the stage's top left, a sibling of the `aria-hidden` box so screen readers
   still read them. *Deviation*: without WebGL on desktop, `data-scenes-ready` turns `true` once
@@ -605,7 +607,13 @@ questions, so every open point is decided here with its reason.
   {dancefloor: .12, circus: .13, river: .3 (T052, mock-up .2, note k)})`, tilt 0.25 rad (mock-up `buildScene`, lines 837–850).
   On 1920×1080 the larger cells scale the same rule (sharper, same cap).
 - **Characters**: the mock-up's `pack()` width fill (lines 877–900) is replaced by the spec count
-  rule (`sceneSpec`, cap 6 per row, 8 in the card).
+  rule (`sceneSpec`, per-kind `COUNTS`, data-model "Counts"). T081 (owner: "add more dancers, I
+  don't care much about performance, as long as it's beautiful"): the first cut's cap of 6 per row
+  (8 in the card) read sparse in our ≈ 70 px free heights, so a dancefloor now holds 8 dancers on
+  two days up to 28 on a week (card 16) on the mock-up's three depth rows; circus 4–11 (card 8) and
+  river 4–13 (card 9) grow less, as each act sweeps more room. Counts depend on days only (the
+  spec never sees pixels); the dancefloor layout widens the cluster with the room instead
+  (050-scene-overlay "Dancefloor"). Checked on screenshots 24–26c at 1280 and 1920.
 - **Port map** (mock-up function → engine file, approximate lines): `gradientMap`, `toon`, `mesh`,
   `stretch`, `chibi`, geometry table `G` (≈ 293–370) → `characters.ts`; `A_stomper`, `A_armsUp`,
   `A_spinner`, `A_totem`, `A_dj` (391–456) → `activities/dancefloor.ts`; `A_juggler`, `A_poi`,
@@ -675,9 +683,9 @@ questions, so every open point is decided here with its reason.
   bar colours g0 / g1 (canopy, booth front, flags) → `SUN` / `TANGERINE` (the builder never sees
   bar colours); booth and speaker cones → `SCENE_PANTS[4]`; wood → `SCENE_HAIR[1]`; LEDs and totem
   discs → `SUN`; lycra shine → `SAND` at 0.35; dust → `SUN_GLOW` / `SAND`; mandala → `SUN` / `SAND`.
-  Confetti (the `confetti` gag) is ported in T071; other `rare` events are not. Open: the crowd stays capped at 6 per
-  row (DJ included) by `sceneSpec`, sparser than the mock-up's 6–15; raising it is a data-model
-  change left to the owner.
+  Confetti (the `confetti` gag) is ported in T071; other `rare` events are not. The crowd cap of 6
+  per row was raised by T081 (owner decision): up to 28 dancers on a week row, three depth rows,
+  three new moves (`waver`, `clapper`, `shuffler`) so a big crowd does not repeat three moves.
 - *Implementation note (T051)*: (j) Circus, `activities/circus.ts`, same `KindStage` shape. The
   task's `rainbowTex` canvas texture became the private `rainbowToon` plus `stripedToon`: sRGB
   `DataTexture`s painted pixel by pixel (jsdom has no 2D canvas), cached per colour key, material

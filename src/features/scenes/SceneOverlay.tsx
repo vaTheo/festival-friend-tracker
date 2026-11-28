@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { Attendance, Festival, Person } from '@/domain/types'
+import { markScenesReady } from '@/features/shell/page-ready'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { detailOf, type DetailLevel } from './governor'
 import type { EngineState, SceneEngine } from './engine/scene-engine'
@@ -149,6 +150,10 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
   const withCanvas = scenesOn && engineModule !== null && shown.state !== 'unsupported'
   const mirror = { 'data-scene-state': shown.state, 'data-scenes-ready': String(shown.ready) }
+  // T082: the page loader leaves on the first ready (no fade when no scene can ever draw).
+  useEffect(() => {
+    if (shown.ready) markScenesReady(shown.state === 'unsupported' || shown.state === 'off')
+  }, [shown.ready, shown.state])
 
   return (
     <div

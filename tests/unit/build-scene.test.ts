@@ -5,7 +5,7 @@ import { PERSON_COLORS } from '@/domain/palette'
 import { sceneSpec } from '@/domain/scene-spec'
 import type { Activity, Gag, SceneInput, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { GAG_S, gagPlayerOf, playingGag } from '@/features/scenes/engine/activities/gags'
-import { buildScene } from '@/features/scenes/engine/build-scene'
+import { buildScene, CHARACTER_SCALE } from '@/features/scenes/engine/build-scene'
 import { createFrameLoop } from '@/features/scenes/engine/renderer'
 
 // 003 T048: the scene graph built from a SceneSpec (no renderer, jsdom). Characters and props are
@@ -482,6 +482,32 @@ describe('buildScene props', () => {
     expect(namedChildren(booths[0], 'character')).toHaveLength(1)
   })
 
+  // T081 (owner : « plus de danseurs ») :
+  // Given une semaine de dancefloor (28 personnages) dans une rangée de 1280 px et de 1920 px
+  // When la scène est construite
+  // Then la foule entoure la cabine des deux côtés et couvre une bonne part de la scène, le dernier
+  // rang laisse les platines visibles, et le premier rang est dessiné plus grand que le dernier
+  test.each([1260, 1880])('a week of dancefloor is a crowd around the booth at %i px', (width) => {
+    const spec = sceneSpec(input('hadra', { musicStyle: 'Psytrance', days: 7 }))
+    expect(spec.characters).toHaveLength(28)
+    const built = buildScene(spec, { width, height: 130, freeHeight: 70 })
+    built.update(spec.stillTime, true)
+    const boothX = namedChildren(built.scene, 'booth')[0].position.x
+    const roots = built.scene.children.filter((child) => child.name === 'character')
+    const crowd = spec.characters.filter((c) => c.activity !== 'dj').map((c, i) => ({ depth: c.depth, x: roots[i].position.x, scale: roots[i].scale.x }))
+    expect(roots).toHaveLength(crowd.length)
+    expect(crowd.filter((d) => d.x < boothX).length).toBeGreaterThanOrEqual(8)
+    expect(crowd.filter((d) => d.x > boothX).length).toBeGreaterThanOrEqual(8)
+    const xs = crowd.map((d) => d.x)
+    const { left, right } = built.camera
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(0.4 * (right - left))
+    const front = crowd.filter((d) => d.depth < 0.15)
+    const back = crowd.filter((d) => d.depth > 0.5)
+    // The booth stage is 1.25 × 1.05 local units wide: a back-row dancer never stands right before it.
+    for (const d of back) expect(Math.abs(d.x - boothX)).toBeGreaterThan(0.66 * CHARACTER_SCALE)
+    expect(Math.min(...front.map((d) => d.scale))).toBeGreaterThan(Math.max(...back.map((d) => d.scale)))
+  })
+
   // Given des SceneSpec circus et river
   // When buildScene construit la scène
   // Then aucune cabine DJ n'y figure
@@ -573,10 +599,13 @@ interface GagCase {
   performer?: Activity
 }
 
+// T081: a 5-day troupe (9 acts) almost always holds every act, so a troupe without one is a short one.
 function circusSpec(has: Activity, wanted: boolean): SceneSpec {
-  for (const festivalId of IDS) {
-    const spec = sceneSpec(input(festivalId, { days: 5 }))
-    if (spec.kind === 'circus' && spec.characters.some((c) => c.activity === has) === wanted) return spec
+  for (const days of [5, 2]) {
+    for (const festivalId of IDS) {
+      const spec = sceneSpec(input(festivalId, { days }))
+      if (spec.kind === 'circus' && spec.characters.some((c) => c.activity === has) === wanted) return spec
+    }
   }
   throw new Error(`no seeded circus ${wanted ? 'with' : 'without'} ${has}`)
 }

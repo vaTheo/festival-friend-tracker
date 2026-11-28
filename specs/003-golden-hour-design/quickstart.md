@@ -96,5 +96,22 @@ festoon poles standing on the sand margin outside the rounded sky window (`20-ba
 variants, at `-desktop` (1280×800), `-desktop-1920` and `-phone` (375×812); `19*`, `20*`, `23`,
 `30` and `22*` exist on desktop only, by design.
 
+### Re-run after the owner follow-ups (T081, T082)
+
+The bigger crowd (T081) and the festive page loader (T082) came after T080, so T078 and T080
+ran again on that tree:
+
+- `npm run typecheck`: no error. `npm run test`: 27 files, 397 tests passed.
+- `npm run e2e`: 234 passed, 96 skipped (project-specific tests), 0 failed.
+- `npm run screenshots`: 68 passed, 10 skipped; 119 images (new `33-page-loader`, desktop and
+  1920 only, by design).
+- `npm run perf`: bundle check OK, 3 passed, 1 skipped; timings in [perf-baseline.md](./perf-baseline.md).
+- `npm run build`: built (entry 823 kB / 251 kB gzip, lazy `scene-engine` 625 kB / 162 kB gzip).
+
+The review of `24`–`26c`, `31`, `32` and `33` (1280, 1920 and phone) found nothing to fix. Dancefloor rows
+read as a packed party with the booth visible, circus and river stay readable, and the loader is
+centred at both widths. `32-fifty-festivals` shows 2 or 3 characters per scene because the
+governor steps down under SwiftShader load, as designed. The owner review set is now `01`–`33`.
+
 Contracts: [contracts/ui-delta.md](./contracts/ui-delta.md); derived models:
 [data-model.md](./data-model.md); decisions: [research.md](./research.md).

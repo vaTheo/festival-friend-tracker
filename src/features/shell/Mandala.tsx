@@ -21,7 +21,8 @@ const BASE = 'pointer-events-none absolute top-1/2 fill-none stroke-[0.7] max-[7
 const LARGE = `${BASE} left-[250px] -mt-[130px] size-[260px] opacity-42 animate-[spin_var(--dur-mandala)_linear_infinite]`
 const SMALL = `${BASE} right-[330px] -mt-[90px] size-[180px] opacity-25 animate-[spin_calc(var(--dur-mandala)*0.75)_linear_infinite_reverse]`
 
-function Web() {
+/** The string-art web alone (viewBox -100 -100 200 200), shared with the page loader (T082). */
+export function MandalaWeb() {
   return (
     <>
       <path className="stroke-sun" d={OUTER_WEB} />
@@ -38,10 +39,10 @@ export function Mandala() {
   return (
     <>
       <svg data-testid="header-mandala" aria-hidden="true" viewBox="-100 -100 200 200" className={LARGE}>
-        <Web />
+        <MandalaWeb />
       </svg>
       <svg aria-hidden="true" viewBox="-100 -100 200 200" className={SMALL}>
-        <Web />
+        <MandalaWeb />
       </svg>
     </>
   )

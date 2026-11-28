@@ -36,6 +36,10 @@ Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene
 - Below 768 px: overlay root with `data-scene-state="off"` and `data-scenes-ready="true"`, no canvas, no stage marker, the `scene-engine` chunk (and `three`) not requested.
 - Paint order: the calendar view, cells of staged days and the scroller are transparent so the canvas shows; the sticky weekday header and the "+N" popover stay opaque.
 
+## Page loader (feature 003, T082, desktop with motion allowed)
+
+- `<div data-testid="page-loader" role="status">` with the text "Le festival se prépare…": a full-page dusk layer (sun rising over the mandala) above the app while the desktop scenes load, the app root `aria-busy="true"` meanwhile. It leaves on the first `data-scenes-ready="true"`, the first pointer down or key press, or 5 s after navigation start; at once when scenes are `unsupported`. `pointer-events: none` throughout, so input always reaches the calendar. Never shown below 768 px, under reduced motion or without `WebGL2RenderingContext`; hidden in print.
+
 ## Micro-animations (feature 003, no new text)
 
 - Festival just added: once the add panel has closed (no `role=dialog` left), its first bar segment gets `data-fresh="true"` and `animate-sunrise` plus three `aria-hidden` ray spans (≤ 700 ms), cleared when the rays end, at the latest 1.5 s later.

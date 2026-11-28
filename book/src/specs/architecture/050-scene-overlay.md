@@ -88,7 +88,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, sky, ground, one group per prop, one chibi per `CharacterSpec`; the kind's layout comes from a `KindStage` |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
 | `props.ts` | the `Piece`, `StageFrame` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
-| `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, the DJ `booth`, prop layout, crowd placement, dust, the shared drop and the `confetti` gag |
+| `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, T081's `waver` / `clapper` / `shuffler`, the DJ `booth`, prop layout, crowd placement, dust, the shared drop and the `confetti` gag |
 | `activities/circus.ts`, `activities/river.ts` | the circus and river kinds, with the `jugglerDrop` / `slacklineFall` and `cannonballSplash` gags |
 | `activities/gags.ts` | gag schedule (`playingGag`, `GAG_S`), the `GagPlayer` registry and the per-performer gag state (no runtime `three` import) |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
@@ -149,7 +149,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 
 | Level | `maxCharacters` | Frame period | Mode |
 |---|---|---|---|
-| 0 | stage cap (6, card stage 8) | 32 ms (30 fps, mock-up rule) | as asked |
+| 0 | the kind's count rule (up to 28 dancers, 11 acts, 13 campers; card 16 / 8 / 9) | 32 ms (30 fps, mock-up rule) | as asked |
 | 1 | 3 | 48 ms (20 fps) | as asked |
 | 2 | 3 | none | `still` |
 
@@ -248,9 +248,15 @@ water). A stage's `dispose()` frees what it owns beyond the shared caches.
   sweeping beams) holds the dj character, at `djX = clamp((sunX − .5) × W, ±0.2 W)`; the sky's
   sun follows it so the sun stays behind the booth. Behind it: the lycra canopy (`flowers`),
   speakers on both sides, sails (`round(W / (2.6 × scale))`, at least 3, skip zone near the canopy
-  ≤ W / 6), flags and the mandala (ring, inner ring and straight chords only, FR-020). Dancers
-  stand on both sides of the booth (1.25 to 5.4 × scale away; spec x < .5 left), so a small crowd
-  reads as a party. Stompers also pump their fists in turn, readable from the front at ~26 px.
+  ≤ W / 6), flags and the mandala (ring, inner ring and straight chords only, FR-020). T081 (owner:
+  "add more dancers"): the crowd is up to 28 strong (data-model "Counts") on three depth rows, drawn
+  ×1.12 in front and ×0.84 at the back, rows cycling along the x order so neighbours stand
+  staggered. Dancers surround the booth on both sides (spec x < .5 left): the back row keeps 1.25 ×
+  scale from the booth centre so decks and DJ stay in view, the front row may come within 0.4 ×
+  scale, before the booth; the cluster reaches the largest of 5.4, 1.25 + 0.36 per dancer (× scale)
+  and 72 % of the room on that side, so a wide 1920 px week is filled too. Seven moves mix (stomper,
+  armsUp, spinner, waver, clapper, shuffler, one totem); stompers also pump their fists in turn,
+  readable from the front at ~26 px.
   Drifting dust points and a shared "drop" every 9–13 s complete it. Colours are `golden-hour.ts`
   constants (substitutions in research R19 note i).
 - **Circus.** `activities/circus.ts`. Each performer holds an apparatus named after its activity
@@ -339,8 +345,8 @@ sits over it in a `bg-dusk/85` pill, outside the hidden box.
 
 - Desktop (`SCENES_QUERY`): after the sheet content's open animation (`getAnimations().finished`)
   and one rAF, it imports `scene-engine` and creates a second engine on its own canvas with
-  `prewarm: false`. It draws `sceneSpec({ segment: -1, days: 7 })` with the card cap of 8
-  characters, camera fit `freeHeight` 104 px (ground under the dates pill). The canvas fades in
+  `prewarm: false`. It draws `sceneSpec({ segment: -1, days: 7 })` with the kind's card cap (16
+  dancers, 8 acts or 9 campers), camera fit `freeHeight` 104 px (ground under the dates pill). The canvas fades in
   over `--dur-glow`; `data-scenes-ready` mirrors the engine's readiness.
 - Two contexts at most: the calendar overlay and the card. The card engine is disposed when the
   card unmounts (sheet closed, other festival), follows reduced motion with `setMode`, a governor

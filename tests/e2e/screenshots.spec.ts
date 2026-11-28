@@ -23,6 +23,8 @@ async function settled(page: Page) {
   // T073: an open festival card waits for its stage (scene drawn on desktop, gradient at once otherwise).
   const stage = page.getByTestId('card-stage')
   if ((await stage.count()) > 0) await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
+  // T082: the page loader fades out once the scenes are ready; the capture shows the calendar, not the fade.
+  await expect(page.getByTestId('page-loader')).toHaveCount(0)
 }
 
 /** `<name>-phone.png`, `<name>-desktop.png`, or `<name>-desktop-1920.png` when the desktop page is 1920 wide. */
@@ -62,6 +64,8 @@ async function shoot(page: Page, name: string, { large = true, prepare }: ShootO
 const SUNRISE_AT = 220
 const PULSE_AT = 200
 const TOAST_AT = 350
+// Page loader: the 2.4 s sunrise is nearly done, the sun sits just above the horizon line.
+const LOADER_AT = 1100
 const FRESH = '[data-testid="festival-bar"][data-fresh]'
 const PULSE = '[data-testid="attendee-dot"][data-pulse]'
 
@@ -109,6 +113,7 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
     const overlay = page.locator('[data-testid="scene-overlay"]')
     await driveUntil(page, () => overlay.getAttribute('data-scenes-ready'), 'true')
+    await driveUntil(page, () => page.getByTestId('page-loader').count(), 0)
     await freeze()
     await page.screenshot({ path: shotPath(page, name) })
   }
@@ -470,7 +475,7 @@ test.describe('screenshots @screenshots', () => {
   test.describe('scenes animated', () => {
     test.use({ reducedMotion: 'no-preference' })
 
-    // T073 (Story 5): the card stage animated on desktop (8 characters under the dates pill); phone
+    // T073 (Story 5): the card stage animated on desktop (the kind's card cap under the dates pill); phone
     // keeps the sunset gradient only. Installed clock: the governor reads page time, so six busy
     // workers cannot step the card scene down to 3 characters before the capture.
     test('31 card stage', async ({ page }) => {
@@ -487,6 +492,27 @@ test.describe('screenshots @screenshots', () => {
       await openApp(page, { data: bigData(), me: 'p0' })
       await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
       await shoot(page, '32-fifty-festivals')
+    })
+  })
+
+  // T082: the festive page loader, sun most of the way up over the mandala. Desktop only: the phone
+  // never shows it. The paused clock keeps the scenes from getting ready (no idle callback, no frame),
+  // so the loader stays; its CSS animations are paused at a fixed time, like the micro-animations.
+  test.describe('page loader', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('33 page loader', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      const loader = page.getByTestId('page-loader')
+      await expect(loader).toBeVisible()
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      await freezeAnimations(loader, LOADER_AT)
+      await page.screenshot({ path: shotPath(page, '33-page-loader') })
+      await page.setViewportSize(LARGE)
+      await freezeAnimations(loader, LOADER_AT)
+      await page.screenshot({ path: shotPath(page, '33-page-loader') })
     })
   })
 
