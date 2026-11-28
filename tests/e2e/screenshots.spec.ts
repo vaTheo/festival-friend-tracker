@@ -371,6 +371,13 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '26b-scene-circus')
   })
 
+  // T052: Hellfest (camping) is river by rule; its week of 14 June shows the lagoon and campers.
+  test('26c river scene', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await shoot(page, '26c-scene-river')
+  })
+
   test('21 card header with a long name', async ({ page }) => {
     const longName = 'Festival international des musiques du monde de Saint-Jean-de-Luz'
     const data: AppData = {

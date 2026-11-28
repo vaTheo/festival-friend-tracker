@@ -240,7 +240,9 @@ Validation rules (each one a unit test):
   back to the first repeatable activity of the pool without an extra draw.
 - **Props**: dancefloor `canopy` + `speakers`, then `sails` 85 %, `flags` 70 %, `mandala` 50 %;
   circus `bigTop` + `ring`, then `festoon` 80 % (the two other draws are taken and unused); river
-  `water` + `tipis`, then `bushes` 80 %, `jetty` 60 %, `campfire` 60 %.
+  `water` + `tipis`, then `bushes` 80 %, `jetty` 60 %, `campfire` 60 %. Rendering only (no draw):
+  the first `cannonball` jumps from the `jetty` prop and the first `guitar` plays by the
+  `campfire` prop when present; otherwise the act brings its own (research R19 note k).
 - **Accessories** (one draw each from the kind's pool): dancefloor none/none/bandana/crown; circus
   crown/fringe/hat/none; river hat/none/bandana/none.
 - **Depth**: river water activities (`swimmer`, `paddle`, `cannonball`) 0–0.2, river land 0.45–0.75;

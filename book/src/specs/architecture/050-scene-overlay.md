@@ -85,7 +85,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the 30 fps frame loop |
 | `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, sky, ground, one group per prop, one chibi per `CharacterSpec`; the kind's layout comes from a `KindStage` |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
-| `props.ts` | the `Piece` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`) |
+| `props.ts` | the `Piece`, `StageFrame` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
 | `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, the DJ `booth`, prop layout, crowd placement, dust and the shared drop |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
@@ -140,8 +140,8 @@ geometry table (research R19, implementation note T049).
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character` (with `userData.activity`); the dj
   wears a headphones group named `dj` on its head. Each `spec.props` entry gets a group named
-  after the prop, which the kind fills with meshes (dancefloor since T050, circus since T051;
-  river keeps empty groups until T052).
+  after the prop, which the kind fills with meshes (dancefloor since T050, circus since T051,
+  river since T052).
 - **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.55` (about 46 % of the
   free height, a readability deviation from R19's 40 %), maps `CharacterSpec.depth` 0 → 1 to world
   z 0.8 → −1.0 (the front row's feet stay above the stage bottom) and places characters inside
@@ -156,11 +156,15 @@ geometry table (research R19, implementation note T049).
 ## Props and kinds
 
 `build-scene.ts` stays generic (camera, sky, ground, prop groups, characters). Each kind adds a
-`KindStage` (`props.ts`): `sunX`, `layout(width, usable)` which refills the prop groups,
+`KindStage` (`props.ts`): `sunX`, `layout(width, usable, frame)` which refills the prop groups,
 `characterX`, `update(time)` and `dispose()`. Props and activities are `Piece { obj, update }`.
-River uses a plain stage (idle characters, empty prop groups) until T052. Pieces are scaled
-`CHARACTER_SCALE × (piece.scale ?? 1)`: an act may shrink its performer (stilts 0.78, lyra 0.8) so
-it stays under the bars. A stage's `dispose()` frees what it owns beyond the shared caches.
+`frame` is a `StageFrame` (built by `stageFrame()` in `build-scene.ts`, which also draws the
+ground): the side inset, the ground z of the window bottom (`near`) and `ground(far)`, the
+window-shaped ground geometry from z `far` to the bottom with its rounded corners (the caller
+owns it); dancefloor and circus ignore it. Pieces are scaled `CHARACTER_SCALE × (piece.scale ?? 1)`:
+an act may shrink its performer (stilts 0.78, lyra 0.8) so it stays under the bars; an optional
+`piece.z` replaces the z mapped from `CharacterSpec.depth` (river acts sit on the bank or in the
+water). A stage's `dispose()` frees what it owns beyond the shared caches.
 
 - **Seeds.** Props are rebuilt in `setSize` when the width changes, from the stream
   `fnv1a(sunX:stillTime:props)` (+1 for the drop timing, +2 for activity extras: spinner skirt,
@@ -186,10 +190,25 @@ it stays under the bars. A stage's `dispose()` frees what it owns beyond the sha
   `character`, so the count still follows the spec) in a decorative outfit by the campfire: one
   chibi beyond `SceneSpec.characters` that the governor does not cap. Colour substitutions in
   research R19 note (j).
+- **River.** `activities/river.ts`, camera aimed lower than the mock-up (`LOOK_OFFSET.river` 0.3
+  against 0.2) so the lagoon stays about 20 px tall at our 40–70 px free heights. From back to
+  front: tipis (0.6–0.8 × scale) on a meadow, bushes, the sand bank whose edge sits at ground
+  z `BANK_Z = −0.3`, then the `water` prop: `waterMaterial()` (`shaders.ts`, port of `waterFS`:
+  `WATER_A` / `WATER_B` / `WATER_SUN`, ripples, foam at the bank, the sun's glint at the stage's
+  `sunX`) on `frame.ground(BANK_Z)`, so the lagoon never paints over the window's rounded corners
+  or its 4 px inset. Campers (`guitar`, `hammock` with its trees, `tent`) stand on the bank at
+  z = −0.65 − 1.2 × (depth − 0.45) (tent 0.45 further back, scale 1.15 with its camper at 0.65);
+  `swimmer` and `paddle` float at z = 0.9 − 1.5 × depth; the `cannonball` jumps from the bank at
+  `BANK_Z − 0.25`. Each act's gear is a group named after its activity. Shared props: the first
+  cannonball jumps from the spec's `jetty` and the first guitarist plays by the spec's `campfire`;
+  without that prop the act brings its own, and a lone jetty or campfire goes to the most free x
+  among 6 seeded candidates. The cannonballer hides while upside down and deep under water and
+  wades with no legs, so no part pokes out under the stage bottom on small stages. Colour
+  substitutions and unported details (z sprites, note points, sparks) in research R19 note (k).
 - **Shared helpers** (`props.ts`). `flat(color, glow)` cached unlit / additive material;
   `stripedToon` and the private `rainbowToon` paint sRGB `DataTexture`s pixel by pixel (jsdom has
-  no 2D canvas), cached per colour key; `hippieTent`, `circusRing`, `festoon`, `campfire` (also
-  for river, T052); aliases `WOOD`, `PINK`, `VIOLET`, `LIME`, `GOLD`. The festoon rope is one
+  no 2D canvas), cached per colour key; `hippieTent`, `circusRing`, `festoon`, `campfire` (circus
+  and river), `tipi`, `bush`, `jetty` (river); aliases `WOOD`, `PINK`, `VIOLET`, `LIME`, `GOLD`. The festoon rope is one
   `THREE.Line` whose geometry is not shared: the festoon's `dispose()` frees it, called by the
   circus stage on each re-layout and on dispose.
 - **Lights.** A warm hemisphere (`MUTED` sky, `MAGENTA` ground) and a low `SUN_GLOW` key light

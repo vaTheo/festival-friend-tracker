@@ -40,7 +40,7 @@ les commandes opératoires Playwright.
 ## Captures (`screenshots.spec.ts`)
 - `shoot()` attend aussi `document.fonts.ready` et `scenesReady(page)` (ignoré tant qu'aucun `scene-overlay` n'existe), puis, sur le projet `desktop`, passe en 1920×1080, attend de nouveau, enregistre `<état>-desktop-1920.png` et revient à la taille d'avant.
 - Une capture prise bouton de souris enfoncé (sélection de plage 06, déplacement 19, étirement 20) passe `{ large: false }` : redimensionner pendant un geste éloigne les barres du pointeur et fausse la suite. Ces tests tournent une seconde fois en 1920×1080 (`… at 1920×1080`) pour produire leurs images `-desktop-1920`.
-- Scènes 003 : `24-scenes-june`, `25-scenes-crossing-week`, `26-scene-dancefloor`, `26b-scene-circus` (Rock en Seine, semaine du 23 août 2027, fixture tirée circus en T038) ; sur phone ces états n'ont pas de scène.
+- Scènes 003 : `24-scenes-june`, `25-scenes-crossing-week`, `26-scene-dancefloor`, `26b-scene-circus` (Rock en Seine, semaine du 23 août 2027, fixture tirée circus en T038), `26c-scene-river` (Hellfest, semaine du 14 juin 2027) ; sur phone ces états n'ont pas de scène.
 - Un test ne prend pas plus de trois captures avec leurs copies 1920 : au-delà, le découper (voir `14` et `14b`) plutôt que d'allonger son délai.
 
 ## Commandes utiles

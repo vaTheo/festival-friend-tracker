@@ -511,7 +511,7 @@ questions, so every open point is decided here with its reason.
   stage height − the bottom of the lowest bar segment in that stage (measured by `measure.ts`), so
   the extra top part is sky behind the bars. Characters are about 40 % of the free height; the
   ground origin sits at 0.36 of the free height from the stage bottom; `lookY = UNITS_H × (0.5 −
-  {dancefloor: .12, circus: .13, river: .2})`, tilt 0.25 rad (mock-up `buildScene`, lines 837–850).
+  {dancefloor: .12, circus: .13, river: .3 (T052, mock-up .2, note k)})`, tilt 0.25 rad (mock-up `buildScene`, lines 837–850).
   On 1920×1080 the larger cells scale the same rule (sharper, same cap).
 - **Characters**: the mock-up's `pack()` width fill (lines 877–900) is replaced by the spec count
   rule (`sceneSpec`, cap 6 per row, 8 in the card).
@@ -521,7 +521,8 @@ questions, so every open point is decided here with its reason.
   `A_hoop`, `A_stilts`, `A_slack`, `A_drums` (457–562), `A_lyra` (634–651) → `activities/circus.ts`;
   `campfire`, `A_guitar`, `A_hammock`, `tree`, `A_tent` (563–633), `A_swimmer`, `A_sup` (paddle),
   `A_cannonball` (652–705) → `activities/river.ts`; `petalGeo`, `lycraFlower`, `lycraSail`, `speaker`,
-  `flagBanner`, `rainbowTex`, `hippieTent`, `festoon`, `tipi`, `bush` (706–787) → `props.ts`;
+  `flagBanner`, `rainbowTex`, `hippieTent`, `festoon`, `tipi`, `bush` (706–787) and the jetty →
+  `props.ts`, the water prop drawn by `activities/river.ts` with `waterFS`;
   `skyFS` / `sky` and `waterFS` (788–835) → `shaders.ts`; `buildScene` camera and generic layout
   (837–980) → `build-scene.ts`, the per-kind layout → `activities/<kind>.ts` behind the
   `KindStage` interface of `props.ts` (note i). Every colour literal of the mock-up becomes a named constant of
@@ -562,8 +563,8 @@ questions, so every open point is decided here with its reason.
   25 to 63 ms and timed the 002 `f2-edit-drag` desktop tests out; with the cache it is back to
   ~24 ms (120 frames 1.93 s against 2.0 s for the sky-only HEAD). Those tests still sit near the
   30 s limit under a full parallel `npm run e2e` (11 s alone), on the sky-only HEAD too.
-  *Superseded by note (i)*: props are no longer empty anchors on dancefloor, and
-  `CHARACTER_SCALE` is now 1.55.
+  *Superseded by notes (i)–(k)*: props are no longer empty anchors (dancefloor note i, circus
+  note j, river note k), and `CHARACTER_SCALE` is now 1.55.
 - *Implementation note (T050)*: (i) Dancefloor. Each kind's moves and prop layout live in
   `activities/<kind>.ts` behind `KindStage` (`props.ts`: `sunX`, `layout(width, usable)`,
   `characterX`, `update`, `dispose`), props and activities being `Piece { obj, update }`;
@@ -607,6 +608,34 @@ questions, so every open point is decided here with its reason.
   drums `TERRACOTTA` / `SUN`; stilt stripes `SAND` + the character's own outfit, so a person colour
   stays on its attendee. Not ported: `jugglerDrop` / `slacklineFall` rare events (US3/US5 gags)
   and the forced crown hats on stilts and lyra (the accessory comes from the spec).
+- *Implementation note (T052)*: (k) River, `activities/river.ts`, same `KindStage` shape; every
+  river prop group now holds meshes (no empty anchor is left on any kind). `KindStage.layout`
+  gets a third argument `StageFrame` (side inset, ground z of the window bottom, `ground(far)` the
+  window-shaped ground from z `far`; the former ground geometry became `stageFrame()` in
+  `build-scene.ts`), so the water (`waterMaterial()` in `shaders.ts`, port of `waterFS` with
+  ripples, bank foam and the glint at the stage's `sunX`) covers the window from the bank down
+  without painting over its rounded corners. `lookY` offset 0.3 instead of the mock-up's 0.2: at
+  our 40–70 px free heights the mock-up value left a 6 px lagoon strip, 0.3 gives about 20 px,
+  close to the mock-up's proportion. `Piece.z` (optional) replaces the depth-mapped z: bank edge
+  `BANK_Z = −0.3`, water acts z = 0.9 − 1.5 × depth, land acts z = −0.65 − 1.2 × (depth − 0.45),
+  tent 0.45 further back, cannonball at `BANK_Z − 0.25`. Shared props: the first cannonball uses
+  the spec's `jetty` and the first guitarist the spec's `campfire`; otherwise the act brings its
+  own; a lone jetty or campfire goes to the most free x of 6 seeded candidates. Sizes: tent 1.15
+  with its camper at 0.65 (at 0.8 the camper hid the tent), hammock 0.8 (tree crowns under the
+  bars), cannonball and jetty 0.75, tipis 0.6–0.8 × `CHARACTER_SCALE`. The cannonball runs the
+  mock-up's continuous hop, tuck, splash (12 `WHITE` balls) and wave loop; it hides while upside
+  down and deep under water and wades legless, since nothing clips parts below the surface and
+  they poked out under small stages (regression test). Colour substitutions (no olive token in
+  `golden-hour.ts`): meadow `LIME` at 0.35 opacity (mock-up `#9DB83A`); bushes `LIME` or
+  `SCENE_OUTFITS[5]`; foliage `SCENE_HAIR[3]` / `[2]` / `[6]` / `MANGO`; trunks and wood `WOOD`;
+  planks `WOOD` / `SCENE_HAIR[2]`, piles `SCENE_HAIR[0]`; bank edge `SCENE_HAIR[2]`; tipi canvas
+  `SAND` / `MUTED` with `TERRACOTTA` / `MAGENTA` / `TANGERINE` / `LAGOON` stripes; tent flaps
+  `SAND`; doors `INK` / `DUSK`; ropes `DUSK`; guitar `SCENE_HAIR[2]` + `WOOD`; float rings `PINK` /
+  `TANGERINE` / `SUN` on `SAND`; board `SUN` / `SAND` / `CORAL`; blade `TANGERINE`. A real olive
+  token would need `golden-hour.ts` and its `src/index.css` mirror (later task, owner's call). Not
+  ported: the `zTex` "z" sprites over the napper, the points-based guitar notes (now small `SAND`
+  head-and-stem meshes) and the campfire sparks, all needing a 2D canvas texture jsdom lacks; the
+  rare `cannonballSplash` gag stays with US3/US5.
 - **Rationale**: the owner chose the mock-up's look; without these values the target cannot be
   reproduced from the artifacts.
 
