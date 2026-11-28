@@ -586,6 +586,27 @@ questions, so every open point is decided here with its reason.
   Not ported here: confetti and `rare` events (US3/US5 gags). Open: the crowd stays capped at 6 per
   row (DJ included) by `sceneSpec`, sparser than the mock-up's 6–15; raising it is a data-model
   change left to the owner.
+- *Implementation note (T051)*: (j) Circus, `activities/circus.ts`, same `KindStage` shape. The
+  task's `rainbowTex` canvas texture became the private `rainbowToon` plus `stripedToon`: sRGB
+  `DataTexture`s painted pixel by pixel (jsdom has no 2D canvas), cached per colour key, material
+  colour white. Poi trails are two shared torus arcs of the orbit circle rotated to end on the
+  head, not the mock-up's frame-history points (cannot be posed in still mode, would need a dot
+  texture). Juggler balls are scaled 2 (mock-up 1.35) with a wider, higher arc (±0.24, 0.8 against
+  ±0.17, 0.58) so they read at ~30 px; the hoop is tipped toward the camera; stilts and lyra use
+  `Piece.scale` 0.78 / 0.8 to stay under the bars. The drums act seats a second chibi named
+  `drummer` (outfit from `SCENE_OUTFITS`, looks from the extras stream, never a person colour):
+  one chibi beyond `SceneSpec.characters` that the governor does not cap, a small extra cost.
+  Layout: troupe in `CharacterSpec.x` order on the ring, slot `2 × REACH × scale`, spread up to
+  `min(0.8 W, 1.8 × tight width)`, squeezed inside the stage when narrow; ring centre seeded within
+  ±W/4, `rx = min(0.32 W, 2.6 × scale)`, `rz = 1.1`; big top 0.95 × scale in a seeded free gap
+  between acts (on top of an act the lyra blended into the patchwork); festoon at 1.22 × scale,
+  lanterns 0.45 × scale apart, its rope a `THREE.Line` the stage disposes. Colour substitutions:
+  pink / violet / lime / cyan as note (i), `#FFD166` → `GOLD` = `SCENE_OUTFITS[7]`; wood → `WOOD` =
+  `SCENE_HAIR[1]`; ring sawdust → `SCENE_HAIR[3]`; ropes and strings → `DUSK` / `INK`; lanterns and
+  fire glow → `SUN_GLOW`; LED poi → `SCENE_OUTFITS[11]` / `[10]` / `[3]`, fire poi `SUN_GLOW`;
+  drums `TERRACOTTA` / `SUN`; stilt stripes `SAND` + the character's own outfit, so a person colour
+  stays on its attendee. Not ported: `jugglerDrop` / `slacklineFall` rare events (US3/US5 gags)
+  and the forced crown hats on stilts and lyra (the accessory comes from the spec).
 - **Rationale**: the owner chose the mock-up's look; without these values the target cannot be
   reproduced from the artifacts.
 

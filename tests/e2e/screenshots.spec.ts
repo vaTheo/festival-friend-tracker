@@ -364,6 +364,13 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '26-scene-dancefloor')
   })
 
+  // T051: Rock en Seine (27–29 August) is the fixture that rolls circus (tasks.md, T038 table).
+  test('26b circus scene', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-08-23', 'août 2027', [[festivals.rockEnSeine.id, 'circus']])
+    await shoot(page, '26b-scene-circus')
+  })
+
   test('21 card header with a long name', async ({ page }) => {
     const longName = 'Festival international des musiques du monde de Saint-Jean-de-Luz'
     const data: AppData = {

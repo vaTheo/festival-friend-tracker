@@ -74,7 +74,8 @@ formulaire, erreurs, sélection de plage, fiche, après « Je viens », choix d'
 liste vide, liste longue), en-tête avec un nom long et, en desktop seulement, barre en
 cours de déplacement ou d'étirement et les toasts « déplacé », « Dates impossibles » et
 « Impossible d'annuler ». Le bloc 22 (calendrier et fiche ouverts directement en 1920×1080)
-reste en plus.
+reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
+cirque (26b, Rock en Seine, semaine du 23 août 2027) ; aucune scène sur phone.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail
 terminé (constitution, principe IV).
 

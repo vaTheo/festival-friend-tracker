@@ -140,8 +140,8 @@ geometry table (research R19, implementation note T049).
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character` (with `userData.activity`); the dj
   wears a headphones group named `dj` on its head. Each `spec.props` entry gets a group named
-  after the prop, which the kind fills with meshes (dancefloor since T050; circus and river keep
-  empty groups until T051–T052).
+  after the prop, which the kind fills with meshes (dancefloor since T050, circus since T051;
+  river keeps empty groups until T052).
 - **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.55` (about 46 % of the
   free height, a readability deviation from R19's 40 %), maps `CharacterSpec.depth` 0 → 1 to world
   z 0.8 → −1.0 (the front row's feet stay above the stage bottom) and places characters inside
@@ -158,7 +158,9 @@ geometry table (research R19, implementation note T049).
 `build-scene.ts` stays generic (camera, sky, ground, prop groups, characters). Each kind adds a
 `KindStage` (`props.ts`): `sunX`, `layout(width, usable)` which refills the prop groups,
 `characterX`, `update(time)` and `dispose()`. Props and activities are `Piece { obj, update }`.
-Circus and river use a plain stage (idle characters, empty prop groups) until T051–T052.
+River uses a plain stage (idle characters, empty prop groups) until T052. Pieces are scaled
+`CHARACTER_SCALE × (piece.scale ?? 1)`: an act may shrink its performer (stilts 0.78, lyra 0.8) so
+it stays under the bars. A stage's `dispose()` frees what it owns beyond the shared caches.
 
 - **Seeds.** Props are rebuilt in `setSize` when the width changes, from the stream
   `fnv1a(sunX:stillTime:props)` (+1 for the drop timing, +2 for activity extras: spinner skirt,
@@ -172,6 +174,24 @@ Circus and river use a plain stage (idle characters, empty prop groups) until T0
   reads as a party. Stompers also pump their fists in turn, readable from the front at ~26 px.
   Drifting dust points and a shared "drop" every 9–13 s complete it. Colours are `golden-hour.ts`
   constants (substitutions in research R19 note i).
+- **Circus.** `activities/circus.ts`. Each performer holds an apparatus named after its activity
+  (`juggler`, `poi`, `hoop`, `stilts`, `slackline`, `drums`, `lyra`): a group inside the
+  character, or a wrapper around it (slackline posts, drums tripod, lyra frame); tests and the
+  screenshot review find acts by that name. The troupe stands on the ring in `CharacterSpec.x`
+  order, each slot `2 × REACH × scale` (the half-width the act sweeps), spread up to
+  `min(0.8 W, 1.8 × tight width)` and squeezed, never past the stage, when narrow. Ring centre is
+  seeded within ±W/4, `rx = min(0.32 W, 2.6 × scale)`, `rz = 1.1`; the big top (`hippieTent`,
+  0.95 × scale) sits in a seeded free gap between acts; the festoon hangs at 1.22 × scale with
+  lanterns 0.45 × scale apart. The drums act seats a second chibi named `drummer` (not
+  `character`, so the count still follows the spec) in a decorative outfit by the campfire: one
+  chibi beyond `SceneSpec.characters` that the governor does not cap. Colour substitutions in
+  research R19 note (j).
+- **Shared helpers** (`props.ts`). `flat(color, glow)` cached unlit / additive material;
+  `stripedToon` and the private `rainbowToon` paint sRGB `DataTexture`s pixel by pixel (jsdom has
+  no 2D canvas), cached per colour key; `hippieTent`, `circusRing`, `festoon`, `campfire` (also
+  for river, T052); aliases `WOOD`, `PINK`, `VIOLET`, `LIME`, `GOLD`. The festoon rope is one
+  `THREE.Line` whose geometry is not shared: the festoon's `dispose()` frees it, called by the
+  circus stage on each re-layout and on dispose.
 - **Lights.** A warm hemisphere (`MUTED` sky, `MAGENTA` ground) and a low `SUN_GLOW` key light
   from the front left.
 
