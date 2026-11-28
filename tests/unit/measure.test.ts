@@ -34,7 +34,7 @@ function monday(row: number): string {
   return addDays(FIRST_MONDAY, row * 7)
 }
 
-interface BarSpec { row: number; col: number; days: number; lane: number; id: string; onWrapper?: boolean }
+interface BarSpec { row: number; col: number; days: number; lane: number; id: string; onWrapper?: boolean; hidden?: boolean }
 
 /** Bars live in the cell of their first day, as FullCalendar renders them; `lane` stacks them. */
 function buildGrid(bars: BarSpec[], rows = ROWS): HTMLElement {
@@ -79,6 +79,13 @@ function buildGrid(bars: BarSpec[], rows = ROWS): HTMLElement {
     } else {
       el.dataset.festivalId = bar.id
       cell.append(el)
+    }
+    // FullCalendar's measuring copies: a hidden ancestor, yet a real box.
+    if (bar.hidden) {
+      const harness = document.createElement('div')
+      harness.style.visibility = 'hidden'
+      cell.append(harness)
+      harness.append(el.parentElement === cell ? el : el.parentElement as HTMLElement)
     }
   }
   document.body.append(scroller)
@@ -197,6 +204,31 @@ describe('measureGrid', () => {
     const records = observer.takeRecords()
     observer.disconnect()
     expect(records).toEqual([])
+  })
+
+  // Given a hidden measuring copy of a bar (visibility hidden on an ancestor, real box) above a visible bar
+  // When the scenes measure the grid
+  // Then the copy is no segment, so it cannot steal days from the visible bar (160 % zoom regression)
+  test('ignores bars hidden by visibility', () => {
+    const { segments, barBottoms } = measureGrid(buildGrid([
+      { row: 2, col: 0, days: 2, lane: 0, id: 'f-download', hidden: true },
+      { row: 2, col: 0, days: 3, lane: 1, id: 'f-hellfest', onWrapper: true },
+    ]))
+    expect(segments.map((s) => s.festivalId)).toEqual(['f-hellfest'])
+    expect(barBottoms.get(monday(2))).toBe(rowTop(2) + 24 + 2 * BAR_H + 2 - SCROLLER.top)
+  })
+
+  // Given hidden copies of every bar of a busy row (robustness: several lanes, wrapper ids)
+  // When the scenes measure the grid
+  // Then the row has no segment and no bar bottom
+  test('a row of hidden copies only gives no segment', () => {
+    const { segments, barBottoms } = measureGrid(buildGrid([
+      { row: 3, col: 0, days: 2, lane: 0, id: 'f-a', hidden: true },
+      { row: 3, col: 2, days: 3, lane: 1, id: 'f-b', hidden: true, onWrapper: true },
+      { row: 3, col: 4, days: 3, lane: 2, id: 'f-c', hidden: true },
+    ]))
+    expect(segments).toEqual([])
+    expect(barBottoms.has(monday(3))).toBe(false)
   })
 
   // Given a calendar that has not rendered any week yet

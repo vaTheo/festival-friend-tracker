@@ -11,6 +11,14 @@ export interface GridMeasure {
   barBottoms: Map<IsoDate, number>
 }
 
+// FullCalendar keeps hidden measuring copies of bars with a real box; they must not own a stage.
+// jsdom lacks checkVisibility, hence the computed-style fallback (visibility inherits).
+function isHidden(el: Element): boolean {
+  return typeof el.checkVisibility === 'function'
+    ? !el.checkVisibility({ visibilityProperty: true })
+    : getComputedStyle(el).visibility === 'hidden'
+}
+
 function relative(el: Element, origin: DOMRect) {
   const r = el.getBoundingClientRect()
   return { left: r.left - origin.left, top: r.top - origin.top, right: r.right - origin.left, bottom: r.bottom - origin.top }
@@ -35,7 +43,7 @@ export function measureGrid(scroller: HTMLElement): GridMeasure {
       result.cells.push({ ...box, date: cell.dataset.date as IsoDate, rowMonday })
       for (const bar of cell.querySelectorAll('[data-testid="festival-bar"]')) {
         const festivalId = bar.closest('[data-festival-id]')?.getAttribute('data-festival-id')
-        if (!festivalId) continue
+        if (!festivalId || isHidden(bar)) continue
         const seg = relative(bar, origin)
         // Bars collapsed behind "+N" have no box: they must not own a stage (R6 edge case).
         if (seg.right <= seg.left || seg.bottom <= seg.top) continue

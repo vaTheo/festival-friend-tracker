@@ -280,6 +280,9 @@ Rules:
   or governor level 2, else `running`). Resuming keeps the same stages and specs.
 - Engine time comes from the `requestAnimationFrame` timestamp (or `performance.now()`), never
   `Date.now()`: the e2e `seed()` freezes `Date`.
+- Stage input of the engine: `useStages` returns `{ stages: { box, freeHeight, spec }[], viewTop } | null`
+  (`viewTop` = weekday header bottom in scroller coordinates; `null` until the first measure, which
+  gates the lazy import). The overlay owns `off` / `loading` / `unsupported`, the engine the rest.
 - Readiness for tests: `scenesReady(page)` waits for
   `[data-testid="scene-overlay"][data-scenes-ready="true"]`; it never hangs on phone, on an empty
   calendar or without WebGL, because those states report `"true"` on the root.

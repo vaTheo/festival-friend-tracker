@@ -195,7 +195,9 @@ questions, so every open point is decided here with its reason.
   the `[data-testid="festival-bar"]` elements inside them, all in one `requestAnimationFrame` read
   pass (no interleaved writes). It re-measures when marked dirty: scroll, `ResizeObserver` on the
   scroller, a `MutationObserver` on the grid (range growth, drag preview, "+N" changes) and data
-  changes.
+  changes. As built (T040/T041): `useStages` returns `{ stages: { box, freeHeight, spec }[], viewTop } | null`,
+  `viewTop` being the weekday header bottom; bars hidden by `visibility` (FullCalendar's measuring
+  copies, real box) are skipped like empty ones, or they steal days at 160 % zoom.
 - **Rationale**: FR-015, FR-016, FR-018. Bars hidden behind "+N" are not in the DOM as visible
   segments, so they never own a stage (edge case). Testing the ownership rule on plain rects keeps
   it out of jsdom limits.
@@ -285,7 +287,10 @@ questions, so every open point is decided here with its reason.
 - **Decision**:
   - Load after first paint: `SceneOverlay` waits for the calendar's first layout, then
     `requestIdleCallback` (fallback `setTimeout(…, 200)`) before the dynamic import. Until then and
-    on failure the canvas is absent and the overlay root's `data-scene-state` says so.
+    on failure the canvas is absent and the overlay root's `data-scene-state` says so. As built
+    (T043): "first layout" = the first non-null `useStages` result; engine API
+    `createSceneEngine(canvas, { mode, onState(state, ready) }) → { setStages(stages, viewTop), redraw, setMode, dispose }`,
+    throwing without WebGL (book: architecture "Scene Overlay").
   - Engine time comes from the rAF timestamp / `performance.now()`, never `Date.now()` (frozen by
     the e2e `seed()`).
   - Loop runs only while at least one stage is visible, `document.visibilityState === 'visible'`,
