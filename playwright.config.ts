@@ -7,6 +7,9 @@ const baseURL = preview ? 'http://localhost:4173' : 'http://localhost:5173'
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  // Each worker runs Chromium + SwiftShader WebGL; past ~6 the CPU saturates and slow
+  // 001/002 drag tests time out (003 integrator measurement). Cap rather than raise timeouts.
+  workers: process.env.CI ? undefined : 6,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],

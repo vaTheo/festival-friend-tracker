@@ -1,8 +1,11 @@
 // SceneSpec → THREE.Scene for one stage (003 R19 port of the mock-up's `buildScene`): a tilted
 // orthographic camera that keeps UNITS_H world units over the free height under the bars, and the
-// sky behind it. Characters, props and ground arrive with later tasks. No renderer here.
+// sky behind it, the lights and one chibi per CharacterSpec. Ground and props arrive with later
+// tasks (props are named, empty anchors until then). No renderer here.
 import * as THREE from 'three'
 import type { SceneKind, SceneSpec } from '@/domain/scene-spec'
+import { fnv1a, mulberry32 } from '@/domain/seed'
+import { chibi, sceneLights, type Chibi } from './characters'
 import { skyMesh, skyUniforms, type SkyUniforms } from './shaders'
 
 /** Stage size in CSS pixels; `freeHeight` is the part under the lowest bar (useStages). */
@@ -36,6 +39,28 @@ const SUN_RADIUS = 0.19
 const MIN_FREE_RATIO = 0.3
 // Size used when the caller has none yet (unit tests): a 1280×800 day cell under two bar lanes.
 const DEFAULT_SIZE: StageSize = { width: 180, height: 130, freeHeight: 70 }
+// Characters keep this world margin from the stage sides (mock-up `pack()`).
+const SIDE_MARGIN = 0.35
+// CharacterSpec.depth 0 (front) → 1 (back) as world z; at CHARACTER_SCALE the front row's feet
+// must stay clear of the rounded stage bottom (checked in screenshots 24–26).
+const Z_FRONT = 0.8
+const Z_BACK = -1.0
+// The mock-up's chibi (≈ 0.9 world units) spans ~30 % of UNITS_H; R19 asks ~40 % of the free height.
+export const CHARACTER_SCALE = 1.35
+
+/** Looks stream (skin, hair, pants): from the spec's own seeded values, as the spec stream is
+ *  closed (R9) and the builder never sees the festival id. */
+function looksSeed(spec: SceneSpec): number {
+  return fnv1a(`${spec.sunX}:${spec.stillTime}:looks`)
+}
+
+function placeCharacters(characters: Chibi[], spec: SceneSpec, camera: THREE.OrthographicCamera) {
+  const width = camera.right - camera.left
+  const usable = Math.max(0, width - 2 * SIDE_MARGIN)
+  characters.forEach((character, i) => {
+    character.root.position.x = -usable / 2 + spec.characters[i].x * usable
+  })
+}
 
 /** Dune phase from the seeded sun position: deterministic without a new draw in the spec stream. */
 function duneSeed(spec: SceneSpec): number {
@@ -72,13 +97,28 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
   const sky = skyUniforms(spec.sky, duneSeed(spec))
   sky.uSun.value.x = spec.sunX
   const quad = skyMesh(sky)
-  scene.add(quad)
+  scene.add(quad, ...sceneLights())
+
+  const looks = mulberry32(looksSeed(spec))
+  const characters = spec.characters.map((character) => {
+    const built = chibi(character, looks)
+    built.root.scale.setScalar(CHARACTER_SCALE)
+    built.root.position.z = Z_FRONT + (Z_BACK - Z_FRONT) * character.depth
+    scene.add(built.root)
+    return built
+  })
+  for (const prop of spec.props) {
+    const anchor = new THREE.Group()
+    anchor.name = prop
+    scene.add(anchor)
+  }
 
   let current: StageSize | null = null
   const setSize = (next: StageSize) => {
     if (current && current.width === next.width && current.height === next.height && current.freeHeight === next.freeHeight) return
     current = { ...next }
     fitCamera(camera, sky, spec.kind, next)
+    placeCharacters(characters, spec, camera)
   }
   setSize(size)
 
@@ -88,9 +128,11 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     setSize,
     update(time) {
       sky.uTime.value = time
+      for (const character of characters) character.update(time)
     },
     dispose() {
-      // The quad geometry is shared by every stage: only the material is owned here.
+      // Quad and character geometries and toon materials are shared by every stage: only the sky
+      // material is owned here.
       quad.material.dispose()
     },
   }

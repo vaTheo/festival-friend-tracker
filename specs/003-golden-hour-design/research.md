@@ -533,6 +533,29 @@ questions, so every open point is decided here with its reason.
   (f) The renderer is created without MSAA (`antialias: false`): the sky quad has no edge to
   smooth and MSAA cost ~40 % per draw under SwiftShader, which pushed the slowest 002 drag e2e
   tests past 30 s under a parallel run; T049 decides again once characters bring real edges.
+  *T049 decision*: MSAA stays off. In the T047 screenshots (24–26 at 1280×800 and 1920×1080) the
+  window corner and character silhouettes show no stair-stepping at 1×, only when zoomed, and the
+  002 drag e2e have no margin left (see note h). Note (e) stands: the hard `discard` edge is kept.
+- *Implementation notes (T047–T049)*: (g) Characters (`engine/characters.ts`): the looks stream
+  (skin, hair, pants, then accessory colours) is `mulberry32(fnv1a(sunX:stillTime:looks))`, because
+  `buildScene` never sees the festival id and the R9 spec stream is closed. Colours without a
+  palette constant were mapped to constants: cheeks `CORAL` at 0.6 opacity (mock-up `#FF7F8A`),
+  crown ring `SCENE_OUTFITS[3]` (mock-up `#3E8E41`), crown flowers `SUN` / `CORAL` / `MAGENTA` /
+  `WHITE` / `SUN_GLOW`, hemisphere `MUTED` over `MAGENTA` (mock-up `#FFE2B0`), key light `SUN_GLOW`
+  (mock-up `#FFC58A`), rim `MANGO` read as linear (mock-up `vec3(1,.62,.22)`), bandana and fringe
+  from `SCENE_OUTFITS`. One rim strength (0.33, the mock-up default) keeps exactly one material per
+  colour. `CharacterSpec.accessory` `hat` is the mock-up's top hat (`INK`, `CORAL` band); its
+  random beanie, bun and cap are dropped. The dj wears a headphones group named `dj`; the booth is
+  T050's `A_dj`. Each `spec.props` entry is an empty group named after the prop until T050–T052
+  fill it. `CharacterSpec.depth` 0 → 1 maps to world z 0.8 → −1.0 and characters are scaled by
+  `CHARACTER_SCALE = 1.35`: at scale 1 they were about 29 % of the free height against the ~40 % of
+  the scaling rule, and z 1.1 at the front cut the front row's feet at the stage bottom
+  (screenshot review). (h) Still mode renders each stage once into its own sRGB render target
+  (keyed by device-pixel size, free height and still time) and blits it on later draws: with
+  characters, redrawing every mesh on each scroll frame took the p90 frame under SwiftShader from
+  25 to 63 ms and timed the 002 `f2-edit-drag` desktop tests out; with the cache it is back to
+  ~24 ms (120 frames 1.93 s against 2.0 s for the sky-only HEAD). Those tests still sit near the
+  30 s limit under a full parallel `npm run e2e` (11 s alone), on the sky-only HEAD too.
 - **Rationale**: the owner chose the mock-up's look; without these values the target cannot be
   reproduced from the artifacts.
 

@@ -78,6 +78,10 @@ reste en plus.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail
 terminé (constitution, principe IV).
 
+En local, `playwright.config.ts` limite les e2e à 6 workers : chaque worker lance Chromium avec
+WebGL SwiftShader, et au-delà le CPU sature et les tests de glisser 001/002 dépassent leur délai.
+On baisse le parallélisme plutôt que d'augmenter les délais.
+
 ## Performance
 
 ```bash

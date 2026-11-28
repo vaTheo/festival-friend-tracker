@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { emptyData, festivals, seed, seedData } from './fixtures'
-import { bars, scenesReady, scrollToWeek } from './helpers'
+import { bars, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -61,6 +61,27 @@ async function pickLea(page: Page) {
   await dialog(page).getByRole('button', { name: 'Choisir' }).click()
   await dialog(page).getByRole('checkbox', { name: 'Léa' }).click()
   await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+}
+
+/**
+ * Puts `monday`'s week on the top row. Desktop: waits until each festival of `stages` has a stage
+ * of that kind (any kind when null), so the capture is not taken on the previous scroll position's
+ * markers. Phone: scenes stay off below 768 px, the same week is captured without any stage.
+ */
+async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
+  await scrollToWeek(page, monday)
+  await expect(page.getByTestId('calendar-month-label')).toHaveText(month)
+  if (test.info().project.name !== 'desktop') {
+    await scenesReady(page)
+    await expect(page.getByTestId('scene-stage')).toHaveCount(0)
+    return
+  }
+  await expect
+    .poll(async () => {
+      const shown = await sceneStages(page)
+      return stages.filter(([id, kind]) => !shown.some((s) => s.festivalId === id && (!kind || s.kind === kind)))
+    })
+    .toEqual([])
 }
 
 test.describe('screenshots @screenshots', () => {
@@ -317,6 +338,30 @@ test.describe('screenshots @screenshots', () => {
     await page.getByRole('button', { name: 'Annuler' }).click()
     await expect(page.getByText("Impossible d'annuler")).toBeVisible()
     await shoot(page, '23-undo-refused')
+  })
+
+  // 003 Story 2 (T047): sky windows must sit inside their days, under bars and day chips, never
+  // over the weekday header. The phone captures the same weeks with scenes off.
+  test('24 scenes in June', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-06-07', 'juin 2027', [
+      [festivals.nuitsSonores.id, null],
+      [festivals.hellfest.id, 'river'],
+    ])
+    await shoot(page, '24-scenes-june')
+  })
+
+  test('25 scenes across a week boundary', async ({ page }) => {
+    await openApp(page)
+    // Hellfest (Fri 18 → Mon 21) has one stage per week row; Download under it on 20–21 June.
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await shoot(page, '25-scenes-crossing-week')
+  })
+
+  test('26 dancefloor scene', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'dancefloor']])
+    await shoot(page, '26-scene-dancefloor')
   })
 
   test('21 card header with a long name', async ({ page }) => {
