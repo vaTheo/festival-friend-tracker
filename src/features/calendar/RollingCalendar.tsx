@@ -21,6 +21,7 @@ import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
 import { computeRowHeight } from '@/domain/rows'
 import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
+import { SceneOverlay } from '@/features/scenes/SceneOverlay'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { FestivalBar } from './FestivalBar'
@@ -102,6 +103,8 @@ const DAY_HEADER_INNER_CLASS = 'text-[12px]! font-bold! tracking-[.08em] upperca
 const EVENT_CLASS = 'rounded-bar! p-0! border-0! bg-transparent!'
 const MORE_LINK_CLASS = 'rounded-full bg-card px-2 font-bold text-foreground ring-1 ring-border'
 const POPOVER_CLASS = 'overflow-hidden rounded-card bg-card! shadow-glow'
+// The theme paints the view sand; the sand now comes from the section, under the scene canvas (R5).
+const VIEW_CLASS = 'bg-transparent!'
 
 // research.md R1 / T018: a FullCalendar day grid over a long range, at natural height,
 // inside a scroll container that fills the page; rows are Monday-first weeks whose
@@ -323,7 +326,7 @@ export function RollingCalendar({
   }, [festivals, people, attendance])
 
   return (
-    <section data-testid="calendar" aria-label="Calendrier" className="relative flex min-h-0 flex-1 flex-col">
+    <section data-testid="calendar" aria-label="Calendrier" className="relative flex min-h-0 flex-1 flex-col bg-background">
       <MonthLabel label={label} />
       {rangeStart && (
         // Over the month label, so the grid does not move between the two taps.
@@ -337,52 +340,59 @@ export function RollingCalendar({
           </Button>
         </div>
       )}
-      <div
-        data-calendar-scroller
-        ref={scrollerRef}
-        onScroll={handleScroll}
-        onMouseDown={touch ? undefined : autoScroll.onMouseDown}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-      >
-        <FullCalendar
-          plugins={PLUGINS}
-          locale={frLocale}
-          initialView="dayGrid"
-          visibleRange={range}
-          headerToolbar={false}
-          firstDay={1}
-          monthStartFormat={monthStartFormat}
-          height="auto"
-          // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
-          aspectRatio={100}
-          dayRowClass="min-h-(--row-height)"
-          events={events}
-          // FestivalBar paints the wristband; FullCalendar's harness stays see-through.
-          eventColor="transparent"
-          eventClass={EVENT_CLASS}
-          eventInnerClass={EVENT_CLASS}
-          // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
-          dayMaxEventRows={true}
-          eventContent={renderEventContent}
-          eventClick={handleEventClick}
-          // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap (research.md R3).
-          editable={!touch}
-          eventResizableFromStart
-          eventDrop={handleEventChange}
-          eventResize={handleEventChange}
-          eventDragStart={followDrag}
-          eventResizeStart={followDrag}
-          selectable={!touch}
-          select={handleSelect}
-          dateClick={handleDateClick}
-          dayCellClass={dayCellClass}
-          dayCellTopClass={DAY_TOP_CLASS}
-          dayCellTopContent={renderDayTop}
-          dayHeaderClass={dayHeaderClass}
-          dayHeaderInnerClass={DAY_HEADER_INNER_CLASS}
-          moreLinkClass={MORE_LINK_CLASS}
-          popoverClass={POPOVER_CLASS}
-        />
+      {/* The overlay covers exactly the scroller box (its stage boxes are scroller-relative) and
+          stays behind it: bars, chips, header and "+N" paint over the scenes and get the pointer.
+          `isolate` keeps the scroller's z-10 local, so FullCalendar's body-level popover stays on top. */}
+      <div className="relative isolate flex min-h-0 flex-1 flex-col">
+        <SceneOverlay scrollerRef={scrollerRef} festivals={festivals} people={people} attendance={attendance} />
+        <div
+          data-calendar-scroller
+          ref={scrollerRef}
+          onScroll={handleScroll}
+          onMouseDown={touch ? undefined : autoScroll.onMouseDown}
+          className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          <FullCalendar
+            plugins={PLUGINS}
+            locale={frLocale}
+            initialView="dayGrid"
+            visibleRange={range}
+            headerToolbar={false}
+            firstDay={1}
+            monthStartFormat={monthStartFormat}
+            height="auto"
+            // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
+            aspectRatio={100}
+            dayRowClass="min-h-(--row-height)"
+            events={events}
+            // FestivalBar paints the wristband; FullCalendar's harness stays see-through.
+            eventColor="transparent"
+            eventClass={EVENT_CLASS}
+            eventInnerClass={EVENT_CLASS}
+            // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
+            dayMaxEventRows={true}
+            eventContent={renderEventContent}
+            eventClick={handleEventClick}
+            // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap (research.md R3).
+            editable={!touch}
+            eventResizableFromStart
+            eventDrop={handleEventChange}
+            eventResize={handleEventChange}
+            eventDragStart={followDrag}
+            eventResizeStart={followDrag}
+            selectable={!touch}
+            select={handleSelect}
+            dateClick={handleDateClick}
+            dayCellClass={dayCellClass}
+            dayCellTopClass={DAY_TOP_CLASS}
+            dayCellTopContent={renderDayTop}
+            dayHeaderClass={dayHeaderClass}
+            dayHeaderInnerClass={DAY_HEADER_INNER_CLASS}
+            moreLinkClass={MORE_LINK_CLASS}
+            popoverClass={POPOVER_CLASS}
+            viewClass={VIEW_CLASS}
+          />
+        </div>
       </div>
     </section>
   )
