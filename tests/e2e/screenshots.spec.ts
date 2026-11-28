@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { emptyData, festivals, seed } from './fixtures'
+import type { AppData } from '../../src/domain/types'
+import { emptyData, festivals, seed, seedData } from './fixtures'
 import { bars, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
@@ -143,5 +144,61 @@ test.describe('screenshots @screenshots', () => {
     await openHellfest(page)
     await dialog(page).getByRole('button', { name: 'Modifier' }).click()
     await shoot(page, '13-edit-form')
+  })
+
+  test('14 card attendee picker', async ({ page }) => {
+    await openApp(page)
+    await openHellfest(page)
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    await dialog(page).getByRole('checkbox', { name: 'Léa' }).click()
+    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    await shoot(page, '14-card-attendee-picker')
+    await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(dialog(page).getByRole('button', { name: 'Choisir' })).toBeVisible()
+    await shoot(page, '14b-card-after-save')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeHidden()
+    await shoot(page, '14c-dots-after-save')
+  })
+
+  test('15 add form qui vient', async ({ page }) => {
+    await openApp(page)
+    await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    await shoot(page, '15-add-form-qui-vient')
+  })
+
+  test('16 edit form qui vient', async ({ page }) => {
+    await openApp(page)
+    await openHellfest(page)
+    await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    await shoot(page, '16-edit-form-qui-vient')
+  })
+
+  test('17 no people picker', async ({ page }) => {
+    await openApp(page, { data: { ...seedData, people: [], attendance: [] }, me: null })
+    await openHellfest(page)
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    await expect(dialog(page).getByText('Aucune personne pour l’instant')).toBeVisible()
+    await shoot(page, '17-no-people-picker')
+  })
+
+  test('18 long people list', async ({ page }) => {
+    const names = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Malo', 'Nina', 'Oscar', 'Jeanne-Charlotte de La Rochefoucauld']
+    const colors = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#DC2626', '#4F46E5', '#059669']
+    const many: AppData = {
+      ...seedData,
+      people: names.map((name, i) => ({ id: `p-${i}`, name, color: colors[i] })),
+      attendance: ['p-0', 'p-3', 'p-9'].map((personId) => ({ festivalId: festivals.hellfest.id, personId })),
+    }
+    await openApp(page, { data: many, me: 'p-0' })
+    await openHellfest(page)
+    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+    const list = dialog(page).getByTestId('attendee-picker')
+    await list.scrollIntoViewIfNeeded()
+    await shoot(page, '18-long-people-list')
+    await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }))
+    await shoot(page, '18b-long-people-list-scrolled')
   })
 })
