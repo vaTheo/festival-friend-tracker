@@ -63,6 +63,14 @@ function colorOf(material: THREE.Material): string | null {
   return color instanceof THREE.Color ? '#' + color.getHexString().toUpperCase() : null
 }
 
+function meshesIn(object: THREE.Object3D): number {
+  let count = 0
+  object.traverse((child) => {
+    if (child instanceof THREE.Mesh) count++
+  })
+  return count
+}
+
 function namedChildren(root: THREE.Object3D, name: string): THREE.Object3D[] {
   const found: THREE.Object3D[] = []
   root.traverse((child) => {
@@ -190,6 +198,90 @@ describe('buildScene props', () => {
     const spec = specOfKind(kind)
     const { scene } = buildScene(spec)
     for (const prop of spec.props) expect(namedChildren(scene, prop), prop).toHaveLength(1)
+  })
+
+  // Given quarante festivals psytrance, en rangée et en carte
+  // When buildScene construit leur dancefloor
+  // Then chaque accessoire a au moins un maillage, et les cinq accessoires du genre apparaissent
+  // (T051 / T052 ajoutent circus et river ici quand leurs accessoires sont portés)
+  test('every dancefloor prop group holds meshes, and all five props show up', () => {
+    const seen = new Set<string>()
+    for (const festivalId of IDS) {
+      for (const segment of [0, -1]) {
+        const spec = sceneSpec(input(festivalId, { segment, musicStyle: 'Psytrance' }))
+        const { scene } = buildScene(spec)
+        for (const prop of spec.props) {
+          seen.add(prop)
+          expect(meshesIn(namedChildren(scene, prop)[0]), `${festivalId} ${prop}`).toBeGreaterThan(0)
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['canopy', 'flags', 'mandala', 'sails', 'speakers'])
+  })
+
+  // Given un SceneSpec dancefloor
+  // When buildScene construit la scène
+  // Then une seule cabine DJ existe, avec ses maillages, et le personnage dj se tient dedans
+  test('a dancefloor has one dj booth holding the dj character', () => {
+    const spec = specOfKind('dancefloor')
+    const { scene } = buildScene(spec)
+    expect(spec.characters.filter((c) => c.activity === 'dj')).toHaveLength(1)
+    const booths = namedChildren(scene, 'booth')
+    expect(booths).toHaveLength(1)
+    expect(meshesIn(booths[0])).toBeGreaterThan(0)
+    expect(namedChildren(booths[0], 'dj')).toHaveLength(1)
+    expect(namedChildren(booths[0], 'character')).toHaveLength(1)
+  })
+
+  // Given des SceneSpec circus et river
+  // When buildScene construit la scène
+  // Then aucune cabine DJ n'y figure
+  test.each(['circus', 'river'] as const)('no dj booth on %s', (kind) => {
+    expect(namedChildren(buildScene(specOfKind(kind)).scene, 'booth')).toHaveLength(0)
+  })
+
+  // Given un dancefloor avec ses cinq accessoires, sur la plus petite zone (72 px), une journée et une semaine à 1920 px
+  // When la scène est construite puis redimensionnée
+  // Then la cabine, chaque personnage et chaque accessoire restent dans la largeur, et aucun accessoire ne disparaît
+  test('booth, crowd and props stay inside the stage from the smallest area to a wide week', () => {
+    const spec = IDS.map((id) => sceneSpec(input(id, { musicStyle: 'Psytrance', days: 5 }))).find((s) => s.props.length === 5)
+    if (!spec) throw new Error('no seeded id rolls every dancefloor prop')
+    const built = buildScene(spec, { width: 150, height: 120, freeHeight: 60 })
+    for (const size of [{ width: 72, height: 120, freeHeight: 60 }, { width: 150, height: 120, freeHeight: 60 }, { width: 1300, height: 190, freeHeight: 110 }]) {
+      built.setSize(size)
+      built.update(spec.stillTime)
+      built.scene.updateMatrixWorld(true)
+      const { left, right } = built.camera
+      const placed = [...namedChildren(built.scene, 'character'), ...namedChildren(built.scene, 'booth'), ...spec.props.map((p) => namedChildren(built.scene, p)[0])]
+      for (const object of placed) {
+        object.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return
+          const x = child.getWorldPosition(new THREE.Vector3()).x
+          expect(x, `${object.name} at ${size.width}`).toBeGreaterThanOrEqual(left)
+          expect(x, `${object.name} at ${size.width}`).toBeLessThanOrEqual(right)
+        })
+      }
+      for (const prop of spec.props) expect(meshesIn(namedChildren(built.scene, prop)[0]), `${prop} at ${size.width}`).toBeGreaterThan(0)
+    }
+  })
+
+  // Given le même dancefloor construit deux fois
+  // When on compare les positions et couleurs des accessoires
+  // Then elles sont identiques (accessoires tirés d'un flux seedé, FR-014)
+  test('dancefloor props are deterministic', () => {
+    const spec = specOfKind('dancefloor')
+    const layout = () => {
+      const { scene } = buildScene(spec)
+      scene.updateMatrixWorld(true)
+      return spec.props.map((prop) => {
+        const parts: string[] = []
+        namedChildren(scene, prop)[0].traverse((child) => {
+          if (child instanceof THREE.Mesh) parts.push(child.getWorldPosition(new THREE.Vector3()).toArray().map((v) => v.toFixed(4)).join(':') + materialsOf(child).map(colorOf).join(''))
+        })
+        return parts.join('|')
+      })
+    }
+    expect(layout()).toEqual(layout())
   })
 })
 

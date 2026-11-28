@@ -32,6 +32,17 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
    `MutationObserver` on the scroller subtree (children, `style` and `class`, which catches
    `--row-height`) and data changes. One `requestAnimationFrame` then runs `measureGrid` →
    `stageSpans` → `sceneSpec` per stage.
+   `RollingCalendar.tsx` adds explicit signals through the scroller element (a DOM event and a
+   data attribute, not React state, so no FullCalendar option changes identity, ADR-0004):
+   `markStagesDirty(scroller)` dispatches `fft:stages-dirty`, which the hook treats like a scroll;
+   the calendar sends it on `eventDrop` / `eventResize` and after `widenRange`'s anchor restore
+   (new rows shift the visible ones without a scroll event). `hideStagesOf(scroller, id)` sets
+   `data-stages-hidden` on `eventDragStart` / `eventResizeStart` and clears it on
+   `eventDragStop` / `eventResizeStop` (a refused or reverted drop included); `layoutStages`
+   skips that festival after `stageSpans`, so its preview still owns its cells and no other
+   festival's scene slides under it. Kind changes (camping, music style), locally or from
+   another tab, go through the data change and `specKey`; a moved festival keeps its scene
+   because `sceneSpec` is seeded by the festival id.
 2. It returns `{ stages: { box, freeHeight, spec }[], viewTop } | null`. `viewTop` is the bottom
    of the weekday header in scroller coordinates; `null` until the first measure, which is the
    "calendar's first layout" signal. `freeHeight` = stage bottom − lowest bar bottom of the row.
@@ -66,14 +77,16 @@ createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready) })
 
 ## Renderer
 
-Five files under `engine/` are the only importers of `three`, all inside the lazy chunk:
+The files under `engine/` are the only importers of `three`, all inside the lazy chunk:
 
 | File | Role |
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
 | `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the 30 fps frame loop |
-| `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, one chibi per `CharacterSpec`, named prop anchors |
+| `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, sky, ground, one group per prop, one chibi per `CharacterSpec`; the kind's layout comes from a `KindStage` |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
+| `props.ts` | the `Piece` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`) |
+| `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, the DJ `booth`, prop layout, crowd placement, dust and the shared drop |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
 - One `WebGLRenderer` (`alpha`, pixel ratio ≤ 1.5, transparent clear colour, `autoClear` off).
@@ -116,20 +129,49 @@ geometry table (research R19, implementation note T049).
 - **Shared GPU resources.** The geometry table `G` and the materials are module-level and shared
   by every stage: `toon(color)` returns one cached `MeshToonMaterial` per colour (3-step
   `NearestFilter` gradient map, warm rim injected by `onBeforeCompile`, one program for all).
-  A stage therefore owns only its sky material, and `BuiltScene.dispose` frees only that.
+  Prop geometries are unit-sized and scaled per mesh, and lycra and beam materials are cached
+  per colour too. A stage therefore owns only its sky material, its ground geometry and, on
+  dancefloor, its dust `Points` geometry; `BuiltScene.dispose` frees those (the ground is also
+  rebuilt and freed on resize).
 - **Looks.** The shirt and sleeves are strictly `CharacterSpec.outfit` (an attendee's exact colour
   or a `SCENE_OUTFITS` colour, FR-019). Skin, hair and pants come from `SCENE_SKIN`,
   `SCENE_HAIR`, `SCENE_PANTS`, then accessory colours, from a looks stream seeded
   `fnv1a(sunX:stillTime:looks)`, so the closed spec stream (R9) is untouched. Every colour is a
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character` (with `userData.activity`); the dj
-  wears a headphones group named `dj` on its head. Each `spec.props` entry gets an empty group
-  named after the prop: an anchor that the kind ports (T050–T052) fill with meshes.
-- **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.35` (about 40 % of the
-  free height, R19), maps `CharacterSpec.depth` 0 → 1 to world z 0.8 → −1.0 (the front row's feet
-  stay above the stage bottom) and `CharacterSpec.x` across the camera width minus a 0.35 side
-  margin, recomputed in `setSize`. `update(time)` drives the idle bounce from
-  `CharacterSpec.phase` and `CharacterSpec.speed`.
+  wears a headphones group named `dj` on its head. Each `spec.props` entry gets a group named
+  after the prop, which the kind fills with meshes (dancefloor since T050; circus and river keep
+  empty groups until T051–T052).
+- **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.55` (about 46 % of the
+  free height, a readability deviation from R19's 40 %), maps `CharacterSpec.depth` 0 → 1 to world
+  z 0.8 → −1.0 (the front row's feet stay above the stage bottom) and places characters inside
+  the camera width minus a side margin of 0.4 × `CHARACTER_SCALE` (hands stayed past the edge at
+  72 px with less), recomputed in `setSize`. `update(time)` drives the idle bounce or the kind's
+  activity from `CharacterSpec.phase` and `CharacterSpec.speed`.
+- **Ground.** Every kind gets a ground plane in `spec.sky.ground` (the mock-up's ground). Since
+  the camera only tilts about x, the plane projects to an axis-aligned rectangle; it is a
+  per-size `ShapeGeometry` whose bottom corners are ellipses (rz = r / sin(tilt)) landing exactly
+  on the sky window's rounded corners, inset and radius read from the sky uniforms.
+
+## Props and kinds
+
+`build-scene.ts` stays generic (camera, sky, ground, prop groups, characters). Each kind adds a
+`KindStage` (`props.ts`): `sunX`, `layout(width, usable)` which refills the prop groups,
+`characterX`, `update(time)` and `dispose()`. Props and activities are `Piece { obj, update }`.
+Circus and river use a plain stage (idle characters, empty prop groups) until T051–T052.
+
+- **Seeds.** Props are rebuilt in `setSize` when the width changes, from the stream
+  `fnv1a(sunX:stillTime:props)` (+1 for the drop timing, +2 for activity extras: spinner skirt,
+  totem topper and ribbon); the R9 spec stream stays closed. Same spec and size → same props.
+- **Dancefloor.** The DJ `booth` group (stage, decks, tangerine front, 5 blinking LEDs, 4 additive
+  sweeping beams) holds the dj character, at `djX = clamp((sunX − .5) × W, ±0.2 W)`; the sky's
+  sun follows it so the sun stays behind the booth. Behind it: the lycra canopy (`flowers`),
+  speakers on both sides, sails (`round(W / (2.6 × scale))`, at least 3, skip zone near the canopy
+  ≤ W / 6), flags and the mandala (ring, inner ring and straight chords only, FR-020). Dancers
+  stand on both sides of the booth (1.25 to 5.4 × scale away; spec x < .5 left), so a small crowd
+  reads as a party. Stompers also pump their fists in turn, readable from the front at ~26 px.
+  Drifting dust points and a shared "drop" every 9–13 s complete it. Colours are `golden-hour.ts`
+  constants (substitutions in research R19 note i).
 - **Lights.** A warm hemisphere (`MUTED` sky, `MAGENTA` ground) and a low `SUN_GLOW` key light
   from the front left.
 

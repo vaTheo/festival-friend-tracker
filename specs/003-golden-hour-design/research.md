@@ -197,6 +197,11 @@ questions, so every open point is decided here with its reason.
   changes. As built (T040/T041): `useStages` returns `{ stages: { box, freeHeight, spec }[], viewTop } | null`,
   `viewTop` being the weekday header bottom; bars hidden by `visibility` (FullCalendar's measuring
   copies, real box) are skipped like empty ones, or they steal days at 160 % zoom.
+  As built (T053): the calendar also marks the stages dirty explicitly (`markStagesDirty`, a
+  `fft:stages-dirty` event on the scroller) on `eventDrop` / `eventResize` and after `widenRange`'s
+  anchor restore, and hides the moving festival's stage during a drag or a stretch
+  (`hideStagesOf`, `data-stages-hidden` on the scroller, set on drag/resize start, cleared on stop);
+  the hidden festival still owns its cells, so its preview shows with no scene under it.
 - **Rationale**: FR-015, FR-016, FR-018. Bars hidden behind "+N" are not in the DOM as visible
   segments, so they never own a stage (edge case). Testing the ownership rule on plain rects keeps
   it out of jsdom limits.
@@ -517,8 +522,9 @@ questions, so every open point is decided here with its reason.
   `campfire`, `A_guitar`, `A_hammock`, `tree`, `A_tent` (563–633), `A_swimmer`, `A_sup` (paddle),
   `A_cannonball` (652–705) → `activities/river.ts`; `petalGeo`, `lycraFlower`, `lycraSail`, `speaker`,
   `flagBanner`, `rainbowTex`, `hippieTent`, `festoon`, `tipi`, `bush` (706–787) → `props.ts`;
-  `skyFS` / `sky` and `waterFS` (788–835) → `shaders.ts`; `buildScene` layout per kind (837–980) →
-  `build-scene.ts`. Every colour literal of the mock-up becomes a named constant of
+  `skyFS` / `sky` and `waterFS` (788–835) → `shaders.ts`; `buildScene` camera and generic layout
+  (837–980) → `build-scene.ts`, the per-kind layout → `activities/<kind>.ts` behind the
+  `KindStage` interface of `props.ts` (note i). Every colour literal of the mock-up becomes a named constant of
   `golden-hour.ts` (constitution V v2.0.1). `Math.random()` calls become the scene's seeded stream.
 - *Implementation notes (T045/T046)*: (a) `SceneSpec` has no draw for the sun radius or the dune
   phase and `Math.random()` is forbidden, so the radius is fixed at 0.19 (middle of the mock-up's
@@ -556,6 +562,30 @@ questions, so every open point is decided here with its reason.
   25 to 63 ms and timed the 002 `f2-edit-drag` desktop tests out; with the cache it is back to
   ~24 ms (120 frames 1.93 s against 2.0 s for the sky-only HEAD). Those tests still sit near the
   30 s limit under a full parallel `npm run e2e` (11 s alone), on the sky-only HEAD too.
+  *Superseded by note (i)*: props are no longer empty anchors on dancefloor, and
+  `CHARACTER_SCALE` is now 1.55.
+- *Implementation note (T050)*: (i) Dancefloor. Each kind's moves and prop layout live in
+  `activities/<kind>.ts` behind `KindStage` (`props.ts`: `sunX`, `layout(width, usable)`,
+  `characterX`, `update`, `dispose`), props and activities being `Piece { obj, update }`;
+  `build-scene.ts` keeps camera, sky, ground, prop groups and characters. Props are rebuilt in
+  `setSize` on a width change from `mulberry32(fnv1a(sunX:stillTime:props))` (+1 drop timing, +2
+  activity extras), same rationale as note (g). Every kind gets a ground in `spec.sky.ground`: a
+  per-size `ShapeGeometry` whose bottom corners are ellipses (rz = r / sin(TILT)) landing on the
+  sky window's rounded corners, because a plain plane covered them. `CHARACTER_SCALE` 1.35 → 1.55
+  (≈ 46 % of the free height against ~40 %: characters too small to read at ~26 px) and the side
+  margin is 0.4 × `CHARACTER_SCALE` (hands past the stage edge at 72 px). The booth sits at
+  `djX = clamp((sunX − .5) × W, ±0.2 W)` and the sun follows it. Dancers flank the booth (1.25 to
+  5.4 × scale away, spec x < .5 left) instead of spreading over the width, so 5 read as a party.
+  Stompers also pump their fists in turn (z rotation up to −2.3 rad): the mock-up's x-only swing
+  looked idle from the front. Sails: `round(W / (2.6 × scale))`, at least 3, skip zone near the
+  canopy ≤ W / 6 so one always remains. Dust: 2 px untextured points (jsdom has no 2D canvas).
+  Colour substitutions: hot pink → `SCENE_OUTFITS[0]`, violet → `[1]`, lime → `[3]`, cyan → `[4]`;
+  bar colours g0 / g1 (canopy, booth front, flags) → `SUN` / `TANGERINE` (the builder never sees
+  bar colours); booth and speaker cones → `SCENE_PANTS[4]`; wood → `SCENE_HAIR[1]`; LEDs and totem
+  discs → `SUN`; lycra shine → `SAND` at 0.35; dust → `SUN_GLOW` / `SAND`; mandala → `SUN` / `SAND`.
+  Not ported here: confetti and `rare` events (US3/US5 gags). Open: the crowd stays capped at 6 per
+  row (DJ included) by `sceneSpec`, sparser than the mock-up's 6–15; raising it is a data-model
+  change left to the owner.
 - **Rationale**: the owner chose the mock-up's look; without these values the target cannot be
   reproduced from the artifacts.
 

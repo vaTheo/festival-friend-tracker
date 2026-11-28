@@ -22,6 +22,7 @@ import { computeRowHeight } from '@/domain/rows'
 import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { SceneOverlay } from '@/features/scenes/SceneOverlay'
+import { hideStagesOf, markStagesDirty } from '@/features/scenes/useStages'
 import { SCENES_QUERY, TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { FestivalBar } from './FestivalBar'
@@ -203,6 +204,7 @@ export function RollingCalendar({
   const handleEventChange = useCallback(({ event, revert }: EventChangeInfo) => {
     const end = event.endStr ? addDays(event.endStr, -1) : event.startStr // FullCalendar ends are exclusive
     if (!parent.current.onMoveFestival?.(event.id, event.startStr, end)) revert()
+    if (scrollerRef.current) markStagesDirty(scrollerRef.current)
   }, [])
 
   const handleDateClick = useCallback(
@@ -231,7 +233,17 @@ export function RollingCalendar({
   }, [])
 
   const { follow } = autoScroll
-  const followDrag = useCallback((info: EventDragStartInfo) => follow(info.jsEvent.clientY), [follow])
+  // A drag or a stretch hides the moving festival's scene; its preview stays fully visible (003 T053).
+  const startMove = useCallback(
+    (info: EventDragStartInfo) => {
+      follow(info.jsEvent.clientY)
+      if (scrollerRef.current) hideStagesOf(scrollerRef.current, info.event.id)
+    },
+    [follow],
+  )
+  const stopMove = useCallback(() => {
+    if (scrollerRef.current) hideStagesOf(scrollerRef.current, null)
+  }, [])
 
   const covered = useMemo(() => coveredDays(festivals), [festivals])
   const scenesOn = useMediaQuery(SCENES_QUERY)
@@ -294,6 +306,8 @@ export function RollingCalendar({
       restore()
       anchor.current = null
       widening.current = false
+      // New rows shift the visible ones without a scroll event when the anchor holds them still.
+      markStagesDirty(scroller)
     })
     return () => cancelAnimationFrame(frame)
   }, [range])
@@ -382,8 +396,10 @@ export function RollingCalendar({
             eventResizableFromStart
             eventDrop={handleEventChange}
             eventResize={handleEventChange}
-            eventDragStart={followDrag}
-            eventResizeStart={followDrag}
+            eventDragStart={startMove}
+            eventResizeStart={startMove}
+            eventDragStop={stopMove}
+            eventResizeStop={stopMove}
             selectable={!touch}
             select={handleSelect}
             dateClick={handleDateClick}

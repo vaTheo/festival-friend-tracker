@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, seed, seedData } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, sceneStages, scenesReady, scrollToWeek, storedData } from './helpers'
 
 // SC-003: two tabs of the app never overwrite each other's data.
 
@@ -50,5 +50,27 @@ test.describe('cross-tab', () => {
     // The page still works: another festival opens.
     await bars(page, festivals.download.id).first().click()
     await expect(dialog(page).getByRole('heading', { name: 'Download Festival' })).toBeVisible()
+  })
+
+  // T053: Given Hadra's dancefloor scene shown in this tab (tab B)
+  // When tab A saves Hadra with camping on
+  // Then the `scene-stage` of Hadra here reads `river`, without a reload
+  test('after a camping edit in tab A, the scene-stage of that festival in tab B reads river', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
+    await seed(page)
+    await page.goto('/')
+    await expect(bars(page, festivals.hadra.id).first()).toBeAttached()
+    await scrollToWeek(page, '2027-07-12')
+    const hadraKinds = async () =>
+      (await sceneStages(page)).filter((s) => s.festivalId === festivals.hadra.id).map((s) => s.kind)
+    await expect.poll(hadraKinds).toEqual(['dancefloor'])
+
+    await writeFromOtherTab(page, {
+      ...seedData,
+      festivals: seedData.festivals.map((f) => (f.id === festivals.hadra.id ? { ...f, camping: true } : f)),
+    })
+
+    await expect.poll(hadraKinds).toEqual(['river'])
+    await scenesReady(page)
   })
 })
