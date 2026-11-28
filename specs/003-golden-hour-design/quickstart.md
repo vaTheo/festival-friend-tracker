@@ -79,5 +79,22 @@ Review each image for: readability of bar text and day numbers over scenes, scen
 and below the weekday header, at most one scene per day area, dots distinct from the bar colour,
 focus rings visible, no grey leftovers, no horizontal overflow at 375 px. Fix and repeat until clean.
 
+## Final validation (T078–T080, 2026-11-28)
+
+For the PR description (`.github/pull_request_template.md`):
+
+- `npm run typecheck`: no error. `npm run test`: 27 files, 378 tests passed.
+- `npm run e2e`: 227 passed, 91 skipped (project-specific tests), 0 failed.
+- `npm run screenshots`: 67 passed, 9 skipped; 117 images in `test-results/screenshots/`.
+- `npm run perf`: bundle check OK, 3 passed, 1 skipped; timings in [perf-baseline.md](./perf-baseline.md).
+- `npm run build`: built (entry 819 kB / 249 kB gzip, lazy `scene-engine` 624 kB / 162 kB gzip).
+
+T078 review found and fixed two defects: scenes left on the canvas after scrolling to weeks
+without a festival (they showed through the weekend cells, `03-scrolled-3-months`), and circus
+festoon poles standing on the sand margin outside the rounded sky window (`20-bar-edge-hover`,
+`20c-dates-impossibles`). Owner review set (SC-013): every `01`–`32` image with its `b`/`c`
+variants, at `-desktop` (1280×800), `-desktop-1920` and `-phone` (375×812); `19*`, `20*`, `23`,
+`30` and `22*` exist on desktop only, by design.
+
 Contracts: [contracts/ui-delta.md](./contracts/ui-delta.md); derived models:
 [data-model.md](./data-model.md); decisions: [research.md](./research.md).

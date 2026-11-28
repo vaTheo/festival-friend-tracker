@@ -110,7 +110,10 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   `spec.stillTime` on `setStages`, `redraw` and `setMode`, skipping a `setStages` whose canvas size,
   `viewTop`, boxes and free heights equal the last still draw (measure passes after unrelated DOM
   mutations); `paused` (no visible stage or
-  hidden tab) stops the loop and is ready; `lost` stops it and is not ready.
+  hidden tab) stops the loop and is ready; with no visible stage it still runs one bare draw (a
+  clear, skipped when nothing moved), otherwise the canvas kept the last scenes over the empty weeks
+  and they showed through the weekend cells (T078); a hidden tab draws nothing; `lost` stops it and
+  is not ready.
 - The loop stops itself (SC-010, T059): its frame callback first checks `state()` and, when it is
   not `running`, calls `refresh()`, which cancels rAF within one frame even if no event announced
   the pause. A stopped loop resumes only through `setStages`, `visibilitychange`, `setMode`,

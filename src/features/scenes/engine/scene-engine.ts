@@ -125,7 +125,10 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     const now = state()
     if (now === 'running') loop.start()
     else loop.stop()
-    if (now === 'running' || now === 'still') draw(now === 'still' ? null : performance.now() / 1000)
+    // `paused` with no visible stage still draws (a bare clear): the canvas would keep the last
+    // scenes over empty weeks otherwise (T078). Hidden or lost tabs draw nothing.
+    if (now === 'running') draw(performance.now() / 1000)
+    else if (now !== 'lost') draw(null)
     report()
   }
 

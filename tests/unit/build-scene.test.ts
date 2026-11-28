@@ -319,6 +319,37 @@ describe('buildScene props', () => {
     }
   })
 
+  // Given un cirque avec guirlande sur deux journées (Night Owl, capture 20), la plus petite zone et une semaine à 1920 px
+  // When la scène est construite à chaque taille
+  // Then les poteaux et les lampions de la guirlande restent dans la fenêtre de ciel arrondie, jamais sur la marge sable (T078)
+  test('the festoon and its poles stay inside the rounded sky window', () => {
+    const spec = IDS.map((id) => sceneSpec(input(id, { days: 2 }))).find((s) => s.kind === 'circus' && s.props.includes('festoon'))
+    if (!spec) throw new Error('no seeded id rolls a circus festoon')
+    const built = buildScene(spec)
+    for (const size of [{ width: 72, height: 120, freeHeight: 60 }, { width: 355, height: 125, freeHeight: 66 }, { width: 1300, height: 190, freeHeight: 110 }]) {
+      built.setSize(size)
+      built.update(spec.stillTime)
+      built.scene.updateMatrixWorld(true)
+      let insetPx = 0
+      built.scene.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.ShaderMaterial && child.material.uniforms.uInset) {
+          insetPx = Number(child.material.uniforms.uInset.value)
+        }
+      })
+      expect(insetPx).toBeGreaterThan(0)
+      const { left, right } = built.camera
+      const inset = (insetPx * (right - left)) / size.width
+      namedChildren(built.scene, 'festoon').forEach((group) =>
+        group.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return
+          const x = child.getWorldPosition(new THREE.Vector3()).x
+          expect(x, `festoon at ${size.width}`).toBeGreaterThanOrEqual(left + inset)
+          expect(x, `festoon at ${size.width}`).toBeLessThanOrEqual(right - inset)
+        }),
+      )
+    }
+  })
+
   // Given quarante festivals en camping, en rangée et en carte
   // When buildScene construit leur rivière
   // Then chaque accessoire a au moins un maillage, et les cinq accessoires du genre apparaissent
