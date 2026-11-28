@@ -27,5 +27,5 @@ Apply these changes to [../../001-festival-calendar-ui/contracts/ui.md](../../00
 ## Calendar (desktop only)
 
 - Drag a bar to move the festival; drag its left/right edge to change start/end. The bar shows a resize cursor on its edges.
-- After a move or resize: toast "« <nom> » déplacé du <dd/MM> au <dd/MM>" with "Annuler" (6 s).
+- After a move or resize: toast "« <nom> » déplacé du <dd/MM> au <dd/MM>" with "Annuler" (6 s). If the festival changed or was deleted since (another tab), "Annuler" changes nothing and shows the toast "Impossible d'annuler".
 - An invalid result (end before start, or one-day festival with end time before start time) puts the bar back and shows a toast "Dates impossibles".

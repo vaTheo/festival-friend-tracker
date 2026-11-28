@@ -56,7 +56,8 @@ export function useDragAutoScroll(scrollerRef: RefObject<HTMLElement | null>, to
     /** Range selection: a plain click near an edge must not scroll, so wait for a real drag. */
     onMouseDown: (event: MouseEvent) => {
       const target = event.target as HTMLElement
-      // Bars (role=button) follow through `follow` once FullCalendar starts their drag.
+      // FullCalendar 7 renders each bar as role=button (its classes are hashed; checked in f2-edit-drag);
+      // bars scroll through `follow` once FullCalendar starts their drag.
       if (event.button !== 0 || !target.closest('[role=cell]') || target.closest('[role=button]')) return
       follow(event.clientY, false)
     },
