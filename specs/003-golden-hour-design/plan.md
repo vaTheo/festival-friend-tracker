@@ -123,7 +123,8 @@ playwright.config.ts                           # use.reducedMotion 'reduce'; --e
 src/
 ├── index.css                                  # Golden Hour tokens (shadcn names + named tokens),
 │                                              #   fonts, keyframes (sunrise, rays, dot-pulse,
-│                                              #   toast-rise, spin-once, mandala), hover/pointer
+│                                              #   toast-rise, spin-once; the mandala reuses
+│                                              #   Tailwind's built-in spin), hover/pointer
 │                                              #   gating, reduced-motion block, print rules; .dark removed
 ├── App.tsx                                    # dusk header + Mandala + display title; freshFestivalId
 │                                              #   from addFestival; banner restyle
@@ -140,6 +141,7 @@ src/
 ├── features/
 │   ├── shell/
 │   │   └── Mandala.tsx                        # NEW: string-art SVG, aria-hidden, CSS rotation
+│   │                                          #   (Tailwind spin; 2nd web = 0.75 × --dur-mandala = 90 s)
 │   ├── calendar/
 │   │   ├── RollingCalendar.tsx                # transparent events + eventClass/eventInnerClass,
 │   │   │                                      #   viewClass, dayCellClass with coveredDays (keeps

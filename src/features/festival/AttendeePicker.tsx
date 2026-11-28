@@ -30,10 +30,10 @@ export function AttendeePicker({ people, selected, onChange, onManagePeople }: A
   const toggle = (id: string, checked: boolean) =>
     onChange(checked ? [...selected, id] : selected.filter((s) => s !== id))
   return (
-    <ul data-testid="attendee-picker" className="grid max-h-60 overflow-y-auto rounded-md border p-1 text-sm">
+    <ul data-testid="attendee-picker" className="grid max-h-60 overflow-y-auto rounded-xl bg-card p-1 text-sm ring-1 ring-border">
       {people.map((person) => (
         <li key={person.id}>
-          <label className="flex cursor-pointer items-center gap-3 rounded-sm px-2 py-2 hover:bg-muted">
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition-colors duration-(--dur-fast) hover:bg-muted">
             <Checkbox
               checked={selected.includes(person.id)}
               onCheckedChange={(checked) => toggle(person.id, checked === true)}
