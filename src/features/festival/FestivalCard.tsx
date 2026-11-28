@@ -30,8 +30,6 @@ interface FestivalCardProps {
   onChooseIdentity(personId: string): void
   /** Opens the People screen (when the list is empty). */
   onManagePeople(): void
-  /** "Modifier": the panel switches to the pre-filled form. */
-  onEdit(): void
   /** Called after the user confirmed "Supprimer ce festival ?". */
   onDelete(): void
 }
@@ -61,8 +59,8 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 }
 
 /**
- * Read mode of the festival panel (contracts/ui.md). The name is the panel
- * title; empty optional fields are left out.
+ * Read mode of the festival panel (contracts/ui.md). The name and "Modifier"
+ * are the panel header (002 FR-009b); empty optional fields are left out.
  */
 export function FestivalCard({
   festival,
@@ -73,7 +71,6 @@ export function FestivalCard({
   onToggleAttendance,
   onChooseIdentity,
   onManagePeople,
-  onEdit,
   onDelete,
 }: FestivalCardProps) {
   // Story 4: "Je viens" without an identity asks who you are first.
@@ -189,10 +186,7 @@ export function FestivalCard({
         </Button>
       )}
 
-      <div className="flex flex-wrap gap-2 border-t pt-4">
-        <Button variant="outline" onClick={onEdit}>
-          Modifier
-        </Button>
+      <div className="border-t pt-4">
         <Button variant="outline" className="text-destructive" onClick={() => setConfirmingDelete(true)}>
           Supprimer
         </Button>
