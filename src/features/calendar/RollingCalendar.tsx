@@ -1,4 +1,4 @@
-import FullCalendar from '@fullcalendar/react'
+import FullCalendar, { type EventChangeInfo } from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
 import interactionPlugin from '@fullcalendar/react/interaction'
 import frLocale from '@fullcalendar/react/locales/fr'
@@ -41,6 +41,8 @@ interface RollingCalendarProps {
   /** A range of days was selected (both days included). */
   onSelectRange?(startDate: IsoDate, endDate: IsoDate): void
   onFestivalClick?(festivalId: string): void
+  /** A bar was dragged or stretched (desktop); false refuses the new dates and the bar goes back. */
+  onMoveFestival?(festivalId: string, startDate: IsoDate, endDate: IsoDate): boolean
   ref?: Ref<RollingCalendarHandle>
 }
 
@@ -104,6 +106,7 @@ export function RollingCalendar({
   attendance,
   onSelectRange,
   onFestivalClick,
+  onMoveFestival,
   ref,
 }: RollingCalendarProps) {
   const [today] = useState(() => toIsoDate(new Date()))
@@ -148,7 +151,13 @@ export function RollingCalendar({
   // "1 septembre" does not fit a phone-width cell; "1 sept." does.
   const wide = useMediaQuery(WIDE_QUERY)
 
-  const handleMouseDown = useDragAutoScroll(scrollerRef, visibleTop)
+  const autoScroll = useDragAutoScroll(scrollerRef, visibleTop)
+
+  // Story 3 (002): a drop or a stretch saves at once, or the bar goes back.
+  const handleEventChange = ({ event, revert }: EventChangeInfo) => {
+    const end = event.endStr ? addDays(event.endStr, -1) : event.startStr // FullCalendar ends are exclusive
+    if (!onMoveFestival?.(event.id, event.startStr, end)) revert()
+  }
 
   const handleDateClick = (date: IsoDate) => {
     if (!touch) return
@@ -255,7 +264,7 @@ export function RollingCalendar({
         data-calendar-scroller
         ref={scrollerRef}
         onScroll={handleScroll}
-        onMouseDown={touch ? undefined : handleMouseDown}
+        onMouseDown={touch ? undefined : autoScroll.onMouseDown}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <FullCalendar
@@ -287,6 +296,13 @@ export function RollingCalendar({
             info.jsEvent.preventDefault()
             onFestivalClick?.(info.event.id)
           }}
+          // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap (research.md R3).
+          editable={!touch}
+          eventResizableFromStart
+          eventDrop={handleEventChange}
+          eventResize={handleEventChange}
+          eventDragStart={(info) => autoScroll.follow(info.jsEvent.clientY)}
+          eventResizeStart={(info) => autoScroll.follow(info.jsEvent.clientY)}
           selectable={!touch}
           select={(info) => {
             info.view.calendar.unselect()

@@ -1,5 +1,9 @@
+import { PencilIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { isoToDisplay } from '@/domain/dates'
+import { festivalSchema } from '@/domain/schema'
 import type { Festival, IsoDate } from '@/domain/types'
 import { RollingCalendar, type CalendarPosition, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
 import { FestivalCard } from '@/features/festival/FestivalCard'
@@ -13,6 +17,10 @@ import { useAppData, type AppStore } from '@/storage/store'
 type Panel =
   | { mode: 'add'; startDate?: IsoDate; endDate?: IsoDate }
   | { mode: 'view' | 'edit'; festivalId: string }
+
+/** One toast for date moves: a new move replaces it, so only the last one can be undone (research.md R4). */
+const MOVE_TOAST = 'festival-move'
+const dayMonth = (iso: IsoDate) => isoToDisplay(iso).slice(0, 5)
 
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
@@ -29,6 +37,7 @@ export default function App({ store }: AppProps) {
     addFestival,
     updateFestival,
     deleteFestival,
+    moveFestivalDates,
     setMe,
     toggleAttendance,
     markComing,
@@ -82,6 +91,24 @@ export default function App({ store }: AppProps) {
   const closePeople = () => {
     setPeopleOpen(false)
     restoreScroll()
+  }
+
+  /** A bar dragged or stretched on the calendar (002 Story 3); false puts the bar back. */
+  const moveDates = (id: string, startDate: IsoDate, endDate: IsoDate) => {
+    const before = data.festivals.find((f) => f.id === id)
+    if (!before) return false
+    if (!festivalSchema.safeParse({ ...before, startDate, endDate }).success) {
+      toast('Dates impossibles', { id: MOVE_TOAST })
+      return false
+    }
+    // A storage failure shows the error banner; the bar just goes back.
+    if (!moveFestivalDates(id, startDate, endDate)) return false
+    toast(`« ${before.name} » déplacé du ${dayMonth(startDate)} au ${dayMonth(endDate)}`, {
+      id: MOVE_TOAST,
+      duration: 6000,
+      action: { label: 'Annuler', onClick: () => moveFestivalDates(id, before.startDate, before.endDate) },
+    })
+    return true
   }
 
   const current = panel && panel.mode !== 'add' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined
@@ -152,6 +179,7 @@ export default function App({ store }: AppProps) {
           attendance={data.attendance}
           onSelectRange={(startDate, endDate) => openPanel({ mode: 'add', startDate, endDate })}
           onFestivalClick={(festivalId) => openPanel({ mode: 'view', festivalId })}
+          onMoveFestival={moveDates}
         />
       </main>
 
@@ -159,6 +187,15 @@ export default function App({ store }: AppProps) {
         open={open}
         onOpenChange={(open) => !open && closePanel()}
         title={title}
+        action={
+          viewed &&
+          shownPanel?.mode === 'view' && (
+            <Button variant="outline" size="sm" onClick={() => setPanel({ mode: 'edit', festivalId: viewed.id })}>
+              <PencilIcon />
+              Modifier
+            </Button>
+          )
+        }
         returnFocus={returnFocus}
       >
         {shownPanel?.mode === 'add' && (
@@ -200,7 +237,6 @@ export default function App({ store }: AppProps) {
               if (setMe(personId)) markComing(viewed.id, personId)
             }}
             onManagePeople={managePeople}
-            onEdit={() => setPanel({ mode: 'edit', festivalId: viewed.id })}
             onDelete={() => {
               if (deleteFestival(viewed.id)) closePanel()
             }}

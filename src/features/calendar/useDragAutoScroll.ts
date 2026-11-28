@@ -7,25 +7,22 @@ const MAX_SPEED = 16
 
 /**
  * FullCalendar's drag auto-scroll does not reach our outer scroll container,
- * so a mouse range selection could not go past the visible weeks. While the
- * button is held after pressing on a day, scroll the container when the
- * pointer nears its top or bottom edge. FullCalendar watches scroll events
- * during a drag, so the selection follows.
+ * so a mouse drag could not go past the visible weeks. While the button is
+ * held after pressing on a day (range selection) or while a bar is dragged or
+ * stretched (002 Story 3), scroll the container when the pointer nears its top
+ * or bottom edge. FullCalendar watches scroll events during a drag, so the
+ * selection or drop target follows.
  */
 export function useDragAutoScroll(scrollerRef: RefObject<HTMLElement | null>, topInset: (el: HTMLElement) => number) {
   const stop = useRef<(() => void) | null>(null)
   useEffect(() => () => stop.current?.(), [])
 
-  return (event: MouseEvent) => {
+  /** Scrolls near the edges until the button is released; `dragging` false waits for a real move first. */
+  const follow = (startY: number, dragging = true) => {
     const scroller = scrollerRef.current
-    const target = event.target as HTMLElement
-    if (!scroller || event.button !== 0 || !target.closest('[role=cell]') || target.closest('.fc-event')) return
-
+    if (!scroller) return
     stop.current?.()
-    const startY = event.clientY
     let y = startY
-    // A plain click near an edge must not scroll: wait for a real drag.
-    let dragging = false
     let frame = 0
     const onMove = (e: globalThis.MouseEvent) => {
       y = e.clientY
@@ -53,5 +50,17 @@ export function useDragAutoScroll(scrollerRef: RefObject<HTMLElement | null>, to
     window.addEventListener('mouseup', end)
     frame = requestAnimationFrame(tick)
     stop.current = end
+  }
+
+  return {
+    /** Range selection: a plain click near an edge must not scroll, so wait for a real drag. */
+    onMouseDown: (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      // Bars (role=button) follow through `follow` once FullCalendar starts their drag.
+      if (event.button !== 0 || !target.closest('[role=cell]') || target.closest('[role=button]')) return
+      follow(event.clientY, false)
+    },
+    /** A bar drag or stretch: FullCalendar has already told it from a click. */
+    follow,
   }
 }
