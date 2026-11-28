@@ -81,7 +81,10 @@ cours de déplacement ou d'étirement et les toasts « déplacé », « Dates im
 « Impossible d'annuler ». Le bloc 22 (calendrier et fiche ouverts directement en 1920×1080)
 reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
 cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
-14 juin 2027) ; aucune scène sur phone.
+14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
+avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`) ; aucune scène sur phone.
+`shoot()` attend deux images avant la copie 1920 : la même série de scènes garde
+`data-scenes-ready` vrai, et une scène animée serait sinon capturée étirée.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail
 terminé (constitution, principe IV).
 
@@ -108,5 +111,25 @@ la page). Les mesures sont jointes au rapport Playwright et affichées dans la c
 est la médiane (un seul échantillon est trop bruité) ; chaque pas de défilement est aussi
 journalisé. La référence de la feature 003 est notée dans
 `specs/003-golden-hour-design/perf-baseline.md`.
+
+Depuis T061 (feature 003, SC-011) :
+
+- tout `perf.spec.ts` tourne avec `reducedMotion: 'no-preference'` (scènes animées, le pire cas)
+  et `trace: 'off'` : la trace photographie le DOM à chaque action, ce qui ajoutait ~150 ms par
+  chargement et grandissait avec le nombre de nœuds ;
+- « load to first bar » est horodaté par la page elle-même (boucle rAF qui teste la visibilité de
+  la barre, puis `page.exposeFunction` pour lire l'heure côté Node, `page.clock` faussant celle de
+  la page) : les relances de `expect` (100 / 250 / 500 ms) arrondissaient un écart de 50 ms à un
+  palier entier ;
+- SC-011 : la médiane des 5 doit rester ≤ `BASELINE_MEDIAN × 1,10`, une constante par projet
+  (desktop 631 ms, phone 658 ms) recopiée de `perf-baseline.md`, mesurée sur le code T003 avec la
+  même méthode et la même charge machine ;
+- avant la boucle de défilement et avant le glisser, le test attend `data-scene-state="running"`
+  en desktop (`off` sur phone, où les scènes ne tournent pas sous 768 px), et `data-scenes-ready`
+  avant le glisser : on mesure le geste sur des scènes qui tournent, pas le démarrage paresseux du
+  moteur ;
+- si un budget casse, corriger la cause (passe de mesure, mémoïsation, gouverneur), jamais le
+  budget ; comparer avec la référence sous la même charge (relancer la référence en alternance si
+  besoin, voir `perf-baseline.md`).
 
 Scénarios manuels : [001 quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md), [002 quickstart.md](../../../../specs/002-fullpage-edit-participants/quickstart.md).

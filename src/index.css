@@ -146,10 +146,15 @@
         --dur-pulse: 0.01ms;
         --dur-mandala: 0.01ms;
     }
-    *, *::before, *::after {
+    * {
+        transition-duration: 0s !important;
+    }
+    /* Every CSS animation here comes from an `animate-*` class (tw-animate, mandala). Declaring
+       animation-* on `*` made Chrome set up animation style for all ~8,700 nodes: +55 ms style
+       recalc at load with 50 festivals (T061, SC-011). */
+    [class*='animate-'] {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0s !important;
     }
 }
 

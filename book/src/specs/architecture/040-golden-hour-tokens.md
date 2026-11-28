@@ -141,13 +141,22 @@ so `src/index.css` declares one `@font-face` on its latin opsz `woff2` (weights 
 `font-display: swap`). Shrikhand has one weight: never pair `font-display` with a bold class
 (the browser would fake the bold).
 
+`index.html` preloads the Bricolage `woff2` (`<link rel="preload" as="font" crossorigin>`, same
+`node_modules` path, which Vite rewrites to the hashed asset that the `@font-face` uses). The body
+font then arrives with the HTML, not after the first render, which saves the relayout of the whole
+calendar on font swap: ~35 ms of "load to first bar" with 50 festivals (T061, SC-011).
+
 Fonts arrive after the first layout and can change line heights. The calendar refits its rows
 when the weekday header resizes, from the last scrolled position, so the top week stays aligned.
 
 ## Motion and print
 
 - One `@media (prefers-reduced-motion: reduce)` block: the `--dur-*` tokens become `0.01ms`, every
-  animation is cut to `0.01ms` with a single iteration, and every transition to **`0s`**. Not
+  animation is cut to `0.01ms` with a single iteration, and every transition to **`0s`**. The
+  animation override targets `[class*='animate-']` only (every CSS animation here is an
+  `animate-*` class: tw-animate, the mandala): declaring `animation-*` on `*` made Chrome set up
+  animation style for all ~8,700 nodes, +55 ms of style recalc at load with 50 festivals (T061,
+  SC-011). Transitions stay on `*` (cheap). Not
   `0.01ms`: `transition-property` defaults to `all`, so a non-zero duration on `*` starts a
   transition on every style change of every element; under Playwright's fixed clock those never
   finished and left the calendar rows at a stale height (`f2-fullpage.spec.ts`). Playwright runs

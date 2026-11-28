@@ -1,5 +1,6 @@
-// Frame-time governor of the scenes (003 R11, FR-026): an exponential moving average of draw cost
-// steps detail down when it stays over budget. Pure (no three, no DOM) so Vitest drives it.
+// Frame-time governor of the scenes (003 R11, FR-026): an exponential moving average of frame cost
+// (draw time, or how late the frame came) steps detail down when it stays over budget. Pure (no
+// three, no DOM) so Vitest drives it.
 
 export type DetailLevel = 0 | 1 | 2
 
@@ -14,12 +15,18 @@ export interface Detail {
 }
 
 export interface Governor {
-  /** Records the cost of one animated draw in ms; returns the level after it. */
-  record(ms: number): DetailLevel
+  /**
+   * Records one animated frame: its draw time in ms and, within a running loop, the ms since the
+   * previous animated frame. Returns the level after it.
+   */
+  record(drawMs: number, gapMs?: number): DetailLevel
   readonly level: DetailLevel
 }
 
 const BUDGET_MS = 12
+// An average this far over budget when the streak completes skips level 1: capping characters cannot
+// rescue such a device, and rebuilding every scene with 3 characters is one more long frame (T061).
+const SEVERE_MS = 4 * BUDGET_MS
 const FRAMES_OVER = 30
 // ~10-frame memory, seeded at 0: a lone shader-compile spike decays within a few frames.
 const ALPHA = 0.1
@@ -41,12 +48,17 @@ export function createGovernor(): Governor {
   let ema = 0
   let over = 0
   return {
-    record(ms) {
-      ema += ALPHA * (ms - ema)
-      over = ema > BUDGET_MS ? over + 1 : 0
+    record(drawMs, gapMs) {
+      // T061: software GL rasterises outside the timed draw, so lateness is cost too, and a frame
+      // that covered several periods counts for each (30 frames of 600 ms would take 18 s).
+      const { frameMs } = DETAILS[level]
+      const late = gapMs === undefined ? 0 : gapMs - frameMs
+      const periods = gapMs === undefined ? 1 : Math.max(1, Math.floor(gapMs / frameMs))
+      ema += ALPHA * (Math.max(drawMs, late) - ema)
+      over = ema > BUDGET_MS ? over + periods : 0
       // Only ever down: stepping back up would oscillate between levels within a session.
       if (over >= FRAMES_OVER && level < 2) {
-        level = level === 0 ? 1 : 2
+        level = level === 0 && ema <= SEVERE_MS ? 1 : 2
         // The new level is judged on its own frames, not on the average the old one left.
         ema = 0
         over = 0

@@ -42,7 +42,7 @@ Données figées (`tests/e2e/fixtures.ts`, date 1 juin 2027), chaque état aux d
 npm run screenshots
 ls test-results/screenshots/    # <état>-desktop.png, <état>-desktop-1920.png, <état>-phone.png
 ```
-`shoot()` attend `document.fonts.ready` et `scenesReady` (dès que `scene-overlay` existe), puis copie chaque état desktop en 1920×1080. Pour une capture prise bouton enfoncé, passer `{ large: false }` et ajouter une passe « at 1920×1080 » au test (voir 06, 19, 20) ; au-delà de trois captures par test, découper le test (le délai de 30 s ne s'allonge pas).
+`shoot()` attend `document.fonts.ready`, deux images (une copie 1920 garde les mêmes scènes, donc `data-scenes-ready` reste vrai : sans ces images la passe de mesure n'a pas encore redessiné et une scène animée sort étirée) et `scenesReady` (dès que `scene-overlay` existe), puis copie chaque état desktop en 1920×1080. Pour une capture prise bouton enfoncé, passer `{ large: false }` et ajouter une passe « at 1920×1080 » au test (voir 06, 19, 20) ; au-delà de trois captures par test, découper le test (le délai de 30 s ne s'allonge pas).
 Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI terminé.
 
 ### `npm run perf` - performance sur le build de production
@@ -52,6 +52,9 @@ npm run perf
 ```
 - Un autre `vite preview` de ce projet (même sur un autre port) bloque celui de Playwright (« Found another Vite preview process ») : l'arrêter, ou lancer le sien avec `--bypass-lock`.
 - Dans un test `@perf`, ne pas attendre avec `getByText` : chaque essai lit le texte des ~735 cellules du calendrier et ce temps est mesuré. Préférer un sélecteur CSS ciblé (`[data-sonner-toast]`) ou une mesure dans la page.
+- `perf.spec.ts` (T061) : `reducedMotion: 'no-preference'` et `trace: 'off'` pour tout le fichier (la trace photographie le DOM à chaque action et ajoutait ~150 ms par chargement) ; « load to first bar » horodaté par la page (boucle rAF + `page.exposeFunction`), pas par les relances de `expect` (paliers de 100 / 250 / 500 ms) ; attente de `data-scene-state="running"` (desktop) ou `off` (phone) avant défilement et glisser ; SC-011 compare la médiane des 5 à `BASELINE_MEDIAN × 1,10` par projet.
+- Comparer à la référence SC-011 sous la même charge : un worktree jetable du commit de référence (`git worktree add --detach <scratchpad>/base 24b4d16`, `npm ci` dedans), on y recopie la fonction de mesure, puis on alterne `E2E_PREVIEW=1 npx playwright test --grep "load, scroll" --workers 1` entre ce worktree et le dépôt (après un `vite build` de chaque côté). Supprimer le worktree ensuite (`git worktree remove`).
+- `pkill -f "vite preview"` tue aussi le shell qui lance la commande (sa ligne contient le motif) : arrêter un `preview` par le PID que donne `ss -ltnp`.
 
 ### Règle de choix
 
@@ -68,7 +71,7 @@ npm run perf
 - Locale : `locale: 'fr-FR'` ne suffit pas pour les champs date et heure ; la config passe `LANG=fr_FR.UTF-8` et `LANGUAGE=fr` au navigateur. Ne pas retirer ces variables.
 - Mouvement : `reducedMotion: 'reduce'` par défaut (runs déterministes). Une spec qui mesure une animation se met en `test.use({ reducedMotion: 'no-preference' })`.
 - WebGL : `launchOptions.args: ['--enable-unsafe-swiftshader']` donne un contexte WebGL2 en headless sans GPU. Ne pas retirer ce flag : le Chromium actuel a encore un repli SwiftShader implicite, mais `f3-webgl-smoke.spec.ts` (desktop) attrapera sa disparition.
-- Scènes : `seed(page, { clock: 'install' })` pour piloter rAF et `performance.now` avec `page.clock` ; lire l'état sur `scene-overlay` (`sceneState`, `scenesReady`), jamais sur le canvas ; `isSceneEngineRequest` couvre les URL du serveur de dev et celles du build `E2E_PREVIEW=1`. Gouverneur : charger la page normalement, puis `page.clock.install` + `pauseAt` en cours de test, envelopper `performance.now` (saut à chaque appel) et avancer par `page.clock.runFor` : le test compte des images au lieu d'attendre du temps réel (test « slow frames » de `f3-robust`).
+- Scènes : lire l'état sur `scene-overlay` (`sceneState`, `scenesReady`), jamais sur le canvas ; `isSceneEngineRequest` couvre les URL du serveur de dev et celles du build `E2E_PREVIEW=1`. Un test qui veut des scènes `running` stables (mouvement autorisé) part de `seed(page, { clock: 'install' })` et avance l'horloge par pas de 100 ms tant qu'une condition n'est pas vraie (`driveUntil` dans `f3-robust`) : depuis T061 le gouverneur compte aussi les images en retard, et avec six workers SwiftShader il passerait en `still` en quelques secondes. Gouverneur : envelopper `performance.now` (saut de 20 ms par appel : au-dessus des 12 ms de budget, sous les 48 ms qui sautent le niveau 1) puis `page.clock.runFor` (test « slow frames »).
 - `three` est pré-bundlé (`optimizeDeps.include` dans `vite.config.ts`) ; après une mise à jour de `three`, supprimer `node_modules/.vite` une fois, serveur de dev arrêté, avant de relancer les e2e.
 - Tags : `@screenshots` et `@perf` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`.
 - Installation des navigateurs : `npx playwright install chromium`. Sur une distribution que Playwright ne reconnaît pas (ici LMDE 7, détectée comme ubuntu20.04), forcer la plateforme :

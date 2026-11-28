@@ -14,8 +14,17 @@ export interface DrawItem {
 }
 
 export interface StageRenderer {
-  /** Draws every item; `time` null draws each at its seeded still time. Returns the drawn count. */
-  draw(items: DrawItem[], viewTop: number, time: number | null): number
+  /**
+   * Draws every item; `time` null draws each at its seeded still time. `gapMs`: ms since the previous
+   * animated frame of the same running loop, for the governor. Returns the drawn count.
+   */
+  draw(items: DrawItem[], viewTop: number, time: number | null, gapMs?: number): number
+  /**
+   * Compiles the shader programs of `scenes` for the canvas and for a still target (linear output, its
+   * own program variants), so a kind first scrolled into view or a switch to still mode compiles
+   * nothing mid-scroll (T061). Programs stay cached while the scenes live.
+   */
+  prewarm(scenes: BuiltScene[]): void
   /** Items with some part inside the canvas below `viewTop`. */
   visibleCount(items: DrawItem[], viewTop: number): number
   /** What the governor allows now: character cap, frame period, still mode. */
@@ -63,6 +72,8 @@ function clip(box: StageBox, viewTop: number, width: number, height: number) {
   return right > left && bottom > top ? { left, right, top, bottom } : null
 }
 
+const STILL_FILLS_PER_DRAW = 2
+
 interface Cached {
   target: THREE.WebGLRenderTarget
   key: string
@@ -100,8 +111,15 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     renderer.setSize(w, h, false)
   }
 
-  /** The stage rendered at its still time into a target of its device-pixel size. */
-  const still = (built: BuiltScene, w: number, h: number, freeHeight: number, stillTime: number): THREE.Texture => {
+  // A switch to still mode with ~10 stages filled every target in one frame, ~0.9 s under SwiftShader
+  // (T061): each draw fills a few, draws the rest directly, and later draws complete the cache.
+  let fillsLeft = 0
+
+  /**
+   * The stage rendered at its still time into a target of its device-pixel size; null when it is not
+   * cached and this draw has no fill left, the caller then draws it directly (same picture).
+   */
+  const still = (built: BuiltScene, w: number, h: number, freeHeight: number, stillTime: number): THREE.Texture | null => {
     const ratio = renderer.getPixelRatio()
     const pw = Math.max(1, Math.round(w * ratio))
     const ph = Math.max(1, Math.round(h * ratio))
@@ -109,6 +127,8 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     const key = `${pw}x${ph}:${freeHeight}@${stillTime}`
     let entry = cache.get(built)
     if (entry && entry.key === key) return entry.target.texture
+    if (fillsLeft === 0) return null
+    fillsLeft--
     if (!entry) {
       entry = { target: new THREE.WebGLRenderTarget(pw, ph, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), key: '' }
       cache.set(built, entry)
@@ -135,9 +155,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   }
 
   /** Animated draws only feed the governor: still draws are cached blits, not the scene cost. */
-  const govern = (start: number) => {
+  const govern = (start: number, gapMs: number | undefined) => {
     const before = governor.level
-    const after = governor.record(performance.now() - start)
+    const after = governor.record(performance.now() - start, gapMs)
     if (after !== before) opts.onDetail?.(after)
   }
 
@@ -148,6 +168,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     renderer.setScissorTest(true)
     prune(items)
     let drawn = 0
+    fillsLeft = STILL_FILLS_PER_DRAW
     for (const { box, freeHeight, built, stillTime } of items) {
       const area = clip(box, viewTop, width, height)
       if (!area) continue
@@ -171,14 +192,25 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   }
 
   return {
-    draw(items, viewTop, requested) {
+    draw(items, viewTop, requested, gapMs) {
       // Level 2 is still mode: even a caller still looping gets the cached still pictures.
       const time = governor.level === 2 ? null : requested
       if (time === null) return drawAll(items, viewTop, null)
       const start = performance.now()
       const drawn = drawAll(items, viewTop, time)
-      if (drawn > 0) govern(start)
+      if (drawn > 0) govern(start, gapMs)
       return drawn
+    },
+    prewarm(scenes) {
+      const target = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true })
+      for (const { scene, camera } of scenes) {
+        renderer.compile(scene, camera)
+        renderer.setRenderTarget(target)
+        renderer.compile(scene, camera)
+        renderer.setRenderTarget(null)
+      }
+      renderer.compile(blitScene, blitCamera)
+      target.dispose()
     },
     get detail() {
       return detailOf(governor.level)
@@ -198,16 +230,18 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
 
 /**
  * rAF loop capped by `frameMs()`, read every frame so a governor step applies at once (32 ms = the
- * mock-up's 30 fps); `frame` gets the rAF timestamp (never `Date.now()`, frozen in e2e).
+ * mock-up's 30 fps); `frame` gets the rAF timestamp (never `Date.now()`, frozen in e2e) and the ms
+ * since the previous frame it ran, undefined on the first frame after `start()`.
  */
-export function createFrameLoop(frame: (now: number) => void, frameMs: () => number): FrameLoop {
+export function createFrameLoop(frame: (now: number, gapMs?: number) => void, frameMs: () => number): FrameLoop {
   let id = 0
   let last = -Infinity
   const tick = (now: number) => {
     id = requestAnimationFrame(tick)
     if (now - last < frameMs()) return
+    const gap = Number.isFinite(last) ? now - last : undefined
     last = now
-    frame(now)
+    frame(now, gap)
   }
   return {
     start() {
@@ -216,6 +250,8 @@ export function createFrameLoop(frame: (now: number) => void, frameMs: () => num
     stop() {
       cancelAnimationFrame(id)
       id = 0
+      // A resumed loop must not report the pause as one late frame.
+      last = -Infinity
     },
   }
 }
