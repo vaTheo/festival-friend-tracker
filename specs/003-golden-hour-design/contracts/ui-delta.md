@@ -24,7 +24,8 @@ in the same change set (FR-010).
   Shrikhand, a decorative mandala `<svg data-testid="header-mandala" aria-hidden="true">` (turns one
   revolution per 120 s; still under reduced motion). Buttons keep their labels; "Ajouter un festival"
   is the tangerine primary with ink text.
-- Month label: Shrikhand; same text and test id.
+- Month label: Shrikhand; same text and test id. The month word is a magenta → terracotta deep
+  gradient (AA on sand; the mock-up's tangerine end is 2.6:1).
 - Day cells: sand; weekend cells tinted blush when no festival covers them; day number in a rounded
   chip; today's chip is a sun disc (`data-today="true"` on the chip element). The chip is a `<span>`
   rendered by `dayCellTopContent` from FullCalendar's `info.text` (same text as today, including
@@ -41,7 +42,8 @@ in the same change set (FR-010).
   use the dusk surface with sand text; the "Annuler" toast action shows an undo icon before the label
   (the accessible name stays "Annuler").
 - Focus: 2 px magenta ring with a sand offset on every focusable element (computed `outline-color` or
-  `box-shadow` contains `rgb(181, 23, 158)` when focused by keyboard).
+  `box-shadow` contains `rgb(181, 23, 158)` when focused by keyboard). This includes the FullCalendar
+  event element around a festival bar (outline, through `--fc-classic-primary`).
 
 ## Festival scenes (desktop, `min-width: 768px`)
 

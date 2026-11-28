@@ -2,6 +2,7 @@ import FullCalendar, {
   type DateClickInfo,
   type DateSelectInfo,
   type DayCellInfo,
+  type DayHeaderInfo,
   type EventChangeInfo,
   type EventClickInfo,
   type EventDisplayInfo,
@@ -20,6 +21,7 @@ import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
 import { computeRowHeight } from '@/domain/rows'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
+import { cn } from '@/lib/utils'
 import { FestivalBar } from './FestivalBar'
 import { MonthLabel } from './MonthLabel'
 import { useDragAutoScroll } from './useDragAutoScroll'
@@ -64,6 +66,50 @@ function renderEventContent(info: EventDisplayInfo) {
     <FestivalBar festivalId={info.event.id} name={info.event.title} attendees={info.event.extendedProps.attendees as Person[]} />
   )
 }
+
+// Golden Hour calendar surface (003 R4): FullCalendar hashes its class names, so every look goes
+// through its hooks. Hooks are module-level or memoised: a new identity re-renders ~105 weeks (ADR-0004).
+
+const isWeekend = (dow: number) => dow === 0 || dow === 6
+
+/** Days covered by at least one festival: their weekend tint is dropped (contracts/ui-delta.md).
+ *  TODO(T037): replace with the domain coveredDays of src/domain/stage-layout.ts. */
+function coveredDays(festivals: Festival[]): Set<IsoDate> {
+  const days = new Set<IsoDate>()
+  for (const f of festivals) {
+    for (let d = f.startDate; d <= f.endDate; d = addDays(d, 1)) days.add(d)
+  }
+  return days
+}
+
+// Day number chip; `info.text` keeps the month-start label ("1 juillet" / "1 juil.", polish.spec.ts).
+const DAY_CHIP =
+  'inline-flex h-[22px] min-w-[26px] items-center justify-center rounded-full px-[7px] text-[12.5px] font-bold whitespace-nowrap tabular-nums text-foreground max-sm:h-[18px] max-sm:min-w-5 max-sm:px-1 max-sm:text-[11px] data-today:bg-sun data-today:shadow-[0_0_0_2px_var(--tangerine),0_0_0_4px_color-mix(in_srgb,var(--sun)_40%,transparent),0_0_14px_var(--sun)]'
+
+// Chips sit top-left as in the mock-up (R19), where a wristband starts.
+const DAY_TOP_CLASS = 'justify-start! px-1'
+
+function renderDayTop(info: DayCellInfo) {
+  return (
+    <span data-today={info.isToday || undefined} className={DAY_CHIP}>
+      {info.text}
+    </span>
+  )
+}
+
+// Opaque so the sticky weekday row hides the weeks scrolling under it; the label colour is inherited.
+function dayHeaderClass(info: DayHeaderInfo) {
+  return cn('bg-background', isWeekend(info.dow) ? 'text-terracotta-deep' : 'text-muted-foreground')
+}
+
+// The theme sizes the label on the inner element, so the type scale goes there (important beats its unlayered CSS).
+const DAY_HEADER_INNER_CLASS = 'text-[12px]! font-bold! tracking-[.08em] uppercase max-sm:text-[10px]! max-sm:tracking-normal'
+
+// No padding or border, so the wristband gradient reaches the 14 px rounded edges (resizers stay inside);
+// `!` because the theme's unlayered CSS beats Tailwind's layered utilities.
+const EVENT_CLASS = 'rounded-bar! p-0! border-0! bg-transparent!'
+const MORE_LINK_CLASS = 'rounded-full bg-card px-2 font-bold text-foreground ring-1 ring-border'
+const POPOVER_CLASS = 'overflow-hidden rounded-card bg-card! shadow-glow'
 
 // research.md R1 / T018: a FullCalendar day grid over a long range, at natural height,
 // inside a scroll container that fills the page; rows are Monday-first weeks whose
@@ -213,10 +259,16 @@ export function RollingCalendar({
   const { follow } = autoScroll
   const followDrag = useCallback((info: EventDragStartInfo) => follow(info.jsEvent.clientY), [follow])
 
-  // Phone: mark the first tapped day until the last one is chosen.
+  const covered = useMemo(() => coveredDays(festivals), [festivals])
+  // Sand cells, blush weekends without festival; the phone's first tapped day keeps `range-start`.
   const dayCellClass = useCallback(
-    (info: DayCellInfo) => (toIsoDate(info.date) === rangeStart ? 'range-start bg-primary/15' : ''),
-    [rangeStart],
+    (info: DayCellInfo) => {
+      const date = toIsoDate(info.date)
+      // `!`: the theme's unlayered today rule would otherwise repaint today's cell.
+      if (date === rangeStart) return 'range-start bg-primary/15!'
+      return isWeekend(info.dow) && !covered.has(date) ? 'bg-blush/20!' : 'bg-background!'
+    },
+    [rangeStart, covered],
   )
 
   const monthStartFormat = useMemo(() => ({ day: 'numeric', month: wide ? 'long' : 'short' }) as const, [wide])
@@ -335,9 +387,10 @@ export function RollingCalendar({
           aspectRatio={100}
           dayRowClass="min-h-(--row-height)"
           events={events}
-          // Plain neutral bars so every person's dot stays readable (final colours: design PR).
-          eventColor="#e5e7eb"
-          eventContrastColor="#111827"
+          // FestivalBar paints the wristband; FullCalendar's harness stays see-through.
+          eventColor="transparent"
+          eventClass={EVENT_CLASS}
+          eventInnerClass={EVENT_CLASS}
           // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
           dayMaxEventRows={true}
           eventContent={renderEventContent}
@@ -353,6 +406,12 @@ export function RollingCalendar({
           select={handleSelect}
           dateClick={handleDateClick}
           dayCellClass={dayCellClass}
+          dayCellTopClass={DAY_TOP_CLASS}
+          dayCellTopContent={renderDayTop}
+          dayHeaderClass={dayHeaderClass}
+          dayHeaderInnerClass={DAY_HEADER_INNER_CLASS}
+          moreLinkClass={MORE_LINK_CLASS}
+          popoverClass={POPOVER_CLASS}
         />
       </div>
     </section>

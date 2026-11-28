@@ -12,17 +12,10 @@ const sources: Record<string, string> = {
 
 const COLOR_LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|\b(?:rgba?|hsla?)\(/gi
 
-// removed by T027
-const ALLOWED: { file: string; literal: string }[] = [
-  { file: '/src/features/calendar/RollingCalendar.tsx', literal: 'eventColor="#e5e7eb"' },
-  { file: '/src/features/calendar/RollingCalendar.tsx', literal: 'eventContrastColor="#111827"' },
-]
-
 function colorLiterals(file: string, source: string): string[] {
-  return source.split('\n').flatMap((line, i) => {
-    if (ALLOWED.some((a) => a.file === file && line.includes(a.literal))) return []
-    return [...line.matchAll(COLOR_LITERAL)].map((m) => `${file}:${i + 1}: ${m[0]}`)
-  })
+  return source
+    .split('\n')
+    .flatMap((line, i) => [...line.matchAll(COLOR_LITERAL)].map((m) => `${file}:${i + 1}: ${m[0]}`))
 }
 
 describe('no colour literal in src/features and src/App.tsx', () => {
@@ -43,7 +36,7 @@ describe('no colour literal in src/features and src/App.tsx', () => {
 
   // Given tous les fichiers UI de src/features et src/App.tsx
   // When on y cherche des couleurs écrites en dur
-  // Then aucun n'en contient hors liste temporaire
+  // Then aucun n'en contient
   test('UI files hold no colour literal', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(10)
     expect(Object.entries(sources).flatMap(([file, source]) => colorLiterals(file, source))).toEqual([])

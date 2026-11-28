@@ -11,6 +11,7 @@ import { FestivalForm, festivalToForm } from '@/features/festival/FestivalForm'
 import { FestivalPanel } from '@/features/festival/FestivalPanel'
 import { IdentityPicker } from '@/features/people/IdentityPicker'
 import { PeopleScreen } from '@/features/people/PeopleScreen'
+import { Mandala } from '@/features/shell/Mandala'
 import { useAppData, type AppStore } from '@/storage/store'
 
 /** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */
@@ -157,7 +158,8 @@ export default function App({ store }: AppProps) {
       {error && (
         <div
           role="alert"
-          className="flex shrink-0 items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+          // Warm, not alarm red: ink on blush stays AA (003 R19).
+          className="flex shrink-0 items-center justify-between gap-3 border-b border-terracotta-deep/30 bg-blush/60 px-4 py-2 text-sm font-medium text-foreground"
         >
           <p>{error}</p>
           {/* Read-only: the reason stays on screen, since nothing will be saved (FR-013). */}
@@ -169,8 +171,15 @@ export default function App({ store }: AppProps) {
         </div>
       )}
 
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h1 className="mr-auto font-display text-xl">Festivals entre amis</h1>
+      {/* Dusk header (003 R19); `isolate` keeps the mandala layer behind the content and inside the header. */}
+      <header className="relative isolate flex min-h-16 shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-dusk px-4 pt-3 pb-[calc(0.75rem+6px)] text-background max-[700px]:px-3">
+        {/* Absolute and clipped: never widens the page; Mandala hides itself below 700 px. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <Mandala />
+        </div>
+        <h1 className="mr-auto font-display text-[25px] leading-tight whitespace-nowrap text-background [text-shadow:0_2px_0_var(--magenta),0_0_18px_color-mix(in_srgb,var(--tangerine)_33%,transparent)] max-[700px]:text-base">
+          Festivals entre amis
+        </h1>
         <IdentityPicker
           people={data.people}
           me={person}
@@ -178,17 +187,22 @@ export default function App({ store }: AppProps) {
           onManagePeople={openPeople}
         />
         {/* On a phone the three actions share one row under the title. */}
-        <div className="flex gap-2 max-sm:w-full max-sm:justify-between">
-          <Button variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
+          <Button variant="outline" className="text-foreground max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>
             Aujourd'hui
           </Button>
-          <Button className="max-sm:px-2 max-sm:text-[13px]" onClick={() => openPanel({ mode: 'add' })}>
+          <Button
+            className="h-[38px] rounded-full bg-[linear-gradient(100deg,var(--sun),var(--tangerine)_60%,var(--coral))] px-4 font-extrabold text-primary-foreground shadow-glow max-sm:h-8 max-sm:px-3 max-sm:text-[13px]"
+            onClick={() => openPanel({ mode: 'add' })}
+          >
             Ajouter un festival
           </Button>
-          <Button ref={peopleButton} variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
+          <Button ref={peopleButton} variant="outline" className="text-foreground max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
             Personnes
           </Button>
         </div>
+        {/* The sunset band is its own strip, so the header's computed background stays dusk. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-(image:--sunset-gradient)" />
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col px-4">

@@ -141,6 +141,18 @@ questions, so every open point is decided here with its reason.
     `moreLinkClass` ("+N" chip).
   Every hook callback stays referentially stable (ADR-0004 consequence: a changed option re-renders
   ~105 weeks).
+  *Implementation notes (T026/T027/T031)*: the classic theme CSS is unlayered, so it beats Tailwind's
+  layered utilities; the classes that fight it need the `!` suffix: `eventClass` and
+  `eventInnerClass` are `rounded-bar! p-0! border-0! bg-transparent!` (the plain classes left a 1 px
+  border, 1 px padding and a 4 px radius), and the `dayCellClass` backgrounds are `bg-background!` /
+  `bg-blush/20!` (the theme's today rule repainted today's cell otherwise). The weekday size and
+  weight go through `dayHeaderInnerClass` (the theme sizes the inner element); the colour stays on
+  `dayHeaderClass` and is inherited. The weekend tint is dropped on days a festival covers, through a
+  local `coveredDays` in `RollingCalendar.tsx` memoised on the festivals, until T037 replaces it with
+  the domain `coveredDays`. `dayCellTopClass` (`justify-start! px-1`) moves the chip top-left as in
+  the mock-up. `--fc-classic-primary` is overridden with `var(--ring)` (magenta) and its foreground
+  with sand: the theme uses primary for the outline of focused or selected bars, "+N" and nav links
+  (cyan `#3788d8` by default); `f3-identity.spec.ts` checks the focused bar's outline.
 - **Rationale**: FR-004, FR-005; stability keeps SC-004; regression checks `polish.spec.ts`,
   `us2-add.spec.ts`, `f2-edit-drag.spec.ts`.
 - **Alternatives considered**: global CSS on hashed classes (breaks on every FullCalendar update);
@@ -316,6 +328,12 @@ questions, so every open point is decided here with its reason.
   `animation-iteration-count: 1 !important`; the mandala's single 360° turn ends where it started.
   shadcn Sheet and Dialog animations therefore finish at once in e2e, and Radix `animationend` still
   fires.
+  *Deviation (T025–T027)*: transitions are cut to `transition-duration: 0s !important`, not `0.01ms`.
+  `transition-property` defaults to `all`, so a non-zero duration on `*` starts a transition on every
+  style change of every element; under Playwright's fixed clock they never finished
+  (`document.getAnimations()` showed ~105 stuck row transitions) and the calendar rows stayed at a
+  stale height (`f2-fullpage.spec.ts`, top week off by ~6 px). Animations keep `0.01ms`; nothing in
+  `src`, Sonner or Radix listens for `transitionend`.
   *Implementation note (T005/T008)*: the current Playwright Chromium still falls back to SwiftShader
   WebGL2 without the flag, so `f3-webgl-smoke.spec.ts` cannot be shown red on this machine; the flag
   is kept as forward protection and the smoke test is a forward guard for when the implicit fallback
@@ -443,6 +461,9 @@ questions, so every open point is decided here with its reason.
     glow `0 0 0 2px` sun 33 % `, 0 6px 18px` tangerine 33 %.
   - **Month label**: Shrikhand 30 px (22 px on phone), `transform: scaleY(1.25)` from the left,
     the month word in a magenta → tangerine text gradient (the label text and test id unchanged).
+    *Deviation (T025)*: the gradient ends in **terracotta deep**, not tangerine: tangerine on sand is
+    about 2.6:1, below AA even for large text (SC-002); terracotta deep is 5.31:1 and already the
+    weekend label colour. The label has a fixed height so a font swap cannot move the grid.
   - **Weekday header**: 12 px uppercase, letter-spacing .08em, muted ink, weekend terracotta deep;
     phone 10 px, no letter-spacing.
   - **Day chip**: min 26 × 22 px, 12.5 px bold, tabular numbers, radius full; on staged cells sand at
@@ -453,6 +474,9 @@ questions, so every open point is decided here with its reason.
     sun 33 % `, 0 6px 16px` dusk 27 %; 13 px bold name; dots 12 px with a 2 px sand ring (phone 8 px,
     1 px ring). The 2-line layout of feature 002 is kept, so captures will not match the mock-up's
     single-line bars.
+    *Deviation (T027)*: the bar stays 28 px tall, so the name is 13 px bold from 640 px up and 11 px
+    on phone (14 px line height), and the dots stay 8 px (`DOT_PX`) with a 2 px sand ring from 640 px
+    up and 1 px on phone; `PersonDot` (card and pickers) gets the 2 px sand ring.
   - **Toast**: dusk pill, sand text, `0 0 0 2px` sun 33 % `, 0 14px 34px` dusk 40 % `, 0 0 40px`
     tangerine 27 %; action button sun with ink text.
   - These rgba glows are written as tokens (`--glow`, `--glow-strong`, `--shadow-bar`,

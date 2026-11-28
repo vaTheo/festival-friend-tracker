@@ -11,7 +11,8 @@ constants: `data-model.md` "Golden hour palette".
 | Place | Holds | Read by |
 |---|---|---|
 | `src/index.css` `:root` | shadcn names (`--background`, `--primary`, …) and named tokens (`--sand`, `--ink`, `--dusk`, `--tangerine`, `--sun`, `--coral`, `--magenta`, `--blush`, `--terracotta`, `--terracotta-deep`, `--lagoon`, `--mango`, `--berry`), uppercase hex | every component through Tailwind classes |
-| `src/index.css` `@theme inline` | `--color-<name>`, `--shadow-glow`, `--shadow-glow-strong`, `--ease-spring`, `--radius-bar`, `--radius-card`, `--font-sans`, `--font-display` | Tailwind: `bg-dusk`, `text-magenta`, `shadow-glow`, `ease-spring`, `rounded-bar`, `rounded-card`, `font-display` |
+| `src/index.css` `@theme inline` | `--color-<name>` (including `--color-sand`, `--color-ink`, `--color-muted-ink`), `--shadow-glow`, `--shadow-glow-strong`, `--shadow-bar`, `--ease-spring`, `--radius-bar`, `--radius-card`, `--font-sans`, `--font-display` | Tailwind: `bg-dusk`, `ring-sand`, `text-magenta`, `shadow-glow`, `shadow-bar`, `ease-spring`, `rounded-bar`, `rounded-card`, `font-display` |
+| `src/index.css` `[data-testid="calendar"]` | FullCalendar classic palette overrides (`--fc-classic-*`), see "Calendar surface" | FullCalendar's classic theme CSS |
 | `src/domain/golden-hour.ts` | the same hex as constants, `CSS_TOKENS` (token → constant), and the canvas-only palettes (skies, water, outfits, skin, hair, pants) | bar gradients (inline styles) and scenes (WebGL), which cannot read CSS variables cheaply |
 | `src/domain/contrast.ts` | `luminance`, `contrast`, `pickText` | bar text colour, contrast tests |
 | `src/domain/bar-colors.ts` | `BAR_PAIRS` (10 wristband gradient pairs built from the named constants, never terracotta nor a person colour) and `barColors(festivalId)` (pair `fnv1a(id) % 10`) | `FestivalBar` inline gradient and `data-bar-*` attributes |
@@ -46,6 +47,51 @@ Each pair in `BAR_PAIRS` stores its text colour (ink for pairs 0 to 7, white for
 calling `pickText` at render time; `tests/unit/bar-colors.test.ts` checks that it always equals
 `pickText([from, to])`, so the table and the rule cannot drift apart.
 
+`--shadow-bar` and `--radius-bar` keep the same name in `:root` and in `@theme inline`
+(`--shadow-bar: var(--shadow-bar)`): Tailwind inlines the `var()` into the utility, which then reads
+the `:root` value. The pattern is the one T015 set for `--ease-spring` and `--radius-*`.
+
+## App shell and month label
+
+`src/App.tsx`: the header is `bg-dusk` with sand text; the sunset gradient is its own `aria-hidden`
+6 px strip at the bottom edge, so the header's computed background stays dusk. The mandala sits in
+an `aria-hidden` absolute `-z-10` layer clipped by the header (`relative isolate overflow-hidden`).
+"Ajouter un festival" is a 38 px pill with the sun → tangerine → coral gradient, ink text and
+`shadow-glow`; the header's action group centres its buttons vertically. The storage error banner is
+blush with ink text and a terracotta deep border.
+
+`MonthLabel.tsx` renders the label in Shrikhand (30 px, 22 px on phone), stretched 125 % vertically
+as in the mock-up, at a fixed height (`h-14`, `h-11` on phone) so a font swap cannot move the grid.
+The month word is a magenta → **terracotta deep** gradient, not magenta → tangerine as in the
+mock-up: tangerine on sand is about 2.6:1, below AA even for large text (SC-002). Its text content
+stays the plain label (test id contract).
+
+## Calendar surface
+
+FullCalendar hashes its class names, so the look goes through its theme variables and class hooks
+(research R4); every hook is module-level or memoised (ADR-0004).
+
+- `src/index.css` overrides the classic palette on `[data-testid="calendar"]`:
+  `--fc-classic-background` sand, `--fc-classic-border` ink 10 %, `--fc-classic-today` transparent
+  (no yellow today), `--fc-classic-highlight` tangerine 20 % (selection), foreground and muted
+  foreground, and `--fc-classic-primary` magenta (`var(--ring)`) with sand foreground: the theme
+  uses primary for the outline of focused or selected bars, "+N" and nav links, cyan by default.
+- The theme CSS is **unlayered**, so it beats Tailwind's layered utilities. Classes that fight it
+  carry Tailwind's `!` suffix: the event harness (`rounded-bar! p-0! border-0! bg-transparent!`),
+  the cell backgrounds of `dayCellClass`, the weekday type scale in `dayHeaderInnerClass` (the theme
+  sizes the inner element) and the popover surface.
+- `dayCellClass`: sand cells, `blush/20` on weekend days that no festival covers, and still
+  `range-start` for the phone two-tap start. The covered days come from a local `coveredDays` in
+  `RollingCalendar.tsx` until T037 moves it to the domain.
+- `dayCellTopContent` renders the day chip (`info.text`, so the month start keeps "1 juillet" /
+  "1 juil."); `dayCellTopClass` puts it top-left as in the mock-up. Today is a sun disc with a
+  tangerine ring and glow (`data-today`).
+- `dayHeaderClass`: opaque `bg-background` (sticky row), terracotta deep on weekends.
+- `moreLinkClass` is a white "+N" chip; `popoverClass` a solid card surface with `rounded-card` and
+  `shadow-glow`.
+- Bars: `eventColor="transparent"`; `FestivalBar` paints the gradient inline (see "Wristband bars").
+  Person dots (`FestivalBar` and `PersonDot`) keep the exact `Person.color` inside a sand ring.
+
 ## Header mandala
 
 `src/features/shell/Mandala.tsx` draws two abstract string-art webs (24 lines skip 9 and 12 lines
@@ -60,7 +106,9 @@ header must be `relative overflow-hidden`.
 ## Generated components
 
 Feature 003 edits `src/components/ui/` only where the tokens cannot reach (T030): Sheet, Dialog and
-Popover use `rounded-card` and `shadow-glow` (the Sheet rounds only the edge facing the page);
+Popover use `rounded-card` and `shadow-glow` (the Sheet rounds only the edge facing the page), and
+the Sheet and Dialog overlays are a dusk scrim (`bg-dusk/25`) instead of `bg-black/10`, which turned
+the sand grey (T031);
 Button has a 2 px magenta focus ring with a sand offset on every variant; Sonner reads dusk and sand
 through its `--normal-*` variables, and its shadow, action button and description colour go through
 `toastOptions.classNames` with Tailwind's `!` suffix, because Sonner injects its CSS outside
@@ -81,9 +129,12 @@ when the weekday header resizes, from the last scrolled position, so the top wee
 
 ## Motion and print
 
-- One `@media (prefers-reduced-motion: reduce)` block: the `--dur-*` tokens become `0.01ms` and every
-  animation and transition is cut to `0.01ms` with a single iteration. Playwright runs with reduced
-  motion by default, so Sheet and Dialog animations finish at once in e2e.
+- One `@media (prefers-reduced-motion: reduce)` block: the `--dur-*` tokens become `0.01ms`, every
+  animation is cut to `0.01ms` with a single iteration, and every transition to **`0s`**. Not
+  `0.01ms`: `transition-property` defaults to `all`, so a non-zero duration on `*` starts a
+  transition on every style change of every element; under Playwright's fixed clock those never
+  finished and left the calendar rows at a stale height (`f2-fullpage.spec.ts`). Playwright runs
+  with reduced motion by default, so Sheet and Dialog animations finish at once in e2e.
 - `@media print` hides `scene-overlay`, `header-mandala` and `card-stage`.
 
 ## Guard tests
@@ -92,8 +143,8 @@ when the weekday header resizes, from the last scrolled position, so the top wee
   `:root` block, the absence of a `.dark {` block and the radius and mandala tokens. Vitest blanks
   CSS by default, so `vite.config.ts` lists `src/index.css?raw` in `test.css.include`.
 - `tests/unit/no-color-literals.test.ts`: scans `src/features/**/*.{ts,tsx}` and `src/App.tsx` for
-  `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(`, `rgba(`, `hsl(`, `hsla(` and reports file and line. A
-  temporary allow-list holds the two FullCalendar event colours of `RollingCalendar.tsx` until T027.
+  `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(`, `rgba(`, `hsl(`, `hsla(` and reports file and line, with
+  no allow-list (the FullCalendar event colours left with T027).
 - `tests/unit/contrast.test.ts`: the allowed pairs and the bans above, and scene outfits kept away
   from person colours.
 - `tests/unit/bar-colors.test.ts`: `BAR_PAIRS` equals the data-model table, text equals `pickText`,
@@ -103,4 +154,4 @@ when the weekday header resizes, from the last scrolled position, so the top wee
 - `tests/e2e/f3-offline.spec.ts`: both fonts declared and loaded, every request same-origin.
 - `tests/e2e/f3-identity.spec.ts`: the visible identity (dusk header, Shrikhand, mandala, sun today
   chip, bar colours, dot ring, weekend tint and labels, opaque sticky header and popover, magenta
-  focus, labels unchanged, no horizontal scroll at 375 px) on desktop, phone and 1920×1080.
+  focus on buttons and on bars, labels unchanged, no horizontal scroll at 375 px) on desktop, phone and 1920×1080.
