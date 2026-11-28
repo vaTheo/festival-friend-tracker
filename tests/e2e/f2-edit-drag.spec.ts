@@ -52,6 +52,23 @@ async function sameSpotIn(page: Page, from: Point, fromDate: string, date: strin
   return { x: from.x + b.x - a.x, y: from.y + b.y - a.y }
 }
 
+/** Writes `fft:data` from a second tab, which fires a `storage` event in the first. */
+async function writeFromOtherTab(page: Page, data: AppData) {
+  const other = await page.context().newPage()
+  await other.goto(new URL('/', page.url()).href)
+  await other.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(data))
+  await other.close()
+}
+
+/** Drags Hellfest from Fri 18 to Fri 25 June and keeps its undo toast open (hover pauses Sonner's timer). */
+async function moveHellfestTo25(page: Page) {
+  const from = await onBar(page, hellfest.id, '2027-06-18')
+  await drag(page, from, await sameSpotIn(page, from, '2027-06-18', '2027-06-25'))
+  const toast = page.getByText('« Hellfest » déplacé du 25/06 au 28/06')
+  await expect(toast).toBeVisible()
+  await toast.hover()
+}
+
 async function drag(page: Page, from: Point, to: Point) {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
@@ -147,6 +164,102 @@ test.describe('Story 3 (002): edit a festival easily', () => {
 
       await page.reload()
       expect(await barDays(page, hellfest.id)).toEqual(['2027-06-18', '2027-06-19', '2027-06-20', '2027-06-21'])
+    })
+
+    // Given Hellfest was moved to 25–28 June, then another tab moved it to 1–4 July
+    // When the user clicks "Annuler" in this tab
+    // Then the newer change is kept and "Impossible d'annuler" shows
+    test('"Annuler" refuses to overwrite a change made in another tab', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      await moveHellfestTo25(page)
+      const elsewhere = { ...(await storedData(page)) }
+      elsewhere.festivals = elsewhere.festivals.map((f) =>
+        f.id === hellfest.id ? { ...f, startDate: '2027-07-01', endDate: '2027-07-04' } : f,
+      )
+      await writeFromOtherTab(page, elsewhere)
+      await expect.poll(() => barDays(page, hellfest.id)).toContain('2027-07-01')
+
+      await page.getByRole('button', { name: 'Annuler' }).click()
+      await expect(page.getByText("Impossible d'annuler")).toBeVisible()
+      expect(await storedFestival(page, hellfest.id)).toMatchObject({ startDate: '2027-07-01', endDate: '2027-07-04' })
+    })
+
+    // Given Hellfest was moved, then deleted in another tab
+    // When the user clicks "Annuler"
+    // Then nothing comes back and "Impossible d'annuler" shows
+    test('"Annuler" on a festival deleted in another tab says it cannot undo', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      await moveHellfestTo25(page)
+      const elsewhere = await storedData(page)
+      await writeFromOtherTab(page, {
+        ...elsewhere,
+        festivals: elsewhere.festivals.filter((f) => f.id !== hellfest.id),
+        attendance: elsewhere.attendance.filter((a) => a.festivalId !== hellfest.id),
+      })
+      await expect(bars(page, hellfest.id)).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Annuler' }).click()
+      await expect(page.getByText("Impossible d'annuler")).toBeVisible()
+      await expect(bars(page, hellfest.id)).toHaveCount(0)
+      expect((await storedData(page)).festivals.some((f) => f.id === hellfest.id)).toBe(false)
+    })
+
+    // Given Hellfest was just moved (undo toast showing)
+    // When a second drag is refused ("Dates impossibles")
+    // Then the Hellfest undo toast stays and still works
+    test('a refused drag keeps the undo of the previous move', async ({ page }) => {
+      await seed(page, { data: withNightOwl })
+      await page.goto('/')
+      await moveHellfestTo25(page)
+      // Sonner pauses its timers while the page is hidden: the 6 s undo toast cannot
+      // expire during the slow second drag on a loaded machine.
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      const end = await barEdge(page, nightOwl.id, 'end')
+      await drag(page, end, await sameSpotIn(page, end, '2027-06-24', '2027-06-23'))
+      await expect(page.getByText('Dates impossibles')).toBeVisible()
+
+      // Still there, stacked behind the error toast; its button still undoes the move.
+      const undoToast = page.locator('[data-sonner-toast]').filter({ hasText: '« Hellfest » déplacé du 25/06 au 28/06' })
+      await expect(undoToast).toHaveCount(1)
+      // Hovering the front toast spreads the stack so the older one can be clicked.
+      await page.getByText('Dates impossibles').hover()
+      await undoToast.getByRole('button', { name: 'Annuler' }).click()
+      await expect.poll(async () => (await storedFestival(page, hellfest.id)).startDate).toBe('2027-06-18')
+    })
+
+    // Given the browser storage became full after loading
+    // When the user drags a bar
+    // Then the bar goes back, the storage banner explains, and "Dates impossibles" does not show
+    test('a storage failure during a drag shows the banner, not "Dates impossibles"', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError')
+        }
+      })
+      const from = await onBar(page, hellfest.id, '2027-06-18')
+      await drag(page, from, await sameSpotIn(page, from, '2027-06-18', '2027-06-20'))
+
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expect.poll(() => barDays(page, hellfest.id)).toEqual(['2027-06-18', '2027-06-19', '2027-06-20', '2027-06-21'])
+      await expect(page.getByText('Dates impossibles')).toHaveCount(0)
+      await expect(page.getByText(/déplacé du/)).toHaveCount(0)
+    })
+
+    // Given FullCalendar 7 hashes its class names
+    // When the auto-scroll guard looks for a bar under the pointer
+    // Then the bar's event element carries role=button
+    test('bars sit in a role=button event element (auto-scroll guard)', async ({ page }) => {
+      await seed(page)
+      await page.goto('/')
+      const role = await bars(page, nuits.id).first().evaluate((bar) => bar.closest('[role=button]')?.contains(bar) ?? false)
+      expect(role).toBe(true)
     })
 
     // Given bars can be dragged

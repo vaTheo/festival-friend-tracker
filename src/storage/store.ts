@@ -484,6 +484,8 @@ export function useAppData(store: AppStore = getAppStore()) {
   const state = useSyncExternalStore(store.subscribe, store.getState)
   return {
     ...state,
+    /** Latest data, for callbacks that run later (a toast action) and must not use a stale render. */
+    getData: () => store.getState().data,
     setMe: store.setMe,
     addFestival: store.addFestival,
     updateFestival: store.updateFestival,

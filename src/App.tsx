@@ -20,6 +20,8 @@ type Panel =
 
 /** One toast for date moves: a new move replaces it, so only the last one can be undone (research.md R4). */
 const MOVE_TOAST = 'festival-move'
+/** Errors get their own toast so they never replace a still-valid undo. */
+const MOVE_ERROR_TOAST = 'festival-move-error'
 const dayMonth = (iso: IsoDate) => isoToDisplay(iso).slice(0, 5)
 
 interface AppProps {
@@ -34,6 +36,7 @@ export default function App({ store }: AppProps) {
     readOnly,
     error,
     dismissError,
+    getData,
     addFestival,
     updateFestival,
     deleteFestival,
@@ -98,7 +101,7 @@ export default function App({ store }: AppProps) {
     const before = data.festivals.find((f) => f.id === id)
     if (!before) return false
     if (!festivalSchema.safeParse({ ...before, startDate, endDate }).success) {
-      toast.error('Dates impossibles', { id: MOVE_TOAST })
+      toast.error('Dates impossibles', { id: MOVE_ERROR_TOAST })
       return false
     }
     // A storage failure shows the error banner; the bar just goes back.
@@ -106,9 +109,21 @@ export default function App({ store }: AppProps) {
     toast(`« ${before.name} » déplacé du ${dayMonth(startDate)} au ${dayMonth(endDate)}`, {
       id: MOVE_TOAST,
       duration: 6000,
-      action: { label: 'Annuler', onClick: () => moveFestivalDates(id, before.startDate, before.endDate) },
+      action: { label: 'Annuler', onClick: () => undoMove(id, startDate, endDate, before) },
     })
     return true
+  }
+
+  /** Puts `previous` dates back, unless the festival changed since (another tab) or is gone. */
+  const undoMove = (id: string, movedStart: IsoDate, movedEnd: IsoDate, previous: Festival) => {
+    const now = getData().festivals.find((f) => f.id === id)
+    const back = now && { ...now, startDate: previous.startDate, endDate: previous.endDate }
+    if (!back || now.startDate !== movedStart || now.endDate !== movedEnd || !festivalSchema.safeParse(back).success) {
+      toast.error("Impossible d'annuler", { id: MOVE_ERROR_TOAST })
+      return
+    }
+    // A storage failure shows the error banner.
+    moveFestivalDates(id, previous.startDate, previous.endDate)
   }
 
   const current = panel && panel.mode !== 'add' ? data.festivals.find((f) => f.id === panel.festivalId) : undefined

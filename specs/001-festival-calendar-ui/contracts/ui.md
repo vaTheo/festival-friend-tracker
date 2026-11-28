@@ -18,7 +18,7 @@ French labels are part of the contract, as tests select by role and label. `data
 - Festival bar (`data-testid="festival-bar"`, `data-festival-id`): line 1 is the name; line 2 holds dots (`data-testid="attendee-dot"`, `title` = person name) and "+N".
 - Desktop: click-drag across days opens the form with those dates. Phone: tap a day, then a second day, with the hint "Choisis le dernier jour" and "Annuler".
 - Click on a bar opens the festival panel.
-- Desktop only (feature 002): drag a bar to move the festival; drag its left or right edge (resize cursor) to change the start or end. Toast "« <nom> » déplacé du <dd/MM> au <dd/MM>" with "Annuler" (6 s) restores the previous dates; an invalid result puts the bar back with the toast "Dates impossibles". Holding a drag at the top or bottom edge scrolls the calendar.
+- Desktop only (feature 002): drag a bar to move the festival; drag its left or right edge (resize cursor) to change the start or end. Toast "« <nom> » déplacé du <dd/MM> au <dd/MM>" with "Annuler" (6 s) restores the previous dates, unless the festival changed or was deleted meanwhile (toast "Impossible d'annuler"); an invalid result puts the bar back with the toast "Dates impossibles". Holding a drag at the top or bottom edge scrolls the calendar.
 
 ## Festival panel (shadcn Sheet; right on ≥640 px, bottom below)
 
