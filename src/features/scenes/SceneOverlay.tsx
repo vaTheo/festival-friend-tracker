@@ -2,10 +2,12 @@
 // always mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage
 // as an invisible marker for the tests. It sits behind the scroller and never takes the pointer.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { detailOf, type DetailLevel } from './governor'
 import type { EngineState, SceneEngine } from './engine/scene-engine'
+import { watchGags } from './gag-mirror'
 import { stageKeyOf, useStages, type SceneStage } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
@@ -38,7 +40,7 @@ function whenIdle(run: () => void): () => void {
   return () => window.clearTimeout(id)
 }
 
-function StageMarker({ box, spec, jump }: SceneStage & { jump: boolean }) {
+function StageMarker({ box, spec, jump, gag }: SceneStage & { jump: boolean; gag: Gag | undefined }) {
   return (
     <div
       data-testid="scene-stage"
@@ -48,6 +50,7 @@ function StageMarker({ box, spec, jump }: SceneStage & { jump: boolean }) {
       data-characters={spec.characters.length}
       data-attendee-characters={spec.characters.filter((c) => c.attendee !== null).length}
       data-gag-at={spec.gags[0]?.at}
+      data-gag={gag}
       data-jump={jump || undefined}
       className="invisible absolute"
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
@@ -74,6 +77,20 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       return next
     })
   }, [])
+  // Gag each stage's scene plays now, as the renderer reports it (FR-031), keyed by its spec.
+  const [gags, setGags] = useState<ReadonlyMap<SceneSpec, Gag>>(() => new Map())
+  useEffect(
+    () =>
+      watchGags((spec, gag) =>
+        setGags((current) => {
+          const next = new Map(current)
+          if (gag) next.set(spec, gag)
+          else next.delete(spec)
+          return next
+        }),
+      ),
+    [],
+  )
   const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engine = useRef<SceneEngine | null>(null)
@@ -158,7 +175,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
           .filter(({ box }) => box.top >= layout.viewTop - 1)
           .map((stage) => {
             const key = stageKeyOf(stage.box)
-            return <StageMarker key={key} {...stage} jump={jumping.has(key)} />
+            // A paused or still engine draws no gag, whatever it last reported.
+            const gag = shown.state === 'running' ? gags.get(stage.spec) : undefined
+            return <StageMarker key={key} {...stage} jump={jumping.has(key)} gag={gag} />
           })}
     </div>
   )

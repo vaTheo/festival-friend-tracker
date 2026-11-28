@@ -20,6 +20,11 @@ export interface SceneEngineOptions {
   onState(state: EngineState, ready: boolean): void
   /** Governor step down (FR-026): level 1 asks the overlay for specs capped at 3 characters. */
   onDetail?(level: DetailLevel): void
+  /**
+   * Default true. The card stage (R15) passes false: it draws one known scene, and building the three
+   * sample kinds would only delay its first frame.
+   */
+  prewarm?: boolean
 }
 
 export interface SceneEngine {
@@ -65,6 +70,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   // Kept alive, never drawn: disposing them would release the shader programs they warmed.
   let samples: BuiltScene[] = []
   const prewarm = () => {
+    if (opts.prewarm === false) return
     for (const scene of samples) scene.dispose()
     samples = sampleSpecs().map((spec) => buildScene(spec))
     renderer.prewarm(samples)

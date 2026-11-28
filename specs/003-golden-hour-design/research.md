@@ -327,6 +327,14 @@ questions, so every open point is decided here with its reason.
     like the first one after `start()` and feeds the governor no gap. Without it, one jump counts
     for dozens of late periods and drops straight to level 2. Gags run on the engine time, the raw
     rAF timestamp / 1000 passed to `draw`, modulo 600 s (not counted from the engine's start).
+    *As built (T071)*: `createFrameLoop` passes `gapMs` undefined when more than 1000 ms passed
+    since its previous frame (exactly 1000 ms is still a gap). Every gag lasts `GAG_S` = 2.8 s
+    (f3-gags-card looks 0.5 s in and expects it gone 3.5 s in). The renderer sets each stage's gag
+    before every draw (`playingGag(spec.gags, time)`), and null on every still draw (still mode,
+    governor level 2, cached still targets), so no gag ever plays still. A circus whose troupe has
+    no juggler or slackliner plays the gag with a decorative guest act (`gag-guest`, never a person
+    colour); the river gag always uses a guest diver. The overlay shows `data-gag` only while its
+    state is `running`. Details in the book, `architecture/050-scene-overlay.md` "Rare gags".
   - Context loss: `webglcontextlost` → `preventDefault()`, state `lost`, scenes hidden;
     `webglcontextrestored` → rebuild and resume (FR-024). WebGL unavailable at creation → state
     `unsupported`, no retry, no message, until the next reload (spec assumption).
@@ -473,6 +481,20 @@ questions, so every open point is decided here with its reason.
   `segment: -1`, `maxCharacters: 8`) on its own small canvas. Two contexts in total, never more. On
   phone or without WebGL the box shows the CSS sunset gradient only. Cuttable: if SC-004 card
   opening exceeds 1 s or the schedule slips, keep the gradient box only.
+- *As built (T072, T073)*: `CardStage.tsx` waits for the sheet content's `getAnimations()` to
+  finish, then one rAF, then imports `scene-engine` and creates the engine with `prewarm: false`
+  (it draws one known scene; the three sample kinds would only delay its first frame) and no
+  `maxCharacters`, so the card cap of 8 applies. The engine is disposed when the card unmounts;
+  a governor step lowers the cap through `detailOf`; a `ResizeObserver` follows the sheet width.
+  Camera fit: the stage box is 160 px but `freeHeight` is 104 px, the ground under the dates pill,
+  so the 8 characters fit across the ~416 px sheet and stand below the pill (with 160 only about 3
+  oversized characters showed, R19 scaling rule). The dates moved from the old dusk band into a
+  `bg-dusk/85` pill at the stage's top left, a sibling of the `aria-hidden` box so screen readers
+  still read them. *Deviation*: without WebGL on desktop, `data-scenes-ready` turns `true` once
+  the engine attempt fails (after the open animation, one frame and the chunk import), not at
+  first render: probing support beforehand would open a short-lived third context and break the
+  two-context rule. Phone stays `true` at once. Under the e2e clock the governor reads page time,
+  so the `31-card-stage` capture drives the installed clock (`shootDriven`).
 - **Rationale**: FR-032, Story 5 scenarios 4–5.
 - **Alternatives considered**: reusing the calendar canvas (the card sheet covers it; z-order and
   scissor conflict); glTF hero characters (see R10).
@@ -653,7 +675,7 @@ questions, so every open point is decided here with its reason.
   bar colours g0 / g1 (canopy, booth front, flags) → `SUN` / `TANGERINE` (the builder never sees
   bar colours); booth and speaker cones → `SCENE_PANTS[4]`; wood → `SCENE_HAIR[1]`; LEDs and totem
   discs → `SUN`; lycra shine → `SAND` at 0.35; dust → `SUN_GLOW` / `SAND`; mandala → `SUN` / `SAND`.
-  Not ported here: confetti and `rare` events (US3/US5 gags). Open: the crowd stays capped at 6 per
+  Confetti (the `confetti` gag) is ported in T071; other `rare` events are not. Open: the crowd stays capped at 6 per
   row (DJ included) by `sceneSpec`, sparser than the mock-up's 6–15; raising it is a data-model
   change left to the owner.
 - *Implementation note (T051)*: (j) Circus, `activities/circus.ts`, same `KindStage` shape. The
@@ -675,8 +697,8 @@ questions, so every open point is decided here with its reason.
   `SCENE_HAIR[1]`; ring sawdust → `SCENE_HAIR[3]`; ropes and strings → `DUSK` / `INK`; lanterns and
   fire glow → `SUN_GLOW`; LED poi → `SCENE_OUTFITS[11]` / `[10]` / `[3]`, fire poi `SUN_GLOW`;
   drums `TERRACOTTA` / `SUN`; stilt stripes `SAND` + the character's own outfit, so a person colour
-  stays on its attendee. Not ported: `jugglerDrop` / `slacklineFall` rare events (US3/US5 gags)
-  and the forced crown hats on stilts and lyra (the accessory comes from the spec).
+  stays on its attendee. `jugglerDrop` / `slacklineFall` are ported in T071. Not ported: the forced
+  crown hats on stilts and lyra (the accessory comes from the spec).
 - *Implementation note (T052)*: (k) River, `activities/river.ts`, same `KindStage` shape; every
   river prop group now holds meshes (no empty anchor is left on any kind). `KindStage.layout`
   gets a third argument `StageFrame` (side inset, ground z of the window bottom, `ground(far)` the
@@ -704,7 +726,7 @@ questions, so every open point is decided here with its reason.
   token would need `golden-hour.ts` and its `src/index.css` mirror (later task, owner's call). Not
   ported: the `zTex` "z" sprites over the napper, the points-based guitar notes (now small `SAND`
   head-and-stem meshes) and the campfire sparks, all needing a 2D canvas texture jsdom lacks; the
-  rare `cannonballSplash` gag stays with US3/US5.
+  rare `cannonballSplash` gag is ported in T071 (a guest diver, not the cannonball act).
 - **Rationale**: the owner chose the mock-up's look; without these values the target cannot be
   reproduced from the artifacts.
 

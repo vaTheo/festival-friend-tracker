@@ -161,6 +161,7 @@ src/
 │   │   ├── useStages.ts                       # NEW: dirty flags (scroll, resize, mutation, data) →
 │   │   │                                      #   StageBox[] + SceneSpec per stage
 │   │   ├── governor.ts                        # NEW: pure frame-time governor (levels 0/1/2)
+│   │   ├── gag-mirror.ts                      # T071: renderer → overlay `data-gag` (no three)
 │   │   └── engine/                            # lazy chunk; the only importers of `three`
 │   │       ├── scene-engine.ts                # lazy entry: createSceneEngine(canvas, opts) →
 │   │       │                                  #   { setStages, redraw, setMode, dispose }
@@ -168,6 +169,7 @@ src/
 │   │       │                                  #   still mode, context loss, ready signal
 │   │       ├── build-scene.ts                 # SceneSpec + rect → THREE.Scene, camera, updaters
 │   │       ├── characters.ts                  # procedural chibi + toon materials
+│   │       ├── activities/gags.ts             # T071: gag schedule (GAG_S), GagPlayer hand-off
 │   │       ├── activities/dancefloor.ts       # stomper, armsUp, spinner, totem, dj, confetti gag
 │   │       ├── activities/circus.ts           # juggler, poi, hoop, stilts, slackline, drums, lyra, gags
 │   │       ├── activities/river.ts            # swimmer, paddle, cannonball, hammock, tent, guitar, gag

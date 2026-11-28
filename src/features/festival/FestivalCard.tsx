@@ -11,6 +11,7 @@ import {
 import { formatDateRange } from '@/domain/dates'
 import type { Festival, Person } from '@/domain/types'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
+import { CardStage } from '@/features/festival/CardStage'
 import { PersonChoices } from '@/features/people/IdentityPicker'
 import { PersonDot } from '@/features/people/PersonDot'
 
@@ -89,10 +90,13 @@ export function FestivalCard({
 
   return (
     <div className="grid gap-4 text-sm">
-      {/* Dusk band: the card stage (R15, T070+) takes this place on desktop later. */}
-      <div className="relative overflow-hidden rounded-2xl bg-dusk px-4 pt-3 pb-5 text-background">
-        <p className="text-base font-semibold">{formatDateRange(festival)}</p>
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-(image:--sunset-gradient)" />
+      {/* The dates sit on the stage's dusk sky, outside its aria-hidden box so they stay readable;
+          top-left keeps them off the characters standing at the bottom. */}
+      <div className="relative">
+        <CardStage festival={festival} attendeeColors={attendees.map((p) => p.color)} />
+        <p className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] rounded-xl bg-dusk/85 px-3 py-1.5 text-base font-semibold text-background">
+          {formatDateRange(festival)}
+        </p>
       </div>
 
       <dl className={`${SECTION} divide-y divide-border py-1`}>

@@ -1,9 +1,13 @@
 // The one WebGL context of the calendar (003 R5, R11): each stage is drawn into its own viewport,
 // scissored to the scroller below the weekday header, and a capped rAF loop drives the animation.
-// Each renderer owns a frame-time governor (FR-026) fed with the cost of its animated draws.
+// Each renderer owns a frame-time governor (FR-026) fed with the cost of its animated draws, and
+// schedules the stages' rare gags (FR-031) on the time it draws them at, never on a still draw.
 import * as THREE from 'three'
+import type { Gag } from '@/domain/scene-spec'
 import type { StageBox } from '@/domain/stage-layout'
 import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
+import { reportGag } from '@/features/scenes/gag-mirror'
+import { gagPlayerOf, playingGag, type GagPlayer } from './activities/gags'
 import type { BuiltScene } from './build-scene'
 
 export interface DrawItem {
@@ -74,6 +78,9 @@ function clip(box: StageBox, viewTop: number, width: number, height: number) {
 
 const STILL_FILLS_PER_DRAW = 2
 
+// Longer than this between two animated frames is a resumed tab or a jumped clock, not slowness.
+const RESUME_GAP_MS = 1000
+
 interface Cached {
   target: THREE.WebGLRenderTarget
   key: string
@@ -100,6 +107,35 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const cache = new Map<BuiltScene, Cached>()
   const blitMaterial = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })
   const blitScene = new THREE.Scene().add(new THREE.Mesh(blitGeometry, blitMaterial))
+  // Each stage's gag player (null: its kind registered none) and the gag last mirrored for it.
+  const players = new WeakMap<BuiltScene, GagPlayer | null>()
+  const shownGags = new Map<BuiltScene, { player: GagPlayer; kind: Gag }>()
+
+  /** Starts, moves or stops the gag of `built` for a draw at `time` (null: still, no gag). */
+  const gag = (built: BuiltScene, time: number | null) => {
+    let player = players.get(built)
+    if (player === undefined) {
+      player = gagPlayerOf(built.scene.children) ?? null
+      players.set(built, player)
+    }
+    if (!player) return
+    const now = time === null ? null : playingGag(player.spec.gags, time)
+    player.set(now)
+    const shown = shownGags.get(built)
+    if (shown?.kind === now?.kind) return
+    if (now) shownGags.set(built, { player, kind: now.kind })
+    else shownGags.delete(built)
+    reportGag(player.spec, now?.kind ?? null)
+  }
+
+  /** Mirrors the end of the gags of stages no longer drawn (all of them without `live`). */
+  const endGags = (live?: Set<BuiltScene>) => {
+    for (const [built, { player }] of shownGags) {
+      if (live?.has(built)) continue
+      shownGags.delete(built)
+      reportGag(player.spec, null)
+    }
+  }
 
   // The canvas follows the scroller box through CSS; the buffer follows the canvas here.
   const fit = () => {
@@ -147,6 +183,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   /** Frees targets of stages that left the item list (rebuilt or gone). */
   const prune = (items: DrawItem[]) => {
     const live = new Set(items.map(({ built }) => built))
+    endGags(live)
     for (const [built, entry] of cache) {
       if (live.has(built)) continue
       entry.target.dispose()
@@ -170,6 +207,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     let drawn = 0
     fillsLeft = STILL_FILLS_PER_DRAW
     for (const { box, freeHeight, built, stillTime } of items) {
+      gag(built, time)
       const area = clip(box, viewTop, width, height)
       if (!area) continue
       const w = box.right - box.left
@@ -221,6 +259,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     },
     dispose() {
       prune([])
+      endGags()
       blitMaterial.dispose()
       renderer.dispose()
       loseLater(canvas, renderer)
@@ -231,7 +270,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
 /**
  * rAF loop capped by `frameMs()`, read every frame so a governor step applies at once (32 ms = the
  * mock-up's 30 fps); `frame` gets the rAF timestamp (never `Date.now()`, frozen in e2e) and the ms
- * since the previous frame it ran, undefined on the first frame after `start()`.
+ * since the previous frame it ran, undefined on the first frame after `start()` and after a gap
+ * over 1 s (research R11, T071: one `page.clock.fastForward` would otherwise count as dozens of
+ * late frames and drop the governor to still mode, so the gag it jumps to would never show).
  */
 export function createFrameLoop(frame: (now: number, gapMs?: number) => void, frameMs: () => number): FrameLoop {
   let id = 0
@@ -239,7 +280,7 @@ export function createFrameLoop(frame: (now: number, gapMs?: number) => void, fr
   const tick = (now: number) => {
     id = requestAnimationFrame(tick)
     if (now - last < frameMs()) return
-    const gap = Number.isFinite(last) ? now - last : undefined
+    const gap = now - last <= RESUME_GAP_MS ? now - last : undefined
     last = now
     frame(now, gap)
   }

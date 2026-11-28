@@ -1,10 +1,12 @@
 import * as THREE from 'three'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import * as goldenHour from '@/domain/golden-hour'
 import { PERSON_COLORS } from '@/domain/palette'
 import { sceneSpec } from '@/domain/scene-spec'
-import type { SceneInput, SceneKind, SceneSpec } from '@/domain/scene-spec'
+import type { Activity, Gag, SceneInput, SceneKind, SceneSpec } from '@/domain/scene-spec'
+import { GAG_S, gagPlayerOf, playingGag } from '@/features/scenes/engine/activities/gags'
 import { buildScene } from '@/features/scenes/engine/build-scene'
+import { createFrameLoop } from '@/features/scenes/engine/renderer'
 
 // 003 T048: the scene graph built from a SceneSpec (no renderer, jsdom). Characters and props are
 // found by name so the activity and prop ports (T050–T052) can change their insides freely.
@@ -507,4 +509,166 @@ test('no person colour is in the skin, hair, pants or decorative outfit palettes
   const persons = new Set(PERSON_COLORS.map((color) => color.toLowerCase()))
   const looks = [...goldenHour.SCENE_SKIN, ...goldenHour.SCENE_HAIR, ...goldenHour.SCENE_PANTS, ...goldenHour.SCENE_OUTFITS]
   expect(looks.filter((color) => persons.has(color.toLowerCase()))).toEqual([])
+})
+
+// 003 T071: rare gags (FR-031). The renderer drives them through the player each kind registers on
+// its prop groups; these tests stand in for the renderer, so no WebGL is needed.
+
+/** Meshes under `root` drawn now: visible themselves and through every ancestor. */
+function shownMeshesIn(root: THREE.Object3D): THREE.Mesh[] {
+  const shown: THREE.Mesh[] = []
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return
+    for (let node: THREE.Object3D | null = child; node; node = node.parent) if (!node.visible) return
+    shown.push(child)
+  })
+  return shown
+}
+
+/** Meshes drawn now under any object named `gag-<kind>` (or any gag object when `kind` is omitted). */
+function shownGagMeshes(scene: THREE.Object3D, kind?: Gag): THREE.Mesh[] {
+  const roots: THREE.Object3D[] = []
+  scene.traverse((child) => {
+    if (kind ? child.name === `gag-${kind}` : child.name.startsWith('gag-')) roots.push(child)
+  })
+  return [...new Set(roots.flatMap(shownMeshesIn))]
+}
+
+interface GagCase {
+  name: string
+  gag: Gag
+  spec: SceneSpec
+  /** Circus gags: the performer playing it, when the troupe has one (else a guest act pops in). */
+  performer?: Activity
+}
+
+function circusSpec(has: Activity, wanted: boolean): SceneSpec {
+  for (const festivalId of IDS) {
+    const spec = sceneSpec(input(festivalId, { days: 5 }))
+    if (spec.kind === 'circus' && spec.characters.some((c) => c.activity === has) === wanted) return spec
+  }
+  throw new Error(`no seeded circus ${wanted ? 'with' : 'without'} ${has}`)
+}
+
+const GAG_CASES: GagCase[] = [
+  { name: 'confetti on a dancefloor', gag: 'confetti', spec: specOfKind('dancefloor') },
+  { name: 'cannonball splash on a river', gag: 'cannonballSplash', spec: specOfKind('river') },
+  { name: 'juggler drop by the troupe juggler', gag: 'jugglerDrop', spec: circusSpec('juggler', true), performer: 'juggler' },
+  { name: 'juggler drop by a guest juggler', gag: 'jugglerDrop', spec: circusSpec('juggler', false) },
+  { name: 'slackline fall by the troupe slackliner', gag: 'slacklineFall', spec: circusSpec('slackline', true), performer: 'slackline' },
+  { name: 'slackline fall by a guest slackliner', gag: 'slacklineFall', spec: circusSpec('slackline', false) },
+]
+
+const PHASES = [0.1, 0.35, 0.6, 0.85]
+
+describe('scene gags', () => {
+  // Given le calendrier de gags d'un SceneSpec
+  // When on lit le gag joué à différents instants du temps moteur
+  // Then il joue de at à at + GAG_S, rien avant ni après, et revient toutes les 600 s
+  test('playingGag follows the schedule on the engine time modulo 600 s', () => {
+    const { gags } = specOfKind('circus')
+    const [first] = gags
+    expect(GAG_S).toBeGreaterThan(0.5)
+    expect(GAG_S).toBeLessThan(3.4)
+    expect(playingGag(gags, first.at - 0.1)).toBeNull()
+    expect(playingGag(gags, first.at + 0.5)).toEqual({ kind: first.kind, u: expect.closeTo(0.5 / GAG_S, 5) })
+    expect(playingGag(gags, first.at + GAG_S + 0.05)).toBeNull()
+    expect(playingGag(gags, 600 + first.at + 0.5)?.kind).toBe(first.kind)
+    expect(playingGag(gags, 1800 + first.at + 1)?.kind).toBe(first.kind)
+    for (const gag of gags) expect(playingGag(gags, gag.at + 0.2)?.kind).toBe(gag.kind)
+    expect(playingGag([], first.at + 0.5)).toBeNull()
+  })
+
+  // Given une scène de chaque gag, avec ou sans l'artiste qui le joue
+  // When le renderer annonce le gag à plusieurs instants puis l'arrête (null, comme en mode immobile)
+  // Then le gag se voit à chaque instant, puis plus rien du gag ne se voit
+  test.each(GAG_CASES)('$name shows while set and vanishes once cleared', ({ gag, spec }) => {
+    const built = buildScene(spec, { width: 540, height: 130, freeHeight: 70 })
+    const player = gagPlayerOf(built.scene.children)
+    expect(player, 'a gag player registered on the prop groups').toBeDefined()
+    expect(player?.spec).toBe(spec)
+    built.update(spec.stillTime, true)
+    expect(shownGagMeshes(built.scene)).toEqual([])
+    for (const u of PHASES) {
+      player?.set({ kind: gag, u })
+      built.update(spec.gags[0].at + u * GAG_S)
+      expect(shownGagMeshes(built.scene, gag).length, `${gag} at u=${u}`).toBeGreaterThan(0)
+    }
+    player?.set(null)
+    built.update(spec.stillTime, true)
+    expect(shownGagMeshes(built.scene)).toEqual([])
+  })
+
+  // Given un cirque avec ou sans jongleur (ou funambule)
+  // When le gag de cet artiste joue
+  // Then c'est l'artiste de la troupe qui le joue s'il existe, sinon un invité surgit (jamais les deux)
+  test.each(GAG_CASES.filter((c) => c.gag !== 'confetti' && c.gag !== 'cannonballSplash'))('$name: who plays it', ({ gag, spec, performer }) => {
+    const built = buildScene(spec, { width: 540, height: 130, freeHeight: 70 })
+    gagPlayerOf(built.scene.children)?.set({ kind: gag, u: 0.6 })
+    built.update(spec.gags[0].at + 0.6 * GAG_S)
+    const guests = namedChildren(built.scene, 'gag-guest').filter((guest) => shownMeshesIn(guest).length > 0)
+    const inTroupe = shownGagMeshes(built.scene, gag).filter((m) => {
+      for (let node: THREE.Object3D | null = m; node; node = node.parent) if (node.name === 'character') return true
+      return false
+    })
+    if (performer) {
+      expect(guests).toEqual([])
+      expect(inTroupe.length).toBeGreaterThan(0)
+    } else {
+      expect(guests).toHaveLength(1)
+      expect(inTroupe).toEqual([])
+    }
+  })
+
+  // Given chaque gag sur la plus petite zone (72 px), une journée et une semaine large à 1920 px
+  // When il joue du début à la fin
+  // Then chacun de ses maillages visibles reste dans la largeur et au-dessus du bas de la zone
+  test.each(GAG_CASES)('$name stays inside the stage at every size', ({ gag, spec }) => {
+    const built = buildScene(spec)
+    const player = gagPlayerOf(built.scene.children)
+    for (const size of [{ width: 72, height: 120, freeHeight: 60 }, { width: 150, height: 120, freeHeight: 60 }, { width: 1300, height: 190, freeHeight: 110 }]) {
+      built.setSize(size)
+      for (let u = 0.02; u < 1; u += 0.06) {
+        player?.set({ kind: gag, u })
+        built.update(spec.gags[0].at + u * GAG_S)
+        built.scene.updateMatrixWorld(true)
+        const { left, right } = built.camera
+        for (const mesh of shownGagMeshes(built.scene, gag)) {
+          const at = mesh.getWorldPosition(new THREE.Vector3())
+          const where = `${gag} at ${size.width} px, u=${u.toFixed(2)}`
+          expect(at.x, where).toBeGreaterThanOrEqual(left)
+          expect(at.x, where).toBeLessThanOrEqual(right)
+          expect(at.clone().project(built.camera).y, where).toBeGreaterThan(-1)
+        }
+      }
+    }
+  })
+})
+
+describe('frame loop', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  // Given la boucle d'animation qui tourne image après image
+  // When une image arrive plus d'une seconde après la précédente (onglet repris, horloge sautée)
+  // Then elle est passée comme une première image (aucun écart pour le gouverneur), les suivantes non
+  test('a frame gap over 1 s reaches the frame as a first frame', () => {
+    const queued: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => queued.push(callback))
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+    const seen: [number, number | undefined][] = []
+    const loop = createFrameLoop((now, gap) => seen.push([now, gap]), () => 32)
+    loop.start()
+    for (const now of [1000, 1040, 6040, 6080, 7080, 8081]) queued.shift()?.(now)
+    loop.stop()
+    expect(seen).toEqual([
+      [1000, undefined],
+      [1040, 40],
+      [6040, undefined],
+      [6080, 40],
+      [7080, 1000],
+      [8081, undefined],
+    ])
+  })
 })

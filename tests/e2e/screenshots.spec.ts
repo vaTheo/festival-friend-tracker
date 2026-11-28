@@ -20,6 +20,9 @@ async function settled(page: Page) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   // The overlay lands with T042; until then there is no scene to wait for.
   if ((await page.locator('[data-testid="scene-overlay"]').count()) > 0) await scenesReady(page)
+  // T073: an open festival card waits for its stage (scene drawn on desktop, gradient at once otherwise).
+  const stage = page.getByTestId('card-stage')
+  if ((await stage.count()) > 0) await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
 }
 
 /** `<name>-phone.png`, `<name>-desktop.png`, or `<name>-desktop-1920.png` when the desktop page is 1920 wide. */
@@ -466,6 +469,18 @@ test.describe('screenshots @screenshots', () => {
   // T061: the SC-004 volume with scenes animated, the case the perf budgets must hold under.
   test.describe('scenes animated', () => {
     test.use({ reducedMotion: 'no-preference' })
+
+    // T073 (Story 5): the card stage animated on desktop (8 characters under the dates pill); phone
+    // keeps the sunset gradient only. Installed clock: the governor reads page time, so six busy
+    // workers cannot step the card scene down to 3 characters before the capture.
+    test('31 card stage', async ({ page }) => {
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      const stage = dialog(page).getByTestId('card-stage')
+      await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
+    })
 
     test('32 fifty festivals', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')

@@ -66,9 +66,11 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
 Engine API (kept by the real engine of T045):
 
 ```ts
-createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level) })
+createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level), prewarm? })
   → { setStages(stages, viewTop), redraw(), setMode(mode), dispose() }
 ```
+
+- `prewarm` defaults to `true`; the card stage passes `false` (see "Card stage").
 
 - It throws when WebGL is unavailable.
 - `setStages` with a changed stage set reports `ready = false` synchronously, then `true` after
@@ -86,7 +88,9 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, sky, ground, one group per prop, one chibi per `CharacterSpec`; the kind's layout comes from a `KindStage` |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
 | `props.ts` | the `Piece`, `StageFrame` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
-| `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, the DJ `booth`, prop layout, crowd placement, dust and the shared drop |
+| `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, the DJ `booth`, prop layout, crowd placement, dust, the shared drop and the `confetti` gag |
+| `activities/circus.ts`, `activities/river.ts` | the circus and river kinds, with the `jugglerDrop` / `slacklineFall` and `cannonballSplash` gags |
+| `activities/gags.ts` | gag schedule (`playingGag`, `GAG_S`), the `GagPlayer` registry and the per-performer gag state (no runtime `three` import) |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
 - One `WebGLRenderer` (`alpha`, pixel ratio ≤ 1.5, transparent clear colour, `autoClear` off).
@@ -160,7 +164,9 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   level 0 goes straight to 2. Capping characters cannot rescue such a device, and the level-1
   rebuild of every scene would be one more long frame.
 - `createFrameLoop` passes `gapMs` to its callback (undefined on the first frame after `start()`;
-  `stop()` resets it, so a resumed loop never reports the pause as one late frame).
+  `stop()` resets it, so a resumed loop never reports the pause as one late frame). A gap over
+  1000 ms (tab resumed, `page.clock.fastForward`) is also passed as undefined (T071): one clock
+  jump would otherwise count as dozens of late frames and drop the scenes to still mode.
 - After a step the average and the count restart: the new level is judged on its own frames, not
   on the average left by the more expensive one. It never steps back up (no oscillation).
 - The renderer owns one governor per canvas, because it holds the draw: it times every animated
@@ -286,6 +292,58 @@ Markers (`scene-stage`, contract in `contracts/ui-delta.md`) exist only while th
 `running`, `still` or `paused`, one per drawn stage. A stage whose top is above `viewTop` (a top
 row partly scrolled under the sticky header) gets no marker, since a marker box is the whole stage
 and must stay below the header; the engine still receives it and clips it.
+
+## Rare gags
+
+Each `SceneSpec` carries seeded `gags` (`at` seconds, kind from the scene kind; data-model
+"Gags", FR-031). T071 plays them (research R11 "As built (T071)").
+
+- **Clock.** Engine time is the raw rAF timestamp / 1000, modulo 600 s, not counted from the
+  engine's start: f3-gags-card jumps the page clock to `data-gag-at` and expects the gag.
+  `playingGag(gags, time)` returns `{ kind, u }` while `at ≤ t < at + GAG_S` (2.8 s, the same for
+  every kind), else null.
+- **Hand-off.** `build-scene.ts` and `scene-engine.ts` know nothing of gags. Each kind's stage
+  registers a `GagPlayer { spec, set(now) }` in a `WeakMap` keyed by its prop groups (every spec
+  has at least one prop, and the groups are the scene's children); the renderer finds it with
+  `gagPlayerOf(built.scene.children)` and caches it per `BuiltScene`. Before each draw of a stage
+  it calls `player.set(playingGag(spec.gags, time))`, and `set(null)` on every still draw (still
+  mode, governor level 2, cached still targets): no gag ever plays still. The troupe's juggler and
+  slackliner read their own gag through `setActGag` / `actGag` (a `WeakMap<CharacterSpec, GagNow>`).
+- **Gags.** Dancefloor `confetti`: a cannon on each speaker fires two volleys of tumbling confetti
+  and the crowd jumps on the bang. River `cannonballSplash`: a guest sprints along the bank, leaps
+  in a tucked flip, makes an oversized splash (column, crown of drops, ring), surfaces and waves.
+  Circus `jugglerDrop`: the juggler throws too high, a ball bonks its head, it stands dazed under
+  stars, the balls fly back. Circus `slacklineFall`: the slackliner wobbles, falls on its bottom,
+  sits seeing stars, climbs back. When the troupe lacks that performer, a guest act pops in at the
+  front of the ring. Guests are decorative (outfit from `SCENE_OUTFITS`, never a person colour,
+  FR-019), rooted in a group named `gag-guest` (apparatus `gag-juggler` / `gag-slackline`), so
+  character counts and act lookups do not change; their looks come from separate streams (seed+5
+  confetti, +9 river, +11 circus), so no existing draw moved. Sweat drops and dizzy stars sit in
+  groups named `gag-<kind>`. Every visible gag mesh stays inside the stage width and above its
+  bottom from 72 px to 1300 px (unit test).
+- **Mirror.** The renderer calls `reportGag(spec, kind | null)` (`src/features/scenes/gag-mirror.ts`,
+  no React, no `three`) when a stage's gag starts or ends, ends a stage's gag when the stage is
+  pruned, and ends all of them on `dispose`. `SceneOverlay` subscribes with `watchGags`, keeps a
+  `Map<SceneSpec, Gag>` and renders `data-gag` on the matching `scene-stage` marker only while its
+  state is `running` (a loop paused mid-gag keeps the last value it reported). The card stage's
+  renderer reports too; those specs never match a marker.
+
+## Card stage
+
+`src/features/festival/CardStage.tsx` (Story 5, FR-032, research R15 "As built"): a 160 px
+`card-stage` box (`aria-hidden`, `--sunset-gradient`) at the top of `FestivalCard`; the date range
+sits over it in a `bg-dusk/85` pill, outside the hidden box.
+
+- Desktop (`SCENES_QUERY`): after the sheet content's open animation (`getAnimations().finished`)
+  and one rAF, it imports `scene-engine` and creates a second engine on its own canvas with
+  `prewarm: false`. It draws `sceneSpec({ segment: -1, days: 7 })` with the card cap of 8
+  characters, camera fit `freeHeight` 104 px (ground under the dates pill). The canvas fades in
+  over `--dur-glow`; `data-scenes-ready` mirrors the engine's readiness.
+- Two contexts at most: the calendar overlay and the card. The card engine is disposed when the
+  card unmounts (sheet closed, other festival), follows reduced motion with `setMode`, a governor
+  step through `detailOf(level).maxCharacters`, and the sheet width through a `ResizeObserver`.
+- Phone: gradient only, no canvas, ready at once. Desktop without WebGL: the import or
+  `createSceneEngine` fails, the canvas is removed and ready turns `true` then (no probe context).
 
 ## Attendee jump
 
