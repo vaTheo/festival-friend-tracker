@@ -226,14 +226,16 @@ test.describe('Story 2: add a festival', () => {
 
   test('overlapping festivals stack; when they do not fit, "+N" opens the rest', async ({ page }) => {
     const third = { ...festivals.download, id: 'f-third', name: 'Troisième', startDate: '2027-06-20', endDate: '2027-06-20' }
-    await seed(page, { data: { ...seedData, festivals: [...seedData.festivals, third] } })
+    // Rows grow up to 160 px (feature 002): enough one-day festivals to overflow even the tallest row.
+    const others = ['A', 'B', 'C', 'D', 'E'].map((n) => ({ ...third, id: `f-other-${n}`, name: `Autre ${n}` }))
+    await seed(page, { data: { ...seedData, festivals: [...seedData.festivals, ...others, third] } })
     await page.goto('/')
 
     // Hellfest and Download overlap on 21 June: both bars are visible in that week.
     expect(await barDays(page, festivals.hellfest.id)).toContain('2027-06-21')
     expect(await barDays(page, festivals.download.id)).toContain('2027-06-21')
 
-    // Three festivals on 20 June do not fit: a "+N" link opens the hidden ones.
+    // Eight festivals on 20 June do not fit: a "+N" link opens the hidden ones.
     const more = dayCell(page, '2027-06-20').getByText(/^\+\d/)
     await expect(more).toBeVisible()
     await more.click()

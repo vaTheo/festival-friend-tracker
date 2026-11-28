@@ -35,10 +35,10 @@ description: "Task list for feature 002: full-page calendar, editable events, se
 **Goal**: no empty band under the grid at any size; rows adapt; top week kept on resize.
 **Independent test**: at 1280×800, 1920×1080 and 375×812 the grid bottom touches the window bottom; resize keeps the top week.
 
-- [ ] T007 [P] [US1] Write the failing Playwright test (grid bottom = viewport bottom ±1 px at 1280×800, 1920×1080, 375×812; row height within limits; resize keeps the top week; still no horizontal scroll at 375 px) in `tests/e2e/f2-fullpage.spec.ts`
-- [ ] T008 [US1] Make the app a full-height layout (`h-dvh` flex column; header, banner, month label fixed; calendar `flex-1 min-h-0`) in `src/App.tsx`
-- [ ] T009 [US1] Replace the fixed scroller height with fill-height + a `ResizeObserver` driving a CSS row-height variable from `src/domain/rows.ts`, keeping the top week anchored on resize, in `src/features/calendar/RollingCalendar.tsx`
-- [ ] T010 [US1] Playwright verification loop for Story 1: run `f2-fullpage` and all 001 e2e tests; screenshots of the calendar at 1280×800, 1920×1080, 375×812 (empty and seeded); open each, fix, repeat until clean
+- [x] T007 [P] [US1] Write the failing Playwright test (grid bottom = viewport bottom ±1 px at 1280×800, 1920×1080, 375×812; row height within limits; resize keeps the top week; still no horizontal scroll at 375 px) in `tests/e2e/f2-fullpage.spec.ts`
+- [x] T008 [US1] Make the app a full-height layout (`h-dvh` flex column; header, banner, month label fixed; calendar `flex-1 min-h-0`) in `src/App.tsx`
+- [x] T009 [US1] Replace the fixed scroller height with fill-height + a `ResizeObserver` driving a CSS row-height variable from `src/domain/rows.ts`, keeping the top week anchored on resize, in `src/features/calendar/RollingCalendar.tsx`
+- [x] T010 [US1] Playwright verification loop for Story 1: run `f2-fullpage` and all 001 e2e tests; screenshots of the calendar at 1280×800, 1920×1080, 375×812 (empty and seeded); open each, fix, repeat until clean
 
 **Checkpoint**: Story 1 test green; 001 suite green.
 

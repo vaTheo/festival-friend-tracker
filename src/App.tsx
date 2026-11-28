@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Festival, IsoDate } from '@/domain/types'
-import { RollingCalendar, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
+import { RollingCalendar, type CalendarPosition, type RollingCalendarHandle } from '@/features/calendar/RollingCalendar'
 import { FestivalCard } from '@/features/festival/FestivalCard'
 import { FestivalForm, festivalToForm } from '@/features/festival/FestivalForm'
 import { FestivalPanel } from '@/features/festival/FestivalPanel'
@@ -42,23 +42,24 @@ export default function App({ store }: AppProps) {
   const [panel, setPanel] = useState<Panel | null>(null)
   const [peopleOpen, setPeopleOpen] = useState(false)
   // Story 3: the calendar is back at the same place when a panel closes.
-  const savedScroll = useRef(0)
+  const savedScroll = useRef<CalendarPosition | null>(null)
   // T049: keyboard users land back on the bar or button that opened the panel.
   const returnFocus = useRef<HTMLElement | null>(null)
   const peopleButton = useRef<HTMLButtonElement>(null)
   /** `fallback` gets focus back when the opener sits in a panel or popover that will be gone. */
   const saveScroll = (fallback: HTMLElement | null = null) => {
-    savedScroll.current = calendar.current?.getScrollTop() ?? 0
+    savedScroll.current = calendar.current?.getPosition() ?? null
     const active = document.activeElement
     returnFocus.current = active instanceof HTMLElement && !active.closest('[role=dialog]') ? active : fallback
     // A pending phone range start would otherwise finish on the next tap.
     calendar.current?.cancelRangeSelection()
   }
   const restoreScroll = () => {
-    const top = savedScroll.current
-    calendar.current?.setScrollTop(top)
+    // A week row, not pixels: rows may have changed height meanwhile (banner, resize).
+    const saved = savedScroll.current
+    calendar.current?.setPosition(saved)
     // Focus returning to the page can move the scroller; restore after it too.
-    requestAnimationFrame(() => calendar.current?.setScrollTop(top))
+    requestAnimationFrame(() => calendar.current?.setPosition(saved))
   }
   const openPanel = (next: Panel) => {
     saveScroll()
@@ -98,11 +99,12 @@ export default function App({ store }: AppProps) {
     shownPanel?.mode === 'edit' ? 'Modifier le festival' : viewed && shownPanel?.mode === 'view' ? viewed.name : 'Ajouter un festival'
 
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    // Story 1 (002): exactly the window height; the calendar takes what the header leaves.
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+          className="flex shrink-0 items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
           <p>{error}</p>
           {/* Read-only: the reason stays on screen, since nothing will be saved (FR-013). */}
@@ -114,7 +116,7 @@ export default function App({ store }: AppProps) {
         </div>
       )}
 
-      <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
         <h1 className="mr-auto text-lg font-semibold">Festivals entre amis</h1>
         <IdentityPicker
           people={data.people}
@@ -136,7 +138,7 @@ export default function App({ store }: AppProps) {
         </div>
       </header>
 
-      <main className="px-4 pb-4">
+      <main className="flex min-h-0 flex-1 flex-col px-4">
         <RollingCalendar
           ref={calendar}
           festivals={data.festivals}
