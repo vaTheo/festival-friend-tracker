@@ -113,6 +113,46 @@ describe('store.updateFestival / store.deleteFestival', () => {
     expect(newer.deleteFestival('f1')).toBe(false)
   })
 
+  // Given f2 with Théo and Léa coming
+  // When it is edited with only Léa ticked
+  // Then fields and participants are saved together, other festivals untouched
+  test('updateFestival with participants saves both in one change', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(data) })
+    const store = createAppStore(storage, now)
+    expect(store.updateFestival('f2', edited, ['p2'])).toBe(true)
+    const saved = loadState(storage, now).data
+    expect(saved.festivals[1]).toMatchObject({ ...edited, id: 'f2' })
+    expect(saved.attendance).toEqual([
+      { festivalId: 'f1', personId: 'p1' },
+      { festivalId: 'f2', personId: 'p2' },
+    ])
+  })
+
+  // Given the browser storage refuses writes
+  // When f2 is edited with new fields and participants
+  // Then neither the fields nor the participants change
+  test('a failed edit leaves both the fields and the participants unchanged', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(data) })
+    const store = createAppStore(storage, now)
+    storage.failWrites = true
+    expect(store.updateFestival('f2', edited, ['p2'])).toBe(false)
+    expect(store.getState().data).toEqual(data)
+    expect(loadState(storage, now).data).toEqual(data)
+  })
+
+  // Given another tab deleted f2 after this tab loaded
+  // When this tab saves an edit of f2 with participants
+  // Then it reports failure and saves no attendance for the missing festival
+  test('editing a festival another tab deleted saves nothing for it', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(data) })
+    const store = createAppStore(storage, now)
+    storage.items.set(DATA_KEY, JSON.stringify({ ...data, festivals: [data.festivals[0]], attendance: [data.attendance[0]] }))
+    expect(store.updateFestival('f2', edited, ['p2'])).toBe(false)
+    const saved = loadState(storage, now).data
+    expect(saved.festivals.map((f) => f.id)).toEqual(['f1'])
+    expect(saved.attendance).toEqual([{ festivalId: 'f1', personId: 'p1' }])
+  })
+
   test('useAppData exposes both', () => {
     const store = createAppStore(new FakeStorage({ [DATA_KEY]: JSON.stringify(data) }), now)
     const { result } = renderHook(() => useAppData(store))

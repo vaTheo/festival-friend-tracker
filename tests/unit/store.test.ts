@@ -293,6 +293,50 @@ describe('store.addFestival', () => {
   })
 })
 
+describe('store.addFestival with participants (002 T014 fix)', () => {
+  const lea = { id: 'p2', name: 'Léa', color: '#16A34A' }
+  const withLea: AppData = { ...sample, people: [...sample.people, lea] }
+
+  // Given Théo and Léa in the list
+  // When a festival is added with both ticked
+  // Then one write saves the festival and its attendance together
+  test('saves the festival and its participants in one write', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(withLea) })
+    const store = createAppStore(storage, now)
+    let writes = 0
+    const setItem = storage.setItem.bind(storage)
+    storage.setItem = (key, value) => {
+      if (key === DATA_KEY) writes++
+      setItem(key, value)
+    }
+    const id = store.addFestival(formValues, ['p1', 'p2', 'ghost'])!
+    expect(writes).toBe(1)
+    const saved = JSON.parse(storage.getItem(DATA_KEY)!) as AppData
+    expect(saved.festivals.map((f) => f.id)).toEqual(['f1', id])
+    expect(saved.attendance.filter((a) => a.festivalId === id).map((a) => a.personId)).toEqual(['p1', 'p2'])
+  })
+
+  // Given the browser storage refuses writes
+  // When the user presses "Enregistrer" twice with participants
+  // Then nothing is saved, and once writes work again only one festival exists
+  test('a failed write saves nothing, so a retry cannot duplicate the festival', () => {
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(withLea) })
+    const store = createAppStore(storage, now)
+    storage.failWrites = true
+    expect(store.addFestival(formValues, ['p1', 'p2'])).toBeNull()
+    expect(store.addFestival(formValues, ['p1', 'p2'])).toBeNull()
+    expect(store.getState().data).toEqual(withLea)
+    expect(JSON.parse(storage.getItem(DATA_KEY)!)).toEqual(withLea)
+
+    storage.failWrites = false
+    const id = store.addFestival(formValues, ['p2'])
+    expect(id).not.toBeNull()
+    const saved = JSON.parse(storage.getItem(DATA_KEY)!) as AppData
+    expect(saved.festivals).toHaveLength(2)
+    expect(saved.attendance).toEqual([...withLea.attendance, { festivalId: id, personId: 'p2' }])
+  })
+})
+
 describe('final review fixes', () => {
   const lea = { id: 'p2', name: 'Léa', color: '#16A34A' }
   const otherTabWrites = (storage: FakeStorage, data: AppData) => storage.items.set(DATA_KEY, JSON.stringify(data))
