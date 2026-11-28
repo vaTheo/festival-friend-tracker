@@ -56,17 +56,31 @@ function clip(box: StageBox, viewTop: number, width: number, height: number) {
   return right > left && bottom > top ? { left, right, top, bottom } : null
 }
 
+interface Cached {
+  target: THREE.WebGLRenderTarget
+  key: string
+}
+
+// Still mode: a stage's picture depends only on its size and still time, so it is rendered once
+// into its own sRGB target and each scroll frame blits one textured quad per stage instead of
+// every character mesh (software GL in e2e and on machines without a GPU; the 002 drag e2e).
+const blitCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+const blitGeometry = new THREE.PlaneGeometry(2, 2)
+
 /** Throws when no WebGL2 context can be created (three needs WebGL2). */
 export function createStageRenderer(canvas: HTMLCanvasElement): StageRenderer {
   claim(canvas)
-  // No MSAA while a stage is only its sky quad: it smooths no edge (the window is a discard) and
-  // cost ~40 % per draw under SwiftShader. Revisit when characters land (T049).
+  // No MSAA: it cost ~40 % per draw under SwiftShader, and at the stage scale (characters ~25 px)
+  // the stepped edges only show when zoomed (T049 screenshot review, research R19 note f).
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
   renderer.setClearColor(0x000000, 0)
   renderer.autoClear = false
   let width = 0
   let height = 0
+  const cache = new Map<BuiltScene, Cached>()
+  const blitMaterial = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })
+  const blitScene = new THREE.Scene().add(new THREE.Mesh(blitGeometry, blitMaterial))
 
   // The canvas follows the scroller box through CSS; the buffer follows the canvas here.
   const fit = () => {
@@ -78,22 +92,65 @@ export function createStageRenderer(canvas: HTMLCanvasElement): StageRenderer {
     renderer.setSize(w, h, false)
   }
 
+  /** The stage rendered at its still time into a target of its device-pixel size. */
+  const still = (built: BuiltScene, w: number, h: number, freeHeight: number, stillTime: number): THREE.Texture => {
+    const ratio = renderer.getPixelRatio()
+    const pw = Math.max(1, Math.round(w * ratio))
+    const ph = Math.max(1, Math.round(h * ratio))
+    // The free height re-fits the camera, so it is part of what the picture depends on.
+    const key = `${pw}x${ph}:${freeHeight}@${stillTime}`
+    let entry = cache.get(built)
+    if (entry && entry.key === key) return entry.target.texture
+    if (!entry) {
+      entry = { target: new THREE.WebGLRenderTarget(pw, ph, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), key: '' }
+      cache.set(built, entry)
+    } else {
+      entry.target.setSize(pw, ph)
+    }
+    entry.key = key
+    built.update(stillTime)
+    renderer.setRenderTarget(entry.target)
+    renderer.clear()
+    renderer.render(built.scene, built.camera)
+    renderer.setRenderTarget(null)
+    return entry.target.texture
+  }
+
+  /** Frees targets of stages that left the item list (rebuilt or gone). */
+  const prune = (items: DrawItem[]) => {
+    const live = new Set(items.map(({ built }) => built))
+    for (const [built, entry] of cache) {
+      if (live.has(built)) continue
+      entry.target.dispose()
+      cache.delete(built)
+    }
+  }
+
   return {
     draw(items, viewTop, time) {
       fit()
       renderer.setScissorTest(false)
       renderer.clear()
       renderer.setScissorTest(true)
+      prune(items)
       let drawn = 0
       for (const { box, freeHeight, built, stillTime } of items) {
         const area = clip(box, viewTop, width, height)
         if (!area) continue
+        const w = box.right - box.left
+        const h = box.bottom - box.top
+        built.setSize({ width: w, height: h, freeHeight })
+        const texture = time === null ? still(built, w, h, freeHeight, stillTime) : null
         // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
-        renderer.setViewport(box.left, height - box.bottom, box.right - box.left, box.bottom - box.top)
+        renderer.setViewport(box.left, height - box.bottom, w, h)
         renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
-        built.setSize({ width: box.right - box.left, height: box.bottom - box.top, freeHeight })
-        built.update(time ?? stillTime)
-        renderer.render(built.scene, built.camera)
+        if (texture) {
+          blitMaterial.map = texture
+          renderer.render(blitScene, blitCamera)
+        } else {
+          built.update(time ?? stillTime)
+          renderer.render(built.scene, built.camera)
+        }
         drawn++
       }
       return drawn
@@ -103,6 +160,8 @@ export function createStageRenderer(canvas: HTMLCanvasElement): StageRenderer {
       return items.filter(({ box }) => clip(box, viewTop, width, height) !== null).length
     },
     dispose() {
+      prune([])
+      blitMaterial.dispose()
       renderer.dispose()
       loseLater(canvas, renderer)
     },

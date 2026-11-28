@@ -66,20 +66,28 @@ createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready) })
 
 ## Renderer
 
-Four files under `engine/` are the only importers of `three`, all inside the lazy chunk:
+Five files under `engine/` are the only importers of `three`, all inside the lazy chunk:
 
 | File | Role |
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
 | `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the 30 fps frame loop |
-| `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule) |
+| `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, one chibi per `CharacterSpec`, named prop anchors |
+| `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
 - One `WebGLRenderer` (`alpha`, pixel ratio ≤ 1.5, transparent clear colour, `autoClear` off).
-  No MSAA for now: a stage is only its sky quad, which has no edge to smooth, and MSAA cost about
-  40 % per draw under SwiftShader (headless e2e); to revisit when characters land (T049). Each draw clears the whole canvas once, then for every stage sets
+  No MSAA: it cost about 40 % per draw under SwiftShader (headless e2e), and at the stage scale
+  (characters about 25 px tall at 1280×800) the stepped edges only show when zoomed (T049
+  screenshot review). Each draw clears the whole canvas once, then for every stage sets
   `setViewport` over the whole stage box and `setScissor` over the part of it inside the canvas
   and below `viewTop` (WebGL counts y from the bottom). Stages with nothing visible are skipped.
+- Still mode caches each stage's picture: the stage is rendered once at `spec.stillTime` into its
+  own `WebGLRenderTarget` (sRGB, device-pixel size), keyed by size, free height and still time,
+  and every later draw (scroll, drag) blits that texture with one quad. Without it, each scroll
+  frame drew every character mesh again, which tripled the p90 scroll frame under SwiftShader
+  (25 → 63 ms) and timed out the 002 drag e2e. Targets of stages that leave the item list are
+  freed on the next draw. `running` renders the scenes directly, since they move every frame.
 - States: `running` loops on `requestAnimationFrame` capped at 30 fps, with time taken from the
   rAF timestamp (never `Date.now()`, frozen in e2e); `still` draws each stage once at
   `spec.stillTime` on `setStages`, `redraw` and `setMode`, skipping a `setStages` whose canvas size,
@@ -97,8 +105,33 @@ Four files under `engine/` are the only importers of `three`, all inside the laz
   dispose and recreate on the same element, and a context lost by force cannot be reused there.
 - The sky quad's geometry is shared by every stage; each stage owns its material. Outside the
   rounded window (16 px radius, 4 px inset) the shader discards, so the sand shows through the
-  transparent canvas. The window edge is a hard `discard`, not antialiased yet (to revisit with
-  the screenshot loop of T047).
+  transparent canvas. The window edge stays a hard `discard`: the T047 screenshots at 1280×800
+  and 1920×1080 show no visible stair-stepping at 1×.
+
+## Characters
+
+`characters.ts` ports the mock-up's `gradientMap`, `toon`, `mesh`, `stretch`, `chibi` and
+geometry table (research R19, implementation note T049).
+
+- **Shared GPU resources.** The geometry table `G` and the materials are module-level and shared
+  by every stage: `toon(color)` returns one cached `MeshToonMaterial` per colour (3-step
+  `NearestFilter` gradient map, warm rim injected by `onBeforeCompile`, one program for all).
+  A stage therefore owns only its sky material, and `BuiltScene.dispose` frees only that.
+- **Looks.** The shirt and sleeves are strictly `CharacterSpec.outfit` (an attendee's exact colour
+  or a `SCENE_OUTFITS` colour, FR-019). Skin, hair and pants come from `SCENE_SKIN`,
+  `SCENE_HAIR`, `SCENE_PANTS`, then accessory colours, from a looks stream seeded
+  `fnv1a(sunX:stillTime:looks)`, so the closed spec stream (R9) is untouched. Every colour is a
+  `golden-hour.ts` constant (`no-color-literals` guards it).
+- **Names.** Each chibi's root group is named `character` (with `userData.activity`); the dj
+  wears a headphones group named `dj` on its head. Each `spec.props` entry gets an empty group
+  named after the prop: an anchor that the kind ports (T050–T052) fill with meshes.
+- **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.35` (about 40 % of the
+  free height, R19), maps `CharacterSpec.depth` 0 → 1 to world z 0.8 → −1.0 (the front row's feet
+  stay above the stage bottom) and `CharacterSpec.x` across the camera width minus a 0.35 side
+  margin, recomputed in `setSize`. `update(time)` drives the idle bounce from
+  `CharacterSpec.phase` and `CharacterSpec.speed`.
+- **Lights.** A warm hemisphere (`MUTED` sky, `MAGENTA` ground) and a low `SUN_GLOW` key light
+  from the front left.
 
 ## Markers
 
