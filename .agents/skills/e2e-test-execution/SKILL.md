@@ -49,6 +49,8 @@ Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI t
 ```bash
 npm run perf
 ```
+- Un autre `vite preview` de ce projet (même sur un autre port) bloque celui de Playwright (« Found another Vite preview process ») : l'arrêter, ou lancer le sien avec `--bypass-lock`.
+- Dans un test `@perf`, ne pas attendre avec `getByText` : chaque essai lit le texte des ~735 cellules du calendrier et ce temps est mesuré. Préférer un sélecteur CSS ciblé (`[data-sonner-toast]`) ou une mesure dans la page.
 
 ### Règle de choix
 

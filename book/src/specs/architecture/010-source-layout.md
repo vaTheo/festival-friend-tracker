@@ -6,25 +6,26 @@ React so unit tests run fast; the UI is grouped by feature.
 ## `src/`
 
 - `main.tsx`: mounts `App` and loads `index.css` (Tailwind, shadcn theme, Geist font).
-- `App.tsx`: layout (header, calendar, panels), opens and closes panels, returns focus to the control that opened them.
+- `App.tsx`: layout (header, calendar, panels; exactly the window height), opens and closes panels, returns focus to the control that opened them, shows the move toasts and runs "Annuler".
 - `domain/`: pure TypeScript.
   - `types.ts`: `Festival`, `Person`, `Attendance`, `AppData`, `DATA_VERSION`.
   - `schema.ts`: zod schemas shared by the forms and the stored document.
   - `dates.ts`: `YYYY-MM-DD` arithmetic through UTC midnight, French formatting.
+  - `rows.ts`: week row height from the space left under the header (72 px, 64 px on phone, to 160 px).
   - `palette.ts`: the 12 person colours. `id.ts`: UUIDs, also outside secure contexts.
 - `storage/store.ts`: the only module that touches `localStorage`.
-  - Pure transforms `(data: AppData) => AppData`: `addFestival`, `updateFestival`, `deleteFestival`, `toggleAttendance`, `markComing`, `addPerson`, `updatePerson`, `deletePerson`.
+  - Pure transforms `(data: AppData) => AppData`: `addFestival` and `updateFestival` (with the ticked people, in one write), `deleteFestival`, `toggleAttendance`, `markComing`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `deletePerson`.
   - `createAppStore(storage, now)`: a small external store; `update()` re-reads the stored document, applies the change, writes it whole, and rolls back if the write fails.
   - `useAppData()`: React hook over `useSyncExternalStore`.
 - `features/calendar/`
-  - `RollingCalendar.tsx`: FullCalendar day grid over a long `visibleRange` inside a scroll container; widens the range near either end; desktop drag selection and phone two-tap selection.
+  - `RollingCalendar.tsx`: FullCalendar day grid over a long `visibleRange` inside a scroll container; widens the range near either end; desktop drag selection and phone two-tap selection; desktop drag and stretch of bars ([ADR-0004](700-adr/ADR-0004-desktop-drag-editing.md)). Its FullCalendar options are kept stable, since a changed option re-renders every rendered week.
   - `range.ts`: initial range (26 weeks back, 79 ahead), `widenRange` (+26 weeks), month label of a week.
   - `FestivalBar.tsx` + `dots.ts`: bar content, name then dots and "+N" fitted to the bar width.
-  - `MonthLabel.tsx`, `useDragAutoScroll.ts`: sticky month label, auto-scroll while dragging near an edge.
-- `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below), `FestivalCard` (read mode, "Je viens"), `FestivalForm`.
+  - `MonthLabel.tsx`, `useDragAutoScroll.ts`: sticky month label, auto-scroll while dragging a selection or a bar near an edge.
+- `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
-- `components/ui/`: shadcn/ui components (generated; `form.tsx` written by hand).
-- `lib/`: `cn()` and `useMediaQuery`.
+- `components/ui/`: shadcn/ui components (generated, Checkbox and Sonner included; `form.tsx` written by hand).
+- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px) and `TOUCH_QUERY` (coarse pointer or narrower).
 
 ## `tests/`
 

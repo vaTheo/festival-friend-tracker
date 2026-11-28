@@ -8,7 +8,7 @@ This section describes how festival-friend-tracker is built and the decisions be
 2. `010-source-layout.md`
 3. `020-data-and-storage.md`
 4. `030-ui-contract.md`
-5. `700-adr/` (ADR-0001 to ADR-0003)
+5. `700-adr/` ([index](700-adr/README.md), ADR-0001 to ADR-0004)
 6. `800-limits-roadmap.md`
 
 ## Use this section for
@@ -16,7 +16,7 @@ This section describes how festival-friend-tracker is built and the decisions be
 - understanding the app end to end before changing it
 - finding where a piece of logic lives
 - the stored data format and its guarantees
-- why FullCalendar, localStorage and shadcn/ui were chosen
+- why FullCalendar, localStorage and shadcn/ui were chosen, and why bar editing is desktop only
 
 ## Related sections
 
