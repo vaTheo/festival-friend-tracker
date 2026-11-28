@@ -36,9 +36,6 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         closeButtonAriaLabel: "Fermer",
-        classNames: {
-          toast: "cn-toast",
-        },
       }}
       {...props}
     />
