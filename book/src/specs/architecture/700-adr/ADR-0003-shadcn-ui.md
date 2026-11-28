@@ -20,7 +20,7 @@ were proposed: option A (MUI X Scheduler) and option B (shadcn/ui + FullCalendar
 
 - Components are source files in the repo, so the design feature can restyle them freely.
 - Radix primitives give focus trapping, Escape to close and labelled controls, which the accessibility tests rely on.
-- Keep styling neutral until the design feature (constitution principle V).
+- ~~Keep styling neutral until the design feature (constitution principle V).~~ Superseded by [ADR-0005](ADR-0005-golden-hour-design-tokens.md): the Golden Hour tokens restyle the components.
 
 ## Alternatives considered
 

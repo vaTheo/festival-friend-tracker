@@ -25,8 +25,13 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
 - Scènes (feature 003) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
-  `sceneStages`, `disableWebGL`, `loseContext` / `restoreContext`). L'état se lit sur
-  `scene-overlay`, jamais sur le canvas. `isSceneEngineRequest` reconnaît le moteur sous les deux
+  `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`). L'état se lit sur
+  `scene-overlay`, jamais sur le canvas. `disableWebGL(page)` s'appelle avant `page.goto` (script
+  d'init qui fait renvoyer `null` à `getContext('webgl'|'webgl2')`) ; `loseContext(page)` perd le
+  contexte du `scene-canvas` par `WEBGL_lose_context` et garde l'extension pour `restoreContext`.
+  Toute capture attend des scènes prêtes : `shoot()` appelle `scenesReady(page)`, `shootDriven()`
+  (horloge installée en pause, où une attente seule ne verrait jamais d'image) avance par
+  `driveUntil` jusqu'à `data-scenes-ready="true"` ; une capture écrite à la main fait de même. `isSceneEngineRequest` reconnaît le moteur sous les deux
   formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
   et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
 - `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet
@@ -35,8 +40,9 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   Timing : l'ordre des requêtes s'horodate côté Node. Le gouverneur se teste en comptant des images :
   horloge installée en cours de test, `performance.now` qui saute à chaque appel, `page.clock.runFor`.
 - `f3-motion` (Story 3) vérifie les micro-animations en `reducedMotion: 'no-preference'` : les
-  animations CSS ne suivent pas `page.clock`, on lit `getAnimations()` (fin ≤ 1000 ms) puis on attend
-  leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
+  animations CSS ne suivent pas `page.clock`, on lit `getAnimations({ subtree: true })` et la fin de
+  chacune par `effect.getComputedTiming().endTime` (≤ 1000 ms), lue dans un `waitForFunction` dès la
+  première image où l'animation existe, puis on attend leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
   des barres est comparé à un onglet en mouvement réduit.
 - `f3-gags-card` (Story 5) vérifie les gags et la scène de la carte. Gag : horloge installée,
   mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
@@ -72,9 +78,11 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   fournit le contexte WebGL2 des scènes (feature 003). Le Chromium actuel de Playwright le fait
   encore sans le flag ; il est gardé pour le jour où ce repli implicite disparaîtra, et
   `f3-webgl-smoke.spec.ts` le détectera alors.
-- `three` est pré-bundlé par le serveur de dev (`optimizeDeps.include` dans `vite.config.ts`) :
-  importé seulement à la demande, il ferait sinon recharger la page en plein test. Après une
-  mise à jour de `three`, supprimer `node_modules/.vite` une fois avant de relancer les e2e.
+- `three` est pré-bundlé par le serveur de dev (`optimizeDeps: { include: ['three'] }` dans
+  `vite.config.ts`) : importé seulement à la demande, il ferait sinon recharger la page en plein
+  test (« new dependencies optimized »). Après tout changement de dépendances (`npm install` qui
+  modifie `package-lock.json`, mise à jour de `three`), arrêter le serveur de dev, supprimer
+  `node_modules/.vite` une fois, puis relancer les e2e.
 - Rapport HTML : `npx playwright show-report`.
 
 ## Boucle de captures
