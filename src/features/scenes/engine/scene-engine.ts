@@ -2,6 +2,7 @@
 // Owns the runtime states `running` / `still` / `paused` / `lost` and readiness (data-model.md
 // "Runtime state"); with renderer.ts and the files it builds on, the only code importing `three`.
 import type { SceneSpec } from '@/domain/scene-spec'
+import type { DetailLevel } from '@/features/scenes/governor'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { buildScene, type BuiltScene } from './build-scene'
 import { createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
@@ -17,6 +18,8 @@ export interface SceneEngineOptions {
    * `ready = false` synchronously, then `true` after a complete draw.
    */
   onState(state: EngineState, ready: boolean): void
+  /** Governor step down (FR-026): level 1 asks the overlay for specs capped at 3 characters. */
+  onDetail?(level: DetailLevel): void
 }
 
 export interface SceneEngine {
@@ -41,7 +44,13 @@ function drawKey(items: DrawItem[], viewTop: number, canvas: HTMLCanvasElement):
 
 /** Throws when WebGL is unavailable: the overlay turns that into `unsupported`. */
 export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOptions): SceneEngine {
-  const renderer = createStageRenderer(canvas)
+  // Level 2 turns still through state(); refresh() then stops the loop and draws the still pictures.
+  const renderer = createStageRenderer(canvas, {
+    onDetail(level) {
+      opts.onDetail?.(level)
+      refresh()
+    },
+  })
   let built = new Map<string, Built>()
   let currentStages: SceneStage[] = []
   let items: DrawItem[] = []
@@ -55,7 +64,8 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   const hidden = () => document.visibilityState === 'hidden'
   const state = (): EngineState => {
     if (lost) return 'lost'
-    return hidden() || renderer.visibleCount(items, viewTop) === 0 ? 'paused' : mode
+    if (hidden() || renderer.visibleCount(items, viewTop) === 0) return 'paused'
+    return renderer.detail.still ? 'still' : mode
   }
   const report = () => {
     const now = state()
@@ -76,10 +86,13 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     renderer.draw(items, viewTop, time)
     drawn = true
   }
-  const loop = createFrameLoop((now) => {
-    draw(now / 1000)
-    report()
-  })
+  const loop = createFrameLoop(
+    (now) => {
+      draw(now / 1000)
+      report()
+    },
+    () => renderer.detail.frameMs,
+  )
   // Loop only while something animates: SC-010 wants it stopped within a frame otherwise.
   const refresh = () => {
     const now = state()

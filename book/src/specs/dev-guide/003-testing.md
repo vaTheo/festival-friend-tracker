@@ -29,6 +29,11 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   `scene-overlay`, jamais sur le canvas. `isSceneEngineRequest` reconnaît le moteur sous les deux
   formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
   et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
+- `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet
+  caché, semaine vide), accessibilité de l'overlay, ordre de chargement du moteur, impression et
+  gouverneur. Même en `clock: 'fixed'`, le faux `performance` de `page.clock` n'a pas de Resource
+  Timing : l'ordre des requêtes s'horodate côté Node. Le gouverneur se teste en comptant des images :
+  horloge installée en cours de test, `performance.now` qui saute à chaque appel, `page.clock.runFor`.
 - Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
   utilisés par `f2-edit-drag` et `f3-scenes-input`.
 - Pendant la feature 003, une spec `f3-*` ou un test unitaire écrit avant son implémentation peut

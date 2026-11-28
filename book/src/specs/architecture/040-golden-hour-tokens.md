@@ -168,7 +168,8 @@ when the weekday header resizes, from the last scrolled position, so the top wee
   stops are tokens (never terracotta nor a person colour), pair `fnv1a(id) % 10`, fixtures spread.
 - `tests/unit/festival-bar.test.tsx`: `data-bar-*` attributes, inline gradient, name colour, sand
   ring on dots, "+N" unchanged.
-- `tests/e2e/f3-offline.spec.ts`: both fonts declared and loaded, every request same-origin.
+- `tests/e2e/f3-offline.spec.ts`: both fonts declared and loaded, every request from `goto` until
+  scenes are ready (engine chunk included on desktop) same-origin.
 - `tests/e2e/f3-identity.spec.ts`: the visible identity (dusk header, Shrikhand, mandala, sun today
   chip, bar colours, dot ring, weekend tint and labels, opaque sticky header and popover, magenta
   focus on buttons and on bars, labels unchanged, no horizontal scroll at 375 px) on desktop, phone and 1920×1080.

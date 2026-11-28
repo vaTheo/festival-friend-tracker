@@ -1,7 +1,9 @@
 // The one WebGL context of the calendar (003 R5, R11): each stage is drawn into its own viewport,
 // scissored to the scroller below the weekday header, and a capped rAF loop drives the animation.
+// Each renderer owns a frame-time governor (FR-026) fed with the cost of its animated draws.
 import * as THREE from 'three'
 import type { StageBox } from '@/domain/stage-layout'
+import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
 import type { BuiltScene } from './build-scene'
 
 export interface DrawItem {
@@ -16,7 +18,14 @@ export interface StageRenderer {
   draw(items: DrawItem[], viewTop: number, time: number | null): number
   /** Items with some part inside the canvas below `viewTop`. */
   visibleCount(items: DrawItem[], viewTop: number): number
+  /** What the governor allows now: character cap, frame period, still mode. */
+  readonly detail: Detail
   dispose(): void
+}
+
+export interface StageRendererOptions {
+  /** Called once per step down; level 1 wants `maxCharacters` in the specs, level 2 still mode. */
+  onDetail?(level: DetailLevel): void
 }
 
 export interface FrameLoop {
@@ -25,8 +34,6 @@ export interface FrameLoop {
 }
 
 const MAX_PIXEL_RATIO = 1.5
-// 30 fps: a frame is skipped while less than ~one 30 fps period has passed (mock-up rule).
-const FRAME_MS = 32
 
 // A disposed renderer loses its context one microtask later, unless a new engine claims the same
 // canvas first: React StrictMode (and HMR) dispose and recreate on the same element, and a context
@@ -68,8 +75,9 @@ const blitCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 const blitGeometry = new THREE.PlaneGeometry(2, 2)
 
 /** Throws when no WebGL2 context can be created (three needs WebGL2). */
-export function createStageRenderer(canvas: HTMLCanvasElement): StageRenderer {
+export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRendererOptions = {}): StageRenderer {
   claim(canvas)
+  const governor = createGovernor()
   // No MSAA: it cost ~40 % per draw under SwiftShader, and at the stage scale (characters ~25 px)
   // the stepped edges only show when zoomed (T049 screenshot review, research R19 note f).
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false })
@@ -126,34 +134,54 @@ export function createStageRenderer(canvas: HTMLCanvasElement): StageRenderer {
     }
   }
 
-  return {
-    draw(items, viewTop, time) {
-      fit()
-      renderer.setScissorTest(false)
-      renderer.clear()
-      renderer.setScissorTest(true)
-      prune(items)
-      let drawn = 0
-      for (const { box, freeHeight, built, stillTime } of items) {
-        const area = clip(box, viewTop, width, height)
-        if (!area) continue
-        const w = box.right - box.left
-        const h = box.bottom - box.top
-        built.setSize({ width: w, height: h, freeHeight })
-        const texture = time === null ? still(built, w, h, freeHeight, stillTime) : null
-        // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
-        renderer.setViewport(box.left, height - box.bottom, w, h)
-        renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
-        if (texture) {
-          blitMaterial.map = texture
-          renderer.render(blitScene, blitCamera)
-        } else {
-          built.update(time ?? stillTime)
-          renderer.render(built.scene, built.camera)
-        }
-        drawn++
+  /** Animated draws only feed the governor: still draws are cached blits, not the scene cost. */
+  const govern = (start: number) => {
+    const before = governor.level
+    const after = governor.record(performance.now() - start)
+    if (after !== before) opts.onDetail?.(after)
+  }
+
+  const drawAll = (items: DrawItem[], viewTop: number, time: number | null) => {
+    fit()
+    renderer.setScissorTest(false)
+    renderer.clear()
+    renderer.setScissorTest(true)
+    prune(items)
+    let drawn = 0
+    for (const { box, freeHeight, built, stillTime } of items) {
+      const area = clip(box, viewTop, width, height)
+      if (!area) continue
+      const w = box.right - box.left
+      const h = box.bottom - box.top
+      built.setSize({ width: w, height: h, freeHeight })
+      const texture = time === null ? still(built, w, h, freeHeight, stillTime) : null
+      // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
+      renderer.setViewport(box.left, height - box.bottom, w, h)
+      renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
+      if (texture) {
+        blitMaterial.map = texture
+        renderer.render(blitScene, blitCamera)
+      } else {
+        built.update(time ?? stillTime)
+        renderer.render(built.scene, built.camera)
       }
+      drawn++
+    }
+    return drawn
+  }
+
+  return {
+    draw(items, viewTop, requested) {
+      // Level 2 is still mode: even a caller still looping gets the cached still pictures.
+      const time = governor.level === 2 ? null : requested
+      if (time === null) return drawAll(items, viewTop, null)
+      const start = performance.now()
+      const drawn = drawAll(items, viewTop, time)
+      if (drawn > 0) govern(start)
       return drawn
+    },
+    get detail() {
+      return detailOf(governor.level)
     },
     visibleCount(items, viewTop) {
       fit()
@@ -168,13 +196,16 @@ export function createStageRenderer(canvas: HTMLCanvasElement): StageRenderer {
   }
 }
 
-/** rAF loop capped at 30 fps; `frame` gets the rAF timestamp (never `Date.now()`, frozen in e2e). */
-export function createFrameLoop(frame: (now: number) => void): FrameLoop {
+/**
+ * rAF loop capped by `frameMs()`, read every frame so a governor step applies at once (32 ms = the
+ * mock-up's 30 fps); `frame` gets the rAF timestamp (never `Date.now()`, frozen in e2e).
+ */
+export function createFrameLoop(frame: (now: number) => void, frameMs: () => number): FrameLoop {
   let id = 0
   let last = -Infinity
   const tick = (now: number) => {
     id = requestAnimationFrame(tick)
-    if (now - last < FRAME_MS) return
+    if (now - last < frameMs()) return
     last = now
     frame(now)
   }

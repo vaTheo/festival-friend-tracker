@@ -42,11 +42,13 @@ interface StagesInput {
   festivals: Festival[]
   people: Person[]
   attendance: Attendance[]
+  /** Governor level 1 cap (FR-026); undefined keeps the stage cap. */
+  maxCharacters: number | undefined
 }
 
 // Same key → same spec object, so a scroll re-lays out boxes without re-seeding scenes.
-function specKey(festival: Festival, segment: number, days: number, colors: string[]) {
-  return [festival.id, segment, days, festival.camping, festival.musicStyle, colors.join(',')].join('|')
+function specKey(festival: Festival, segment: number, days: number, colors: string[], maxCharacters: number | undefined) {
+  return [festival.id, segment, days, festival.camping, festival.musicStyle, colors.join(','), maxCharacters].join('|')
 }
 
 function attendeeColors({ people, attendance }: StagesInput, festivalId: string): string[] {
@@ -66,7 +68,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
     const festival = byId.get(box.festivalId)
     if (!festival || festival.id === hidden) continue
     const colors = attendeeColors(input, festival.id)
-    const key = specKey(festival, box.segment, box.days, colors)
+    const key = specKey(festival, box.segment, box.days, colors, input.maxCharacters)
     const spec =
       cache.get(key) ??
       sceneSpec({
@@ -76,6 +78,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
         attendeeColors: colors,
         segment: box.segment,
         days: box.days,
+        maxCharacters: input.maxCharacters,
       })
     used.set(key, spec)
     const barBottom = barBottoms.get(startOfWeek(box.firstDate)) ?? box.top
@@ -93,11 +96,11 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
  */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
-  { festivals, people, attendance }: StagesInput,
+  { festivals, people, attendance, maxCharacters }: StagesInput,
   enabled: boolean,
 ): StagesLayout | null {
   const [layout, setLayout] = useState<StagesLayout | null>(null)
-  const input = useRef<StagesInput>({ festivals, people, attendance })
+  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters })
   const markDirty = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -135,11 +138,11 @@ export function useStages(
     }
   }, [scrollerRef, enabled])
 
-  // Festival or people edits change kinds, colours and counts even when no box moves.
+  // Festival or people edits and a governor step change kinds, colours and counts even when no box moves.
   useEffect(() => {
-    input.current = { festivals, people, attendance }
+    input.current = { festivals, people, attendance, maxCharacters }
     markDirty.current()
-  }, [festivals, people, attendance])
+  }, [festivals, people, attendance, maxCharacters])
 
   return layout
 }
