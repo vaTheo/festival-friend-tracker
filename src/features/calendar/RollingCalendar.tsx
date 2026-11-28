@@ -52,6 +52,8 @@ interface RollingCalendarProps {
   /** People and attendance, for the dots on each bar. */
   people: Person[]
   attendance: Attendance[]
+  /** The festival just added: its first segment rises like a sun (003 R14). */
+  freshFestivalId?: string | null
   /** A range of days was selected (both days included). */
   onSelectRange?(startDate: IsoDate, endDate: IsoDate): void
   onFestivalClick?(festivalId: string): void
@@ -66,8 +68,15 @@ const EDGE_PX = 300
 const PLUGINS = [dayGridPlugin, interactionPlugin, classicTheme]
 
 function renderEventContent(info: EventDisplayInfo) {
+  const { attendees, fresh } = info.event.extendedProps
   return (
-    <FestivalBar festivalId={info.event.id} name={info.event.title} attendees={info.event.extendedProps.attendees as Person[]} />
+    <FestivalBar
+      festivalId={info.event.id}
+      name={info.event.title}
+      attendees={attendees as Person[]}
+      fresh={fresh === true}
+      isStart={info.isStart}
+    />
   )
 }
 
@@ -141,6 +150,7 @@ export function RollingCalendar({
   festivals,
   people,
   attendance,
+  freshFestivalId = null,
   onSelectRange,
   onFestivalClick,
   onMoveFestival,
@@ -339,9 +349,10 @@ export function RollingCalendar({
       start: f.startDate,
       end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
       allDay: true,
-      extendedProps: { attendees: attendeesOf(f.id) },
+      // Through the event data, not a new eventContent: options keep their identity (ADR-0004).
+      extendedProps: { attendees: attendeesOf(f.id), fresh: f.id === freshFestivalId },
     }))
-  }, [festivals, people, attendance])
+  }, [festivals, people, attendance, freshFestivalId])
 
   return (
     <section data-testid="calendar" aria-label="Calendrier" className="relative flex min-h-0 flex-1 flex-col bg-background">

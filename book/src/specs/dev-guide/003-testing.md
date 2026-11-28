@@ -87,6 +87,12 @@ reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dance
 cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
 14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
 avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`) ; aucune scène sur phone.
+Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation
+d'un point (29) en 1280, 1920 et phone, toast « déplacé » avec l'icône « Annuler » (30, desktop :
+le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freezeAnimations` les
+met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 28 et 29 tournent
+horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
+qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
 `shoot()` attend deux images avant la copie 1920 : la même série de scènes garde
 `data-scenes-ready` vrai, et une scène animée serait sinon capturée étirée.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail

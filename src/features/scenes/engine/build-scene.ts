@@ -5,10 +5,12 @@
 import * as THREE from 'three'
 import type { CharacterSpec, Prop, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { fnv1a, mulberry32 } from '@/domain/seed'
+import { takeJump } from '@/features/scenes/jump-request'
 import { circusPiece, circusStage } from './activities/circus'
 import { dancefloorPiece, dancefloorStage, type Floor } from './activities/dancefloor'
+import { createJumps } from './activities/jump'
 import { riverPiece, riverStage } from './activities/river'
-import { chibi, sceneLights, toon } from './characters'
+import { chibi, sceneLights, toon, type Chibi } from './characters'
 import type { Piece, StageFrame } from './props'
 import { skyMesh, skyUniforms, type SkyUniforms } from './shaders'
 
@@ -24,8 +26,11 @@ export interface BuiltScene {
   camera: THREE.OrthographicCamera
   /** Re-fits the camera and the sky; a no-op when the size did not change. */
   setSize(size: StageSize): void
-  /** Scene time in seconds (rAF time while running, `spec.stillTime` when still). */
-  update(time: number): void
+  /**
+   * Scene time in seconds (rAF time while running, `spec.stillTime` when still); `still` frames
+   * never play a new attendee's jump (R14).
+   */
+  update(time: number, still?: boolean): void
   dispose(): void
 }
 
@@ -161,8 +166,10 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
         ? circusStage(spec, groups, seed, CHARACTER_SCALE)
         : riverStage(spec, groups, seed, CHARACTER_SCALE)
   const looks = mulberry32(looksSeed(spec))
+  const chibis: Chibi[] = []
   const pieces: Piece[] = spec.characters.map((character) => {
     const built = chibi(character, looks)
+    chibis.push(built)
     const piece =
       spec.kind === 'dancefloor'
         ? dancefloorPiece(built, character, extras, floor)
@@ -174,6 +181,9 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     scene.add(piece.obj)
     return piece
   })
+
+  // An attendee just added to this festival: its character jumps on the first animated frames.
+  const jumps = createJumps(takeJump(spec), chibis)
 
   let current: StageSize | null = null
   const setSize = (next: StageSize) => {
@@ -197,12 +207,15 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     scene,
     camera,
     setSize,
-    update(time) {
+    update(time, still = false) {
       sky.uTime.value = time
       stage.update(time)
+      jumps.restore()
       for (const piece of pieces) piece.update(time)
+      jumps.update(time, still)
     },
     dispose() {
+      jumps.dispose()
       // Other geometries and toon materials are shared by every stage: only the sky material, the
       // ground shape and what the kind's stage owns (dancefloor dust, festoon rope, river water) are freed here.
       quad.material.dispose()

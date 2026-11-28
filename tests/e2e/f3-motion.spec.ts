@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed } from './fixtures'
-import { bars, center, drag, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
+import { bars, center, disableWebGL, drag, driveUntil, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
 
 // T064 (003 Story 3): micro-animations (FR-003, FR-021 to FR-023, research R14, contracts/ui-delta
 // "Motion"). CSS animations follow the document timeline, not `page.clock`: wait on `finished`.
@@ -28,11 +28,30 @@ async function addSunFestival(page: Page): Promise<string> {
   return added!.id
 }
 
-/** End times (ms) of every animation on `locator` and its subtree. */
-async function animationEndTimes(locator: Locator): Promise<number[]> {
-  return locator.evaluate((el) =>
-    el.getAnimations({ subtree: true }).map((a) => Number(a.effect?.getComputedTiming().endTime ?? Infinity)),
-  )
+/** End times (ms) of the animations of `id`'s sunrise segment (`data-fresh` + `animate-sunrise`), read on its first frame. */
+async function freshAnimationEndTimes(page: Page, id: string): Promise<number[]> {
+  const handle = await page.waitForFunction((festivalId) => {
+    const bar = document.querySelector(`[data-testid="festival-bar"][data-festival-id="${festivalId}"][data-fresh="true"]`)
+    const animations = bar?.classList.contains('animate-sunrise') ? bar.getAnimations({ subtree: true }) : []
+    return animations.length > 0 && animations.map((a) => Number(a.effect?.getComputedTiming().endTime ?? Infinity))
+  }, id)
+  return (await handle.jsonValue()) as number[]
+}
+
+/**
+ * Names of the dots of `festivalId`'s first segment that carry `data-pulse`, read in the page on the
+ * first frame where one does. Start it before the action: the 500 ms pulse can be over by the time
+ * a later round trip looks, under six workers (T069 flake).
+ */
+async function pulsingDots(page: Page, festivalId: string): Promise<string[]> {
+  const handle = await page.waitForFunction((id) => {
+    const bar = document.querySelector(`[data-testid="festival-bar"][data-festival-id="${id}"]`)
+    const names = [...(bar?.querySelectorAll('[data-testid="attendee-dot"][data-pulse="true"]') ?? [])].map(
+      (dot) => dot.getAttribute('title') ?? '',
+    )
+    return names.length > 0 && names
+  }, festivalId)
+  return (await handle.jsonValue()) as string[]
 }
 
 /** Resolves once every animation and transition on `locator` (subtree included) has ended. */
@@ -60,16 +79,6 @@ async function barSnapshot(page: Page) {
   )
 }
 
-/** Advances the paused page clock by 100 ms steps until `read()` returns `expected` (f3-robust). */
-async function driveUntil<T>(page: Page, read: () => Promise<T>, expected: T) {
-  await expect
-    .poll(async () => {
-      await page.clock.runFor(100)
-      return read()
-    })
-    .toEqual(expected)
-}
-
 const overlayState = (page: Page) => page.getByTestId('scene-overlay').getAttribute('data-scene-state')
 const hellfestJumps = async (page: Page) =>
   (await sceneStages(page)).some((s) => s.festivalId === hellfest.id && s.jump)
@@ -84,9 +93,9 @@ test.describe('Story 3 (003): micro-animations', () => {
     const id = await addSunFestival(page)
 
     const first = bars(page, id).first()
-    await expect(first).toHaveAttribute('data-fresh', 'true')
-    await expect(first).toHaveClass(/\banimate-sunrise\b/)
-    const ends = await animationEndTimes(first)
+    // Read in the page on the first frame that shows it: under six workers a separate round trip
+    // after `toHaveAttribute` could land after the 700 ms sunrise (T069 flake).
+    const ends = await freshAnimationEndTimes(page, id)
     expect(ends.length, 'the sunrise is a running CSS animation').toBeGreaterThan(0)
     for (const end of ends) expect(end).toBeLessThanOrEqual(1000)
     await settle(first)
@@ -100,11 +109,10 @@ test.describe('Story 3 (003): micro-animations', () => {
     await page.goto('/')
     await scrollToWeek(page, '2027-07-05')
     await bars(page, jazz.id).first().click()
+    const pulsing = pulsingDots(page, jazz.id)
     await dialog(page).getByRole('button', { name: 'Je viens' }).click()
     await expect(dialog(page).getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
-
-    const dot = bars(page, jazz.id).first().locator('[data-testid="attendee-dot"][title="Théo"]')
-    await expect(dot).toHaveAttribute('data-pulse', 'true')
+    expect(await pulsing).toEqual(['Théo'])
   })
 
   // Given Hellfest with Théo and Sam coming
@@ -119,13 +127,10 @@ test.describe('Story 3 (003): micro-animations', () => {
     await bars(page, hellfest.id).first().click()
     await dialog(page).getByRole('button', { name: 'Choisir' }).click()
     await dialog(page).getByTestId('attendee-picker').getByRole('checkbox', { name: 'Léa' }).click()
+    const pulsing = pulsingDots(page, hellfest.id)
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
-
-    const bar = bars(page, hellfest.id).first()
-    await expect(bar.locator('[data-testid="attendee-dot"][title="Léa"]')).toHaveAttribute('data-pulse', 'true')
-    for (const name of ['Théo', 'Sam']) {
-      await expect(bar.locator(`[data-testid="attendee-dot"][title="${name}"]`)).not.toHaveAttribute('data-pulse', 'true')
-    }
+    // Théo and Sam were already there: only Léa's dot pulses.
+    expect(await pulsing).toEqual(['Léa'])
   })
 
   // Given the calendar and the toast after a bar was moved
@@ -242,6 +247,9 @@ test.describe('Story 3 (003): micro-animations', () => {
   // When every animation has ended
   // Then the bars' boxes, texts and final styles are the same in both runs
   test('after the animations the bars equal those of a reduced-motion run', async ({ page, context }) => {
+    // Bars only: the scenes would cost two SwiftShader pages and pushed this test past its time
+    // under six workers (T069). Both pages refuse WebGL, so the comparison stays like for like.
+    await disableWebGL(page)
     await seed(page)
     await page.goto('/')
     await addSunFestival(page)
@@ -249,9 +257,11 @@ test.describe('Story 3 (003): micro-animations', () => {
     await page.mouse.move(1, 1)
     await settle(page.locator('[data-calendar-scroller]'))
     const moving = await barSnapshot(page)
+    await page.close()
 
     const still = await context.newPage()
     await still.emulateMedia({ reducedMotion: 'reduce' })
+    await disableWebGL(still)
     await seed(still)
     await still.goto('/')
     await addSunFestival(still)

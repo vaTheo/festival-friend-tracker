@@ -4,6 +4,7 @@ import { festivals, seed } from './fixtures'
 import {
   bars,
   disableWebGL,
+  driveUntil,
   loseContext,
   restoreContext,
   sceneStages,
@@ -64,16 +65,6 @@ async function openDriven(page: Page) {
   await seed(page, { clock: 'install' })
   await page.goto('/')
   await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
-}
-
-/** Advances the paused page clock by 100 ms steps until `read()` returns `expected`. */
-async function driveUntil<T>(page: Page, read: () => Promise<T>, expected: T) {
-  await expect
-    .poll(async () => {
-      await page.clock.runFor(100)
-      return read()
-    })
-    .toEqual(expected)
 }
 
 /** `showStagedWeek` on the paused clock: the measure pass and the draws need frames to run. */

@@ -40,12 +40,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // Sonner injects unlayered CSS after Tailwind's layers, hence the ! on what it also sets.
       toastOptions={{
         closeButtonAriaLabel: "Fermer",
+        // Inline, not shadow-…!: an !important shadow would also beat toast-rise's glow keyframe.
+        style: { boxShadow: "var(--shadow-toast)" },
         classNames: {
-          toast: "shadow-(--shadow-toast)!",
+          // No ! on the animation: Sonner's own swipe-out keyframes must still win when swiped.
+          toast: "animate-toast-rise",
           // Sonner's grey description is unreadable on dusk.
           description: "text-inherit! opacity-85",
           actionButton:
-            "h-7! rounded-full! bg-sun! px-3! font-bold! text-foreground! focus-visible:ring-2! focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "h-7! gap-1 rounded-full! bg-sun! px-3! font-bold! text-foreground! focus-visible:ring-2! focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         },
       }}
       {...props}

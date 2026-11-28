@@ -428,6 +428,34 @@ questions, so every open point is decided here with its reason.
   tests measure the box, not the computed `transform`. Fill `backwards` leaves no clip-path behind.
   The dot row's `overflow-clip` (2 px margin) would hide the 2.8× ring: T067 must widen it while a
   dot pulses.
+- **Implementation note (T066–T068)**, deviations from the decision above:
+  - Sunrise: `App` holds the id returned by `addFestival` and hands it to the calendar as
+    `freshFestivalId` only on the first frame without any `[role=dialog]`, or it played unseen
+    behind the closing sheet. It is cleared on the document-level `animationend` of `sun-ray` (also
+    fired under reduced motion) and, as a bound, 1.5 s later, so a bar whose week is off-screen
+    never rises later when scrolled to. A second add replaces the id and may cut the first sunrise
+    short. `FestivalBar` renders the class and rays only when `isStart` (the module-level
+    `renderEventContent` passes `info.isStart`).
+  - Dot pulse: the ref is null on first mount; while a dot pulses, the dot row's
+    `overflow-clip-margin` grows from 2 px to 12 px so the ring is not clipped. The pulse and the
+    jump play while the festival panel is open, as the e2e requires; at 1280 the 448 px sheet hides
+    bars under Friday to Sunday, so there they play unseen (owner UX point).
+  - Jump: `scene-engine.ts` is unchanged. `useStages` diffs attendance (`addedAttendees`, pure, in
+    `src/features/scenes/jump-request.ts`) and attaches a `JumpRequest` to the new `SceneSpec` that
+    an attendee change always produces (colours are in the cache key), held in a `WeakMap`;
+    `buildScene` takes it once (`takeJump`) and reports start and end through the request's
+    callbacks, which `SceneOverlay` mirrors as `data-jump`. Attendees of a festival created in the
+    same change do not jump (it gets the sunrise). Values: 0.8 s, hop 0.32 local units (about
+    9–11 px at 1280), arms up ±2.75 rad with a small wave, dropped if not started within 1.5 s,
+    never on still frames (`BuiltScene.update(time, still)`); the pose is undone before the
+    activity's next update so moves that set a value once (river) never drift.
+  - Toasts: the toast shadow is set inline (`toastOptions.style.boxShadow`), not with an
+    `!important` class, which would beat the `toast-rise` glow keyframe. `animate-toast-rise` has no
+    `!` so Sonner's swipe-out animations still win. The "Annuler" label is a fragment with an
+    `aria-hidden` `Undo2Icon` (`size-3.5 animate-spin-once`); the action button gets `gap-1`.
+  - Buttons: `hover-lift` and `press-scale` sit on the base class of every `Button` variant (ghost,
+    link and `aria-haspopup` triggers included); `transition-all` and
+    `active:not-aria-[haspopup]:translate-y-px` are gone, so disabled opacity no longer transitions.
 - **Rationale**: FR-003, FR-021, FR-022, FR-023; CSS animations cost nothing for SC-004.
 - **Alternatives considered**: framer-motion (new dependency for a handful of keyframes); JS-driven
   animations (harder to switch off globally).

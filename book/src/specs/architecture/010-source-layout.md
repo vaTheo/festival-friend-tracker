@@ -32,6 +32,7 @@ React so unit tests run fast; the UI is grouped by feature.
 - `features/scenes/`: the Golden Hour scene overlay (spec 003 Story 2, see [Scene Overlay](050-scene-overlay.md)).
   - `measure.ts`: `measureGrid(scroller)`, the one DOM read pass per layout. From `topWeek` it walks the visible week rows (stops at the first row starting below the scroller), and returns the 7 cell boxes of each row (`rowMonday` from the first cell), the box of every `festival-bar` with its festival id, and the lowest bar bottom per row. Boxes are relative to the scroller; empty bars (collapsed behind "+N") and bars hidden by `visibility` (FullCalendar's measuring copies) are skipped; it never writes to the DOM.
   - `useStages.ts`: dirty flags (scroll, resize, grid mutations, data, and the calendar's explicit `markStagesDirty` signal on drop, stretch and range growth) → one animation frame of `measureGrid` → `stageSpans` → cached `sceneSpec`; returns `{ stages, viewTop } | null`. `hideStagesOf(scroller, id)` hides a moving festival's stage during a drag or stretch.
+  - `jump-request.ts`: the attendee jump hand-off (003 R14), without React or DOM so the lazy engine may import it: `addedAttendees` (pure attendance diff), `jumpingCharacters`, and `requestJump` / `takeJump` (a `JumpRequest` held per `SceneSpec` in a `WeakMap`).
   - `SceneOverlay.tsx`: the `scene-overlay` root (state and readiness on every width), the lazy engine import and state machine, the `scene-canvas` and the invisible `scene-stage` markers. Mounted by `RollingCalendar.tsx` behind the scroller (overlay `z-0`, scroller `z-10` and transparent, wrapper `isolate`, sand on the section, `viewClass="bg-transparent!"`).
   - `engine/`: the lazy chunk, the only code importing `three` (see [Scene Overlay](050-scene-overlay.md#renderer)).
     - `scene-engine.ts`: `createSceneEngine(canvas, opts)`, the `running` / `still` / `paused` / `lost` state machine and readiness, scene cache, context restore.
@@ -40,6 +41,7 @@ React so unit tests run fast; the UI is grouped by feature.
     - `characters.ts`: procedural chibis, shared geometries and cached toon materials.
     - `props.ts`: `Piece` / `KindStage` interfaces and shared background props (lycra canopy and sails, speaker, flags, string-art mandala).
     - `activities/dancefloor.ts`: dancefloor moves (stomper, arms up, spinner, totem, DJ), the DJ `booth`, prop layout and crowd placement.
+    - `activities/jump.ts`: `createJumps`, the joyful jump of a just-added attendee's character, applied over the activity's pose and undone before its next update.
     - `shaders.ts`: the sky shader (gradient, retro sun, dunes, rounded window).
 - `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.

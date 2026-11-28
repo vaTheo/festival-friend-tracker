@@ -136,7 +136,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       entry.target.setSize(pw, ph)
     }
     entry.key = key
-    built.update(stillTime)
+    built.update(stillTime, true)
     renderer.setRenderTarget(entry.target)
     renderer.clear()
     renderer.render(built.scene, built.camera)
@@ -183,7 +183,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
         blitMaterial.map = texture
         renderer.render(blitScene, blitCamera)
       } else {
-        built.update(time ?? stillTime)
+        built.update(time ?? stillTime, time === null)
         renderer.render(built.scene, built.camera)
       }
       drawn++
