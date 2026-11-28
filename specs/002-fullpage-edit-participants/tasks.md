@@ -77,7 +77,7 @@ description: "Task list for feature 002: full-page calendar, editable events, se
 
 ## Phase 6: Polish & documentation
 
-- [ ] T022 Extend the screenshot loop with every new state from quickstart.md (incl. 1920×1080 layout) in `tests/e2e/screenshots.spec.ts`; run `npm run screenshots`, open every image, fix, repeat; copy the final set to `/tmp/ratatouille/bootstrap-fft-t/screenshots-002/`
+- [x] T022 Extend the screenshot loop with every new state from quickstart.md (incl. 1920×1080 layout) in `tests/e2e/screenshots.spec.ts`; run `npm run screenshots`, open every image, fix, repeat; copy the final set to `/tmp/ratatouille/bootstrap-fft-t/screenshots-002/`
 - [ ] T023 [P] Apply contracts/ui-delta.md to `specs/001-festival-calendar-ui/contracts/ui.md` and update the matching `book/src/` pages (UI, architecture) plus a new ADR for drag editing (desktop only, undo toast)
 - [x] T024 Run `npm run perf` and confirm the SC-004 budgets still hold with the new layout and editable events
 - [ ] T025 Full validation: `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run build`; record outputs
