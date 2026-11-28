@@ -253,10 +253,13 @@ export interface AppStore {
    * Returns false when nothing was saved (failed write or read-only).
    */
   update(change: (data: AppData) => AppData): boolean
-  /** Saves a new festival; returns its id, or null when it could not be saved. */
-  addFestival(values: FestivalFormValues): string | null
-  /** False when the festival is unknown or nothing was saved. */
-  updateFestival(id: string, values: FestivalFormValues): boolean
+  /**
+   * Saves a new festival and, when given, exactly these people as coming, in one write;
+   * returns its id, or null when nothing was saved.
+   */
+  addFestival(values: FestivalFormValues, attendeeIds?: readonly string[]): string | null
+  /** Fields and, when given, who is coming, in one write; false when the festival is unknown or nothing was saved. */
+  updateFestival(id: string, values: FestivalFormValues, attendeeIds?: readonly string[]): boolean
   /** Also removes its attendance; false when the festival is unknown or nothing was saved. */
   deleteFestival(id: string): boolean
   /** "Je viens" / "Je ne viens plus" for the current identity; false when there is none or nothing was saved. */
@@ -363,16 +366,28 @@ export function createAppStore(
       return true
     },
 
-    addFestival(values) {
+    // One update for festival + participants: a failed write rolls both back, so
+    // "Enregistrer" again cannot leave a duplicate festival or half an edit (FR-008).
+    addFestival(values, attendeeIds) {
       const id = newId()
       const options = { id, now: now().toISOString() }
-      return store.update((data) => addFestival(data, values, options)) ? id : null
+      const change = (data: AppData) => {
+        const next = addFestival(data, values, options)
+        return attendeeIds ? setAttendees(next, id, attendeeIds) : next
+      }
+      return store.update(change) ? id : null
     },
 
-    updateFestival(id, values) {
-      if (!state.data.festivals.some((f) => f.id === id)) return false
+    updateFestival(id, values, attendeeIds) {
+      const known = () => state.data.festivals.some((f) => f.id === id)
+      if (!known()) return false
       const stamp = now().toISOString()
-      return store.update((data) => updateFestival(data, id, values, stamp))
+      const change = (data: AppData) => {
+        const next = updateFestival(data, id, values, stamp)
+        return attendeeIds ? setAttendees(next, id, attendeeIds) : next
+      }
+      // A save that found the festival deleted by another tab changed nothing.
+      return store.update(change) && known()
     },
 
     deleteFestival(id) {

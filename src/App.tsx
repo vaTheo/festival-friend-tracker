@@ -167,8 +167,7 @@ export default function App({ store }: AppProps) {
             people={data.people}
             defaultAttendees={person ? [person.id] : []}
             onSubmit={(values, attendeeIds) => {
-              const id = addFestival(values)
-              if (id && setAttendees(id, attendeeIds)) closePanel()
+              if (addFestival(values, attendeeIds)) closePanel()
             }}
             onCancel={closePanel}
             onManagePeople={managePeople}
@@ -181,9 +180,7 @@ export default function App({ store }: AppProps) {
             people={data.people}
             defaultAttendees={attendees.map((p) => p.id)}
             onSubmit={(values, attendeeIds) => {
-              if (updateFestival(viewed.id, values) && setAttendees(viewed.id, attendeeIds)) {
-                setPanel({ mode: 'view', festivalId: viewed.id })
-              }
+              if (updateFestival(viewed.id, values, attendeeIds)) setPanel({ mode: 'view', festivalId: viewed.id })
             }}
             onCancel={() => setPanel({ mode: 'view', festivalId: viewed.id })}
             onManagePeople={managePeople}
