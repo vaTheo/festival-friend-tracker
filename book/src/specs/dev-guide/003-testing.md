@@ -38,6 +38,14 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   animations CSS ne suivent pas `page.clock`, on lit `getAnimations()` (fin ≤ 1000 ms) puis on attend
   leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
   des barres est comparé à un onglet en mouvement réduit.
+- `f3-gags-card` (Story 5) vérifie les gags et la scène de la carte. Gag : horloge installée,
+  mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
+  page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)` ; jamais
+  `runFor(600_000)` pendant que les scènes tournent. Second passage par `page.reload()` sur la même
+  horloge. Sous mouvement réduit, aucun `data-gag` après `runFor(600_000)` (mode immobile, pas de
+  boucle). Carte : un `MutationObserver` posé avant le clic note la première valeur de
+  `data-scenes-ready` du `card-stage` et si le titre et « Qui vient » étaient déjà là quand elle
+  passe à `true` ; phone et sans WebGL : dégradé seul, prêt tout de suite, sans canvas.
 - Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
   utilisés par `f2-edit-drag` et `f3-scenes-input`.
 - Pendant la feature 003, une spec `f3-*` ou un test unitaire écrit avant son implémentation peut

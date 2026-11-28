@@ -322,6 +322,11 @@ questions, so every open point is decided here with its reason.
     (4 × budget) goes from level 0 straight to 2. The engine prewarms one stage per kind (canvas
     and still-target programs) at creation, and a still draw fills at most 2 targets. Numbers are
     in `perf-baseline.md` "With scenes".
+    *Decision (T070, for T071)*: a gap longer than 1 s since the previous animated frame (tab
+    resumed, clock jumped by `page.clock.fastForward`) is not slowness: the engine treats that frame
+    like the first one after `start()` and feeds the governor no gap. Without it, one jump counts
+    for dozens of late periods and drops straight to level 2. Gags run on the engine time, the raw
+    rAF timestamp / 1000 passed to `draw`, modulo 600 s (not counted from the engine's start).
   - Context loss: `webglcontextlost` → `preventDefault()`, state `lost`, scenes hidden;
     `webglcontextrestored` → rebuild and resume (FR-024). WebGL unavailable at creation → state
     `unsupported`, no retry, no message, until the next reload (spec assumption).
