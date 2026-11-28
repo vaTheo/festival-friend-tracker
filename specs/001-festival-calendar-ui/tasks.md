@@ -156,7 +156,7 @@ description: "Task list for the Festival Calendar UI"
 - [x] T048 [P] Performance check with 50 festivals and 10 people (scroll smoothness, card opens under 1 s, SC-004) using the seed helper in `tests/e2e/perf.spec.ts`
 - [x] T049 [P] Accessibility pass: keyboard access to bars, panel focus trap and Escape to close, labels on all inputs, colour dots also have names (`title`/`aria-label`) in `src/features/`
 - [x] T050 Run the full quickstart.md validation (`npm run typecheck`, `npm run test`, `npm run e2e`, `npm run build`) and record the outputs
-- [ ] T051 Final step (plan.md, decision D8): start a subagent that studies how the document-service repository documents code and agents, then reproduce that structure in this repo with fft content; verify every documented command; commit separately. Needs the document-service location from the user first
+- [x] T051 Final step (plan.md, decision D8): start a subagent that studies how the document-service repository documents code and agents, then reproduce that structure in this repo with fft content; verify every documented command; commit separately. Needs the document-service location from the user first
 
 ---
 

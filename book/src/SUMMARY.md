@@ -1,0 +1,17 @@
+# Summary
+
+- [Documentation](specs/README.md)
+- [Architecture](specs/architecture/README.md)
+  - [Overview](specs/architecture/001-overview.md)
+  - [Source Layout](specs/architecture/010-source-layout.md)
+  - [Data and Storage](specs/architecture/020-data-and-storage.md)
+  - [UI Contract](specs/architecture/030-ui-contract.md)
+  - [ADRs](specs/architecture/700-adr/ADR-0001-fullcalendar-rolling-day-grid.md)
+    - [localStorage and Cross-Tab Sync](specs/architecture/700-adr/ADR-0002-localstorage-and-cross-tab-sync.md)
+    - [shadcn/ui](specs/architecture/700-adr/ADR-0003-shadcn-ui.md)
+  - [Limits and Roadmap](specs/architecture/800-limits-roadmap.md)
+- [Dev Guide](specs/dev-guide/README.md)
+  - [Démarrage](specs/dev-guide/001-getting-started.md)
+  - [Règles de code](specs/dev-guide/002-coding-rules.md)
+  - [Tests et captures](specs/dev-guide/003-testing.md)
+- [Implementation](specs/implementation/README.md)
