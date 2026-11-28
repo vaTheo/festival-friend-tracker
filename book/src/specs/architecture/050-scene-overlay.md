@@ -66,7 +66,7 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
 Engine API (kept by the real engine of T045):
 
 ```ts
-createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready) })
+createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level) })
   → { setStages(stages, viewTop), redraw(), setMode(mode), dispose() }
 ```
 
@@ -82,7 +82,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | File | Role |
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
-| `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the 30 fps frame loop |
+| `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the frame loop and the governor fed by its draws |
 | `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, sky, ground, one group per prop, one chibi per `CharacterSpec`; the kind's layout comes from a `KindStage` |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
 | `props.ts` | the `Piece`, `StageFrame` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
@@ -120,6 +120,44 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   rounded window (16 px radius, 4 px inset) the shader discards, so the sand shows through the
   transparent canvas. The window edge stays a hard `discard`: the T047 screenshots at 1280×800
   and 1920×1080 show no visible stair-stepping at 1×.
+
+## Frame-time governor
+
+`src/features/scenes/governor.ts` is pure (no `three`, no DOM, unit-tested in
+`tests/unit/governor.test.ts`); it steps the scenes' detail down when draws stay too expensive
+(FR-026, research R11).
+
+| Level | `maxCharacters` | Frame period | Mode |
+|---|---|---|---|
+| 0 | stage cap (6, card stage 8) | 32 ms (30 fps, mock-up rule) | as asked |
+| 1 | 3 | 48 ms (20 fps) | as asked |
+| 2 | 3 | none | `still` |
+
+- `record(ms)` keeps an exponential moving average of the draw cost (alpha 0.1, seeded at 0, so
+  one shader-compile spike fades within a few frames) and steps down one level after 30 frames
+  in a row with the average strictly above 12 ms; a frame at or under 12 ms resets the count.
+- After a step the average and the count restart: the new level is judged on its own frames, not
+  on the average left by the more expensive one. It never steps back up (no oscillation).
+- The renderer owns one governor per canvas, because it holds the draw: it times every animated
+  draw that drew at least one stage with `performance.now()` (CPU time of `renderer.render`; still
+  draws are cached blits and are not timed), exposes `renderer.detail` and calls
+  `onDetail(level)` once per step. At level 2 it serves the cached still pictures even to a
+  caller still looping.
+- `createFrameLoop(frame, frameMs)` reads the frame period through a function every frame, so the
+  engine passes `() => renderer.detail.frameMs` and level 1 applies at once.
+- The engine's `state()` returns `still` whenever `renderer.detail.still` (whatever the mode
+  `setMode` asked), and `onDetail` calls `refresh()`, which stops the loop and draws the still
+  pictures. It forwards the level to the overlay through `SceneEngineOptions.onDetail`.
+- `SceneOverlay` keeps the level in React state, renders it as the canvas `data-scene-detail` and
+  passes `detailOf(level).maxCharacters` to `useStages`, which adds it to `sceneSpec` input and to
+  its spec cache key: level 1 re-seeds the specs and the engine rebuilds those stages. Disposing
+  the engine resets the level to 0, since a new canvas brings a new governor.
+- The circus `drummer` (R19 note j) stays outside the cap: one extra chibi at most, only when a
+  drums act is among the capped troupe, so level 1 draws 4 chibis at worst on a circus stage.
+- e2e (`f3-robust`, "slow frames"): the page clock is installed and paused mid-test, so
+  `page.clock.runFor` drives a known number of rAF ticks, and `performance.now` is wrapped to jump
+  1 s per call, which makes every draw cost over budget. Under the default `seed()` (only `Date`
+  frozen) real costs stay small and the governor stays at 0 in the other e2e.
 
 ## Characters
 

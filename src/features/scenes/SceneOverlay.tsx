@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { detailOf, type DetailLevel } from './governor'
 import type { EngineState, SceneEngine } from './engine/scene-engine'
 import { useStages, type SceneStage } from './useStages'
 
@@ -56,9 +57,12 @@ function StageMarker({ box, spec }: SceneStage) {
 export function SceneOverlay({ scrollerRef, festivals, people, attendance }: SceneOverlayProps) {
   const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
-  const layout = useStages(scrollerRef, { festivals, people, attendance }, scenesOn)
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
   const [status, setStatus] = useState<Status>(LOADING)
+  // Governor level of the live engine (FR-026); level 1 re-seeds the specs with fewer characters.
+  const [detail, setDetail] = useState<DetailLevel>(0)
+  const { maxCharacters } = detailOf(detail)
+  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engine = useRef<SceneEngine | null>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
@@ -88,6 +92,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       engine.current = engineModule.createSceneEngine(canvas, {
         mode: stillRef.current ? 'still' : 'running',
         onState: (state, ready) => setStatus({ state, ready }),
+        onDetail: setDetail,
       })
     } catch {
       setStatus(UNSUPPORTED)
@@ -97,7 +102,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       engine.current?.dispose()
       engine.current = null
       // A disposed engine never reports again: the root must not keep its stale running state.
+      // Its governor goes with it, so the next engine starts at full detail.
       setStatus(LOADING)
+      setDetail(0)
     }
   }, [scenesOn, engineModule])
 
@@ -127,7 +134,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
           data-testid="scene-canvas"
           aria-hidden="true"
           role="presentation"
-          data-scene-detail="0"
+          data-scene-detail={detail}
           {...mirror}
           className="pointer-events-none absolute inset-0 size-full"
         />

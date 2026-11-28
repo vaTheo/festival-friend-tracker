@@ -304,7 +304,12 @@ questions, so every open point is decided here with its reason.
     exponential moving average of frame cost (`performance.now()` around the draw) and steps down
     detail levels when it exceeds 12 ms for 30 frames: level 0 full, level 1 caps characters at 3
     and 20 fps, level 2 still mode (one frame per layout change). It never steps back up within a
-    session (no oscillation). Current level in `data-scene-detail`.
+    session (no oscillation). Current level in `data-scene-detail`. As built (T058): "30 frames"
+    means 30 in a row with the average strictly above 12 ms (alpha 0.1, seeded at 0); after each
+    step the average and the count restart, otherwise the average left by level 0 pushes level 1
+    straight to level 2. The renderer owns the governor; the overlay holds the level in React
+    state (canvas `data-scene-detail`, `maxCharacters` into `useStages`); frame periods 32 / 48 ms
+    (book: architecture "Scene Overlay", "Frame-time governor").
   - Context loss: `webglcontextlost` → `preventDefault()`, state `lost`, scenes hidden;
     `webglcontextrestored` → rebuild and resume (FR-024). WebGL unavailable at creation → state
     `unsupported`, no retry, no message, until the next reload (spec assumption).
