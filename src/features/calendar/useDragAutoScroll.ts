@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, type MouseEvent, type RefObject } from 'react'
 
 /** Distance (px) from the scroller's top or bottom edge where scrolling starts. */
 const EDGE = 40
@@ -18,7 +18,8 @@ export function useDragAutoScroll(scrollerRef: RefObject<HTMLElement | null>, to
   useEffect(() => () => stop.current?.(), [])
 
   /** Scrolls near the edges until the button is released; `dragging` false waits for a real move first. */
-  const follow = (startY: number, dragging = true) => {
+  // Stable callbacks: FullCalendar re-renders every day cell when an option's identity changes.
+  const follow = useCallback((startY: number, dragging = true) => {
     const scroller = scrollerRef.current
     if (!scroller) return
     stop.current?.()
@@ -50,9 +51,9 @@ export function useDragAutoScroll(scrollerRef: RefObject<HTMLElement | null>, to
     window.addEventListener('mouseup', end)
     frame = requestAnimationFrame(tick)
     stop.current = end
-  }
+  }, [scrollerRef, topInset])
 
-  return {
+  return useMemo(() => ({
     /** Range selection: a plain click near an edge must not scroll, so wait for a real drag. */
     onMouseDown: (event: MouseEvent) => {
       const target = event.target as HTMLElement
@@ -63,5 +64,5 @@ export function useDragAutoScroll(scrollerRef: RefObject<HTMLElement | null>, to
     },
     /** A bar drag or stretch: FullCalendar has already told it from a click. */
     follow,
-  }
+  }), [follow])
 }

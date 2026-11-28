@@ -100,3 +100,87 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   record('toggle attendance', toggle)
   expect(toggle).toBeLessThan(1000)
 })
+
+/** Resolves once the browser has painted the next frame (pending work included). */
+const nextFrame = (page: Page) =>
+  page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))))
+
+const cellCenter = async (page: Page, date: string) => {
+  const box = (await page.locator(`[role=cell][data-date="${date}"]`).boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+type DropTimer = { dropTimer?: Promise<number> }
+
+/**
+ * Releases the mouse and returns the ms from the browser's mouseup to the painted toast
+ * holding `text`. Timed in the page: FullCalendar ends a drop in a timer, so a Playwright
+ * poll would add its own 100 ms steps.
+ */
+async function dropToToast(page: Page, text: string): Promise<number> {
+  await page.evaluate((text) => {
+    ;(window as DropTimer).dropTimer = new Promise<number>((resolve) => {
+      let start = 0
+      addEventListener('mouseup', () => (start = performance.now()), { capture: true, once: true })
+      new MutationObserver((_, observer) => {
+        const toasts = [...document.querySelectorAll('[data-sonner-toast]')]
+        if (!toasts.some((el) => el.textContent?.includes(text))) return
+        observer.disconnect()
+        requestAnimationFrame(() => setTimeout(() => resolve(performance.now() - start), 0))
+      }).observe(document.body, { childList: true, subtree: true, characterData: true })
+    })
+  }, text)
+  await page.mouse.up()
+  const ms = Math.round(await page.evaluate(() => (window as DropTimer).dropTimer!))
+  await expect(page.locator('[data-sonner-toast]', { hasText: text })).toBeVisible()
+  return ms
+}
+
+/** Moves the held mouse to `to` in `steps` steps; returns the slowest step, frame included. */
+async function slowestStep(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, steps: number) {
+  let slowest = 0
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps
+    const y = from.y + ((to.y - from.y) * i) / steps
+    slowest = Math.max(slowest, await timed(async () => {
+      await page.mouse.move(x, y)
+      await nextFrame(page)
+    }))
+  }
+  return slowest
+}
+
+// Given 50 festivals and 10 people on the production build (desktop)
+// When a bar is dragged one week later, then another bar is stretched by one day
+// Then each drag step and each drop paint within the SC-004 budget of 1 s (timings recorded)
+test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3) @perf', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
+  await seed(page, { data: bigData(), me: 'p0' })
+  await page.goto('/')
+  // f5: 9–10 June 2027; f6: 14–16 June 2027.
+  await expect(bar(page, 'f5')).toBeVisible()
+
+  const barBox = (await bar(page, 'f5').boundingBox())!
+  const from = { x: (await cellCenter(page, '2027-06-09')).x, y: barBox.y + barBox.height / 2 }
+  const shift = (await cellCenter(page, '2027-06-16')).y - (await cellCenter(page, '2027-06-09')).y
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  const dragStep = await slowestStep(page, from, { x: from.x, y: from.y + shift }, 10)
+  record('slowest drag step', dragStep)
+  const drop = await dropToToast(page, '« Festival numéro 6 » déplacé du 16/06 au 17/06')
+  record('drop to painted toast', drop)
+
+  const resizeBox = (await bar(page, 'f6').boundingBox())!
+  const edge = { x: resizeBox.x + resizeBox.width - 2, y: resizeBox.y + resizeBox.height / 2 }
+  const dayWidth = (await cellCenter(page, '2027-06-15')).x - (await cellCenter(page, '2027-06-14')).x
+  await page.mouse.move(edge.x, edge.y)
+  await page.mouse.down()
+  const resizeStep = await slowestStep(page, edge, { x: edge.x + dayWidth, y: edge.y }, 10)
+  record('slowest resize step', resizeStep)
+  const resize = await dropToToast(page, '« Festival numéro 7 » déplacé du 14/06 au 17/06')
+  record('resize release to painted toast', resize)
+
+  // Wished for: steps under 100 ms, drop under 300 ms. FullCalendar re-renders every
+  // rendered week (~105) on each drag state change, so only a shorter range would get there.
+  for (const ms of [dragStep, resizeStep, drop, resize]) expect(ms).toBeLessThan(1000)
+})
