@@ -170,7 +170,7 @@ export default function App({ store }: AppProps) {
       )}
 
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h1 className="mr-auto text-lg font-semibold">Festivals entre amis</h1>
+        <h1 className="mr-auto font-display text-xl">Festivals entre amis</h1>
         <IdentityPicker
           people={data.people}
           me={person}

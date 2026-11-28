@@ -16,7 +16,7 @@ description: Run the Playwright end-to-end tests of festival-friend-tracker (pro
 
 Pour tout changement frontend (règle de `AGENTS.md`, « Testing Guidelines ») :
 1. `npm run e2e` : tout doit passer.
-2. `npm run screenshots` : captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812). Si un état touché n'a pas de capture, l'ajouter dans `tests/e2e/screenshots.spec.ts`.
+2. `npm run screenshots` : captures de chaque écran et état touchés en desktop (1280×800 et 1920×1080) et téléphone (375×812). Si un état touché n'a pas de capture, l'ajouter dans `tests/e2e/screenshots.spec.ts`.
 3. Ouvrir chaque capture concernée (outil Read) : mise en page, débordement à 375 px, libellés français, focus, lisibilité.
 4. Corriger ce qui ne va pas et recommencer depuis l'étape 1 jusqu'à ce que ce soit propre.
 
@@ -40,8 +40,9 @@ npx playwright test -g "Je viens"
 Données figées (`tests/e2e/fixtures.ts`, date 1 juin 2027), chaque état aux deux tailles.
 ```bash
 npm run screenshots
-ls test-results/screenshots/    # <état>-desktop.png, <état>-phone.png
+ls test-results/screenshots/    # <état>-desktop.png, <état>-desktop-1920.png, <état>-phone.png
 ```
+`shoot()` attend `document.fonts.ready` et `scenesReady` (dès que `scene-overlay` existe), puis copie chaque état desktop en 1920×1080. Pour une capture prise bouton enfoncé, passer `{ large: false }` et ajouter une passe « at 1920×1080 » au test (voir 06, 19, 20) ; au-delà de trois captures par test, découper le test (le délai de 30 s ne s'allonge pas).
 Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI terminé.
 
 ### `npm run perf` - performance sur le build de production
@@ -63,7 +64,7 @@ npm run perf
 
 ## Notes
 
-- Serveur : `playwright.config.ts` lance `npm run dev -- --port 5173 --strictPort` et réutilise un serveur déjà ouvert sur 5173 (hors CI). Ne pas tuer le serveur de dev de l'utilisateur.
+- Serveur : `playwright.config.ts` lance `npm run dev -- --port 5173 --strictPort` et réutilise un serveur déjà ouvert sur 5173 (hors CI). Ne pas tuer le serveur de dev de l'utilisateur. Si 5173 est pris par une autre session, ne pas le réutiliser : config temporaire (hors dépôt) qui étend `playwright.config.ts` avec `baseURL` et `webServer` sur un autre port, `reuseExistingServer: false` et `npm run dev -- --port <p> --strictPort --bypass-lock` (Vite refuse sinon un second serveur du même projet).
 - Locale : `locale: 'fr-FR'` ne suffit pas pour les champs date et heure ; la config passe `LANG=fr_FR.UTF-8` et `LANGUAGE=fr` au navigateur. Ne pas retirer ces variables.
 - Mouvement : `reducedMotion: 'reduce'` par défaut (runs déterministes). Une spec qui mesure une animation se met en `test.use({ reducedMotion: 'no-preference' })`.
 - WebGL : `launchOptions.args: ['--enable-unsafe-swiftshader']` donne un contexte WebGL2 en headless sans GPU. Ne pas retirer ce flag : le Chromium actuel a encore un repli SwiftShader implicite, mais `f3-webgl-smoke.spec.ts` (desktop) attrapera sa disparition.

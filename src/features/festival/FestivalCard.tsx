@@ -51,7 +51,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-primary underline underline-offset-4"
+      className="font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4"
     >
       {children}
     </a>

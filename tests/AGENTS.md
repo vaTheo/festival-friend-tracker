@@ -11,8 +11,8 @@ les commandes opératoires Playwright.
 - Garder une suite rapide et déterministe : logique pure en Vitest, parcours utilisateur en Playwright.
 
 ## Organisation des dossiers
-- `tests/unit/` : Vitest + jsdom (`*.test.ts`, `*.test.tsx`). Domaine (`dates`, `schema`, `id`), store (`store`, `people`, `attendance`, `festival-edit`), calendrier (`calendar-range`, `dots`), rendu (`app`). `setup.ts` charge jest-dom ; `fake-storage.ts` remplace `localStorage`.
-- `tests/e2e/` : Playwright, une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`, `screenshots` (`@screenshots`) et `perf` (`@perf`). Feature 003 : specs `f3-*` (`f3-webgl-smoke` vérifie qu'un contexte WebGL2 existe en headless, desktop seulement).
+- `tests/unit/` : Vitest + jsdom (`*.test.ts`, `*.test.tsx`). Domaine (`dates`, `schema`, `id`, `seed`, `contrast`), gardes du style Golden Hour (`tokens` : `index.css` contre `CSS_TOKENS`, lu via `?raw` grâce à `test.css.include` dans `vite.config.ts` ; `no-color-literals` : aucune couleur en dur dans `src/features/` ni `src/App.tsx`), store (`store`, `people`, `attendance`, `festival-edit`), calendrier (`calendar-range`, `dots`), rendu (`app`). `setup.ts` charge jest-dom ; `fake-storage.ts` remplace `localStorage`.
+- `tests/e2e/` : Playwright, une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`, `screenshots` (`@screenshots`) et `perf` (`@perf`). Feature 003 : specs `f3-*` (`f3-webgl-smoke` vérifie qu'un contexte WebGL2 existe en headless, desktop seulement ; `f3-offline` vérifie que Shrikhand et Bricolage Grotesque sont déclarés et chargés depuis le bundle et que toute requête reste sur l'origine).
 - `tests/e2e/fixtures.ts` : jeu de données unique (`people`, `festivals`, `SEED_NOW` = 1 juin 2027) et `seed()` qui écrit `localStorage` et fige l'horloge. `seed(page, { clock: 'install' })` installe une fausse horloge en pause (rAF et `performance.now` compris) pour piloter les scènes avec `page.clock.runFor` / `fastForward` ; défaut `'fixed'` (`setFixedTime`). Festival `hadra` seul dans sa semaine (12-18 juillet).
 - `tests/e2e/helpers.ts` : sélecteurs et actions partagés (`scroller`, `dayCell`, `bars`, `storedData`, `scrollToWeek`) et, pour les scènes (feature 003), `scenesReady`, `sceneState`, `sceneStages`, `disableWebGL`, `loseContext` / `restoreContext`, `isSceneEngineRequest`, `trackSceneEngineRequests`. Les réutiliser plutôt que dupliquer. L'état des scènes se lit sur `scene-overlay`, jamais sur le canvas.
 
@@ -36,6 +36,11 @@ les commandes opératoires Playwright.
 
 ## Exception admise
 - `tests/e2e/screenshots.spec.ts` attend 400 ms avant chaque capture pour laisser finir les animations de Sheet et Dialog. Conditions : uniquement dans `shoot()`, uniquement pour une image (aucune assertion n'en dépend), hors de `npm run e2e`.
+
+## Captures (`screenshots.spec.ts`)
+- `shoot()` attend aussi `document.fonts.ready` et `scenesReady(page)` (ignoré tant qu'aucun `scene-overlay` n'existe), puis, sur le projet `desktop`, passe en 1920×1080, attend de nouveau, enregistre `<état>-desktop-1920.png` et revient à la taille d'avant.
+- Une capture prise bouton de souris enfoncé (sélection de plage 06, déplacement 19, étirement 20) passe `{ large: false }` : redimensionner pendant un geste éloigne les barres du pointeur et fausse la suite. Ces tests tournent une seconde fois en 1920×1080 (`… at 1920×1080`) pour produire leurs images `-desktop-1920`.
+- Un test ne prend pas plus de trois captures avec leurs copies 1920 : au-delà, le découper (voir `14` et `14b`) plutôt que d'allonger son délai.
 
 ## Commandes utiles
 ```bash

@@ -1,26 +1,24 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+/* Latin only (French needs nothing else); bundled by Vite, no network (003 R2, FR-028). */
+@import "@fontsource/shrikhand/latin-400.css";
+
+/* The variable package ships no latin-only stylesheet: its latin opsz face (wght 200-800 + opsz). */
+@font-face {
+    font-family: 'Bricolage Grotesque Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2-variations');
+}
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
+    --font-sans: 'Bricolage Grotesque Variable', sans-serif;
+    --font-display: 'Shrikhand', serif;
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -39,6 +37,22 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-dusk: var(--dusk);
+    --color-tangerine: var(--tangerine);
+    --color-sun: var(--sun);
+    --color-coral: var(--coral);
+    --color-magenta: var(--magenta);
+    --color-blush: var(--blush);
+    --color-terracotta: var(--terracotta);
+    --color-terracotta-deep: var(--terracotta-deep);
+    --color-lagoon: var(--lagoon);
+    --color-mango: var(--mango);
+    --color-berry: var(--berry);
+    --shadow-glow: var(--glow);
+    --shadow-glow-strong: var(--glow-strong);
+    --ease-spring: var(--ease-spring);
+    --radius-bar: var(--radius-bar);
+    --radius-card: var(--radius-card);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -48,73 +62,84 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Direction C (003 R1). Hex values are mirrored in src/domain/golden-hour.ts (tests/unit/tokens.test.ts). */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --background: #FFF1DC;
+    --foreground: #2B0F2E;
+    --card: #FFFFFF;
+    --card-foreground: #2B0F2E;
+    --popover: #FFFFFF;
+    --popover-foreground: #2B0F2E;
+    /* Ink on tangerine: white would be 2.84:1. */
+    --primary: #FF6B35;
+    --primary-foreground: #2B0F2E;
+    --secondary: #FFB4A2;
+    --secondary-foreground: #2B0F2E;
+    --muted: #FBE3C4;
+    --muted-foreground: #7A4A6E;
+    --accent: #FFC93C;
+    --accent-foreground: #2B0F2E;
+    --destructive: #B3261E;
+    --border: #2B0F2E1A;
+    --input: #2B0F2E1A;
+    --ring: #B5179E;
+
+    --sand: #FFF1DC;
+    --ink: #2B0F2E;
+    --muted-ink: #7A4A6E;
+    --dusk: #3D1A3A;
+    --tangerine: #FF6B35;
+    --sun: #FFC93C;
+    --coral: #FF5E5B;
+    --magenta: #B5179E;
+    --blush: #FFB4A2;
+    /* Decoration only, never under or as text (below 4.5:1 with sand, white and ink). */
+    --terracotta: #C8553D;
+    --terracotta-deep: #A94430;
+    --lagoon: #2EC4B6;
+    --mango: #FF9F1C;
+    --berry: #8E1B7A;
+
+    /* The mock-up header's 72-100 % sunset band, rescaled for the 6 px strip under the header (R19). */
+    --sunset-gradient: linear-gradient(180deg, var(--dusk) 0%, var(--magenta) 43%, var(--tangerine) 75%, var(--sun) 100%);
+    --glow: 0 0 0 2px color-mix(in srgb, var(--sun) 33%, transparent), 0 6px 18px color-mix(in srgb, var(--tangerine) 33%, transparent);
+    --glow-strong: 0 0 0 3px color-mix(in srgb, var(--sun) 53%, transparent), 0 10px 26px color-mix(in srgb, var(--tangerine) 47%, transparent);
+    --shadow-bar: inset 0 1px 0 color-mix(in srgb, white 47%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--dusk) 13%, transparent), 0 0 0 2px color-mix(in srgb, var(--sun) 33%, transparent), 0 6px 16px color-mix(in srgb, var(--dusk) 27%, transparent);
+    --shadow-toast: 0 0 0 2px color-mix(in srgb, var(--sun) 33%, transparent), 0 14px 34px color-mix(in srgb, var(--dusk) 40%, transparent), 0 0 40px color-mix(in srgb, var(--tangerine) 27%, transparent);
+
+    --radius: 0.875rem;
+    --radius-bar: 14px;
+    --radius-card: 24px;
+
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+    --dur-fast: 180ms;
+    --dur-rise: 450ms;
+    --dur-pulse: 500ms;
+    --dur-mandala: 120s;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+/* One switch for every CSS motion (003 R12): the mandala ends its single 0.01ms turn where it started. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --dur-fast: 0.01ms;
+        --dur-rise: 0.01ms;
+        --dur-pulse: 0.01ms;
+        --dur-mandala: 0.01ms;
+    }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Scenes and the mandala are decoration: paper gets the calendar only. */
+@media print {
+    [data-testid="scene-overlay"],
+    [data-testid="header-mandala"],
+    [data-testid="card-stage"] {
+        display: none !important;
+    }
 }
 
 @layer base {

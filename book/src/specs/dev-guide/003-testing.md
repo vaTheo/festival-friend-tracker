@@ -30,7 +30,11 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
   formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
   et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
 - Locale `fr-FR`, fuseau `Europe/Paris`, et `LANG=fr_FR.UTF-8` pour les champs date et heure.
-- Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà.
+- Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Avant un
+  run, vérifier que 5173 et 4173 sont libres (`ss -ltnp | grep -E ':5173|:4173'`) : un serveur
+  d'une autre session servirait le run à sa place. Un autre serveur Vite de ce projet bloque aussi
+  le démarrage d'un second (« Found another Vite dev process ») ; dans ce cas, lancer Playwright avec
+  une config temporaire sur un autre port et `--bypass-lock` plutôt que d'arrêter le serveur d'autrui.
 - `prefers-reduced-motion: reduce` par défaut (`use.reducedMotion` dans `playwright.config.ts`) :
   les runs sont déterministes et moins coûteux ; une spec qui mesure le mouvement le réactive
   avec `test.use({ reducedMotion: 'no-preference' })`.
@@ -46,16 +50,22 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni
 ## Boucle de captures
 
 ```bash
-npm run screenshots  # -> test-results/screenshots/<état>-desktop.png et -phone.png
+npm run screenshots  # -> test-results/screenshots/<état>-desktop.png, -desktop-1920.png et -phone.png
 ```
 
-Chaque état est capturé aux deux tailles : calendrier vide, rempli, défilé de 3 mois,
+Chaque état est capturé en 1280×800 et 375×812, et chaque état desktop aussi en 1920×1080
+(feature 003) : `shoot()` attend les polices (`document.fonts.ready`) et les scènes
+(`scenesReady`, dès que `scene-overlay` existe), capture, passe en 1920×1080, capture
+`<état>-desktop-1920.png`, puis revient à la taille d'avant. Les états pris bouton de souris
+enfoncé (06, 19, 20) ne sont pas redimensionnés en plein geste : ces tests ont une seconde passe
+« at 1920×1080 ». États : calendrier vide, rempli, défilé de 3 mois,
 formulaire, erreurs, sélection de plage, fiche, après « Je viens », choix d'identité,
 écran Personnes, confirmation de suppression, bannière d'erreur de stockage ; puis
 (feature 002) formulaire de modification, choix de « Qui vient » (fiche et formulaire,
 liste vide, liste longue), en-tête avec un nom long et, en desktop seulement, barre en
 cours de déplacement ou d'étirement et les toasts « déplacé », « Dates impossibles » et
-« Impossible d'annuler ». Le calendrier et la fiche sont aussi capturés en 1920×1080.
+« Impossible d'annuler ». Le bloc 22 (calendrier et fiche ouverts directement en 1920×1080)
+reste en plus.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail
 terminé (constitution, principe IV).
 

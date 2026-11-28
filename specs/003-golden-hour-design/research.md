@@ -46,6 +46,16 @@ questions, so every open point is decided here with its reason.
 - **AA bans** (unit-tested in `tests/unit/contrast.test.ts`): white on tangerine 2.84:1; white on
   terracotta 4.35:1 and ink on terracotta 3.98:1 (terracotta is never a text background); terracotta
   text on sand 3.91:1 (weekend labels use terracotta deep, 5.31:1).
+- *Implementation note (T013-T015, T019)*: Vitest replaces every CSS module with an empty string,
+  `?raw` included, so `vite.config.ts` sets `test.css.include: [/\/src\/index\.css\?raw$/]` for the
+  drift test. `CSS_TOKENS` also lists the shadcn `*-foreground` tokens (all ink) so the drift test
+  covers them; `--border`/`--input` (`#2B0F2E1A`, ink at 10 %) have no TypeScript constant. The
+  unused shadcn `--sidebar-*` and `--chart-*` tokens were removed. `--sunset-gradient` is the
+  mock-up header's 72-100 % band rescaled to 0-100 % (dusk, magenta 43 %, tangerine 75 %, sun) for
+  the 6 px strip. `--glow`/`--glow-strong`/`--shadow-bar`/`--shadow-toast` use `color-mix()` on the
+  tokens. Tangerine is a fill only: as text it is 2.84:1 on white and below 4.5:1 on sand (both
+  added to the banned pairs), so links (`FestivalCard` external links, the shadcn `link` button
+  variant) are ink with a tangerine underline.
 - **Rationale**: FR-001, FR-008, constitution V (tokens only, no ad hoc colours). Mapping onto
   shadcn names restyles Button, Sheet, Dialog, Popover, Checkbox, Input and Sonner at once.
 - **Alternatives considered**: a parallel token set and per-component classes (twice the work,
@@ -63,6 +73,14 @@ questions, so every open point is decided here with its reason.
   Bricolage variable latin file listed in its package), not their `index.css` (French needs only
   latin). `font-display: swap`. Screenshot `shoot()`
   awaits `document.fonts.ready`.
+  *Implementation note (T017, T019)*: `@fontsource-variable/bricolage-grotesque` ships no latin-only
+  stylesheet (each CSS file bundles vietnamese, latin-ext and latin), so `src/index.css` declares one
+  `@font-face` itself on `files/bricolage-grotesque-latin-opsz-normal.woff2` (opsz axis, weights
+  200-800, `swap`); Vite emits it as a hashed same-origin asset. Chromium loads a face only when
+  rendered text uses it, so the header title already uses `font-display` in this wave (T025 finishes
+  the header) and `f3-offline` can check that Shrikhand is declared and loaded. The web fonts land
+  after the first layout and change the weekday header height, so `RollingCalendar` also observes
+  that header (border box) and refits the rows from the last scrolled position (see 002 R1).
 - **Rationale**: FR-002, FR-028 (no network: files are bundled by Vite). SC-011: swap keeps first
   paint at system-font speed.
 - **Alternatives considered**: Google Fonts link (network call, forbidden); system fonts (loses the
@@ -293,6 +311,11 @@ questions, so every open point is decided here with its reason.
   WebGL-off tests use an init script in `tests/e2e/helpers.ts` (`disableWebGL(page)`) that makes
   `HTMLCanvasElement.prototype.getContext` return null for `webgl`/`webgl2`. Context loss uses
   `WEBGL_lose_context`.
+  *Implementation note (T015)*: the reduced-motion block sets the `--dur-*` tokens to `0.01ms` and,
+  on every element, `animation-duration`/`transition-duration: 0.01ms !important` with
+  `animation-iteration-count: 1 !important`; the mandala's single 360° turn ends where it started.
+  shadcn Sheet and Dialog animations therefore finish at once in e2e, and Radix `animationend` still
+  fires.
   *Implementation note (T005/T008)*: the current Playwright Chromium still falls back to SwiftShader
   WebGL2 without the flag, so `f3-webgl-smoke.spec.ts` cannot be shown red on this machine; the flag
   is kept as forward protection and the smoke test is a forward guard for when the implicit fallback
