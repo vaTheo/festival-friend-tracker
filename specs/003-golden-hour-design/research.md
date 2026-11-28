@@ -293,6 +293,10 @@ questions, so every open point is decided here with its reason.
   WebGL-off tests use an init script in `tests/e2e/helpers.ts` (`disableWebGL(page)`) that makes
   `HTMLCanvasElement.prototype.getContext` return null for `webgl`/`webgl2`. Context loss uses
   `WEBGL_lose_context`.
+  *Implementation note (T005/T008)*: the current Playwright Chromium still falls back to SwiftShader
+  WebGL2 without the flag, so `f3-webgl-smoke.spec.ts` cannot be shown red on this machine; the flag
+  is kept as forward protection and the smoke test is a forward guard for when the implicit fallback
+  goes away.
 - **Rationale**: FR-023, FR-029, SC-008, `tests/AGENTS.md` (no sleeps; wait for an observable
   attribute).
 - **Alternatives considered**: pixel baselines with `toHaveScreenshot` (SwiftShader antialiasing
@@ -386,6 +390,9 @@ questions, so every open point is decided here with its reason.
   reached only through `dynamicImports` (`build.manifest: true` in `vite.config.ts`). No chunking
   config is added; if one is ever needed, Vite 8 uses Rolldown (`build.rolldownOptions`), check its
   docs first.
+  *Implementation note (T009)*: the minifier renames the `REVISION` binding and inlines `'187'`, so
+  the script also detects three by its `__THREE__` global (a property name, never mangled), keeping
+  the `REVISION` pattern as well. It takes an optional build-directory argument (default `dist/`).
 - **Rationale**: SC-004 carried over, SC-011 relative to the same machine.
 - **Alternatives considered**: absolute first-paint budget (machine dependent).
 

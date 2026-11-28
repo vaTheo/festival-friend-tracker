@@ -12,9 +12,9 @@ les commandes opératoires Playwright.
 
 ## Organisation des dossiers
 - `tests/unit/` : Vitest + jsdom (`*.test.ts`, `*.test.tsx`). Domaine (`dates`, `schema`, `id`), store (`store`, `people`, `attendance`, `festival-edit`), calendrier (`calendar-range`, `dots`), rendu (`app`). `setup.ts` charge jest-dom ; `fake-storage.ts` remplace `localStorage`.
-- `tests/e2e/` : Playwright, une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`, `screenshots` (`@screenshots`) et `perf` (`@perf`).
-- `tests/e2e/fixtures.ts` : jeu de données unique (`people`, `festivals`, `SEED_NOW` = 1 juin 2027) et `seed()` qui écrit `localStorage` et fige l'horloge.
-- `tests/e2e/helpers.ts` : sélecteurs et actions partagés (`scroller`, `dayCell`, `bars`, `storedData`, `scrollToWeek`). Les réutiliser plutôt que dupliquer.
+- `tests/e2e/` : Playwright, une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`, `screenshots` (`@screenshots`) et `perf` (`@perf`). Feature 003 : specs `f3-*` (`f3-webgl-smoke` vérifie qu'un contexte WebGL2 existe en headless, desktop seulement).
+- `tests/e2e/fixtures.ts` : jeu de données unique (`people`, `festivals`, `SEED_NOW` = 1 juin 2027) et `seed()` qui écrit `localStorage` et fige l'horloge. `seed(page, { clock: 'install' })` installe une fausse horloge en pause (rAF et `performance.now` compris) pour piloter les scènes avec `page.clock.runFor` / `fastForward` ; défaut `'fixed'` (`setFixedTime`). Festival `hadra` seul dans sa semaine (12-18 juillet).
+- `tests/e2e/helpers.ts` : sélecteurs et actions partagés (`scroller`, `dayCell`, `bars`, `storedData`, `scrollToWeek`) et, pour les scènes (feature 003), `scenesReady`, `sceneState`, `sceneStages`, `disableWebGL`, `loseContext` / `restoreContext`, `isSceneEngineRequest`, `trackSceneEngineRequests`. Les réutiliser plutôt que dupliquer. L'état des scènes se lit sur `scene-overlay`, jamais sur le canvas.
 
 ## Règles
 - Rouge avant vert : écrire le test, le voir échouer pour la bonne raison, puis implémenter.
