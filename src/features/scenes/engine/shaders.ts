@@ -1,7 +1,8 @@
-// Sky shader of a stage (003 R19 port of the mock-up's `skyFS` / `sky`): gradient, low retro sun,
-// dunes, and the stage's rounded window, outside which nothing is drawn so the sand shows.
+// Sky and water shaders of a stage (003 R19 port of the mock-up's `skyFS` / `sky` and `waterFS`):
+// gradient, low retro sun, dunes, and the stage's rounded window, outside which nothing is drawn so
+// the sand shows; the river's lagoon with its ripples, foam at the bank and the sun's glint.
 import * as THREE from 'three'
-import { SUN_DISC_HIGH, SUN_DISC_LOW, SUN_GLOW, type Sky } from '@/domain/golden-hour'
+import { SUN_DISC_HIGH, SUN_DISC_LOW, SUN_GLOW, WATER_A, WATER_B, WATER_SUN, type Sky } from '@/domain/golden-hour'
 
 // The window is the stage box inset by WINDOW_INSET_PX with WINDOW_RADIUS_PX corners (CSS pixels).
 const WINDOW_RADIUS_PX = 16
@@ -101,4 +102,50 @@ export function skyMesh(uniforms: SkyUniforms): THREE.Mesh<THREE.PlaneGeometry, 
   quad.frustumCulled = false
   quad.renderOrder = -10
   return quad
+}
+
+const waterVS = /* glsl */ `
+varying vec2 vPos;
+void main() { vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
+
+// The water lies on a ground shape (x, -z): x is world x, v runs 0 at the stage bottom to 1 at the bank.
+const waterFS = /* glsl */ `
+uniform float uTime, uSunX, uNear, uFar;
+uniform vec3 cA, cB, cSun;
+varying vec2 vPos;
+void main() {
+  float x = vPos.x;
+  float y = clamp((vPos.y + uNear) / (uNear - uFar), 0., 1.);
+  vec3 col = mix(cA, cB, y);
+  float w = sin(x * 7. + sin(y * 9. + uTime) * 1.5 - uTime * 1.2) * sin(y * 26. - uTime * 1.7);
+  col = mix(col, vec3(1.), smoothstep(.82, .98, w) * .55);
+  float glint = exp(-pow((x - uSunX) * 1.3, 2.)) * smoothstep(.3, .9, sin(y * 60. + uTime * 2.) * .5 + .5);
+  col += cSun * glint * .5;
+  col = mix(col, vec3(1.), smoothstep(.93, 1., y) * .6);
+  gl_FragColor = vec4(col, 1.);
+  #include <colorspace_fragment>
+}`
+
+export interface WaterUniforms {
+  [name: string]: THREE.IUniform
+  uTime: THREE.IUniform<number>
+  /** World x of the sun's glint. */
+  uSunX: THREE.IUniform<number>
+  /** World z of the stage bottom and of the bank. */
+  uNear: THREE.IUniform<number>
+  uFar: THREE.IUniform<number>
+}
+
+/** Lagoon material for a ground-shaped mesh; the river stage owns and disposes it. */
+export function waterMaterial(): THREE.ShaderMaterial & { uniforms: WaterUniforms } {
+  const uniforms: WaterUniforms = {
+    uTime: { value: 0 },
+    uSunX: { value: 0 },
+    uNear: { value: 1 },
+    uFar: { value: 0 },
+    cA: { value: new THREE.Color(WATER_A) },
+    cB: { value: new THREE.Color(WATER_B) },
+    cSun: { value: new THREE.Color(WATER_SUN) },
+  }
+  return Object.assign(new THREE.ShaderMaterial({ vertexShader: waterVS, fragmentShader: waterFS, uniforms }), { uniforms })
 }

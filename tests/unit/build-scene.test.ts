@@ -79,6 +79,15 @@ function namedChildren(root: THREE.Object3D, name: string): THREE.Object3D[] {
   return found
 }
 
+/** Meshes of an act's gear: a group named after the activity, either wrapping the character or inside it. */
+function gearMeshes(character: THREE.Object3D, activity: string): number {
+  let wrapper = character.parent
+  while (wrapper && wrapper.name !== activity) wrapper = wrapper.parent
+  if (wrapper) return meshesIn(wrapper) - meshesIn(character)
+  const inner = namedChildren(character, activity)[0]
+  return inner ? meshesIn(inner) : 0
+}
+
 const KINDS: SceneKind[] = ['dancefloor', 'circus', 'river']
 
 describe('buildScene characters', () => {
@@ -203,7 +212,7 @@ describe('buildScene props', () => {
   // Given quarante festivals psytrance, en rangée et en carte
   // When buildScene construit leur dancefloor
   // Then chaque accessoire a au moins un maillage, et les cinq accessoires du genre apparaissent
-  // (circus a son propre test ci-dessous ; T052 ajoute river quand ses accessoires sont portés)
+  // (circus et river ont leur propre test ci-dessous)
   test('every dancefloor prop group holds meshes, and all five props show up', () => {
     const seen = new Set<string>()
     for (const festivalId of IDS) {
@@ -308,6 +317,124 @@ describe('buildScene props', () => {
     }
   })
 
+  // Given quarante festivals en camping, en rangée et en carte
+  // When buildScene construit leur rivière
+  // Then chaque accessoire a au moins un maillage, et les cinq accessoires du genre apparaissent
+  test('every river prop group holds meshes, and all five props show up', () => {
+    const seen = new Set<string>()
+    for (const festivalId of IDS) {
+      for (const segment of [0, -1]) {
+        const spec = sceneSpec(input(festivalId, { segment, camping: true }))
+        const { scene } = buildScene(spec)
+        for (const prop of spec.props) {
+          seen.add(prop)
+          expect(meshesIn(namedChildren(scene, prop)[0]), `${festivalId} ${prop}`).toBeGreaterThan(0)
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['bushes', 'campfire', 'jetty', 'tipis', 'water'])
+  })
+
+  // Given un SceneSpec river
+  // When buildScene construit la scène
+  // Then l'eau est peinte par son shader (vagues et reflet du soleil), pas par un aplat
+  test('the river water is drawn by the water shader', () => {
+    const { scene } = buildScene(specOfKind('river'))
+    const water: THREE.Material[] = materialsOf(namedChildren(scene, 'water')[0])
+    expect(water.some((material) => material instanceof THREE.ShaderMaterial)).toBe(true)
+  })
+
+  // Given quarante festivals en camping
+  // When buildScene construit leurs campeurs
+  // Then chacun a son équipement (objet nommé d'après son activité, avec des maillages, dans ou
+  // autour de son personnage), et les six activités de la rivière apparaissent
+  test('every river camper has its gear, and all six activities show up', () => {
+    const seen = new Set<string>()
+    for (const festivalId of IDS) {
+      const spec = sceneSpec(input(festivalId, { days: 5, camping: true }))
+      const { scene } = buildScene(spec)
+      namedChildren(scene, 'character').forEach((character, i) => {
+        const { activity } = spec.characters[i]
+        seen.add(activity)
+        expect(gearMeshes(character, activity), `${festivalId} ${activity}`).toBeGreaterThan(0)
+      })
+    }
+    expect([...seen].sort()).toEqual(['cannonball', 'guitar', 'hammock', 'paddle', 'swimmer', 'tent'])
+  })
+
+  // Given des rivières avec un plongeon et un ponton, ou un guitariste et un feu de camp
+  // When buildScene les construit
+  // Then le plongeur saute du ponton du spec et le guitariste joue près du feu du spec (un seul de chaque)
+  test('the cannonball jumps from the jetty prop and the guitarist plays by the campfire prop', () => {
+    const pairs: [string, string][] = [['cannonball', 'jetty'], ['guitar', 'campfire']]
+    const met = new Set<string>()
+    for (const festivalId of IDS) {
+      const spec = sceneSpec(input(festivalId, { days: 5, camping: true }))
+      const built = buildScene(spec, { width: 900, height: 130, freeHeight: 70 })
+      built.scene.updateMatrixWorld(true)
+      for (const [activity, prop] of pairs) {
+        if (!spec.props.includes(prop as SceneSpec['props'][number])) continue
+        const act = namedChildren(built.scene, activity)[0]
+        if (!act) continue
+        met.add(activity)
+        const dx = namedChildren(built.scene, prop)[0].getWorldPosition(new THREE.Vector3()).x - act.getWorldPosition(new THREE.Vector3()).x
+        expect(Math.abs(dx), `${festivalId} ${prop}`).toBeLessThan(1.2)
+      }
+    }
+    expect([...met].sort()).toEqual(['cannonball', 'guitar'])
+  })
+
+  // Given une rivière avec tous ses accessoires, sur la plus petite zone (72 px), une journée et une semaine à 1920 px
+  // When la scène est construite, redimensionnée et animée
+  // Then chaque campeur, son équipement et chaque accessoire restent dans la largeur, et aucun accessoire ne disparaît
+  test('river campers and props stay inside the stage from the smallest area to a wide week', () => {
+    const spec = IDS.map((id) => sceneSpec(input(id, { days: 5, camping: true }))).find((s) => s.props.length === 5)
+    if (!spec) throw new Error('no seeded id rolls every river prop')
+    const built = buildScene(spec, { width: 150, height: 120, freeHeight: 60 })
+    for (const size of [{ width: 72, height: 120, freeHeight: 60 }, { width: 150, height: 120, freeHeight: 60 }, { width: 1300, height: 190, freeHeight: 110 }]) {
+      built.setSize(size)
+      for (const time of [spec.stillTime, spec.stillTime + 3.7, spec.stillTime + 11.3]) {
+        built.update(time)
+        built.scene.updateMatrixWorld(true)
+        const { left, right } = built.camera
+        const placed = [...new Set(spec.characters.map((c) => c.activity))].flatMap((a) => namedChildren(built.scene, a))
+        placed.push(...namedChildren(built.scene, 'character'), ...spec.props.filter((p) => p !== 'water').map((p) => namedChildren(built.scene, p)[0]))
+        for (const object of placed) {
+          object.traverse((child) => {
+            if (!(child instanceof THREE.Mesh)) return
+            const x = child.getWorldPosition(new THREE.Vector3()).x
+            expect(x, `${object.name} at ${size.width}`).toBeGreaterThanOrEqual(left)
+            expect(x, `${object.name} at ${size.width}`).toBeLessThanOrEqual(right)
+          })
+        }
+      }
+      for (const prop of spec.props) expect(meshesIn(namedChildren(built.scene, prop)[0]), `${prop} at ${size.width}`).toBeGreaterThan(0)
+    }
+  })
+
+  // Given quarante rivières sur une rangée presque remplie de barres (plus petite hauteur libre)
+  // When on anime chaque scène sur un cycle de plongeon
+  // Then aucun maillage visible d'un campeur ne passe sous le bas de la zone (rien ne le cache hors de l'eau)
+  test('no visible camper mesh drops below the stage bottom', () => {
+    for (const festivalId of IDS) {
+      const spec = sceneSpec(input(festivalId, { days: 3, camping: true }))
+      const built = buildScene(spec, { width: 540, height: 130, freeHeight: 20 })
+      for (let time = 0; time < 9; time += 0.25) {
+        built.update(time)
+        built.scene.updateMatrixWorld(true)
+        for (const character of namedChildren(built.scene, 'character')) {
+          character.traverse((child) => {
+            let shown = child instanceof THREE.Mesh
+            for (let node: THREE.Object3D | null = child; node && shown; node = node.parent) shown = node.visible
+            if (!shown) return
+            const y = child.getWorldPosition(new THREE.Vector3()).project(built.camera).y
+            expect(y, `${festivalId} ${spec.characters[namedChildren(built.scene, 'character').indexOf(character)].activity} at ${time}`).toBeGreaterThan(-1)
+          })
+        }
+      }
+    }
+  })
+
   // Given un SceneSpec dancefloor
   // When buildScene construit la scène
   // Then une seule cabine DJ existe, avec ses maillages, et le personnage dj se tient dedans
@@ -354,10 +481,10 @@ describe('buildScene props', () => {
     }
   })
 
-  // Given le même dancefloor ou le même cirque construit deux fois
+  // Given la même scène de chaque genre construite deux fois
   // When on compare les positions et couleurs des accessoires
   // Then elles sont identiques (accessoires tirés d'un flux seedé, FR-014)
-  test.each(['dancefloor', 'circus'] as const)('%s props are deterministic', (kind) => {
+  test.each(KINDS)('%s props are deterministic', (kind) => {
     const spec = specOfKind(kind)
     const layout = () => {
       const { scene } = buildScene(spec)

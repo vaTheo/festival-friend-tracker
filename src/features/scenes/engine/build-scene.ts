@@ -1,15 +1,15 @@
 // SceneSpec → THREE.Scene for one stage (003 R19 port of the mock-up's `buildScene`): a tilted
 // orthographic camera that keeps UNITS_H world units over the free height under the bars, and the
 // sky behind it, the ground, the lights, one chibi per CharacterSpec and one group per prop. The
-// kind's moves and prop layout live in `activities/<kind>.ts` (river props are still empty named
-// groups and its characters idle until T052). No renderer here.
+// kind's moves and prop layout live in `activities/<kind>.ts`. No renderer here.
 import * as THREE from 'three'
 import type { CharacterSpec, Prop, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { circusPiece, circusStage } from './activities/circus'
 import { dancefloorPiece, dancefloorStage, type Floor } from './activities/dancefloor'
+import { riverPiece, riverStage } from './activities/river'
 import { chibi, sceneLights, toon } from './characters'
-import type { KindStage, Piece } from './props'
+import type { Piece, StageFrame } from './props'
 import { skyMesh, skyUniforms, type SkyUniforms } from './shaders'
 
 /** Stage size in CSS pixels; `freeHeight` is the part under the lowest bar (useStages). */
@@ -35,7 +35,8 @@ const CAMERA_DISTANCE = 20
 // Point on the ground plane behind the scene whose projection is the horizon line (mock-up).
 const HORIZON_Z = -2.3
 // Ground origin ends up ~0.36 of the free height from the bottom through this per-kind look height.
-const LOOK_OFFSET: Record<SceneKind, number> = { dancefloor: 0.12, circus: 0.13, river: 0.2 }
+// River 0.2 → 0.3 (T052): at our 40–70 px free heights the mock-up's framing left a 6 px lagoon.
+const LOOK_OFFSET: Record<SceneKind, number> = { dancefloor: 0.12, circus: 0.13, river: 0.3 }
 const SUN_LIFT: Record<SceneKind, number> = { dancefloor: 0.08, circus: 0.06, river: 0.06 }
 // Mock-up draws 0.17–0.21 from its stream; the spec has no such draw, so the middle is used.
 const SUN_RADIUS = 0.19
@@ -68,11 +69,12 @@ function propsSeed(spec: SceneSpec): number {
 const depthZ = (character: CharacterSpec) => Z_FRONT + (Z_BACK - Z_FRONT) * character.depth
 
 /**
- * Ground from the horizon to the stage's rounded window. The camera only tilts about x, so the
- * ground projects to an axis-aligned rectangle: its bottom corners are ellipses in x/z that land on
- * the sky shader's window corners, as a flat plane would paint over them (sand would not show).
+ * The stage window on the ground. The camera only tilts about x, so the ground projects to an
+ * axis-aligned rectangle: its bottom corners are ellipses in x/z that land on the sky shader's window
+ * corners, as a flat plane would paint over them (sand would not show). `ground(far)` is the shape
+ * from z `far` (the horizon for the ground itself, the bank for the river's water) to the window.
  */
-function groundGeometry(camera: THREE.OrthographicCamera, kind: SceneKind, upp: number, sky: SkyUniforms): THREE.ShapeGeometry {
+function stageFrame(camera: THREE.OrthographicCamera, kind: SceneKind, upp: number, sky: SkyUniforms): StageFrame {
   const inset = Number(sky.uInset.value) * upp
   const radius = Number(sky.uRadius.value) * upp
   const lookY = UNITS_H * (0.5 - LOOK_OFFSET[kind])
@@ -80,27 +82,22 @@ function groundGeometry(camera: THREE.OrthographicCamera, kind: SceneKind, upp: 
   const near = (-lookY * Math.cos(TILT) - (camera.bottom + inset)) / Math.sin(TILT)
   const left = camera.left + inset
   const right = camera.right - inset
-  const rz = Math.min(radius / Math.sin(TILT), (near - HORIZON_Z) / 2)
-  // Shape y is -z (the mesh lies down with rotation.x = -π/2).
-  const shape = new THREE.Shape()
-  shape.moveTo(left, -HORIZON_Z)
-  shape.lineTo(left, -near + rz)
-  shape.absellipse(left + radius, -near + rz, radius, rz, Math.PI, Math.PI * 1.5, false)
-  shape.lineTo(right - radius, -near)
-  shape.absellipse(right - radius, -near + rz, radius, rz, Math.PI * 1.5, Math.PI * 2, false)
-  shape.lineTo(right, -HORIZON_Z)
-  shape.closePath()
-  return new THREE.ShapeGeometry(shape, 6)
-}
-
-/** Kinds not ported yet: no props to lay out, characters spread over the usable width. */
-function plainStage(spec: SceneSpec): KindStage {
   return {
-    sunX: spec.sunX,
-    layout() {},
-    characterX: (character, usable) => -usable / 2 + character.x * usable,
-    update() {},
-    dispose() {},
+    inset,
+    near,
+    ground(far) {
+      const rz = Math.max(0.001, Math.min(radius / Math.sin(TILT), (near - far) / 2))
+      // Shape y is -z (the mesh lies down with rotation.x = -π/2).
+      const shape = new THREE.Shape()
+      shape.moveTo(left, -far)
+      shape.lineTo(left, -near + rz)
+      shape.absellipse(left + radius, -near + rz, radius, rz, Math.PI, Math.PI * 1.5, false)
+      shape.lineTo(right - radius, -near)
+      shape.absellipse(right - radius, -near + rz, radius, rz, Math.PI * 1.5, Math.PI * 2, false)
+      shape.lineTo(right, -far)
+      shape.closePath()
+      return new THREE.ShapeGeometry(shape, 6)
+    },
   }
 }
 
@@ -162,7 +159,7 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
       ? dancefloorStage(scene, spec, groups, seed, CHARACTER_SCALE, dj ? depthZ(dj) : Z_BACK, floor)
       : spec.kind === 'circus'
         ? circusStage(spec, groups, seed, CHARACTER_SCALE)
-        : plainStage(spec)
+        : riverStage(spec, groups, seed, CHARACTER_SCALE)
   const looks = mulberry32(looksSeed(spec))
   const pieces: Piece[] = spec.characters.map((character) => {
     const built = chibi(character, looks)
@@ -171,9 +168,9 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
         ? dancefloorPiece(built, character, extras, floor)
         : spec.kind === 'circus'
           ? circusPiece(built, character, extras)
-          : { obj: built.root, update: built.update }
+          : riverPiece(built, character, extras, spec)
     piece.obj.scale.setScalar(CHARACTER_SCALE * (piece.scale ?? 1))
-    piece.obj.position.z = depthZ(character)
+    piece.obj.position.z = piece.z ?? depthZ(character)
     scene.add(piece.obj)
     return piece
   })
@@ -185,9 +182,10 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     fitCamera(camera, sky, spec.kind, next)
     const width = camera.right - camera.left
     const usable = Math.max(0, width - 2 * SIDE_MARGIN)
+    const frame = stageFrame(camera, spec.kind, width / Math.max(next.width, 1), sky)
     ground.geometry.dispose()
-    ground.geometry = groundGeometry(camera, spec.kind, width / Math.max(next.width, 1), sky)
-    stage.layout(width, usable)
+    ground.geometry = frame.ground(HORIZON_Z)
+    stage.layout(width, usable, frame)
     sky.uSun.value.x = stage.sunX
     pieces.forEach((piece, i) => {
       piece.obj.position.x = stage.characterX(spec.characters[i], usable)
@@ -206,7 +204,7 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     },
     dispose() {
       // Other geometries and toon materials are shared by every stage: only the sky material, the
-      // ground shape and what the kind's stage owns (dancefloor dust, festoon rope) are freed here.
+      // ground shape and what the kind's stage owns (dancefloor dust, festoon rope, river water) are freed here.
       quad.material.dispose()
       ground.geometry.dispose()
       stage.dispose()

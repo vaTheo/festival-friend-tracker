@@ -1,11 +1,12 @@
 // Background props (003 R19 port of the mock-up's `petalGeo`, `lycraFlower`, `lycraSail`, `speaker`,
-// `flagBanner`, the string-art `mandala`, `rainbowTex`, `hippieTent`, `festoon`, the circus ring and
-// `campfire`). Geometries are unit-sized and shared, materials and textures cached per colour, so a
-// stage owns almost no GPU resource for its props (the festoon rope is the exception, see there).
+// `flagBanner`, the string-art `mandala`, `rainbowTex`, `hippieTent`, `festoon`, the circus ring,
+// `campfire`, `tipi`, `bush` and the jetty). Geometries are unit-sized and shared, materials and
+// textures cached per colour, so a stage owns almost no GPU resource for its props (the festoon rope
+// is the exception, see there).
 import * as THREE from 'three'
-import { CORAL, DUSK, INK, LAGOON, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE } from '@/domain/golden-hour'
+import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA } from '@/domain/golden-hour'
 import type { CharacterSpec } from '@/domain/scene-spec'
-import { shuffle } from '@/domain/seed'
+import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { G, mesh, toon } from './characters'
 
@@ -15,6 +16,18 @@ export interface Piece {
   update(time: number): void
   /** Size relative to the characters' scale (tall acts shrink to stay under the bars). */
   scale?: number
+  /** World z replacing the one from `CharacterSpec.depth` (river acts sit on the bank or in the water). */
+  z?: number
+}
+
+/** The stage's window on the ground plane, in world units, for props that must follow its shape. */
+export interface StageFrame {
+  /** Width of the window's side insets. */
+  inset: number
+  /** Ground z of the window bottom. */
+  near: number
+  /** Ground shape from z `far` to the window bottom with its rounded corners; the caller owns it. */
+  ground(far: number): THREE.BufferGeometry
 }
 
 /** What one scene kind adds to the generic builder: prop layout, crowd placement and motion. */
@@ -22,7 +35,7 @@ export interface KindStage {
   /** Sun x in [0, 1] once laid out (the dancefloor moves it behind the booth). */
   sunX: number
   /** Re-fills the prop groups for a stage `width` world units wide; `usable` excludes side margins. */
-  layout(width: number, usable: number): void
+  layout(width: number, usable: number, frame: StageFrame): void
   /** World x of a character, after `layout`. */
   characterX(character: CharacterSpec, usable: number): number
   update(time: number): void
@@ -409,4 +422,60 @@ export function campfire(rng: Rng): Piece {
       glow.scale.setScalar(0.28 + Math.sin(time * 9) * 0.03)
     },
   }
+}
+
+const TIPI = new THREE.ConeGeometry(0.35, 0.9, 10)
+const TIPI_DOOR = new THREE.CircleGeometry(0.12, 3)
+
+/** Striped canvas tipi with its crossed poles and a dark doorway. */
+export function tipi(rng: Rng): THREE.Group {
+  const group = new THREE.Group()
+  const canvas = stripedToon(pick(rng, [SAND, MUTED]), pick(rng, [TERRACOTTA, MAGENTA, TANGERINE, LAGOON]), 6, false)
+  group.add(mesh(TIPI, canvas, 0, 0.45, 0))
+  for (const side of [-1, 1]) {
+    const pole = mesh(G.cyl, toon(WOOD), side * 0.04, 0.95, 0)
+    pole.scale.set(0.01, 0.25, 0.01)
+    pole.rotation.z = side * 0.3
+    group.add(pole)
+  }
+  const door = mesh(TIPI_DOOR, flat(DUSK), 0, 0.08, 0.3)
+  door.rotation.z = Math.PI / 2
+  group.add(door)
+  return group
+}
+
+// The mock-up's olive greens have no token: lime and mint, shaded by the toon steps.
+const BUSH_GREENS = [LIME, SCENE_OUTFITS[5]] as const
+
+/** Three leafy balls. */
+export function bush(rng: Rng): THREE.Group {
+  const group = new THREE.Group()
+  const color = pick(rng, BUSH_GREENS)
+  for (let i = 0; i < 3; i++) {
+    const ball = mesh(G.head, toon(color), (i - 1) * 0.12, 0.08 + (i === 1 ? 0.05 : 0), 0)
+    ball.scale.setScalar(range(rng, 0.8, 1.2))
+    group.add(ball)
+  }
+  return group
+}
+
+const PLANK_A = SCENE_HAIR[2]
+const PILE = SCENE_HAIR[0]
+
+/** Plank jetty along local +z from the bank (six planks, 1.1 long), on three pairs of piles. */
+export function jetty(): THREE.Group {
+  const group = new THREE.Group()
+  for (let i = 0; i < 6; i++) {
+    const plank = mesh(G.box, toon(i % 2 ? PLANK_A : WOOD), 0, 0.1, i * 0.19)
+    plank.scale.set(0.46, 0.035, 0.16)
+    group.add(plank)
+  }
+  for (const z of [0.25, 0.62, 0.95]) {
+    for (const side of [-1, 1]) {
+      const pile = mesh(G.cyl, toon(PILE), side * 0.2, -0.05, z)
+      pile.scale.set(0.025, 0.32, 0.025)
+      group.add(pile)
+    }
+  }
+  return group
 }
