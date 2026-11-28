@@ -61,6 +61,7 @@
     --animate-sun-ray: sun-ray var(--dur-glow) ease-out both;
     --animate-toast-rise: toast-rise var(--dur-glow) var(--ease-spring) backwards;
     --animate-spin-once: spin-once var(--dur-glow) var(--ease-spring) backwards;
+    --animate-loader-sunrise: loader-sunrise var(--dur-loader) var(--ease-spring) both;
     --radius-bar: var(--radius-bar);
     --radius-card: var(--radius-card);
     --radius-sm: calc(var(--radius) * 0.6);
@@ -128,6 +129,7 @@
     --dur-glow: 700ms;
     --dur-sweep: 400ms;
     --dur-mandala: 120s;
+    --dur-loader: 2400ms;
 }
 
 /* FullCalendar's classic palette, on the calendar only (003 R4): sand view, no yellow today, tangerine selection. */
@@ -155,6 +157,7 @@
         --dur-glow: 0.01ms;
         --dur-sweep: 0.01ms;
         --dur-mandala: 0.01ms;
+        --dur-loader: 0.01ms;
     }
     * {
         transition-duration: 0s !important;
@@ -181,6 +184,12 @@
     0% { opacity: 0; transform: rotate(var(--ray-angle, 0deg)) translateY(6px); }
     30% { opacity: 1; }
     100% { opacity: 0; transform: rotate(var(--ray-angle, 0deg)) translateY(22px); }
+}
+
+/* Page loader (T082): the sun climbs from under the horizon to sit on the mandala's centre. */
+@keyframes loader-sunrise {
+    from { transform: translateY(84px); }
+    to { transform: translateY(0); }
 }
 
 /* `translate`/`rotate`, not `transform`: Sonner owns the toast's transform (stacking, swipe). The glow
@@ -249,7 +258,8 @@
 @media print {
     [data-testid="scene-overlay"],
     [data-testid="header-mandala"],
-    [data-testid="card-stage"] {
+    [data-testid="card-stage"],
+    [data-testid="page-loader"] {
         display: none !important;
     }
 }

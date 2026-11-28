@@ -1,5 +1,6 @@
 // Dancefloor kind (003 R19 port of the mock-up's `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`,
-// `A_dj` and its `buildScene` dance layout): the crowd's moves, the DJ booth with its light beams,
+// `A_dj` and its `buildScene` dance layout, plus T081's `waver`, `clapper` and `shuffler` so a
+// 15-strong crowd does not repeat three moves): the crowd's moves, the DJ booth with its light beams,
 // the props fanned around it and the `confetti` gag (T071). Speeds and phases come from
 // `CharacterSpec`, every other draw from the stream the builder hands in, so a stage looks the same
 // on every reload (FR-014).
@@ -92,6 +93,72 @@ function spinner(c: Chibi, spec: CharacterSpec, rng: Rng): Piece {
       const p = 1 + Math.sin(t * 6 + ph) * 0.12
       skirt.scale.set(0.2 * p * 1.25, 0.26 / p, 0.2 * p * 1.25)
       c.root.position.y = Math.abs(Math.sin(t * 3 + ph)) * 0.03
+    },
+  }
+}
+
+/** Both hands up in a V, swaying together over the heads like a festival crowd waving to the drop. */
+function waver(c: Chibi, spec: CharacterSpec, floor: Floor): Piece {
+  const sp = spec.speed
+  const ph = spec.phase
+  return {
+    obj: c.root,
+    update(t) {
+      const sway = Math.sin(t * 2.2 * sp + ph)
+      c.armL.rotation.set(0, 0, -2.55 + sway * 0.4)
+      c.armR.rotation.set(0, 0, 2.55 + sway * 0.4)
+      c.body.rotation.z = sway * 0.14
+      c.head.rotation.z = -sway * 0.12
+      const bob = Math.abs(Math.sin(t * 4.4 * sp + ph))
+      c.root.position.y = bob * 0.04 + floor.drop * 0.32
+      c.legL.rotation.x = bob * 0.2
+      c.legR.rotation.x = -bob * 0.2
+      c.shadow.scale.setScalar(0.22 - bob * 0.02)
+    },
+  }
+}
+
+/** Hops on the beat and claps overhead on each landing: the hands meet high, then spread wide. */
+function clapper(c: Chibi, spec: CharacterSpec, floor: Floor): Piece {
+  const f = 2.2 * spec.speed
+  const ph = spec.phase
+  return {
+    obj: c.root,
+    update(t) {
+      const b = t * f + ph
+      const hop = Math.abs(Math.sin(b * Math.PI))
+      // Hands together at the top of the hop (|sin| = 1), apart on the way down.
+      const open = 1 - hop
+      c.armL.rotation.set(0, 0, -2.95 + open * 0.75)
+      c.armR.rotation.set(0, 0, 2.95 - open * 0.75)
+      c.root.position.y = hop * 0.12 + floor.drop * 0.3
+      c.body.scale.set(1 + open * 0.05, 1 - open * 0.05, 1)
+      c.legL.rotation.x = c.legR.rotation.x = -hop * 0.35
+      c.head.rotation.x = -hop * 0.15
+      c.shadow.scale.setScalar(0.22 - hop * 0.06)
+    },
+  }
+}
+
+/** The psytrance shuffle: kicks out one leg then the other, elbows pumping, leaning into each kick. */
+function shuffler(c: Chibi, spec: CharacterSpec, floor: Floor): Piece {
+  const f = 1.6 * spec.speed
+  const ph = spec.phase
+  return {
+    obj: c.root,
+    update(t) {
+      const b = (t * f + ph) * Math.PI
+      const kick = Math.sin(b)
+      c.legL.rotation.set(Math.max(0, kick) * -0.5, 0, Math.max(0, kick) * -0.7)
+      c.legR.rotation.set(Math.max(0, -kick) * -0.5, 0, Math.max(0, -kick) * 0.7)
+      c.body.rotation.z = kick * 0.16
+      // Bent arms pumping in turn: forward-up swing (x) with the elbows out (z).
+      c.armL.rotation.set(-0.9 - Math.max(0, -kick) * 0.9, 0, -0.5)
+      c.armR.rotation.set(-0.9 - Math.max(0, kick) * 0.9, 0, 0.5)
+      const bounce = Math.abs(Math.sin(b * 2))
+      c.root.position.y = bounce * 0.05 + floor.drop * 0.3
+      c.head.rotation.z = -kick * 0.1
+      c.shadow.scale.setScalar(0.22 - bounce * 0.02)
     },
   }
 }
@@ -217,16 +284,36 @@ function dj(c: Chibi): Piece {
 /** The dancefloor move of one character; `rng` draws its props (skirt, totem topper, ribbon). */
 export function dancefloorPiece(c: Chibi, spec: CharacterSpec, rng: Rng, floor: Floor): Piece {
   if (spec.activity === 'dj') return dj(c)
+  const piece = crowdPiece(c, spec, rng, floor)
+  // Mock-up rows: the front row is drawn larger, the back row smaller, so the floor reads deep.
+  piece.scale = ROW_SCALE_FRONT - (ROW_SCALE_FRONT - ROW_SCALE_BACK) * Math.min(1, spec.depth / ROW_BACK)
+  return piece
+}
+
+function crowdPiece(c: Chibi, spec: CharacterSpec, rng: Rng, floor: Floor): Piece {
   if (spec.activity === 'armsUp') return armsUp(c, spec, floor)
   if (spec.activity === 'spinner') return spinner(c, spec, rng)
   if (spec.activity === 'totem') return totem(c, spec, rng)
+  if (spec.activity === 'waver') return waver(c, spec, floor)
+  if (spec.activity === 'clapper') return clapper(c, spec, floor)
+  if (spec.activity === 'shuffler') return shuffler(c, spec, floor)
   return stomper(c, spec, floor)
 }
 
-// Crowd flanks: the nearest dancer keeps CROWD_GAP from the booth centre so decks and DJ stay in
-// view, the farthest at most CROWD_REACH (scaled world units): a cluster, not a sparse line.
+const ROW_SCALE_FRONT = 1.12
+const ROW_SCALE_BACK = 0.84
+// Depth of the back dancefloor row (scene-spec DANCE_ROWS): the scale reaches ROW_SCALE_BACK there.
+const ROW_BACK = 0.62
+// Crowd around the booth (scaled world units). The back row keeps CROWD_GAP from the booth centre
+// so decks and DJ stay in view; the front row may stand right before the booth (CROWD_GAP_FRONT),
+// half hiding it as in the mock-up. The cluster reaches CROWD_REACH, or CROWD_STEP per dancer when
+// the crowd is bigger (T081), so 20 dancers read packed, not as a sparse line.
 const CROWD_GAP = 1.25
+const CROWD_GAP_FRONT = 0.4
 const CROWD_REACH = 5.4
+const CROWD_STEP = 0.36
+// On a wide stage (1920 px, a long week) the party also fills at least this share of each side.
+const CROWD_ROOM = 0.72
 const DUST = 40
 
 const dustMat = new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
@@ -476,8 +563,10 @@ export function dancefloorStage(
       if (character.activity === 'dj') return djX
       const side = character.x < 0.5 ? -1 : 1
       const room = side < 0 ? djX + usable / 2 : usable / 2 - djX
-      const reach = Math.max(0, Math.min(CROWD_REACH * scale, room))
-      const gap = Math.min(CROWD_GAP * scale, reach * 0.5)
+      const crowd = spec.characters.length - 1
+      const reach = Math.max(0, Math.min(Math.max(Math.max(CROWD_REACH, CROWD_GAP + CROWD_STEP * crowd) * scale, room * CROWD_ROOM), room))
+      const back = Math.min(1, character.depth / ROW_BACK)
+      const gap = Math.min((CROWD_GAP_FRONT + (CROWD_GAP - CROWD_GAP_FRONT) * back) * scale, reach * 0.5)
       return djX + side * (gap + Math.abs(character.x - 0.5) * 2 * (reach - gap))
     },
     update(t) {

@@ -5,7 +5,7 @@
 export type DetailLevel = 0 | 1 | 2
 
 export interface Detail {
-  /** `SceneInput.maxCharacters`; undefined keeps the stage cap (6, card stage 8). */
+  /** `SceneInput.maxCharacters`; undefined keeps the kind's count rule (up to 28 dancers, T081). */
   maxCharacters: number | undefined
   fps: number
   /** rAF frames closer than this are skipped: just under one period, so rAF jitter never drops one. */
@@ -31,6 +31,8 @@ const FRAMES_OVER = 30
 // ~10-frame memory, seeded at 0: a lone shader-compile spike decays within a few frames.
 const ALPHA = 0.1
 
+// Level 1 keeps 3 characters whatever the kind: T081's crowds (up to 28) are the first thing a slow
+// device sheds, and the spec keeps the crowd's first characters, so the stage does not reshuffle.
 // The circus drummer (R19 note j) stays outside maxCharacters: at most one extra chibi, and only
 // when a drums act is among the capped troupe, so level 1 draws 4 chibis at worst.
 const DETAILS: Record<DetailLevel, Detail> = {

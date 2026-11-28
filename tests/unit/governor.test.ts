@@ -1,5 +1,6 @@
 // Frame-time governor of the scenes (003 R11, FR-026): pure, fed with draw times and frame gaps in ms.
 import { describe, expect, test } from 'vitest'
+import { sceneSpec } from '@/domain/scene-spec'
 import { createGovernor, detailOf, type DetailLevel } from '@/features/scenes/governor'
 
 // Over the 12 ms budget and under the 48 ms severe line: the average passes 12 ms on the 5th frame,
@@ -157,5 +158,24 @@ describe('detailOf', () => {
     expect(detailOf(0)).toEqual({ maxCharacters: undefined, fps: 30, frameMs: 32, still: false })
     expect(detailOf(1)).toEqual({ maxCharacters: 3, fps: 20, frameMs: 48, still: false })
     expect(detailOf(2)).toMatchObject({ maxCharacters: 3, still: true })
+  })
+})
+
+// T081: the crowds grew (up to 28 dancers); the level-1 cap must still shrink every kind's stage.
+describe('detailOf with the bigger crowds', () => {
+  // Given a full week and the card stage of each kind
+  // When the specs are built at level 0 and at level 1
+  // Then level 1 draws at most its cap, far fewer than level 0
+  test('level 1 caps every kind of stage', () => {
+    const cap = detailOf(1).maxCharacters ?? Infinity
+    for (const [camping, musicStyle] of [[false, 'Psytrance'], [true, 'Rock'], [false, 'Rock']] as const) {
+      for (const segment of [0, -1]) {
+        const base = { festivalId: 'f-crowd', camping, musicStyle, attendeeColors: [], segment, days: 7 }
+        const full = sceneSpec({ ...base, maxCharacters: detailOf(0).maxCharacters }).characters.length
+        const capped = sceneSpec({ ...base, maxCharacters: detailOf(1).maxCharacters }).characters.length
+        expect(capped).toBeLessThanOrEqual(cap)
+        expect(full).toBeGreaterThan(capped)
+      }
+    }
   })
 })

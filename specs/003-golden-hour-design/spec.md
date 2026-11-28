@@ -46,7 +46,7 @@ Each festival gets its own scene, so no two look exactly alike, but a festival a
 
 **Acceptance Scenarios**:
 
-1. **Given** a festival is visible on a desktop screen, **When** the scenes are ready, **Then** a scene with a sunset sky and animated characters (2 to 3 for a one-day area, up to 6 per week row) fills the day cells where that festival is the top bar, behind its bar, and does not cover the bar text, the dots or the day numbers.
+1. **Given** a festival is visible on a desktop screen, **When** the scenes are ready, **Then** a scene with a sunset sky and animated characters (per the count rule of data-model "Counts": a dancefloor has 4 to 5 dancers on one day and up to 28 on a week row; circus and river have 2 to 3 on one day and up to 11 or 13 on a week row) fills the day cells where that festival is the top bar, behind its bar, and does not cover the bar text, the dots or the day numbers.
 2. **Given** a festival marked "Camping: oui", **When** its scene is chosen, **Then** it is the river and camping scene.
 3. **Given** a festival that is not camping and whose music style mentions psytrance or trance (for example "Psytrance", "Goa", "Progressive trance"), **When** its scene is chosen, **Then** it is the dancefloor scene.
 4. **Given** any other festival, **When** its scene is chosen, **Then** its kind, characters, colours, props and positions are picked from the festival itself, and stay the same across reloads, screen sizes and screenshots.
@@ -215,6 +215,7 @@ Once in a while, something funny happens in a scene: a camper does a cannonball 
 - **SC-009**: With 3D drawing unavailable, every user story from features 001 and 002 can still be completed, with no error shown.
 - **SC-010**: With no festival scene visible or the tab hidden, the page stops scene animation within 1 second.
 - **SC-011**: The first screen (header, calendar and bars) appears at most 10 % later than before this feature on the same machine, because scenes load only after it.
+  - *Owner decision 2026-11-28 (T082)*: on desktop with motion allowed, a festive full-page loader (a sun rising over the mandala, "Le festival se prépare…", the app root `aria-busy`) may cover the first load until the scenes are ready, at most about 5 s, then the page shows anyway. The calendar and bars still render underneath at the same time (this measure is unchanged), the loader never takes the pointer and steps aside at the first click or key, and it never shows on phone, under reduced motion or without WebGL. A missed `@perf` budget is reported with its numbers and does not block.
 - **SC-012**: The app makes 0 network requests at run time after the files are served.
 - **SC-013**: In an owner review of the screenshots at 1280×800 and 1920×1080, the owner recognises the chosen "Golden Hour Dancefloor" direction and accepts the result without asking for a different direction.
 

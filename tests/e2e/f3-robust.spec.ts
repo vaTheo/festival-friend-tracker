@@ -1,10 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import { SAND } from '../../src/domain/golden-hour'
 import { festivals, seed } from './fixtures'
 import {
   bars,
   disableWebGL,
   driveUntil,
+  isSceneEngineRequest,
   loseContext,
   restoreContext,
   sceneStages,
@@ -480,5 +481,145 @@ test.describe('robust calendar on phone', () => {
       clientWidth: document.documentElement.clientWidth,
     }))
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+  })
+})
+
+// T082 (owner decision 2026-11-28, SC-011 note): a festive full-page loader covers the first load
+// until the scenes are ready, 5 s at most. It never takes the pointer and never shows on phone,
+// under reduced motion or once WebGL is known missing.
+const pageLoader = (page: Page) => page.getByTestId('page-loader')
+
+/** Call before `page.goto`: records on `window` whether the page loader was ever in the DOM. */
+async function watchLoader(page: Page) {
+  await page.addInitScript(() => {
+    const win = window as Window & { __fftLoaderSeen?: boolean }
+    win.__fftLoaderSeen = false
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="page-loader"]')) win.__fftLoaderSeen = true
+    }).observe(document, { childList: true, subtree: true })
+  })
+}
+
+/**
+ * `openDriven` with the scene engine's requests held until the returned `release` is called: on the
+ * paused clock the scenes could otherwise draw while the bars are being driven in.
+ */
+async function openWithEngineHeld(page: Page): Promise<() => Promise<void>> {
+  const held: Route[] = []
+  let released = false
+  await page.route(
+    (url) => isSceneEngineRequest(url.href),
+    async (route) => {
+      if (released) await route.continue()
+      else held.push(route)
+    },
+  )
+  await openDriven(page)
+  return async () => {
+    released = true
+    await Promise.all(held.splice(0).map((route) => route.continue()))
+  }
+}
+
+const loaderSeen = (page: Page) =>
+  page.evaluate(() => (window as Window & { __fftLoaderSeen?: boolean }).__fftLoaderSeen)
+
+test.describe('festive page loader on desktop (motion allowed)', () => {
+  test.use({ reducedMotion: 'no-preference' })
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
+  })
+
+  // Given motion allowed on desktop, with the page clock paused so the scenes cannot draw yet
+  // When the calendar has mounted, then the scenes get ready
+  // Then the busy sunrise loader covers the page without taking the pointer, then leaves
+  test('the loader covers the first load, then leaves once the scenes are ready', async ({ page }) => {
+    const release = await openWithEngineHeld(page)
+    const loader = pageLoader(page)
+    await expect(loader).toBeVisible()
+    await expect(loader).toHaveAttribute('role', 'status')
+    await expect(loader).toHaveText('Le festival se prépare…')
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(1)
+    await expect(loader.locator('svg[aria-hidden="true"]')).toHaveCount(1)
+    expect(await loader.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none')
+
+    await release()
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => loader.count(), 0)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+  })
+
+  // Given the loader on screen and the scenes still loading (paused clock)
+  // When the user clicks a festival bar through it
+  // Then the card opens from that very click and the loader steps aside, scenes still not ready
+  test('a click goes through the loader to the calendar', async ({ page }) => {
+    await openWithEngineHeld(page)
+    await expect(pageLoader(page)).toBeVisible()
+    await bars(page, festivals.hellfest.id).first().click()
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Hellfest' })).toBeVisible()
+    // Clock still paused: the fade runs on its own, the scenes cannot have drawn yet.
+    await expect(pageLoader(page)).toHaveCount(0)
+    await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'false')
+  })
+
+  // Given scenes that never get ready (the engine chunk never answers)
+  // When about 5 s of page time have passed
+  // Then the loader is still there at 4.5 s and gone by 5 s: the page shows anyway
+  test('the page shows anyway after 5 s when the scenes never get ready', async ({ page }) => {
+    // Never released: the engine import hangs, so the overlay stays loading.
+    await openWithEngineHeld(page)
+    const loader = pageLoader(page)
+    await expect(loader).toBeVisible()
+
+    const elapsed = await page.evaluate(() => performance.now())
+    await page.clock.runFor(Math.max(0, 4500 - elapsed))
+    await expect(loader).toBeAttached()
+    expect(await sceneState(page)).toBe('loading')
+    await driveUntil(page, () => loader.count(), 0, 15)
+    expect(await sceneState(page)).toBe('loading')
+    await cardOpensFromBar(page)
+  })
+
+  // Given a desktop browser without WebGL, motion allowed
+  // When the scenes report unsupported
+  // Then the loader is gone at once (no fade to wait for) and the card opens
+  test('without WebGL the loader leaves as soon as scenes are unsupported', async ({ page }) => {
+    await disableWebGL(page)
+    await openDriven(page)
+    await driveUntil(page, () => sceneState(page), 'unsupported')
+    await expect(pageLoader(page)).toHaveCount(0)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+    await cardOpensFromBar(page)
+  })
+})
+
+test.describe('festive page loader stays away', () => {
+  // Given reduced motion (config default) on desktop, or a phone
+  // When the app opens and the scenes are ready
+  // Then the loader never entered the DOM and nothing is busy
+  test('reduced motion and phone never show the loader', async ({ page }) => {
+    await watchLoader(page)
+    await openApp(page)
+    await scenesReady(page)
+    expect(await loaderSeen(page)).toBe(false)
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+  })
+
+  test.describe('motion allowed', () => {
+    test.use({ reducedMotion: 'no-preference' })
+    test.beforeEach(({}, testInfo) => {
+      test.skip(testInfo.project.name !== 'phone', 'desktop with motion shows the loader (above)')
+    })
+
+    // Given a phone with motion allowed (scenes are off below 768 px)
+    // When the app opens
+    // Then the loader never entered the DOM and a bar opens its card
+    test('a phone never shows the loader, even with motion allowed', async ({ page }) => {
+      await watchLoader(page)
+      await openApp(page)
+      await scenesReady(page)
+      expect(await loaderSeen(page)).toBe(false)
+      await cardOpensFromBar(page)
+    })
   })
 })

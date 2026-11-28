@@ -69,7 +69,31 @@ values and the mock-up port map: [research.md](../../../../specs/003-golden-hour
 - Under `prefers-reduced-motion: reduce` one CSS block cuts every `animate-*` class and every
   transition, and the scenes switch to one still picture each (FR-023). Playwright runs with
   reduced motion by default.
-- `@media print` hides the scenes, the mandala and the card stage.
+- `@media print` hides the scenes, the mandala, the card stage and the page loader.
+
+## Page loader
+
+Owner decision 2026-11-28 (T082): on desktop with motion allowed, a festive full-page loader
+covers the first load while the scenes get ready, up to about 5 s.
+
+- Look: a dusk layer with a magenta radial glow, the header mandala web (`MandalaWeb`, turning
+  slowly) clipped above a tangerine horizon, a sun disc with twelve turning rays rising from under
+  the horizon (`animate-loader-sunrise`, `--dur-loader` 2.4 s, spring easing), three reflection
+  strokes on the water, the Shrikhand label "Le festival se prépare…" and the sunset band at the
+  bottom. Tokens only (`src/features/shell/PageLoader.tsx`, keyframes in `src/index.css`).
+- Lifecycle (`usePageLoader`): shown from the first render only at ≥ 768 px, motion allowed and
+  WebGL2 present. It fades out (`--dur-glow`) on the first scenes-ready signal
+  (`src/features/shell/page-ready.ts`, latched by `SceneOverlay`), the first pointer down or key
+  press, or 5 s after navigation start; it disappears without fade when scenes are `unsupported`,
+  reduced motion turns on or the page narrows below 768 px.
+- It never blocks: `pointer-events: none` from its first frame, so the calendar under it is already
+  usable; the app root is `aria-busy` while it shows and the loader itself is a `role="status"`
+  outside that root. The calendar and bars render underneath at the same time, so the SC-011 "load
+  to first bar" measure is unchanged; a missed `@perf` budget is reported, not blocking.
+- Tests: `f3-robust` "festive page loader" (engine requests held on the paused clock, 5 s bound,
+  click through, no WebGL, never on phone or under reduced motion); capture `33-page-loader`
+  (desktop, animations paused at 1.1 s). Captures taken through `shoot()`/`shootDriven()` wait for
+  the loader to be gone.
 
 ## Scenes
 
@@ -108,6 +132,7 @@ Details: [Scene Overlay](050-scene-overlay.md); test hooks: [UI Contract](030-ui
 | `07-festival-card` | panel surface and the card stage |
 | `24-scenes-june`, `25-scenes-crossing-week` | several stages, a festival crossing a week |
 | `26-scene-dancefloor`, `26b-scene-circus`, `26c-scene-river` | one stage of each kind |
+| `33-page-loader` | the festive page loader, sun mid-rise (desktop only) |
 | `27-scenes-no-webgl` | the calendar without WebGL |
 | `30-toast-undo` | the dusk toast and the undo icon |
 | `22-filled-calendar`, `22b-festival-card` | the 1920×1080 layout |

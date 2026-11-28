@@ -211,3 +211,28 @@ SC-004, SC-011 and the bundle split stay met. The clear on `paused` costs one `c
 pass while no stage is visible and nothing otherwise. The thin desktop toggle-attendance margin is
 an accepted risk (owner decision 2026-11-28: a failing `@perf` budget is reported, not blocking);
 deferring the card-scene rebuild is listed as optional follow-up T083 in `tasks.md`.
+
+### Run 4, after the owner follow-ups T081 and T082 (2026-11-28)
+
+T081 adds bigger crowds: up to 28 dancers, 11 circus acts and 13 campers per week row, and a
+16-dancer card stage. T082 adds the desktop page loader. One `npm run perf` ran on that tree at
+load average about 8. The bundle check passed (`scene-engine` 625 kB / 162 kB gzip, entry
+823 kB / 251 kB gzip): 3 passed, 1 skipped.
+
+| Measure | desktop | phone |
+|---|---|---|
+| Load to first bar, 5 samples (ms) | 711 / 705 / 670 / 677 / 642 | 744 / 685 / 692 / 689 / 695 |
+| **Load to first bar, median (ms)** (budget 694 / 724) | **677** (+7.3 %) | **692** (+5.2 %) |
+| Slowest scroll step (ms) | 531 | 159 |
+| Open card (ms) | 338 | 185 |
+| **Toggle attendance (ms)** | **946** | 248 |
+| Slowest drag step (ms) | 243 | n/a |
+| Drop to painted toast (ms) | 396 | n/a |
+| Slowest resize step / release to toast (ms) | 204 / 301 | n/a |
+
+SC-004, SC-011 and the bundle split are still met. The loader covers the bars but does not delay
+them: the calendar renders under it in the same commit, so "load to first bar" still measures the
+bars. The desktop toggle-attendance margin is still thin (946 ms, 54 ms under budget), because an
+attendee change rebuilds the card scene, which now has up to 16 dancers. The optional follow-up is
+still T083. This is reported, not blocking, per the owner decision. The slowest scroll and drag steps
+improved over runs 1 to 3, most likely from machine-load noise (one run only).
