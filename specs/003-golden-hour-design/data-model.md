@@ -63,6 +63,7 @@ rows above it also maps the shadcn `--card-foreground`, `--popover-foreground`,
 | `SKY_CIRCUS` | `{ top: '#4A1A45', mid: '#E0457B', low: '#FFB25B', sun: '#FFD166', hill: '#7A2E52', ground: '#D2924A' }` |
 | `SKY_RIVER` | `{ top: '#3D1A3A', mid: '#D9487A', low: '#FFB36B', sun: '#FFE08A', hill: '#6E2B55', ground: '#EBC07F' }` |
 | `WATER_A`, `WATER_B`, `WATER_SUN` | `#14A39A`, `#5ED6C6`, `#FFD08A` |
+| `SUN_DISC_LOW`, `SUN_DISC_HIGH`, `SUN_GLOW` | `#FF6B40`, `#FFE673`, `#FFCC80` (retro sun disc stops and glow, read as linear by the sky shader) |
 | `SCENE_OUTFITS` | `#FF4FB5`, `#B388FF`, `#C77DFF`, `#A7E22E`, `#22C3E6`, `#06D6A0`, `#5ED6C6`, `#FFD166`, `#FF9F1C`, `#FFB4A2`, `#FF8FAB`, `#7FDBFF` |
 | `SCENE_SKIN` | `#F7D7B8`, `#EDBB91`, `#D39A6A`, `#A86B45`, `#7A4A2E`, `#F2C7A5` |
 | `SCENE_HAIR` | `#2B1B17`, `#5A3825`, `#C26A2F`, `#E8C26B`, `#1B1B1B`, `#8E3B5B`, `#F2A541` |

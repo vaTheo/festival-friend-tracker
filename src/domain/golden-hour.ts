@@ -98,6 +98,12 @@ export const WATER_A = '#14A39A'
 export const WATER_B = '#5ED6C6'
 export const WATER_SUN = '#FFD08A'
 
+// Retro sun disc stops and halo. The shader reads them as linear values, as the mock-up's raw
+// vec3 (1,.42,.25), (1,.9,.45) and (1,.8,.5) are, so the disc keeps its washed-out look.
+export const SUN_DISC_LOW = '#FF6B40'
+export const SUN_DISC_HIGH = '#FFE673'
+export const SUN_GLOW = '#FFCC80'
+
 // Decorative outfits stay ≥ 60 RGB apart from every PERSON_COLORS entry: only attendee
 // characters may carry a person colour (FR-019).
 export const SCENE_OUTFITS = [

@@ -33,7 +33,11 @@ React so unit tests run fast; the UI is grouped by feature.
   - `measure.ts`: `measureGrid(scroller)`, the one DOM read pass per layout. From `topWeek` it walks the visible week rows (stops at the first row starting below the scroller), and returns the 7 cell boxes of each row (`rowMonday` from the first cell), the box of every `festival-bar` with its festival id, and the lowest bar bottom per row. Boxes are relative to the scroller; empty bars (collapsed behind "+N") and bars hidden by `visibility` (FullCalendar's measuring copies) are skipped; it never writes to the DOM.
   - `useStages.ts`: dirty flags (scroll, resize, grid mutations, data) → one animation frame of `measureGrid` → `stageSpans` → cached `sceneSpec`; returns `{ stages, viewTop } | null`.
   - `SceneOverlay.tsx`: the `scene-overlay` root (state and readiness on every width), the lazy engine import and state machine, the `scene-canvas` and the invisible `scene-stage` markers. Mounted by `RollingCalendar.tsx` behind the scroller (overlay `z-0`, scroller `z-10` and transparent, wrapper `isolate`, sand on the section, `viewClass="bg-transparent!"`).
-  - `engine/scene-engine.ts`: lazy chunk, `createSceneEngine(canvas, opts)`. A stub until T045 (WebGL context, no draws).
+  - `engine/`: the lazy chunk, the only code importing `three` (see [Scene Overlay](050-scene-overlay.md#renderer)).
+    - `scene-engine.ts`: `createSceneEngine(canvas, opts)`, the `running` / `still` / `paused` / `lost` state machine and readiness, scene cache, context restore.
+    - `renderer.ts`: one `WebGLRenderer`, per-stage viewport and scissor below the weekday header, 30 fps rAF loop.
+    - `build-scene.ts`: `buildScene(spec, size?)`, a stage's scene and tilted orthographic camera (no renderer, unit-testable).
+    - `shaders.ts`: the sky shader (gradient, retro sun, dunes, rounded window).
 - `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
 - `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px).

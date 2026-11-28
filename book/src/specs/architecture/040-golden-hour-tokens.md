@@ -80,17 +80,34 @@ FullCalendar hashes its class names, so the look goes through its theme variable
   carry Tailwind's `!` suffix: the event harness (`rounded-bar! p-0! border-0! bg-transparent!`),
   the cell backgrounds of `dayCellClass`, the weekday type scale in `dayHeaderInnerClass` (the theme
   sizes the inner element) and the popover surface.
-- `dayCellClass`: sand cells, `blush/20` on weekend days that no festival covers, and still
-  `range-start` for the phone two-tap start. The covered days come from a local `coveredDays` in
-  `RollingCalendar.tsx` until T037 moves it to the domain.
+- `dayCellClass`: sand cells (`bg-background!`), `blush/20` on weekend days that no festival
+  covers, `scene-cell bg-transparent!` on covered days while scenes are on (desktop, `SCENES_QUERY`,
+  research R8) so the scene shows through, and still `range-start` for the phone two-tap start, checked
+  first. Covered days come from `coveredDays` in `src/domain/stage-layout.ts`; the callback is
+  memoised on the range start, the covered days (memoised on the festivals) and `scenesOn`.
 - `dayCellTopContent` renders the day chip (`info.text`, so the month start keeps "1 juillet" /
-  "1 juil."); `dayCellTopClass` puts it top-left as in the mock-up. Today is a sun disc with a
+  "1 juil."); `dayCellTopClass` puts it top-left as in the mock-up. Inside a `scene-cell` the chip
+  is a sand pill (`bg-background/90`, `0 1px 4px` dusk 20 %, Tailwind's `in-[.scene-cell]:` variant)
+  so the number stays readable on the sky (R19). Today is a sun disc with a
   tangerine ring and glow (`data-today`).
 - `dayHeaderClass`: opaque `bg-background` (sticky row), terracotta deep on weekends.
 - `moreLinkClass` is a white "+N" chip; `popoverClass` a solid card surface with `rounded-card` and
   `shadow-glow`.
 - Bars: `eventColor="transparent"`; `FestivalBar` paints the gradient inline (see "Wristband bars").
   Person dots (`FestivalBar` and `PersonDot`) keep the exact `Person.color` inside a sand ring.
+
+## Scene sky
+
+The WebGL canvas cannot read CSS variables, so the sky shader (`engine/shaders.ts`) takes its
+colours from `src/domain/golden-hour.ts`:
+
+- gradient, sun halo and dunes from `SceneSpec.sky` (`SKY_DANCEFLOOR`, `SKY_CIRCUS`, `SKY_RIVER`
+  mixed toward the bar colours);
+- the retro sun disc from `SUN_DISC_LOW` → `SUN_DISC_HIGH` and its inner glow from `SUN_GLOW`, read
+  as **linear** values (`LinearSRGBColorSpace`), as the mock-up writes them as raw shader `vec3`;
+  that keeps the disc's light, washed-out look;
+- the rounded window (16 px radius, 4 px inset from the stage box, CSS pixels), constants local to
+  `shaders.ts`.
 
 ## Header mandala
 

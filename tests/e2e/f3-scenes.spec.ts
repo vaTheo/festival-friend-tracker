@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed, seedData } from './fixtures'
 import {
   bars,
+  dayCell,
   sceneStages,
   scenesReady,
   scroller,
@@ -228,6 +229,26 @@ function desktopScenarios() {
       return found
     }, stage.box)
     expect(painted).toEqual([])
+  })
+
+  // Given Hellfest's scene behind 18–20 June
+  // When the day numbers are read
+  // Then a staged day's chip is a sand pill readable on the sky (R19), an unstaged one stays bare
+  test('day chips on staged cells are sand pills', async ({ page }) => {
+    await showWeek(page, '2027-06-14')
+    const chipBg = (date: string) =>
+      dayCell(page, date).locator('span.rounded-full').first().evaluate((el) => getComputedStyle(el).backgroundColor)
+    // Resolved in the page, so the check holds whatever colour syntax the browser serialises.
+    const sand90 = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.backgroundColor = 'color-mix(in oklab, var(--background) 90%, transparent)'
+      document.body.append(probe)
+      const value = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return value
+    })
+    expect(await chipBg('2027-06-19')).toBe(sand90)
+    expect(await chipBg('2027-06-16')).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
   })
 
   // Given the scenes of the June weeks
