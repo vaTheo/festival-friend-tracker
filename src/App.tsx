@@ -1,4 +1,4 @@
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon, Undo2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,20 @@ const MOVE_TOAST = 'festival-move'
 /** Errors get their own toast so they never replace a still-valid undo. */
 const MOVE_ERROR_TOAST = 'festival-move-error'
 const dayMonth = (iso: IsoDate) => isoToDisplay(iso).slice(0, 5)
+// The sunrise lasts under 1 s; past this bound a bar that never mounted (week off-screen) or never
+// reported its rays' end must not rise later when scrolled to.
+const FRESH_MAX_MS = 1500
+
+/** Runs `run` on the first frame without any open dialog (a closing sheet stays until its slide ends). */
+function whenDialogsGone(run: () => void): () => void {
+  let frame = 0
+  const check = () => {
+    if (document.querySelector('[role=dialog]')) frame = requestAnimationFrame(check)
+    else run()
+  }
+  check()
+  return () => cancelAnimationFrame(frame)
+}
 
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
@@ -55,6 +69,31 @@ export default function App({ store }: AppProps) {
   const calendar = useRef<RollingCalendarHandle>(null)
 
   const [panel, setPanel] = useState<Panel | null>(null)
+  // 003 R14 sunrise: the festival just added, until its last ray has faded. It waits for the add
+  // panel to be gone, or it would rise unseen behind the closing sheet.
+  const [freshFestivalId, setFreshFestivalId] = useState<string | null>(null)
+  const [addedFestivalId, setAddedFestivalId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!addedFestivalId || panel) return
+    return whenDialogsGone(() => {
+      setFreshFestivalId(addedFestivalId)
+      setAddedFestivalId(null)
+    })
+  }, [addedFestivalId, panel])
+  useEffect(() => {
+    if (!freshFestivalId) return
+    // The bar lives inside FullCalendar's tree: listen on the document. `sun-ray` ends last;
+    // under reduced motion the animations last 0.01 ms, so this still fires.
+    const ended = (event: AnimationEvent) => {
+      if (event.animationName === 'sun-ray') setFreshFestivalId(null)
+    }
+    document.addEventListener('animationend', ended)
+    const bound = window.setTimeout(() => setFreshFestivalId(null), FRESH_MAX_MS)
+    return () => {
+      document.removeEventListener('animationend', ended)
+      window.clearTimeout(bound)
+    }
+  }, [freshFestivalId])
   const [peopleOpen, setPeopleOpen] = useState(false)
   // Story 3: the calendar is back at the same place when a panel closes.
   const savedScroll = useRef<CalendarPosition | null>(null)
@@ -115,7 +154,16 @@ export default function App({ store }: AppProps) {
     toast(`« ${before.name} » déplacé du ${dayMonth(startDate)} au ${dayMonth(endDate)}`, {
       id: MOVE_TOAST,
       duration: 6000,
-      action: { label: 'Annuler', onClick: () => undoMove(id, startDate, endDate, before) },
+      action: {
+        // Icon is aria-hidden so the button's accessible name stays exactly « Annuler ».
+        label: (
+          <>
+            <Undo2Icon aria-hidden className="size-3.5 animate-spin-once" />
+            Annuler
+          </>
+        ),
+        onClick: () => undoMove(id, startDate, endDate, before),
+      },
     })
     return true
   }
@@ -211,6 +259,7 @@ export default function App({ store }: AppProps) {
           festivals={data.festivals}
           people={data.people}
           attendance={data.attendance}
+          freshFestivalId={freshFestivalId}
           onSelectRange={(startDate, endDate) => openPanel({ mode: 'add', startDate, endDate })}
           onFestivalClick={(festivalId) => openPanel({ mode: 'view', festivalId })}
           onMoveFestival={moveDates}
@@ -238,7 +287,10 @@ export default function App({ store }: AppProps) {
             people={data.people}
             defaultAttendees={person ? [person.id] : []}
             onSubmit={(values, attendeeIds) => {
-              if (addFestival(values, attendeeIds)) closePanel()
+              const id = addFestival(values, attendeeIds)
+              if (!id) return
+              setAddedFestivalId(id)
+              closePanel()
             }}
             onCancel={closePanel}
             onManagePeople={managePeople}

@@ -1,12 +1,12 @@
 // Scene overlay of the calendar (003 Story 2, contracts/ui-delta.md "Festival scenes"): the root
 // always mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage
 // as an invisible marker for the tests. It sits behind the scroller and never takes the pointer.
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { detailOf, type DetailLevel } from './governor'
 import type { EngineState, SceneEngine } from './engine/scene-engine'
-import { useStages, type SceneStage } from './useStages'
+import { stageKeyOf, useStages, type SceneStage } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
 type SceneState = 'off' | 'loading' | 'unsupported' | EngineState
@@ -38,7 +38,7 @@ function whenIdle(run: () => void): () => void {
   return () => window.clearTimeout(id)
 }
 
-function StageMarker({ box, spec }: SceneStage) {
+function StageMarker({ box, spec, jump }: SceneStage & { jump: boolean }) {
   return (
     <div
       data-testid="scene-stage"
@@ -48,6 +48,7 @@ function StageMarker({ box, spec }: SceneStage) {
       data-characters={spec.characters.length}
       data-attendee-characters={spec.characters.filter((c) => c.attendee !== null).length}
       data-gag-at={spec.gags[0]?.at}
+      data-jump={jump || undefined}
       className="invisible absolute"
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
     />
@@ -62,7 +63,18 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   // Governor level of the live engine (FR-026); level 1 re-seeds the specs with fewer characters.
   const [detail, setDetail] = useState<DetailLevel>(0)
   const { maxCharacters } = detailOf(detail)
-  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters }, scenesOn)
+  // Stages whose new attendee is jumping, as the scene builder reports start and landing (R14).
+  const [jumping, setJumping] = useState<ReadonlySet<string>>(() => new Set())
+  const onJump = useCallback((key: string, playing: boolean) => {
+    setJumping((current) => {
+      if (current.has(key) === playing) return current
+      const next = new Set(current)
+      if (playing) next.add(key)
+      else next.delete(key)
+      return next
+    })
+  }, [])
+  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engine = useRef<SceneEngine | null>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
@@ -144,7 +156,10 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       {engineOn &&
         layout?.stages
           .filter(({ box }) => box.top >= layout.viewTop - 1)
-          .map((stage) => <StageMarker key={`${stage.box.festivalId}:${stage.box.segment}`} {...stage} />)}
+          .map((stage) => {
+            const key = stageKeyOf(stage.box)
+            return <StageMarker key={key} {...stage} jump={jumping.has(key)} />
+          })}
     </div>
   )
 }

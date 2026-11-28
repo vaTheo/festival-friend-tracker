@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test'
+import { isDeepStrictEqual } from 'node:util'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 
 export const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
@@ -206,4 +207,20 @@ export function trackSceneEngineRequests(page: Page): SceneEngineRequest[] {
     if (isSceneEngineRequest(request.url())) requests.push({ url: request.url(), startedAt: Date.now() })
   })
   return requests
+}
+
+/**
+ * Advances the paused page clock (`seed(page, { clock: 'install' })`) by 100 ms steps until `read()`
+ * returns `expected`, within `steps` steps of page time. The budget is page time, not wall time: under
+ * six SwiftShader workers one `runFor(100)` that compiles the scene shaders can take seconds, which
+ * used up a wall-clock `expect.poll` after a single step (f3-motion jump flake, 003 T069).
+ */
+export async function driveUntil<T>(page: Page, read: () => Promise<T>, expected: T, steps = 50): Promise<void> {
+  let last: T | undefined
+  for (let i = 0; i < steps; i++) {
+    await page.clock.runFor(100)
+    last = await read()
+    if (isDeepStrictEqual(last, expected)) return
+  }
+  expect<unknown>(last, `still not reached after ${steps * 100} ms of page time`).toEqual(expected)
 }

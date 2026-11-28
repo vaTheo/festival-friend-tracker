@@ -6,6 +6,7 @@ import { sceneSpec, type SceneSpec } from '@/domain/scene-spec'
 import { stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { visibleTop } from '@/features/calendar/grid-dom'
+import { addedAttendees, JUMP_WINDOW_MS, jumpingCharacters, requestJump } from './jump-request'
 import { measureGrid } from './measure'
 
 export interface SceneStage {
@@ -44,6 +45,25 @@ interface StagesInput {
   attendance: Attendance[]
   /** Governor level 1 cap (FR-026); undefined keeps the stage cap. */
   maxCharacters: number | undefined
+  /** A new attendee's character starts (true) or ends (false) its jump on stage `key` (003 R14). */
+  onJump?(key: string, playing: boolean): void
+}
+
+/** Identifies a stage across layouts, as the engine and the markers do. */
+export const stageKeyOf = (box: StageBox) => `${box.festivalId}:${box.segment}`
+
+/** Registers the jump of the characters wearing the colour of a just-added attendee. */
+function askJump(spec: SceneSpec, key: string, input: StagesInput, festivalId: string, added: Set<string>) {
+  const onJump = input.onJump
+  if (!onJump) return
+  const characters = jumpingCharacters(spec, input.people, input.attendance, festivalId, added)
+  if (characters.length === 0) return
+  requestJump(spec, {
+    characters,
+    before: performance.now() + JUMP_WINDOW_MS,
+    onStart: () => onJump(key, true),
+    onEnd: () => onJump(key, false),
+  })
 }
 
 // Same key → same spec object, so a scroll re-lays out boxes without re-seeding scenes.
@@ -56,7 +76,12 @@ function attendeeColors({ people, attendance }: StagesInput, festivalId: string)
   return people.filter((p) => attendance.some((a) => a.festivalId === festivalId && a.personId === p.id)).map((p) => p.color)
 }
 
-function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<string, SceneSpec>): StagesLayout {
+function layoutStages(
+  scroller: HTMLElement,
+  input: StagesInput,
+  cache: Map<string, SceneSpec>,
+  added: Map<string, Set<string>>,
+): StagesLayout {
   const { cells, segments, barBottoms } = measureGrid(scroller)
   const byId = new Map(input.festivals.map((f) => [f.id, f]))
   const startDates = new Map<string, IsoDate>(input.festivals.map((f) => [f.id, f.startDate]))
@@ -69,8 +94,9 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
     if (!festival || festival.id === hidden) continue
     const colors = attendeeColors(input, festival.id)
     const key = specKey(festival, box.segment, box.days, colors, input.maxCharacters)
+    const cached = cache.get(key)
     const spec =
-      cache.get(key) ??
+      cached ??
       sceneSpec({
         festivalId: festival.id,
         camping: festival.camping,
@@ -80,6 +106,8 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
         days: box.days,
         maxCharacters: input.maxCharacters,
       })
+    const fresh = added.get(festival.id)
+    if (!cached && fresh) askJump(spec, stageKeyOf(box), input, festival.id, fresh)
     used.set(key, spec)
     const barBottom = barBottoms.get(startOfWeek(box.firstDate)) ?? box.top
     stages.push({ box, freeHeight: box.bottom - Math.max(box.top, barBottom), spec })
@@ -96,11 +124,13 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, cache: Map<stri
  */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
-  { festivals, people, attendance, maxCharacters }: StagesInput,
+  { festivals, people, attendance, maxCharacters, onJump }: StagesInput,
   enabled: boolean,
 ): StagesLayout | null {
   const [layout, setLayout] = useState<StagesLayout | null>(null)
-  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters })
+  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters, onJump })
+  // Attendees added since the last measure pass; that pass hands them to the new specs, then forgets.
+  const added = useRef(new Map<string, Set<string>>())
   const markDirty = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -113,7 +143,9 @@ export function useStages(
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        setLayout(layoutStages(scroller, input.current, cache))
+        const pending = added.current
+        added.current = new Map()
+        setLayout(layoutStages(scroller, input.current, cache, pending))
       })
     }
     markDirty.current = dirty
@@ -140,9 +172,16 @@ export function useStages(
 
   // Festival or people edits and a governor step change kinds, colours and counts even when no box moves.
   useEffect(() => {
-    input.current = { festivals, people, attendance, maxCharacters }
+    const before = input.current
+    // Without scenes no pass would consume them.
+    if (enabled && before.attendance !== attendance) {
+      for (const [id, personIds] of addedAttendees(before, { festivals, attendance })) {
+        added.current.set(id, new Set([...(added.current.get(id) ?? []), ...personIds]))
+      }
+    }
+    input.current = { festivals, people, attendance, maxCharacters, onJump }
     markDirty.current()
-  }, [festivals, people, attendance, maxCharacters])
+  }, [festivals, people, attendance, maxCharacters, onJump, enabled])
 
   return layout
 }

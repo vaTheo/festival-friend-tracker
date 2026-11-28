@@ -71,8 +71,8 @@ Rules:
 
 | Trigger | Element and class | Duration |
 |---|---|---|
-| a festival was just added | its first bar segment gets `data-fresh="true"` and `animate-sunrise`, plus three ray spans (`aria-hidden`) | ≤ 700 ms |
-| a person became an attendee | that `attendee-dot` gets `data-pulse="true"` and `animate-dot-pulse`; on desktop with scenes running, the stage marker of that festival gets `data-jump="true"` while the matching character jumps (absent in still mode) | 500 ms / jump ≤ 1 s |
+| a festival was just added | once the add panel has closed (no `role=dialog` left), its first bar segment gets `data-fresh="true"` and `animate-sunrise`, plus three ray spans (`aria-hidden`); cleared when the rays end, at the latest 1.5 s later | ≤ 700 ms |
+| a person became an attendee | that `attendee-dot` gets `data-pulse="true"` and `animate-dot-pulse`; on desktop with scenes running, the stage marker of that festival gets `data-jump="true"` while the matching character jumps (absent in still mode, and not for the attendees of a festival created in the same change, which gets the sunrise instead) | 500 ms / jump ≤ 1 s |
 | a toast appears | toast root `animate-toast-rise`; "Annuler" icon `animate-spin-once` | ≤ 700 ms |
 | hover (fine pointer only) | bar gradient sweep; button lift | 180–400 ms |
 | press (touch and pointer) | button `:active` `scale: 0.97` (the `scale` property, so the box shrinks; `transform` stays untouched) | instant |

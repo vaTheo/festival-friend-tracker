@@ -181,7 +181,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   drums act is among the capped troupe, so level 1 draws 4 chibis at worst on a circus stage.
 - e2e (`f3-robust`, motion-allowed block): the page clock is installed and paused from the start
   (`seed(page, { clock: 'install' })`), and the tests advance it by 100 ms steps while polling a
-  state (`driveUntil`), so frames come exactly 16 ms apart and the governor, which now counts late
+  state (`driveUntil` in `tests/e2e/helpers.ts`, budget counted in page time, not wall time), so frames come exactly 16 ms apart and the governor, which now counts late
   frames, never steps down because six SwiftShader workers load the machine. "Slow frames" wraps
   `performance.now` to jump 20 ms per call: every draw costs 20 ms, over the 12 ms budget and under
   the 48 ms severe line, so the test sees level 1, then 2. Reduced-motion tests stay on the default
@@ -286,3 +286,34 @@ Markers (`scene-stage`, contract in `contracts/ui-delta.md`) exist only while th
 `running`, `still` or `paused`, one per drawn stage. A stage whose top is above `viewTop` (a top
 row partly scrolled under the sticky header) gets no marker, since a marker box is the whole stage
 and must stay below the header; the engine still receives it and clips it.
+
+## Attendee jump
+
+When a person becomes an attendee of a festival that already existed, the characters wearing
+that person's colour jump once (003 Story 3, research R14 implementation note T066–T068).
+`scene-engine.ts` knows nothing of it: the request rides on the spec.
+
+1. `useStages` compares the attendance before and after each data change with
+   `addedAttendees` (`jump-request.ts`, pure, unit-tested in `tests/unit/jump.test.ts`). A
+   festival created in the same change is skipped: it gets the sunrise instead. The result waits
+   for the next measure pass.
+2. That pass meets a new `SceneSpec` for the festival (attendee colours are in the spec cache key)
+   and, through `requestJump`, attaches a `JumpRequest` to it in a module `WeakMap`:
+   `{ characters, before, onStart, onEnd }`. `characters` are the indexes of
+   `spec.characters` whose `attendee` points at an added person (`jumpingCharacters`, people
+   order as `attendeeColors`); `before` is `performance.now() + 1500`.
+3. `setStages` hands the spec to the engine as usual. `buildScene` calls `takeJump(spec)`, which
+   removes the request, so a rebuild (context restore, governor step) never replays it, and
+   builds `createJumps(request, chibis)` (`activities/jump.ts`).
+4. `BuiltScene.update(time, still?)`: the renderer passes `still = true` for still and cached
+   still-target draws. Each update first restores the values the last jump pose overrode, lets
+   the pieces animate, then poses the jumpers: crouch, a hop of 0.32 local units (about 9–11 px
+   at 1280) with both arms up and waving, a squashed landing, 0.8 s once. A still frame ends a
+   jump in flight; a jump not started before `before` is dropped.
+5. `onStart` and `onEnd` (also on `dispose` mid-jump) call `SceneOverlay`'s `onJump(key, playing)`,
+   which keeps the playing stage keys (`stageKeyOf(box)` = `festivalId:segment`) in React state
+   and renders `data-jump="true"` on the matching marker.
+
+`jump-request.ts` imports no React and no DOM module: the engine chunk depends on it, never on
+the `useStages` hook (`scripts/check-bundle.mjs` still passes).
+

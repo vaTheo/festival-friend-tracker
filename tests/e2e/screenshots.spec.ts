@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, seed, seedData } from './fixtures'
-import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, disableWebGL, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -29,10 +29,17 @@ function shotPath(page: Page, name: string): string {
   return `test-results/screenshots/${name}-${suffix}.png`
 }
 
-async function shoot(page: Page, name: string, { large = true }: { large?: boolean } = {}) {
+interface ShootOptions {
+  large?: boolean
+  /** Runs right before each capture, e.g. to pause an animation midway again after a resize. */
+  prepare?: () => Promise<void>
+}
+
+async function shoot(page: Page, name: string, { large = true, prepare }: ShootOptions = {}) {
   // Let sheet and dialog animations finish.
   await page.waitForTimeout(400)
   await settled(page)
+  await prepare?.()
   await page.screenshot({ path: shotPath(page, name) })
   const size = page.viewportSize()
   // Desktop states also at 1920×1080, unless already at that size or mid-gesture: a resize under a
@@ -40,10 +47,76 @@ async function shoot(page: Page, name: string, { large = true }: { large?: boole
   if (!large || test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
   await page.setViewportSize(LARGE)
   await settled(page)
+  await prepare?.()
   await page.screenshot({ path: shotPath(page, name) })
   // Back to the project size so the rest of the test runs on the layout it was written for.
   await page.setViewportSize(size)
   await settled(page)
+}
+
+// Midway times (ms) of the Story 3 captures: rise 450 ms with rays at their brightest, pulse
+// 500 ms, toast and icon 700 ms (motion tokens in src/index.css).
+const SUNRISE_AT = 220
+const PULSE_AT = 200
+const TOAST_AT = 350
+const FRESH = '[data-testid="festival-bar"][data-fresh]'
+const PULSE = '[data-testid="attendee-dot"][data-pulse]'
+
+/** Pauses every animation of `locator`'s elements (pseudo-elements included) at `at` ms; returns how many. */
+async function freezeAnimations(locator: Locator, at: number): Promise<number> {
+  return locator.evaluateAll((nodes, time) => {
+    const all = nodes.flatMap((node) => node.getAnimations({ subtree: true }))
+    for (const animation of all) {
+      animation.pause()
+      animation.currentTime = time
+    }
+    return all.length
+  }, at)
+}
+
+/**
+ * From now on, pauses at `at` ms the animations of any element matching `selector` the moment it
+ * appears (MutationObserver, so even a 500 ms pulse that starts and ends inside one heavy `runFor`
+ * is caught). Call before the action that starts the animation.
+ */
+async function freezeOnAppear(page: Page, selector: string, at: number) {
+  await page.evaluate(
+    ({ selector, at }) => {
+      const freeze = () => {
+        for (const el of document.querySelectorAll(selector)) {
+          for (const animation of el.getAnimations({ subtree: true })) {
+            if (animation.playState === 'paused') continue
+            animation.pause()
+            animation.currentTime = at
+          }
+        }
+      }
+      new MutationObserver(freeze).observe(document.body, { subtree: true, childList: true, attributes: true })
+    },
+    { selector, at },
+  )
+}
+
+/**
+ * `shoot` for a page on the installed, paused clock: frames only run inside `runFor`, so `settled`'s
+ * rAF wait would never resolve. Frames are driven until the scenes are drawn, then `freeze` runs again.
+ */
+async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>) {
+  const capture = async () => {
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    const overlay = page.locator('[data-testid="scene-overlay"]')
+    await driveUntil(page, () => overlay.getAttribute('data-scenes-ready'), 'true')
+    await freeze()
+    await page.screenshot({ path: shotPath(page, name) })
+  }
+  await capture()
+  const size = page.viewportSize()
+  if (test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
+  await page.setViewportSize(LARGE)
+  // A resize keeps readiness true: two driven frames let the measure pass redraw at the new size.
+  await page.clock.runFor(100)
+  await capture()
+  await page.setViewportSize(size)
 }
 
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
@@ -399,6 +472,64 @@ test.describe('screenshots @screenshots', () => {
       await openApp(page, { data: bigData(), me: 'p0' })
       await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
       await shoot(page, '32-fifty-festivals')
+    })
+  })
+
+  // 003 Story 3 (T069): micro-animations caught midway. CSS animations ignore `page.clock` (R12), so
+  // each one is paused at a fixed time through the Web Animations API, again before every capture.
+  test.describe('micro-animations midway', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('28 sunrise midway', async ({ page }) => {
+      // Installed paused clock: the app's 1.5 s fallback that ends the sunrise only runs inside `runFor`.
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+      const form = dialog(page)
+      await form.getByLabel('Nom', { exact: true }).fill('Fête du Soleil')
+      await form.getByLabel('Date de début', { exact: true }).fill('2027-06-02')
+      await form.getByLabel('Date de fin', { exact: true }).fill('2027-06-04')
+      await freezeOnAppear(page, FRESH, SUNRISE_AT)
+      await form.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(dialog(page)).toHaveCount(0)
+      const fresh = page.locator(FRESH)
+      await driveUntil(page, () => fresh.count().then((n) => n > 0), true)
+      await shootDriven(page, '28-sunrise-midway', () => freezeAnimations(fresh, SUNRISE_AT))
+    })
+
+    test('29 dot pulse', async ({ page }) => {
+      await seed(page, { clock: 'install', me: 'p-lea' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      await freezeOnAppear(page, PULSE, PULSE_AT)
+      await dialog(page).getByRole('button', { name: 'Je viens' }).click()
+      const pulse = page.locator(PULSE)
+      await expect(pulse.first()).toBeAttached()
+      // The frozen ring outlives the sheet: the capture shows it on the calendar, not behind the panel.
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+      await shootDriven(page, '29-dot-pulse', () => freezeAnimations(pulse, PULSE_AT))
+    })
+
+    test('30 toast undo', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'the move toast comes from a drag, desktop only')
+      await openApp(page)
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
+      const from = (await cell('2027-06-18').boundingBox())!
+      const to = (await cell('2027-06-25').boundingBox())!
+      const y = bar.y + bar.height / 2
+      await page.mouse.move(from.x + from.width / 2, y)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
+      await page.mouse.up()
+      const toast = page.locator('[data-sonner-toast]', { hasText: '« Hellfest » déplacé du 25/06 au 28/06' })
+      await expect(toast).toBeVisible()
+      // Hovering pauses the 6 s toast timer.
+      await toast.hover()
+      await shoot(page, '30-toast-undo', { prepare: () => freezeAnimations(toast, TOAST_AT).then(() => undefined) })
     })
   })
 
