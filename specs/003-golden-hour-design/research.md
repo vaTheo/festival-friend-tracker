@@ -310,6 +310,17 @@ questions, so every open point is decided here with its reason.
     straight to level 2. The renderer owns the governor; the overlay holds the level in React
     state (canvas `data-scene-detail`, `maxCharacters` into `useStages`); frame periods 32 / 48 ms
     (book: architecture "Scene Overlay", "Frame-time governor").
+    As built (T059): the frame loop stops itself on the first frame where `state()` is not
+    `running` (SC-010 guard: rAF is cancelled within a frame even if no event announced the
+    pause); it resumes only through `setStages`, `visibilitychange`, `setMode`, a context restore
+    or a governor step.
+    *Deviation (T061)*: "frame cost" is `max(draw ms, gap since the previous animated frame −
+    frame period)`, and a frame that covered several periods counts for each of them in the
+    30-frame streak. Under SwiftShader the raster runs outside the timed draw, so draw time alone
+    left the scenes at level 1 with frames 70 ms apart. A streak whose average exceeds 48 ms
+    (4 × budget) goes from level 0 straight to 2. The engine prewarms one stage per kind (canvas
+    and still-target programs) at creation, and a still draw fills at most 2 targets. Numbers are
+    in `perf-baseline.md` "With scenes".
   - Context loss: `webglcontextlost` → `preventDefault()`, state `lost`, scenes hidden;
     `webglcontextrestored` → rebuild and resume (FR-024). WebGL unavailable at creation → state
     `unsupported`, no retry, no message, until the next reload (spec assumption).
@@ -361,6 +372,9 @@ questions, so every open point is decided here with its reason.
   WebGL2 without the flag, so `f3-webgl-smoke.spec.ts` cannot be shown red on this machine; the flag
   is kept as forward protection and the smoke test is a forward guard for when the implicit fallback
   goes away.
+  *Deviation (T061)*: the animation half of the block targets `[class*='animate-']`, not `*`.
+  Every CSS animation in the app is an `animate-*` class, and declaring `animation-*` on every node
+  cost +55 ms of style recalc at load with 50 festivals (SC-011). Transitions stay on `*`.
 - **Rationale**: FR-023, FR-029, SC-008, `tests/AGENTS.md` (no sleeps; wait for an observable
   attribute).
 - **Alternatives considered**: pixel baselines with `toHaveScreenshot` (SwiftShader antialiasing
@@ -458,6 +472,12 @@ questions, so every open point is decided here with its reason.
   *Implementation note (T009)*: the minifier renames the `REVISION` binding and inlines `'187'`, so
   the script also detects three by its `__THREE__` global (a property name, never mangled), keeping
   the `REVISION` pattern as well. It takes an optional build-directory argument (default `dist/`).
+  *Deviation (T061)*: the load sample is stamped by the page (a rAF visibility check reported
+  through `page.exposeFunction`), not by `expect().toBeVisible()`, whose 100 / 250 / 500 ms re-polls
+  rounded a 50 ms change to a step. `perf.spec.ts` sets `trace: 'off'`, because tracing added
+  ~150 ms per load. The baseline was re-measured with the same method on the T003 code under the
+  same load (desktop 631, phone 658 ms, one constant per project). The drag test also waits for
+  `running` and `data-scenes-ready` before the gesture.
 - **Rationale**: SC-004 carried over, SC-011 relative to the same machine.
 - **Alternatives considered**: absolute first-paint budget (machine dependent).
 

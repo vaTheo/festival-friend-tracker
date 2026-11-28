@@ -50,3 +50,87 @@ Checked on 2026-11-28, HEAD `3af8fbb`.
 | Resize release to toast (ms) | 225 | n/a |
 
 T061 uses `BASELINE_MEDIAN` = 854 ms (desktop), or 854 / 899 ms per project.
+
+## With scenes (T061)
+
+### Method changes, and the baseline re-measured with them
+
+The first `npm run perf` after T061 failed SC-011 on both projects (desktop 970 > 939 ms, phone
+999 > 988 ms), phone included, where scenes never run. Three measurement faults made the numbers
+unfit for a 10 % comparison:
+
+1. `expect(bar).toBeVisible()` re-polls at 100 / 250 / 500 ms, so a 50 ms change could move a
+   sample a whole step. The page now stamps the frame where the bar becomes visible (rAF loop +
+   `page.exposeFunction`, node-side clock, because `page.clock` fakes the page's).
+2. The config's `trace: 'retain-on-failure'` snapshots the DOM at every action. It added ~150 ms
+   per load and grew with the node count. `perf.spec.ts` now sets `trace: 'off'`.
+3. The T003 numbers came from a different machine load.
+
+So the "Before" side was re-measured with the same code as above (`24b4d16`, T003 code, the new
+measuring function copied in) in a throwaway worktree, alternating with this tree under the same
+load (`E2E_PREVIEW=1`, one worker, `--trace off`). Five runs of the median of 5:
+
+| Run | desktop (ms) | phone (ms) |
+|---|---|---|
+| 1 | 631 | 658 |
+| 2 | 642 | 683 |
+| 3 | 622 | 661 |
+| 4 | 612 | 647 |
+| 5 | 638 | 649 |
+| **Median (new `BASELINE_MEDIAN`)** | **631** | **658** |
+
+SC-011 budgets: desktop 631 × 1.10 = 694 ms, phone 658 × 1.10 = 724 ms. The 10 % margin did not
+change, and neither did the method on either side.
+
+### What made 003 slower at load, and the fixes
+
+Measured with the frame-stamped probe, warm context, 9 samples each: 003 was +7.6 % on desktop
+and +9.5 % on phone with motion allowed, and +15 % with reduced motion.
+
+- Reduced motion: `animation-*: … !important` on `*` made Chrome set up animation style for all
+  ~8,700 nodes (+55 ms style recalc). Now scoped to `[class*='animate-']`, the only source of CSS
+  animations (`src/index.css`).
+- Font swap: Bricolage arrived after the first render and relaid out the whole calendar. Now
+  preloaded from `index.html` (−37 ms; desktop +11 % → +5 %, phone +10 % → +4 % in the probe).
+- Day chips: the 735 `<span>` chips of the UI contract cost ~23 ms. Kept: removing them changes
+  `contracts/ui-delta.md`, and an `inline-block` chip measured the same as `inline-flex`.
+
+### Scroll and drag with scenes animated (desktop, SwiftShader)
+
+The `< 1000 ms` budgets failed with scenes running (one scroll step at 1 109 to 1 171 ms, one
+drag step at 1 159 to 1 202 ms). Causes and fixes (book: architecture "Scene Overlay"):
+
+- The governor timed only the main-thread draw, while SwiftShader rasterises in the GPU process:
+  draws stayed under 12 ms while frames came 70 ms apart, so the scenes stayed at level 1 forever.
+  It now also counts lateness (`gapMs - frameMs`) and counts a long frame for the periods it
+  covered. A streak averaging over 48 ms goes straight to still mode, because the level-1
+  rebuild of every scene was itself a ~440 ms frame.
+- The switch to still mode filled ~10 still targets in one frame (~0.9 s). Now at most 2 per
+  draw, the rest drawn directly.
+- A kind first scrolled into view compiled its shaders mid-scroll. The engine now prewarms one
+  stage per kind, for the canvas and for still targets.
+- The drag test started while the engine was still booting, so its first builds and compiles
+  landed mid-drag. It now waits for `running` and `data-scenes-ready`, like the scroll loop.
+
+### Timings (2026-11-28, `npm run perf`, i9-13900H, load average ~3.5)
+
+The following two `@perf` runs also passed: desktop load medians 663 / 651 ms, slowest scroll
+steps 789 / 856 ms, slowest drag steps 829 / 671 ms; phone 670 / 670 ms.
+
+| Measure | desktop (1280×800) | phone (375×812) |
+|---|---|---|
+| Load to first bar, 5 samples (ms) | 702 / 686 / 727 / 630 / 632 | 744 / 700 / 661 / 656 / 667 |
+| **Load to first bar, median (ms)** (budget 694 / 724) | **686** | **667** |
+| Scroll steps, 13 × one week (ms) | 743 / 564 / 854 / 28 / 44 / 43 / 31 / 48 / 56 / 36 / 40 / 31 / 167 | 29 / 31 / 36 / 37 / 49 / 35 / 40 / 36 / 35 / 150 / 24 / 44 / 139 |
+| Slowest scroll step (ms) | 854 | 150 |
+| Open card (ms) | 308 | 180 |
+| Toggle attendance (ms) | 485 | 243 |
+| Slowest drag step (ms) | 754 | n/a |
+| Drop to painted toast (ms) | 455 | n/a |
+| Slowest resize step (ms) | 142 | n/a |
+| Resize release to toast (ms) | 264 | n/a |
+
+The margins are thin. The desktop load median is 686 against a 694 ms budget. The first three
+desktop scroll steps (animated scenes, before the governor reaches still mode) take up to 856 ms
+against 1 000 ms. Under SwiftShader, 003 scenes cost as much as the governor lets them. On a GPU
+these steps take what the phone steps take.

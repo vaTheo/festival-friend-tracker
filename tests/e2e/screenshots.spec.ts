@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { emptyData, festivals, seed, seedData } from './fixtures'
-import { bars, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bigData, emptyData, festivals, seed, seedData } from './fixtures'
+import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -15,6 +15,9 @@ const LARGE = { width: 1920, height: 1080 }
 /** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
 async function settled(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // A resize keeps the same stages, so readiness stays true: two frames let the measure pass (queued
+  // by the ResizeObserver) redraw at the new size, or running scenes are captured stretched (T062).
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   // The overlay lands with T042; until then there is no scene to wait for.
   if ((await page.locator('[data-testid="scene-overlay"]').count()) > 0) await scenesReady(page)
 }
@@ -376,6 +379,27 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page)
     await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
     await shoot(page, '26c-scene-river')
+  })
+
+  // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
+  test('27 scenes without WebGL', async ({ page }) => {
+    await disableWebGL(page)
+    await openApp(page)
+    const expected = test.info().project.name === 'desktop' ? 'unsupported' : 'off'
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', expected)
+    await shoot(page, '27-scenes-no-webgl')
+  })
+
+  // T061: the SC-004 volume with scenes animated, the case the perf budgets must hold under.
+  test.describe('scenes animated', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('32 fifty festivals', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
+      await openApp(page, { data: bigData(), me: 'p0' })
+      await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
+      await shoot(page, '32-fifty-festivals')
+    })
   })
 
   test('21 card header with a long name', async ({ page }) => {

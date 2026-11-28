@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SAND } from '../../src/domain/golden-hour'
-import { festivals, seed, SEED_NOW } from './fixtures'
+import { festivals, seed } from './fixtures'
 import {
   bars,
   disableWebGL,
@@ -53,6 +53,62 @@ async function setTabHidden(page: Page, hidden: boolean) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
     document.dispatchEvent(new Event('visibilitychange'))
   }, hidden)
+}
+
+/**
+ * Opens the app with the page clock installed and paused (seed `clock: 'install'`, R12): frames run
+ * only inside `runFor`, 16 ms apart, so the governor, which also counts late frames (T061), never
+ * steps down because the machine is busy. These tests check pause and resume, not speed.
+ */
+async function openDriven(page: Page) {
+  await seed(page, { clock: 'install' })
+  await page.goto('/')
+  await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+}
+
+/** Advances the paused page clock by 100 ms steps until `read()` returns `expected`. */
+async function driveUntil<T>(page: Page, read: () => Promise<T>, expected: T) {
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(100)
+      return read()
+    })
+    .toEqual(expected)
+}
+
+/** `showStagedWeek` on the paused clock: the measure pass and the draws need frames to run. */
+async function showDrivenWeek(page: Page, monday: string) {
+  await scrollToWeek(page, monday)
+  await driveUntil(
+    page,
+    async () => (await sceneStages(page)).length > 0 && (await overlay(page).getAttribute('data-scenes-ready')) === 'true',
+    true,
+  )
+}
+
+/**
+ * Counts the page's `requestAnimationFrame` calls while the paused clock runs 500 ms (≈ 31 frames).
+ * Wraps the global after load: the engine looks it up on each call (renderer.ts `createFrameLoop`).
+ */
+async function rafCallsOver500ms(page: Page): Promise<number> {
+  await page.evaluate(() => {
+    const win = window as Window & { __fftRafCalls?: number }
+    const first = win.__fftRafCalls === undefined
+    win.__fftRafCalls = 0
+    if (!first) return
+    const original = window.requestAnimationFrame
+    window.requestAnimationFrame = (cb) => {
+      win.__fftRafCalls!++
+      return original(cb)
+    }
+  })
+  await page.clock.runFor(500)
+  return page.evaluate(() => (window as Window & { __fftRafCalls?: number }).__fftRafCalls ?? 0)
+}
+
+/** Stage identity without the governor-dependent character count. */
+async function stageKeys(page: Page) {
+  return (await sceneStages(page)).map(({ festivalId, segment, kind }) => ({ festivalId, segment, kind }))
 }
 
 /** Opens the Hellfest card from its bar, checks it, and closes it. */
@@ -115,7 +171,7 @@ test.describe('robust scenes on desktop (reduced motion)', () => {
   test('context loss hides scenes and restore brings them back without reload', async ({ page }) => {
     await openApp(page)
     await showStagedWeek(page, HELLFEST_WEEK)
-    const before = (await sceneStages(page)).map(({ festivalId, segment, kind }) => ({ festivalId, segment, kind }))
+    const before = await stageKeys(page)
     // A reload would drop this marker: it proves the scenes came back in the same document.
     await page.evaluate(() => ((window as Window & { __fftNoReload?: boolean }).__fftNoReload = true))
 
@@ -126,7 +182,7 @@ test.describe('robust scenes on desktop (reduced motion)', () => {
     await restoreContext(page)
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
     await scenesReady(page)
-    const after = (await sceneStages(page)).map(({ festivalId, segment, kind }) => ({ festivalId, segment, kind }))
+    const after = await stageKeys(page)
     expect(after).toEqual(before)
     expect(await page.evaluate(() => (window as Window & { __fftNoReload?: boolean }).__fftNoReload)).toBe(true)
   })
@@ -140,6 +196,23 @@ test.describe('robust scenes on desktop (reduced motion)', () => {
     await scrollToWeek(page, EMPTY_WEEK)
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
     await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
+  })
+
+  // Given still scenes on Hellfest's week (T059)
+  // When the tab is hidden, then shown again
+  // Then the overlay reads paused, then still and ready with the same stages
+  test('a hidden tab pauses the still scenes and showing it brings them back', async ({ page }) => {
+    await openApp(page)
+    await showStagedWeek(page, HELLFEST_WEEK)
+    expect(await sceneState(page)).toBe('still')
+    const before = await stageKeys(page)
+
+    await setTabHidden(page, true)
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
+    await setTabHidden(page, false)
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
+    await scenesReady(page)
+    expect(await stageKeys(page)).toEqual(before)
   })
 
   // Given scenes drawn on Hellfest's week
@@ -230,15 +303,15 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
   // When the tab is hidden, then shown again
   // Then the overlay reads paused, then running with the very same stages (resumes where it was)
   test('a hidden tab pauses the scenes and showing it resumes them', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'running')
+    await openDriven(page)
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => sceneState(page), 'running')
     const before = await sceneStages(page)
 
     await setTabHidden(page, true)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
+    await driveUntil(page, () => sceneState(page), 'paused')
     await setTabHidden(page, false)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'running')
+    await driveUntil(page, () => sceneState(page), 'running')
     expect(await sceneStages(page)).toEqual(before)
   })
 
@@ -246,41 +319,83 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
   // When the calendar scrolls to a week without festival, then back
   // Then the overlay reads paused, then running again
   test('a week without festival pauses the running scenes', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'running')
+    await openDriven(page)
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => sceneState(page), 'running')
 
     await scrollToWeek(page, EMPTY_WEEK)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
-    await showStagedWeek(page, HELLFEST_WEEK)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'running')
+    await driveUntil(page, () => sceneState(page), 'paused')
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => sceneState(page), 'running')
+  })
+
+  // Given running scenes on Hellfest's week (T059, SC-010)
+  // When the system asks for reduced motion while the page is open, then stops asking
+  // Then the scenes turn still and back to running, on the same canvas and with the same stages
+  test('a live reduced-motion change turns the scenes still and back without a new context', async ({ page }) => {
+    await openDriven(page)
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => sceneState(page), 'running')
+    const before = await stageKeys(page)
+    // A new canvas (hence a new WebGL context) would not carry this marker.
+    await page.getByTestId('scene-canvas').evaluate((el) => el.setAttribute('data-e2e-same-canvas', ''))
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await driveUntil(page, () => sceneState(page), 'still')
+    await driveUntil(page, () => overlay(page).getAttribute('data-scenes-ready'), 'true')
+    expect(await stageKeys(page)).toEqual(before)
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await driveUntil(page, () => sceneState(page), 'running')
+    expect(await stageKeys(page)).toEqual(before)
+    await expect(page.locator('[data-testid="scene-canvas"][data-e2e-same-canvas]')).toHaveCount(1)
+  })
+
+  // Given running scenes (T059, SC-010)
+  // When the tab is hidden, or the system asks for reduced motion
+  // Then the engine requests no animation frame at all, not only reports paused or still
+  test('paused and still scenes request no animation frame', async ({ page }) => {
+    await openDriven(page)
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => sceneState(page), 'running')
+    // Control: the counter does see the running loop.
+    expect(await rafCallsOver500ms(page)).toBeGreaterThan(0)
+
+    await setTabHidden(page, true)
+    await driveUntil(page, () => sceneState(page), 'paused')
+    expect(await rafCallsOver500ms(page)).toBe(0)
+
+    await setTabHidden(page, false)
+    await driveUntil(page, () => sceneState(page), 'running')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await driveUntil(page, () => sceneState(page), 'still')
+    expect(await rafCallsOver500ms(page)).toBe(0)
   })
 
   // Given running scenes whose every draw costs more than the 12 ms budget
   // When the governor has seen enough slow frames
   // Then level 1 caps each stage at 3 characters, and level 2 turns the scenes still
   test('slow frames step the detail down to 3 characters, then to still mode', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'running')
+    await openDriven(page)
+    await showDrivenWeek(page, HELLFEST_WEEK)
+    await driveUntil(page, () => sceneState(page), 'running')
     const canvas = page.getByTestId('scene-canvas')
     await expect(canvas).toHaveAttribute('data-scene-detail', '0')
     expect(Math.max(...(await sceneStages(page)).map((s) => s.characters))).toBeGreaterThan(3)
 
-    // Frames are counted, not timed: the page clock, installed and paused now, ticks rAF every 16 ms
-    // only inside runFor, and each performance.now() call jumps 1 s, so every draw is over budget.
-    await page.clock.install({ time: SEED_NOW })
-    await page.clock.pauseAt(SEED_NOW.getTime() + 1000)
+    // Frames are counted, not timed: the paused clock ticks rAF every 16 ms only inside runFor, and
+    // each performance.now() call jumps 20 ms, so every draw costs 20 ms: over the 12 ms budget, under
+    // the 48 ms severe line that would skip level 1 (T061).
     await page.evaluate(() => {
       const fake = performance.now.bind(performance)
       let calls = 0
-      performance.now = () => fake() + 1000 * ++calls
+      performance.now = () => fake() + 20 * ++calls
     })
-    // Level 0 draws every 32 ms: 30 slow frames take 960 ms; 1.5 s is far from the 30 more frames
-    // at 48 ms (1440 ms) that level 1 needs before level 2.
+    // The average passes 12 ms on the 9th frame, so level 1 comes on the 38th: 1216 ms at 32 ms a
+    // frame. Level 2 needs 38 more at 48 ms (1824 ms), far from the 1.5 s mark.
     await page.clock.runFor(1500)
     await expect(canvas).toHaveAttribute('data-scene-detail', '1')
-    await expect.poll(async () => Math.max(...(await sceneStages(page)).map((s) => s.characters))).toBeLessThanOrEqual(3)
+    await driveUntil(page, async () => Math.max(...(await sceneStages(page)).map((s) => s.characters)) <= 3, true)
     await page.clock.runFor(2000)
     await expect(canvas).toHaveAttribute('data-scene-detail', '2')
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')

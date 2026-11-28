@@ -1,7 +1,7 @@
 // Lazy entry of the scene engine (003 R10/R11), reached only through `import()` from SceneOverlay.
 // Owns the runtime states `running` / `still` / `paused` / `lost` and readiness (data-model.md
 // "Runtime state"); with renderer.ts and the files it builds on, the only code importing `three`.
-import type { SceneSpec } from '@/domain/scene-spec'
+import { sceneSpec, type SceneSpec } from '@/domain/scene-spec'
 import type { DetailLevel } from '@/features/scenes/governor'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { buildScene, type BuiltScene } from './build-scene'
@@ -42,6 +42,17 @@ function drawKey(items: DrawItem[], viewTop: number, canvas: HTMLCanvasElement):
   return `${canvas.clientWidth}x${canvas.clientHeight}|${viewTop}|${boxes.join(';')}`
 }
 
+/** One stage per kind: river and dancefloor by rule, circus from the first seeded id that rolls it. */
+function sampleSpecs(): SceneSpec[] {
+  const base = { festivalId: 'prewarm', camping: false, musicStyle: '', attendeeColors: [], segment: 0, days: 7 }
+  const specs = [sceneSpec({ ...base, camping: true }), sceneSpec({ ...base, musicStyle: 'Psytrance' })]
+  for (let i = 0; i < 64 && !specs.some((spec) => spec.kind === 'circus'); i++) {
+    const spec = sceneSpec({ ...base, festivalId: `prewarm-${i}` })
+    if (spec.kind === 'circus') specs.push(spec)
+  }
+  return specs
+}
+
 /** Throws when WebGL is unavailable: the overlay turns that into `unsupported`. */
 export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOptions): SceneEngine {
   // Level 2 turns still through state(); refresh() then stops the loop and draws the still pictures.
@@ -51,6 +62,14 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       refresh()
     },
   })
+  // Kept alive, never drawn: disposing them would release the shader programs they warmed.
+  let samples: BuiltScene[] = []
+  const prewarm = () => {
+    for (const scene of samples) scene.dispose()
+    samples = sampleSpecs().map((spec) => buildScene(spec))
+    renderer.prewarm(samples)
+  }
+  prewarm()
   let built = new Map<string, Built>()
   let currentStages: SceneStage[] = []
   let items: DrawItem[] = []
@@ -78,17 +97,19 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   // What the last still draw showed: a measure pass after an unrelated DOM mutation (toast,
   // dialog) would otherwise re-render every stage, in software GL on machines without a GPU.
   let shown = ''
-  const draw = (time: number | null) => {
+  const draw = (time: number | null, gapMs?: number) => {
     if (lost || hidden()) return
     const key = time === null ? drawKey(items, viewTop, canvas) : ''
     if (key && drawn && key === shown) return
     shown = key
-    renderer.draw(items, viewTop, time)
+    renderer.draw(items, viewTop, time, gapMs)
     drawn = true
   }
   const loop = createFrameLoop(
-    (now) => {
-      draw(now / 1000)
+    (now, gapMs) => {
+      // Self-stopping guard (SC-010): a pause no event announced still cancels rAF within a frame.
+      if (state() !== 'running') return refresh()
+      draw(now / 1000, gapMs)
       report()
     },
     () => renderer.detail.frameMs,
@@ -137,6 +158,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     lost = false
     // Programs and buffers died with the context: rebuild every scene from its spec (FR-024).
     rebuildAll()
+    prewarm()
     sync(currentStages)
     refresh()
   }
@@ -170,6 +192,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       canvas.removeEventListener('webglcontextrestored', onRestored)
       document.removeEventListener('visibilitychange', refresh)
       rebuildAll()
+      for (const scene of samples) scene.dispose()
       renderer.dispose()
     },
   }

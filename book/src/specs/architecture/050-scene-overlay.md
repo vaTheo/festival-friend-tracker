@@ -107,6 +107,19 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   `viewTop`, boxes and free heights equal the last still draw (measure passes after unrelated DOM
   mutations); `paused` (no visible stage or
   hidden tab) stops the loop and is ready; `lost` stops it and is not ready.
+- The loop stops itself (SC-010, T059): its frame callback first checks `state()` and, when it is
+  not `running`, calls `refresh()`, which cancels rAF within one frame even if no event announced
+  the pause. A stopped loop resumes only through `setStages`, `visibilitychange`, `setMode`,
+  `webglcontextrestored` or a governor step.
+- Still draws fill at most 2 still targets per draw and draw the other stages directly at their
+  still time (same picture); later draws complete the cache. A switch to still mode with ~10
+  stages used to fill every target in one frame, ~0.9 s under SwiftShader (T061).
+- Prewarm (T061): at creation, and again after a context restore, the engine builds one sample
+  stage per kind (river, dancefloor, the first seeded id that rolls circus) and
+  `renderer.prewarm` compiles their programs for the canvas and for a still target (linear
+  output, separate program variants), plus the blit quad. The samples are kept, never drawn,
+  until `dispose`: disposing them would release the cached programs. A kind first scrolled into
+  view, or a switch to still mode, then compiles nothing mid-scroll.
 - `setStages` draws synchronously, so the canvas matches the DOM measured in the same frame.
   A stage-set change (the `festivalId:segment` keys, or a spec object, which `useStages` caches)
   rebuilds only the changed scenes and flips readiness to `false`, then `true` after the draw of
@@ -124,7 +137,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 ## Frame-time governor
 
 `src/features/scenes/governor.ts` is pure (no `three`, no DOM, unit-tested in
-`tests/unit/governor.test.ts`); it steps the scenes' detail down when draws stay too expensive
+`tests/unit/governor.test.ts`); it steps the scenes' detail down when frames stay too expensive
 (FR-026, research R11).
 
 | Level | `maxCharacters` | Frame period | Mode |
@@ -133,9 +146,21 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | 1 | 3 | 48 ms (20 fps) | as asked |
 | 2 | 3 | none | `still` |
 
-- `record(ms)` keeps an exponential moving average of the draw cost (alpha 0.1, seeded at 0, so
-  one shader-compile spike fades within a few frames) and steps down one level after 30 frames
-  in a row with the average strictly above 12 ms; a frame at or under 12 ms resets the count.
+- `record(drawMs, gapMs?)` keeps an exponential moving average of the frame cost (alpha 0.1,
+  seeded at 0, so one shader-compile spike fades within a few frames) and steps down one level
+  after 30 frames in a row with the average strictly above 12 ms; a frame at or under 12 ms resets
+  the count.
+- Frame cost is `max(drawMs, gapMs - frameMs)` (T061): `gapMs` is the time since the previous
+  animated frame of the same running loop. Under software GL (SwiftShader) the raster runs in the
+  GPU process, outside the timed draw: draws stayed under 12 ms while frames came 70 ms apart, and
+  the scenes never left level 1. A frame that covered several periods counts for
+  `floor(gapMs / frameMs)` frames of the streak, so 600 ms frames step down in about a second
+  instead of 30 × 600 ms. One 300 ms stall among smooth frames does not step down.
+- Severe streak (T061): when the streak completes with the average above 48 ms (4 × budget),
+  level 0 goes straight to 2. Capping characters cannot rescue such a device, and the level-1
+  rebuild of every scene would be one more long frame.
+- `createFrameLoop` passes `gapMs` to its callback (undefined on the first frame after `start()`;
+  `stop()` resets it, so a resumed loop never reports the pause as one late frame).
 - After a step the average and the count restart: the new level is judged on its own frames, not
   on the average left by the more expensive one. It never steps back up (no oscillation).
 - The renderer owns one governor per canvas, because it holds the draw: it times every animated
@@ -154,10 +179,13 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   the engine resets the level to 0, since a new canvas brings a new governor.
 - The circus `drummer` (R19 note j) stays outside the cap: one extra chibi at most, only when a
   drums act is among the capped troupe, so level 1 draws 4 chibis at worst on a circus stage.
-- e2e (`f3-robust`, "slow frames"): the page clock is installed and paused mid-test, so
-  `page.clock.runFor` drives a known number of rAF ticks, and `performance.now` is wrapped to jump
-  1 s per call, which makes every draw cost over budget. Under the default `seed()` (only `Date`
-  frozen) real costs stay small and the governor stays at 0 in the other e2e.
+- e2e (`f3-robust`, motion-allowed block): the page clock is installed and paused from the start
+  (`seed(page, { clock: 'install' })`), and the tests advance it by 100 ms steps while polling a
+  state (`driveUntil`), so frames come exactly 16 ms apart and the governor, which now counts late
+  frames, never steps down because six SwiftShader workers load the machine. "Slow frames" wraps
+  `performance.now` to jump 20 ms per call: every draw costs 20 ms, over the 12 ms budget and under
+  the 48 ms severe line, so the test sees level 1, then 2. Reduced-motion tests stay on the default
+  `seed()` (still mode has no loop).
 
 ## Characters
 

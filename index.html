@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Body font fetched with the HTML, not after the first render: saves the full-calendar relayout
+         of a font swap (~35 ms load to first bar with 50 festivals, T061 / SC-011). Same bundled file
+         as the @font-face in src/index.css (Vite rewrites both to one hashed asset). -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2" />
     <title>Festivals entre amis</title>
   </head>
   <body>
