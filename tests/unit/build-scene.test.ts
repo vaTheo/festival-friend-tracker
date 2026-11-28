@@ -203,7 +203,7 @@ describe('buildScene props', () => {
   // Given quarante festivals psytrance, en rangée et en carte
   // When buildScene construit leur dancefloor
   // Then chaque accessoire a au moins un maillage, et les cinq accessoires du genre apparaissent
-  // (T051 / T052 ajoutent circus et river ici quand leurs accessoires sont portés)
+  // (circus a son propre test ci-dessous ; T052 ajoute river quand ses accessoires sont portés)
   test('every dancefloor prop group holds meshes, and all five props show up', () => {
     const seen = new Set<string>()
     for (const festivalId of IDS) {
@@ -217,6 +217,95 @@ describe('buildScene props', () => {
       }
     }
     expect([...seen].sort()).toEqual(['canopy', 'flags', 'mandala', 'sails', 'speakers'])
+  })
+
+  // Given quarante festivals tirés circus, en rangée et en carte
+  // When buildScene construit leur cirque
+  // Then chaque accessoire a au moins un maillage, et chapiteau, piste et guirlande apparaissent
+  test('every circus prop group holds meshes, and all three props show up', () => {
+    const seen = new Set<string>()
+    for (const festivalId of IDS) {
+      for (const segment of [0, -1]) {
+        const spec = sceneSpec(input(festivalId, { segment }))
+        if (spec.kind !== 'circus') continue
+        const { scene } = buildScene(spec)
+        for (const prop of spec.props) {
+          seen.add(prop)
+          expect(meshesIn(namedChildren(scene, prop)[0]), `${festivalId} ${prop}`).toBeGreaterThan(0)
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(['bigTop', 'festoon', 'ring'])
+  })
+
+  // Given quarante festivals tirés circus
+  // When buildScene construit leurs artistes
+  // Then chaque artiste tient son agrès (objet nommé d'après son activité, avec des maillages,
+  // dans ou autour de son personnage), et les sept activités du cirque apparaissent
+  test('every circus performer holds its apparatus, and all seven acts show up', () => {
+    const seen = new Set<string>()
+    for (const festivalId of IDS) {
+      const spec = sceneSpec(input(festivalId, { days: 5 }))
+      if (spec.kind !== 'circus') continue
+      const { scene } = buildScene(spec)
+      namedChildren(scene, 'character').forEach((character, i) => {
+        const { activity } = spec.characters[i]
+        seen.add(activity)
+        let owner: THREE.Object3D | null = character
+        while (owner && owner.name !== activity) owner = owner.parent
+        const apparatus = owner ?? namedChildren(character, activity)[0]
+        expect(apparatus, `${festivalId} ${activity}`).toBeDefined()
+        expect(meshesIn(apparatus) - (owner ? meshesIn(character) : 0), `${festivalId} ${activity}`).toBeGreaterThan(0)
+      })
+    }
+    expect([...seen].sort()).toEqual(['drums', 'hoop', 'juggler', 'lyra', 'poi', 'slackline', 'stilts'])
+  })
+
+  // Given quarante festivals tirés circus avec trois personnes qui viennent
+  // When un des artistes joue des percussions
+  // Then le second percussionniste (« drummer ») existe et ne porte aucune couleur de personne (FR-019)
+  test('the extra drummer never wears a person colour', () => {
+    let drums = 0
+    for (const festivalId of IDS) {
+      const spec = sceneSpec(input(festivalId, { days: 5 }))
+      if (spec.kind !== 'circus') continue
+      const drummers = namedChildren(buildScene(spec).scene, 'drummer')
+      const acts = spec.characters.filter((c) => c.activity === 'drums').length
+      expect(drummers, festivalId).toHaveLength(acts)
+      drums += acts
+      for (const drummer of drummers) {
+        expect(materialsOf(drummer).map(colorOf).filter((color) => color !== null && ATTENDEES.includes(color))).toEqual([])
+      }
+    }
+    expect(drums).toBeGreaterThan(0)
+  })
+
+  // Given un cirque de cinq journées, sur la plus petite zone (72 px), une journée et une semaine à 1920 px
+  // When la scène est construite puis redimensionnée
+  // Then chaque personnage, agrès et accessoire reste dans la largeur, et aucun accessoire ne disparaît
+  test('circus performers and props stay inside the stage from the smallest area to a wide week', () => {
+    const spec = IDS.map((id) => sceneSpec(input(id, { days: 5 }))).find((s) => s.kind === 'circus' && s.props.length === 3)
+    if (!spec) throw new Error('no seeded id rolls every circus prop')
+    const built = buildScene(spec, { width: 150, height: 120, freeHeight: 60 })
+    for (const size of [{ width: 72, height: 120, freeHeight: 60 }, { width: 150, height: 120, freeHeight: 60 }, { width: 1300, height: 190, freeHeight: 110 }]) {
+      built.setSize(size)
+      for (const time of [spec.stillTime, spec.stillTime + 3.7]) {
+        built.update(time)
+        built.scene.updateMatrixWorld(true)
+        const { left, right } = built.camera
+        const placed = [...new Set(spec.characters.map((c) => c.activity))].flatMap((a) => namedChildren(built.scene, a))
+        placed.push(...namedChildren(built.scene, 'character'), ...spec.props.map((p) => namedChildren(built.scene, p)[0]))
+        for (const object of placed) {
+          object.traverse((child) => {
+            if (!(child instanceof THREE.Mesh)) return
+            const x = child.getWorldPosition(new THREE.Vector3()).x
+            expect(x, `${object.name} at ${size.width}`).toBeGreaterThanOrEqual(left)
+            expect(x, `${object.name} at ${size.width}`).toBeLessThanOrEqual(right)
+          })
+        }
+      }
+      for (const prop of spec.props) expect(meshesIn(namedChildren(built.scene, prop)[0]), `${prop} at ${size.width}`).toBeGreaterThan(0)
+    }
   })
 
   // Given un SceneSpec dancefloor
@@ -265,11 +354,11 @@ describe('buildScene props', () => {
     }
   })
 
-  // Given le même dancefloor construit deux fois
+  // Given le même dancefloor ou le même cirque construit deux fois
   // When on compare les positions et couleurs des accessoires
   // Then elles sont identiques (accessoires tirés d'un flux seedé, FR-014)
-  test('dancefloor props are deterministic', () => {
-    const spec = specOfKind('dancefloor')
+  test.each(['dancefloor', 'circus'] as const)('%s props are deterministic', (kind) => {
+    const spec = specOfKind(kind)
     const layout = () => {
       const { scene } = buildScene(spec)
       scene.updateMatrixWorld(true)

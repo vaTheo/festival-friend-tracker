@@ -1,11 +1,12 @@
 // SceneSpec → THREE.Scene for one stage (003 R19 port of the mock-up's `buildScene`): a tilted
 // orthographic camera that keeps UNITS_H world units over the free height under the bars, and the
 // sky behind it, the ground, the lights, one chibi per CharacterSpec and one group per prop. The
-// kind's moves and prop layout live in `activities/<kind>.ts` (circus and river props are still
-// empty named groups and their characters idle until T051 / T052). No renderer here.
+// kind's moves and prop layout live in `activities/<kind>.ts` (river props are still empty named
+// groups and its characters idle until T052). No renderer here.
 import * as THREE from 'three'
 import type { CharacterSpec, Prop, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { fnv1a, mulberry32 } from '@/domain/seed'
+import { circusPiece, circusStage } from './activities/circus'
 import { dancefloorPiece, dancefloorStage, type Floor } from './activities/dancefloor'
 import { chibi, sceneLights, toon } from './characters'
 import type { KindStage, Piece } from './props'
@@ -159,12 +160,19 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
   const stage =
     spec.kind === 'dancefloor'
       ? dancefloorStage(scene, spec, groups, seed, CHARACTER_SCALE, dj ? depthZ(dj) : Z_BACK, floor)
-      : plainStage(spec)
+      : spec.kind === 'circus'
+        ? circusStage(spec, groups, seed, CHARACTER_SCALE)
+        : plainStage(spec)
   const looks = mulberry32(looksSeed(spec))
   const pieces: Piece[] = spec.characters.map((character) => {
     const built = chibi(character, looks)
-    const piece = spec.kind === 'dancefloor' ? dancefloorPiece(built, character, extras, floor) : { obj: built.root, update: built.update }
-    piece.obj.scale.setScalar(CHARACTER_SCALE)
+    const piece =
+      spec.kind === 'dancefloor'
+        ? dancefloorPiece(built, character, extras, floor)
+        : spec.kind === 'circus'
+          ? circusPiece(built, character, extras)
+          : { obj: built.root, update: built.update }
+    piece.obj.scale.setScalar(CHARACTER_SCALE * (piece.scale ?? 1))
     piece.obj.position.z = depthZ(character)
     scene.add(piece.obj)
     return piece
@@ -198,7 +206,7 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     },
     dispose() {
       // Other geometries and toon materials are shared by every stage: only the sky material, the
-      // ground shape and what the kind's stage owns (dancefloor dust) are freed here.
+      // ground shape and what the kind's stage owns (dancefloor dust, festoon rope) are freed here.
       quad.material.dispose()
       ground.geometry.dispose()
       stage.dispose()

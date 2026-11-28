@@ -8,18 +8,14 @@ import type { CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { G, mesh, toon, type Chibi } from '../characters'
-import { flagBanner, lycraFlower, lycraSail, mandala, speaker, WOOD, type KindStage, type Piece } from '../props'
+import { flagBanner, LIME, lycraFlower, lycraSail, mandala, PINK, speaker, VIOLET, WOOD, type KindStage, type Piece } from '../props'
 
 /** Shared by the crowd: the drop makes the whole floor jump at once. */
 export interface Floor {
   drop: number
 }
 
-// Mock-up literals mapped to palette constants (hot pink → SCENE_OUTFITS[0], cyan [4], lime [3],
-// violet [1]); the festival's bar colours become sun and tangerine (the builder has no bar colours).
-const PINK = SCENE_OUTFITS[0]
-const VIOLET = SCENE_OUTFITS[1]
-const LIME = SCENE_OUTFITS[3]
+// Mock-up literals mapped to palette constants (pink, violet, lime from props.ts, cyan SCENE_OUTFITS[4]); the festival's bar colours become sun and tangerine (the builder has no bar colours).
 const CYAN = SCENE_OUTFITS[4]
 const PLUM = SCENE_PANTS[4]
 const CANOPY = [SUN, PINK, TANGERINE, LIME, SUN, CYAN, TANGERINE] as const
