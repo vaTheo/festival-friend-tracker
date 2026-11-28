@@ -6,6 +6,7 @@ import { PERSON_COLORS } from '@/domain/palette'
 import { isPsyStyle, sceneKind, sceneSpec } from '@/domain/scene-spec'
 import type { SceneInput, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32 } from '@/domain/seed'
+import { festivals } from '../e2e/fixtures'
 
 // data-model.md "SceneSpec": every validation rule there is one test here (FR-013, FR-014,
 // FR-019, FR-031, FR-032, SC-006). The spec is pure and seeded, so equal inputs pin equal scenes.
@@ -458,5 +459,48 @@ describe('sceneSpec gags', () => {
     expect(sceneSpec(input({ days: 3, attendeeColors: [PERSON_COLORS[2]] })).gags).toEqual(reference)
     expect(sceneSpec(input({ maxCharacters: 3 })).gags).toEqual(reference)
     expect(sceneSpec(input({ segment: 1 })).gags).not.toEqual(reference)
+  })
+})
+
+// Pinned kinds of the e2e fixtures (tasks.md T038): the circus/river/dancefloor screenshot states
+// of T050-T052 rely on them, so a new fixture or a seed change must update this map on purpose.
+const FIXTURE_KINDS: Record<string, SceneKind> = {
+  'f-nuits-sonores': 'river',
+  'f-hellfest': 'river',
+  'f-download': 'river',
+  'f-eurockeennes': 'river',
+  'f-jazz-a-vienne': 'river',
+  'f-hadra': 'dancefloor',
+  'f-rock-en-seine': 'circus',
+}
+
+describe('sceneSpec fixture kinds', () => {
+  test('every fixture festival is pinned', () => {
+    expect(Object.values(festivals).map((f) => f.id).sort()).toEqual(Object.keys(FIXTURE_KINDS).sort())
+  })
+
+  test.each(Object.values(festivals))('$id keeps its pinned kind on every row and the card stage', (f) => {
+    for (const segment of [0, 1, -1]) {
+      const spec = sceneSpec({
+        festivalId: f.id,
+        camping: f.camping,
+        musicStyle: f.musicStyle,
+        attendeeColors: [],
+        segment,
+        days: 3,
+      })
+      expect(spec.kind).toBe(FIXTURE_KINDS[f.id])
+    }
+  })
+
+  test('the kind does not depend on the segment', () => {
+    const kinds = new Set(
+      [0, 1, 2, 5, -1].map(
+        (segment) =>
+          sceneSpec({ festivalId: 'f-any', camping: false, musicStyle: 'Rock', attendeeColors: [], segment, days: 3 })
+            .kind,
+      ),
+    )
+    expect(kinds.size).toBe(1)
   })
 })

@@ -16,8 +16,10 @@ lives in `src/domain/` (pure, no React, no DOM, no `three`) and is unit-tested w
 | `mulberry32(seed: number): Rng` | `Rng = () => number` in `[0, 1)`; same seed → same sequence |
 | `pick(rng, items)`, `range(rng, min, max)`, `shuffle(rng, items)` | consume the generator in a fixed way; `shuffle` returns a copy |
 
-Seeds used: bars `fnv1a(festivalId)`; scene `fnv1a(festivalId + ':' + segment)`; gags
-`fnv1a(festivalId + ':' + segment + ':gags')`; card stage uses `segment = -1`.
+Seeds used: bars `fnv1a(festivalId)`; scene kind `fnv1a(festivalId)` (its own generator, one draw,
+so every row and the card stage of a festival share one kind: FR-013, Story 5, T053); rest of the
+scene `fnv1a(festivalId + ':' + segment)`; gags `fnv1a(festivalId + ':' + segment + ':gags')`; card
+stage uses `segment = -1`.
 
 ## Golden hour palette (`src/domain/golden-hour.ts`)
 
@@ -225,18 +227,35 @@ Validation rules (each one a unit test):
   when `attendee` is set; at most one character per attendee; attendees beyond the character count
   get no character; sky and props never use attendee colours.
 - **Stability on kind change** (edge case): changing only `camping` or `musicStyle` keeps `sunX`,
-  `stillTime` and outfit colours (draws after the kind use the same stream positions).
+  `stillTime` and outfit colours (the kind has its own generator, and every draw up to the outfits
+  is taken the same number of times whatever the kind).
+- **Scene-stream draw order** (as implemented, T038): `sunX`, `stillTime`, the one-day count draw
+  (always taken), one activity per character, one outfit per character, the attendee shuffle, one
+  accessory per character, 3 optional-prop draws (always 3, whatever the kind), then per character
+  x jitter (±0.3/n around evenly spread shuffled slots), depth, phase, speed.
+- **Activities**: dancefloor character 0 is always the `dj` (its activity draw is still taken),
+  standing at `x = sunX` (sun behind the booth, as in the mock-up). One per scene ("ONCE" in the
+  mock-up): `totem`, `stilts`, `slackline`, `drums`, `lyra`, `cannonball`, `hammock`; a repeat falls
+  back to the first repeatable activity of the pool without an extra draw.
+- **Props**: dancefloor `canopy` + `speakers`, then `sails` 85 %, `flags` 70 %, `mandala` 50 %;
+  circus `bigTop` + `ring`, then `festoon` 80 % (the two other draws are taken and unused); river
+  `water` + `tipis`, then `bushes` 80 %, `jetty` 60 %, `campfire` 60 %.
+- **Accessories** (one draw each from the kind's pool): dancefloor none/none/bandana/crown; circus
+  crown/fringe/hat/none; river hat/none/bandana/none.
+- **Depth**: river water activities (`swimmer`, `paddle`, `cannonball`) 0–0.2, river land 0.45–0.75;
+  circus 0.2–0.6; dancefloor crowd 0–0.6, `dj` 0.8–0.9.
 - **Respectful imagery** (FR-020): the `Activity`, `Prop` and `Gag` unions are the whole vocabulary;
   nothing else can be drawn. `mandala` is an abstract radial string-art / petal pattern only (spec
   assumption "Mandala").
 - **Gags** (FR-031): sorted by `at`, each from the scene's kind (`confetti` dancefloor,
   `slacklineFall` / `jugglerDrop` circus, `cannonballSplash` river); generated from the separate gag
-  stream. Every spec has at least one gag (`data-gag-at` reads `gags[0].at`) and at least one prop,
+  stream: first gag at 20–60 s, then every 40–80 s while under 600 s, rounded to 0.1 s. Every spec has at least one gag (`data-gag-at` reads `gags[0].at`) and at least one prop,
   without duplicates.
 - **Sky** (R19): `top`, `sun`, `hill`, `ground` equal the kind's `SKY_*` constant; `mid` and `low` are
   mixed 25 % / 20 % toward the bar's `to` / `from`. The mock-up mixes `THREE.Color` values (linear
   space), so the unit test does not pin the colour space: it checks uppercase hex, each channel
-  between the base and the bar colour (±1), and nearer the base.
+  between the base and the bar colour (±1), and nearer the base. The implementation mixes in sRGB channels; the
+  drift from the mock-up is checked on the screenshots (T046+).
 
 ## Runtime state (not data; `src/features/scenes/`)
 
