@@ -486,6 +486,11 @@ export function useAppData(store: AppStore = getAppStore()) {
     ...state,
     /** Latest data, for callbacks that run later (a toast action) and must not use a stale render. */
     getData: () => store.getState().data,
+    /** True when the banner shows a storage problem (read-only or failed write), right after an action. */
+    storageFailed: () => {
+      const { readOnly, error } = store.getState()
+      return readOnly || error === storageMessages.unavailable
+    },
     setMe: store.setMe,
     addFestival: store.addFestival,
     updateFestival: store.updateFestival,
