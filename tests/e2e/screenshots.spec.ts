@@ -3,7 +3,8 @@ import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
 import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
-import { enableSync, GROUP_CODE, mockSupabase } from './supabase-mock'
+import type { Change } from '../../src/sync/types'
+import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -678,5 +679,43 @@ test.describe('screenshots code screen @screenshots', () => {
     fake.lockFor(900)
     await enter(page, GROUP_CODE, "Trop d'essais, réessaie dans 15 min")
     await shoot(page, '44-code-locked')
+  })
+})
+
+test.describe('screenshots sync indicator @screenshots', () => {
+  const shared = withUuids(seedData)
+  const sam = shared.people.find((p) => p.name === 'Sam')!
+  const hellfest = shared.festivals.find((f) => f.name === 'Hellfest')!
+  const nuits = shared.festivals.find((f) => f.name === 'Nuits sonores')!
+  const theo = shared.people.find((p) => p.name === 'Théo')!
+  /** Three waiting changes: a person, a festival and a « Je viens ». */
+  const queue: Change[] = [
+    { kind: 'person', key: `person:${sam.id}`, id: sam.id, updatedAt: stamp, deleted: false, data: { name: sam.name, color: sam.color } },
+    (({ id, updatedAt, ...data }) => ({ kind: 'festival', key: `festival:${id}`, id, updatedAt, deleted: false, data }) as const)(hellfest),
+    { kind: 'attendance', key: `attendance:${nuits.id}:${theo.id}`, festivalId: nuits.id, personId: theo.id, updatedAt: stamp, coming: true },
+  ]
+
+  /** The seeded calendar on a joined device; `offline` makes the start-up cycle fail. */
+  async function openJoinedCalendar(page: Page, { offline = false } = {}) {
+    const fake = new FakeSupabase({ now: () => Date.now() + 3_600_000 })
+    fake.changeCode(GROUP_CODE)
+    fillFake(fake, shared)
+    fake.offline = offline
+    await seed(page, { data: shared, me: theo.id, sync: { joined: true, token: fake.issueToken(), queue: offline ? queue : [] } })
+    await enableSync(page)
+    await mockSupabase(page, fake)
+    await page.goto('/')
+    await expect(page.getByTestId('sync-status')).toHaveAttribute('data-sync-state', offline ? 'offline' : 'synced')
+  }
+
+  test('46 sync synced', async ({ page }) => {
+    await openJoinedCalendar(page)
+    await shoot(page, '46-sync-synced')
+  })
+
+  test('47 sync offline pending', async ({ page }) => {
+    await openJoinedCalendar(page, { offline: true })
+    await expect(page.getByTestId('sync-status')).toHaveText('Hors ligne · 3 modifications en attente')
+    await shoot(page, '47-sync-offline-pending')
   })
 })
