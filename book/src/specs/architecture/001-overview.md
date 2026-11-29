@@ -9,8 +9,13 @@ the festival or stretched to change its dates, with an "Annuler" toast.
 
 ## What it is
 
-- Frontend only: static files, no server, no account, no network call.
-- All data stays in the browser's `localStorage` ([Data and Storage](020-data-and-storage.md)).
+- Static files, no account. The UI reads its own copy of the data in the browser's `localStorage`
+  ([Data and Storage](020-data-and-storage.md)) and stays fully usable offline.
+- Feature 004: in a build configured with `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`, a group code
+  shared by the friends opens the calendar, and each device syncs with the group's Supabase project
+  (latest save wins per item, waiting changes kept offline) ([Multi-device Sync](060-multi-device-sync.md),
+  [ADR-0008](700-adr/ADR-0008-supabase-sync.md)). Without that configuration the app makes no network
+  call at all.
 - French interface, Monday-first weeks, dates shown as `18/06/2027`.
 - Usable on desktop and on a 375 px phone without horizontal scroll.
 - "Golden Hour" look (feature 003): one warm sunset palette from tokens, Shrikhand and Bricolage
@@ -26,12 +31,14 @@ the festival or stretched to change its dates, with an "Annuler" toast.
 - three.js for the desktop scenes, in a lazy chunk ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)); fonts from `@fontsource`.
 - FullCalendar 7 via `@fullcalendar/react` for the day grid and range selection ([ADR-0001](700-adr/ADR-0001-fullcalendar-rolling-day-grid.md)).
 - react-hook-form + zod 4 for forms and stored-data validation.
-- Vitest 5 + Testing Library, Playwright 1.65.
+- Supabase (Postgres 17) for sync, reached with plain `fetch` (no SDK); SQL migration in `supabase/migrations/`.
+- Vitest 5 + Testing Library, Playwright 1.65, `pg` for the SQL tests.
 
 ## Screens
 
-- Calendar with a header: identity picker ("Je suis : Théo" / "Qui es-tu ?"), "Aujourd'hui", "Ajouter un festival", "Personnes".
+- Configured build, before the group code: the code screen ("Code du groupe", "Entrer") instead of the whole app.
+- Calendar with a header: identity picker ("Je suis : Théo" / "Qui es-tu ?"), the sync indicator in a configured build, "Aujourd'hui", "Ajouter un festival", "Personnes".
 - Festival panel: read mode (card with a sunset stage at the top, a 3D scene on desktop, "Modifier" in its header and the attendee picker behind "Choisir"), then form mode to add or edit, with "Qui vient"; delete confirmation.
 - People screen: add, rename, recolour, delete people.
 
-Full behavior: [001 spec.md](../../../../specs/001-festival-calendar-ui/spec.md), then [002 spec.md](../../../../specs/002-fullpage-edit-participants/spec.md) (full-page calendar, several participants, editing), then [003 spec.md](../../../../specs/003-golden-hour-design/spec.md) (Golden Hour design and scenes). Technical plan: [plan.md](../../../../specs/001-festival-calendar-ui/plan.md).
+Full behavior: [001 spec.md](../../../../specs/001-festival-calendar-ui/spec.md), then [002 spec.md](../../../../specs/002-fullpage-edit-participants/spec.md) (full-page calendar, several participants, editing), then [003 spec.md](../../../../specs/003-golden-hour-design/spec.md) (Golden Hour design and scenes), then [004 spec.md](../../../../specs/004-multi-device-sync/spec.md) (multi-device sync). Technical plan: [plan.md](../../../../specs/001-festival-calendar-ui/plan.md).

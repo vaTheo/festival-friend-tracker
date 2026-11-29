@@ -89,7 +89,9 @@ All the numbers live in `public.fft_limits()` at the top of the migration. They 
 - **`npm run test:sql`** runs `tests/sql/*.test.ts` on a throwaway `postgres:17` container
   (`fft-sql-test`, `127.0.0.1:54329`). `tests/sql/bootstrap.sql` reproduces Supabase's
   `extensions` schema and its default grants to `anon` / `authenticated`, so a missing revoke
-  fails a test.
+  fails a test. Running the migration file a second time keeps the code and the tokens, and still
+  leaves `anon` exactly three executable functions: a helper whose signature changed
+  (`fft_locked(timestamptz)` before batch 8) is dropped by its old signature first.
 - **`FakeSupabase`** (`tests/support/fake-supabase.ts`) is an in-memory copy of the three
   functions, with an injectable clock and the test switches `offline`, `paused`, `lockFor`, `changeCode`,
   `issueToken`, `ageFailures`, `failureClients` and `calls`. Unit and e2e tests use it in place of the network.

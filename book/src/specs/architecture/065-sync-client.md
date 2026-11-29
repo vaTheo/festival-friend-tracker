@@ -7,8 +7,6 @@ described in [Sync Server](060-sync-server.md), and the choice of Supabase in
 ("Sync state", "Diff rules", "Merge rules", "State transitions") and `contracts/storage.md` ("Key
 fft:sync", "Store API additions"). Decisions: research R1, R2 and R9 to R13.
 
-Still to come (later batches): the "code changed" flow seen from the app.
-
 ## Modules
 
 Everything in `src/sync/` is pure: no React, and no `localStorage`. `src/storage/store.ts` is still
@@ -326,7 +324,9 @@ reload, and an open card of a festival deleted elsewhere closes as for a deletio
   state, every error text (storage included), the notice, the field keeping its text, focus and
   selection back in the field after a refusal, the 44 px eye.
 - `tests/unit/use-sync.test.tsx`: busy state reset after a rejected `submitCode`, error exposed after
-  a refusal.
+  a refusal. `tests/unit/use-sync-storage.test.tsx`: the real engine behind `useSync` on the fake
+  server; a right code that cannot be stored shows the 001 storage text on the code screen, and goes
+  through once storage works again.
 - `tests/unit/app.test.tsx` ("sync gate"): code screen only without a token, calendar with a token,
   local-only build ignoring `fft:sync`.
 - `tests/e2e/f4-code-screen.spec.ts` and `tests/e2e/f4-local-only.spec.ts`: the gate, the join and
