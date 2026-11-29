@@ -157,6 +157,9 @@ create or replace function public.fft_attendance_json(
                             'deleted', p_deleted_at is not null)
 $$;
 
+-- An earlier version of this file had fft_locked(timestamptz): drop it so a re-run leaves no
+-- overload outside the revoke list below (it would stay executable by anon).
+drop function if exists public.fft_locked(timestamptz);
 create or replace function public.fft_locked(p_until timestamptz, p_now timestamptz) returns jsonb
 language sql immutable set search_path = '' as $$
   select jsonb_build_object('status', 'locked', 'retryAfterS', ceil(extract(epoch from p_until - p_now))::int)

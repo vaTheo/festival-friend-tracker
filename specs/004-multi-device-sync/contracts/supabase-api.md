@@ -129,7 +129,10 @@ The migration also defines owner-only helpers: `fft_limits`, `fft_touch_synced_a
 `fft_cursor`, `fft_item_json`, `fft_attendance_json`, `fft_locked`, `fft_client`,
 `fft_token_group`, `fft_parse_time`, `fft_apply`, `fft_apply_item` and `fft_apply_attendance`.
 Every one is revoked from `public, anon, authenticated` in the same statement as the four below.
-The SQL test checks that `anon` can execute exactly three functions.
+The SQL test checks that `anon` can execute exactly three functions, also after the file is run
+a second time on a database migrated by an earlier version of it: a helper whose signature changed
+is dropped by its old signature first (`drop function if exists public.fft_locked(timestamptz)`),
+so no stale overload stays outside the revoke list.
 
 ```sql
 revoke execute on function public.fft_set_code(text), public.fft_check(text),

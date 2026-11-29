@@ -54,14 +54,22 @@ describe.each(TABLES)('table %s as anon', (table) => {
 // Given the migrated database
 // When the privileges of anon on the fft functions are read
 // Then only fft_check, fft_pull and fft_push are executable, never fft_set_code nor a helper
-test('anon executes exactly the three public functions', async () => {
+async function functionPrivileges() {
   const { rows } = await db.client.query<{ signature: string; anon: boolean; authenticated: boolean }>(`
     select p.oid::regprocedure::text as signature,
            has_function_privilege('anon', p.oid, 'execute') as anon,
            has_function_privilege('authenticated', p.oid, 'execute') as authenticated
     from pg_proc p where p.pronamespace = 'public'::regnamespace`)
-  const executable = rows.filter((r) => r.anon).map((r) => r.signature.replace(/^public\./, ''))
-  expect(executable.sort()).toEqual([...PUBLIC_FUNCTIONS].sort())
+  return rows
+}
+
+function anonExecutable(rows: { signature: string; anon: boolean }[]): string[] {
+  return rows.filter((r) => r.anon).map((r) => r.signature.replace(/^public\./, '')).sort()
+}
+
+test('anon executes exactly the three public functions', async () => {
+  const rows = await functionPrivileges()
+  expect(anonExecutable(rows)).toEqual([...PUBLIC_FUNCTIONS].sort())
   expect(rows.filter((r) => r.authenticated)).toEqual([])
   expect(rows.map((r) => r.signature)).toContain('fft_set_code(text)')
 })
@@ -125,8 +133,12 @@ test('RLS is enabled on every table with zero policies', async () => {
 // Given a group with a code and a joined device (owner guide, step 2: "relancer le fichier ne casse rien")
 // When the owner runs the whole migration file a second time
 // Then it succeeds, the code and the device token still work, and anon still has no direct access
+// nor any function beyond the three (an overload left by an earlier version of the file is dropped)
 test('running the migration a second time keeps the code, the tokens and the access rules', async () => {
   const token = await join(db)
+  // fft_locked(timestamptz) shipped before batch 8 moved to (timestamptz, timestamptz); new functions are PUBLIC.
+  await db.client.query(`create function public.fft_locked(p_until timestamptz) returns jsonb
+    language sql stable set search_path = '' as $$ select '{}'::jsonb $$`)
   const dir = new URL('../../supabase/migrations/', import.meta.url)
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
     await db.client.query(readFileSync(new URL(name, dir), 'utf8'))
@@ -134,4 +146,7 @@ test('running the migration a second time keeps the code, the tokens and the acc
   expect((await pull(db, token, null)).status).toBe('ok')
   expect((await check(db, ANY_IP, CODE)).status).toBe('ok')
   await expect(db.asAnon(db.client, ANY_IP, (c) => c.query('select * from public.groups'))).rejects.toThrow(/permission denied/)
+  const rows = await functionPrivileges()
+  expect(anonExecutable(rows)).toEqual([...PUBLIC_FUNCTIONS].sort())
+  expect(rows.filter((r) => r.authenticated)).toEqual([])
 })
