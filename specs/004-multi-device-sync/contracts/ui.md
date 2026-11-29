@@ -26,7 +26,9 @@ the DOM, FR-001).
 | submit (`button type="submit"`) | "Entrer"; disabled with `aria-busy="true"` while the check runs; Enter in the field submits |
 | error (`role="alert"`, `data-testid="code-error"`) | one of: "Le code est obligatoire" (empty after trimming); "Code incorrect"; "Pas de connexion : impossible de vérifier le code. Réessaie quand le réseau revient." (outcome `offline`); "Trop d'essais, réessaie dans N min" (N = `ceil(retryAfterS / 60)`, at least 1); the 001 text "Impossible d'enregistrer : le stockage du navigateur est indisponible" when the device token cannot be kept (read-only store or failed write, engine result `storage`; the app's banner is not on this screen). The field keeps its text after an error. |
 
-After `ok` the code screen is replaced by the app; the field's value is dropped from memory.
+After `ok` the code screen stays, "Entrer" still busy, until the first sync cycle has ended (pulled,
+offline or refused), then the app replaces it and mounts once with the group's data (SC-005, Batch 6);
+the field's value is dropped from memory.
 
 ## Sync indicator (configured build, device joined)
 

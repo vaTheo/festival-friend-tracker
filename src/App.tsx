@@ -13,7 +13,10 @@ import { IdentityPicker } from '@/features/people/IdentityPicker'
 import { PeopleScreen } from '@/features/people/PeopleScreen'
 import { Mandala } from '@/features/shell/Mandala'
 import { PageLoader, usePageLoader } from '@/features/shell/PageLoader'
-import { useAppData, type AppStore } from '@/storage/store'
+import { CodeScreen } from '@/features/sync/CodeScreen'
+import { useSync } from '@/features/sync/useSync'
+import { getAppStore, useAppData, type AppStore } from '@/storage/store'
+import type { SyncConfig } from '@/sync/types'
 
 /** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */
 type Panel =
@@ -43,9 +46,20 @@ function whenDialogsGone(run: () => void): () => void {
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
   store?: AppStore
+  /** Set by a configured build (004): the store must then be created with `{ sync: true }`. */
+  syncConfig?: SyncConfig | null
 }
 
-export default function App({ store }: AppProps) {
+/** FR-001: without a device token only the code screen renders, never the calendar or its data. */
+export default function App({ store = getAppStore(), syncConfig = null }: AppProps) {
+  const sync = useSync(store, syncConfig)
+  if (sync.needsCode) {
+    return <CodeScreen onSubmit={sync.submit} pending={sync.pending} error={sync.error} notice={sync.notice} />
+  }
+  return <CalendarApp store={store} />
+}
+
+function CalendarApp({ store }: { store: AppStore }) {
   const {
     data,
     me,

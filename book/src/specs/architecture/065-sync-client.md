@@ -7,8 +7,8 @@ described in [Sync Server](060-sync-server.md), and the choice of Supabase in
 ("Sync state", "Diff rules", "Merge rules", "State transitions") and `contracts/storage.md` ("Key
 fft:sync", "Store API additions"). Decisions: research R1, R2 and R9 to R13.
 
-Still to come (later batches): the code screen, the status indicator and the wiring of the engine
-into the app.
+Still to come (later batches): the status indicator in the header and the "code changed" flow seen
+from the app.
 
 ## Modules
 
@@ -234,8 +234,52 @@ The access flows are the pure transforms of `src/sync/join.ts`, applied through 
 - The code is trimmed and sent to `fft_check`, then dropped. Only the device token is stored
   (FR-004).
 
+## App wiring and the code screen
+
+```text
+main.tsx   readSyncConfig(import.meta.env, window.__FFT_SYNC_CONFIG__, import.meta.env.DEV)
+           createAppStore(storage, now, { sync: config !== null })
+   │
+   ▼
+App        useSync(store, config) ── needsCode ──► CodeScreen (nothing else rendered)
+   │                              └─ otherwise ──► CalendarApp (header, calendar, panels)
+   ▼
+useSync    one engine per app (createSyncEngine + createRpcTransport), start() on mount,
+           stop() on unmount; token and notice read with useSyncExternalStore
+```
+
+- **Local-only build** (`config === null`): no engine, the store is created without sync, so
+  `fft:sync` is never read nor written and `needsCode` is always false. The app is exactly the
+  001–003 app (FR-007). A stale `fft:sync` left by a configured build is ignored.
+- **Gate** (FR-001): while there is no device token, `App` renders only
+  `src/features/sync/CodeScreen.tsx`. The header, the calendar and the panels are not rendered at
+  all, so neither local nor shared data is in the DOM. The engine is started anyway; its cycle does
+  nothing without a token, so no pull or push happens before the right code (SC-004).
+- **Submit**: `useSync.submit` clears the previous error, sets `pending` and awaits
+  `engine.submitCode`. The code screen maps the `CodeResult` to the texts of
+  `contracts/ui.md`, including `storage` (the 001 "Impossible d'enregistrer" text, since the app's
+  banner is not on this screen).
+- **Busy until the first pull**: `needsCode` stays true while `pending`, so after `ok` the code
+  screen stays (button busy) until `submitCode` has run its first cycle. The calendar then mounts
+  once, with the group's data. Showing it as soon as the token is stored made the pull wait behind
+  the render of an empty calendar (about 1 s on the dev server) and showed an empty calendar
+  first (SC-005).
+- The code lives only in the code screen's state: after `ok` the screen unmounts and the value is
+  gone. Only the device token reaches `fft:sync` (FR-004).
+- `CodeScreen` look (research R17, Golden Hour tokens only): dusk page with the page loader's
+  magenta glow and string-art web, the title in Shrikhand, a sand card with the intro, the field and
+  its eye toggle (mouse press prevented so the caret stays in the field), the warm blush error, the
+  tangerine "Entrer" and the sunset band at the foot.
+
 ## Tests
 
+- `tests/unit/code-screen.test.tsx`: labels, roles, eye toggle, submit by button and Enter, busy
+  state, every error text (storage included), the notice, the field keeping its text.
+- `tests/unit/app.test.tsx` ("sync gate"): code screen only without a token, calendar with a token,
+  local-only build ignoring `fft:sync`.
+- `tests/e2e/f4-code-screen.spec.ts` and `tests/e2e/f4-local-only.spec.ts`: the gate, the join and
+  the local-only guard in the browser, over `tests/e2e/supabase-mock.ts`
+  ([Tests et captures](../dev-guide/003-testing.md)).
 - `tests/unit/sync-engine.test.ts`: the cycle, the triggers, single cycle and lock, the outcomes,
   the status, and two devices on one fake server (SC-002, latest save wins, FR-013).
 - `tests/unit/sync-join.test.ts`: the pure transforms, and `submitCode` against the fake.

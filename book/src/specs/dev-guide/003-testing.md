@@ -36,6 +36,33 @@ npx vitest run --config vitest.sql.config.ts tests/sql/access.test.ts   # un fic
 - `tests/support/fake-browser.ts` : `FakeTarget` (événements `visibilitychange`, `focus`, `online` et visibilité), `fakeLocks(available)` (`navigator.locks` avec `ifAvailable`), `RecordingStorage` (clés écrites) et `device(fake, options)`, qui assemble stockage, store avec synchro, moteur et faux transport pour un appareil ; plusieurs appareils peuvent partager un faux serveur. Les tests du moteur utilisent les faux minuteurs de Vitest (`vi.useFakeTimers`, `advanceTimersByTimeAsync`).
 - `tests/support/big-data.ts` : `bigData()` (50 festivals, 10 personnes), sans import Playwright, pour que les tests unitaires (chrono SC-009 de `sync-merge`) le partagent avec `perf`, `perf-scenes` et la capture 32 ; `tests/e2e/fixtures.ts` le réexporte.
 
+## Synchro dans Playwright (feature 004)
+
+Une spec e2e n'appelle jamais un vrai projet Supabase : `tests/e2e/supabase-mock.ts` branche le
+navigateur sur un `FakeSupabase` du processus de test.
+
+- `enableSync(page | context)` : script d'init qui pose `window.__FFT_SYNC_CONFIG__ = { url:
+  'https://fft-e2e.supabase.test', key: 'sb_publishable_e2e' }` avant le chargement ; seul le
+  serveur de dev le lit (R13). Une spec sans `enableSync` teste donc un build local seul.
+- `mockSupabase(target, fake)` : répond à `https://fft-e2e.supabase.test/rest/v1/rpc/*` par
+  `fake.handle` (HTTP 400 là où le SQL lève une erreur, requête coupée en
+  `internetdisconnected` tant que `fake.offline`), et fait échouer le test (`expect.soft`) à toute
+  requête vers un autre hôte que l'origine de l'app. Playwright répond lui-même aux pré-requêtes
+  CORS.
+- `fillFake(fake, data)` remplit le faux comme l'aurait fait un autre appareil, puis vide son
+  journal `calls` ; `withUuids(data)` donne des UUID aux ids des fixtures (le serveur les exige).
+  `rpcCalls(fake, 'fft_pull')` liste les appels reçus pour une fonction. `GROUP_CODE` est le code
+  posé par `fake.changeCode`.
+- `newDevice(browser, testInfo)` : un second appareil, contexte neuf avec viewport, locale, fuseau,
+  mouvement réduit et tactile du projet.
+- `seed(page, { sync })` écrit `fft:sync` (valeurs par défaut `defaultSync` de `fixtures.ts`
+  complétées par `sync`) ; sans `sync`, la clé reste absente.
+- Pour des temps de verrou stables, `new FakeSupabase({ now: () => SEED_NOW.getTime() })`.
+- Specs : `f4-code-screen` (écran du code, messages, rejoindre, rechargement sans code, ordre
+  clavier, 375 px, rejoindre 50 festivals en moins de 5 s mesurés côté Node après Entrée dans le
+  champ) et `f4-local-only` (document version 1, aucun écran du code ni `fft:sync` ni requête
+  hors origine sans configuration, même avec un `fft:sync` périmé).
+
 ## Tests de bout en bout (Playwright)
 
 ```bash
@@ -164,6 +191,8 @@ le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freeze
 met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 28 et 29 tournent
 horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
 qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
+Feature 004 : écran du code vide avec le focus (40), code affiché par l'œil (41), « Code incorrect »
+(42), hors ligne (43) et verrou de 15 min (44), par `enableSync` + `mockSupabase`.
 Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : le plafond carte du genre, 16 danseurs, 8 artistes ou 9 campeurs, sous la
 pastille des dates, phone : dégradé seul), aussi par `shootDriven` sur horloge installée : le
 gouverneur lit alors le temps de la page, et six workers chargés ne peuvent plus réduire la scène à

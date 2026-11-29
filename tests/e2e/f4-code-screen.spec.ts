@@ -189,8 +189,9 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
     const fake = groupServer(big)
     await openConfigured(page, fake, { data: null })
     await codeField(page).fill(GROUP_CODE)
+    // Enter in the field: no pointer actionability wait inside the measured time.
     const pressed = Date.now()
-    await submit(page).click()
+    await codeField(page).press('Enter')
     await expect(page.getByTestId('festival-bar').first()).toBeVisible({ timeout: 5000 })
     expect(Date.now() - pressed).toBeLessThan(5000)
     const merged = await storedData(page)
