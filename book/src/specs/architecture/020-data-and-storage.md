@@ -19,7 +19,9 @@ Vocabulary: `.specify/memory/glossary.md`.
 |-----|---------|
 | `fft:data` | `{ version: 2, festivals, people, attendance }`, validated with zod on load |
 | `fft:me` | person id of the identity, or absent |
-| `fft:data:backup-<timestamp>` | raw value kept when `fft:data` could not be read |
+| `fft:data:backup-<timestamp>` | raw value kept when `fft:data` could not be read, or before a sync join replaces a non-empty document |
+| `fft:sync` | sync state (feature 004, only in a configured build): token, cursor, waiting queue, last outcome; see [Sync Client](065-sync-client.md) |
+| `fft:sync:backup-<timestamp>` | raw value kept when `fft:sync` could not be read |
 
 ## Guarantees
 

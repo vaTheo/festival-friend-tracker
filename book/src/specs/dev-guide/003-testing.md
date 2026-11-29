@@ -32,6 +32,7 @@ npx vitest run --config vitest.sql.config.ts tests/sql/access.test.ts   # un fic
 
 - `tests/support/fake-supabase.ts` : `FakeSupabase` en mémoire, avec les mêmes règles que la migration et les constantes `LIMITS` (miroir de `public.fft_limits()`). On injecte l'horloge par `new FakeSupabase({ now })`. `handle(fn, body, ip?)` renvoie la réponse jsonb et lève `FakeRaise` là où le SQL lève une erreur. Interrupteurs : `offline`, `lockFor(s)`, `changeCode(code)`, `issueToken()` et le journal `calls`. Le curseur est un compteur croissant à 12 chiffres.
 - `tests/support/sync-scenarios.ts` : la table `SCENARIOS` et `runScenario(server, scenario)`. Elle tourne contre le SQL (`tests/sql/scenarios.test.ts`) et contre le faux (`tests/unit/sync-fake-scenarios.test.ts`). Toute règle ajoutée d'un côté s'ajoute aussi à un scénario, pour que les deux suites la prouvent.
+- `tests/support/big-data.ts` : `bigData()` (50 festivals, 10 personnes), sans import Playwright, pour que les tests unitaires (chrono SC-009 de `sync-merge`) le partagent avec `perf`, `perf-scenes` et la capture 32 ; `tests/e2e/fixtures.ts` le réexporte.
 
 ## Tests de bout en bout (Playwright)
 
@@ -152,7 +153,7 @@ cours de déplacement ou d'étirement et les toasts « déplacé », « Dates im
 reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
 cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
 14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
-avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`, horloge installée, intro terminée
+avec scènes animées (32, desktop, `bigData()` de `tests/support/big-data.ts` via `fixtures.ts`, horloge installée, intro terminée
 par `calmScenes` puis une scène survolée, T090) et une scène à mi-retour vers son image immobile
 après la sortie du pointeur (34-stage-easing, desktop) ; aucune scène sur phone.
 Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation

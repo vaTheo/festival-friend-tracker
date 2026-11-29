@@ -65,13 +65,16 @@ Rules:
 - Shape and field meaning: [data-model.md](../data-model.md) "Sync state". Validated by a zod schema
   on read; unknown fields dropped.
 - Missing key → defaults (`joined: false`, `token: null`, empty queue, `cursor: null`).
-- Unreadable or invalid → raw value kept under `fft:sync:backup-<ISO>`, defaults used. With
-  `joined: false` the next accepted code takes the first-join path, which backs up `fft:data` too.
+- Unreadable or invalid → raw value kept under `fft:sync:backup-<ISO>`, the key removed, defaults
+  used (if the backup cannot be written the raw value is left in place). `token`, when set, must be
+  64 lowercase hex characters. With `joined: false` the next accepted code takes the first-join
+  path, which backs up `fft:data` too.
 - `cursor` is stored and sent back verbatim; it is never parsed as a date.
 - Never contains the group code.
 - Write order in a local change: `fft:sync` (queue) first, then `fft:data`; if the `fft:data` write
-  fails, the previous `fft:sync` value is written back and the 001 "Impossible d'enregistrer" rule
-  applies.
+  fails, the previous `fft:sync` value is written back (the key removed when it did not exist) and
+  the 001 "Impossible d'enregistrer" rule applies. A failing `fft:sync` write fails the save the
+  same way. A save whose diff is empty does not write `fft:sync`.
 - Build without `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`: the key is never read nor written, even if
   present from an earlier configured build.
 
@@ -87,5 +90,5 @@ listener (design: "others pick up the result through the existing cross-tab stor
 |---|---|
 | `createAppStore(storage?, now?, options?: { sync?: boolean })` | `sync: true` turns on `fft:sync` reading, queueing in `update()`, and the methods below |
 | `AppState.sync: SyncState \| null` | `null` when not configured |
-| `applySync(change: (data: AppData, sync: SyncState) => { data: AppData; sync: SyncState }, options?: { backup?: boolean }): boolean` | re-reads both keys, applies `change`, takes the `fft:data:backup-<ISO>` copy first when `backup` and the document holds a festival or person, writes `fft:sync` and, only when `data` changed, `fft:data`; never enqueues; false and nothing written on failure or read-only |
+| `applySync(change: (data: AppData, sync: SyncState) => { data: AppData; sync: SyncState }, options?: { backup?: boolean }): boolean` | re-reads both keys, applies `change`, takes the `fft:data:backup-<ISO>` copy first when `backup` and the stored document holds a festival or person (whether or not `change` alters it), writes `fft:sync` and, only when `data` changed (`shareUnchanged` identity), `fft:data`, restoring `fft:sync` if that write fails; clears `fft:me` when its person is gone; never enqueues; false and nothing written on failure, read-only, or a store created without `sync: true` |
 | `update(change)` | unchanged contract; with `sync: true` also queues `diffChanges(fresh, next, now)` |

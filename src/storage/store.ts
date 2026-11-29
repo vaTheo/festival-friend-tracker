@@ -15,12 +15,19 @@ import {
   type PersonFormValues,
 } from '@/domain/schema'
 import { DATA_VERSION, type AppData, type Festival, type IsoDate } from '@/domain/types'
+import { diffChanges } from '@/sync/diff'
+import { enqueue } from '@/sync/queue'
+import { defaultSyncState, syncStateSchema } from '@/sync/schema'
+import type { SyncState } from '@/sync/types'
 
 export { shareUnchanged }
 
 export const DATA_KEY = 'fft:data'
 export const ME_KEY = 'fft:me'
 export const BACKUP_PREFIX = 'fft:data:backup-'
+/** Sync state (feature 004), read and written only by a store created with `{ sync: true }`. */
+export const SYNC_KEY = 'fft:sync'
+export const SYNC_BACKUP_PREFIX = 'fft:sync:backup-'
 
 export const storageMessages = {
   unreadable: 'Données illisibles, le calendrier repart de zéro',
@@ -40,6 +47,8 @@ export interface AppState {
   readOnly: boolean
   /** French message for the error banner, or null. */
   error: string | null
+  /** `fft:sync`, or null when the build is not configured for sync. */
+  sync: SyncState | null
 }
 
 export function emptyData(): AppData {
@@ -254,10 +263,47 @@ function validMe(me: string | null, data: AppData): string | null {
   return me !== null && data.people.some((p) => p.id === me) ? me : null
 }
 
-/** Reads, validates and cleans both keys. */
-export function loadState(storage: StorageLike, now: () => Date = () => new Date()): AppState {
+/**
+ * `fft:sync`, or the defaults when missing; an unreadable value is kept under a backup key first
+ * (004 contracts/storage.md), so a damaged queue is never silently lost.
+ */
+function readSync(storage: StorageLike, now: () => Date): SyncState {
+  let raw: string | null
+  try {
+    raw = storage.getItem(SYNC_KEY)
+  } catch {
+    return defaultSyncState()
+  }
+  if (raw === null) return defaultSyncState()
+  try {
+    const parsed = syncStateSchema.safeParse(JSON.parse(raw))
+    if (parsed.success) return parsed.data
+  } catch {
+    // Not JSON: backed up below like an invalid shape.
+  }
+  try {
+    storage.setItem(`${SYNC_BACKUP_PREFIX}${now().toISOString()}`, raw)
+    storage.removeItem(SYNC_KEY)
+  } catch {
+    // Storage refuses writes: the next save fails too, so the raw value stays in place.
+  }
+  return defaultSyncState()
+}
+
+/** Writes back a key's previous raw value (null: the key did not exist). */
+function restore(storage: StorageLike, key: string, raw: string | null): void {
+  try {
+    if (raw === null) storage.removeItem(key)
+    else storage.setItem(key, raw)
+  } catch {
+    // Storage just failed a write; nothing more can be done.
+  }
+}
+
+/** Reads, validates and cleans the stored keys. */
+export function loadState(storage: StorageLike, now: () => Date = () => new Date(), sync = false): AppState {
   const result = readData(storage, now)
-  return { ...result, me: readMe(storage, result.data) }
+  return { ...result, me: readMe(storage, result.data), sync: sync ? readSync(storage, now) : null }
 }
 
 export interface AppStore {
@@ -266,9 +312,19 @@ export interface AppStore {
   /**
    * Re-reads the stored document (another tab may have saved since), applies
    * the change to it and saves it whole; rolled back if the write fails.
-   * Returns false when nothing was saved (failed write or read-only).
+   * Returns false when nothing was saved (failed write or read-only). With sync on it also
+   * queues the diff in `fft:sync`, written first and restored if the `fft:data` write fails.
    */
   update(change: (data: AppData) => AppData): boolean
+  /**
+   * Sync results (pull merge, push outcome, join): re-reads both keys, applies `change`, backs up
+   * a non-empty document first when `backup` is set, writes `fft:sync` and, only when the document
+   * changed, `fft:data`. Never queues. False and nothing written when read-only or not syncing.
+   */
+  applySync(
+    change: (data: AppData, sync: SyncState) => { data: AppData; sync: SyncState },
+    options?: { backup?: boolean },
+  ): boolean
   /**
    * Saves a new festival and, when given, exactly these people as coming, in one write;
    * returns its id, or null when nothing was saved.
@@ -315,8 +371,10 @@ function browserStorage(): StorageLike {
 export function createAppStore(
   storage: StorageLike = browserStorage(),
   now: () => Date = () => new Date(),
+  options: { sync?: boolean } = {},
 ): AppStore {
-  let state = loadState(storage, now)
+  const syncOn = options.sync === true
+  let state = loadState(storage, now, syncOn)
   const listeners = new Set<() => void>()
 
   const set = (next: AppState) => {
@@ -338,6 +396,20 @@ export function createAppStore(
   /** While read-only, the message explaining why stays on screen (FR-013). */
   const refuse = () => {
     if (state.error === null) set({ ...state, error: readOnlyMessage })
+    return false
+  }
+
+  /** The identity after a save: cleared, in storage too, when its person is gone (FR-013). */
+  const dropMissingMe = (data: AppData): string | null => {
+    const me = state.me
+    if (me === null || data.people.some((p) => p.id === me)) return me
+    writeMe(null)
+    return null
+  }
+
+  /** A failed write: back to what is stored, with the 001 "Impossible d'enregistrer" message. */
+  const failSave = (base: AppData, sync: SyncState | null) => {
+    set({ ...state, data: base, me: validMe(state.me, base), sync, error: storageMessages.unavailable })
     return false
   }
 
@@ -368,19 +440,67 @@ export function createAppStore(
         set({ ...state, data: base, me: validMe(state.me, base) })
         return false
       }
+      const freshSync = syncOn ? readSync(storage, now) : null
+      // Diffed against the stored document, so another tab's change is never queued as ours (R9).
+      const changes = freshSync ? diffChanges(base, data, now().toISOString()) : []
+      const sync = freshSync && changes.length > 0 ? { ...freshSync, queue: enqueue(freshSync.queue, changes) } : freshSync
+      let previousSync: string | null = null
+      try {
+        if (sync !== freshSync) {
+          previousSync = storage.getItem(SYNC_KEY)
+          storage.setItem(SYNC_KEY, JSON.stringify(sync))
+        }
+      } catch {
+        return failSave(base, freshSync)
+      }
       try {
         storage.setItem(DATA_KEY, JSON.stringify(data))
       } catch {
-        set({ ...state, data: base, me: validMe(state.me, base), error: storageMessages.unavailable })
-        return false
+        // The queue must never hold a change the document does not have.
+        if (sync !== freshSync) restore(storage, SYNC_KEY, previousSync)
+        return failSave(base, freshSync)
       }
       const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
-      let me = state.me
-      if (me !== null && !data.people.some((p) => p.id === me)) {
-        writeMe(null)
-        me = null
+      set({ ...state, data, me: dropMissingMe(data), sync, error })
+      return true
+    },
+
+    applySync(change, { backup = false } = {}) {
+      if (!syncOn || state.readOnly) return false
+      const fresh = readData(storage, now)
+      if (fresh.readOnly) {
+        readOnlyMessage = fresh.error ?? storageMessages.unavailable
+        set({ ...state, ...fresh, me: validMe(state.me, fresh.data) })
+        return false
       }
-      set({ ...state, data, me, error })
+      const base = shareUnchanged(state.data, fresh.data)
+      const freshSync = readSync(storage, now)
+      let result: { data: AppData; sync: SyncState }
+      try {
+        result = change(base, freshSync)
+      } catch {
+        return false
+      }
+      const data = shareUnchanged(base, result.data)
+      // First join or rejoin: keep the local document before the group's data replaces it.
+      const backupKey = backup && (base.festivals.length > 0 || base.people.length > 0) ? `${BACKUP_PREFIX}${now().toISOString()}` : null
+      let previousSync: string | null = null
+      let written = false
+      try {
+        const raw = storage.getItem(DATA_KEY)
+        if (backupKey && raw !== null) storage.setItem(backupKey, raw)
+        previousSync = storage.getItem(SYNC_KEY)
+        storage.setItem(SYNC_KEY, JSON.stringify(result.sync))
+        written = true
+        if (data !== base) storage.setItem(DATA_KEY, JSON.stringify(data))
+      } catch {
+        // Nothing written on failure: undo the fft:sync write and the backup copy.
+        if (written) restore(storage, SYNC_KEY, previousSync)
+        if (backupKey) restore(storage, backupKey, null)
+        return failSave(base, freshSync)
+      }
+      const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
+      set({ ...state, data, me: dropMissingMe(data), sync: result.sync, error })
       return true
     },
 
@@ -479,7 +599,7 @@ export function createAppStore(
     },
 
     reload() {
-      const next = loadState(storage, now)
+      const next = loadState(storage, now, syncOn)
       if (next.readOnly) readOnlyMessage = next.error ?? storageMessages.unavailable
       // Another tab's save: only what it changed gets new objects (T092).
       set({ ...next, data: shareUnchanged(state.data, next.data) })
@@ -488,7 +608,8 @@ export function createAppStore(
   // SC-003: another tab saved; show its data instead of a stale copy.
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {
-      if (event.key === null || event.key === DATA_KEY || event.key === ME_KEY) store.reload()
+      const ours = event.key === null || event.key === DATA_KEY || event.key === ME_KEY
+      if (ours || (syncOn && event.key === SYNC_KEY)) store.reload()
     })
   }
   return store

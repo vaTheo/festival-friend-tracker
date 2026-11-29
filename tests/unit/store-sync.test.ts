@@ -288,14 +288,16 @@ describe('applySync', () => {
 
   // Given a storage refusing the fft:data write
   // When applySync changes the document
-  // Then false and fft:sync is restored
+  // Then false, fft:sync is restored and no backup copy is left behind
   test('a failing fft:data write restores fft:sync', () => {
     const { storage, store } = setup({ sync: joined })
     const raw = storage.items.get(SYNC_KEY)
     storage.failKey = DATA_KEY
-    expect(store.applySync((data, sync) => ({ data: { ...data, attendance: [] }, sync: { ...sync, cursor: 'next' } }))).toBe(false)
+    const change = (data: AppData, sync: SyncState) => ({ data: { ...data, attendance: [] }, sync: { ...sync, cursor: 'next' } })
+    expect(store.applySync(change, { backup: true })).toBe(false)
     expect(storage.items.get(SYNC_KEY)).toBe(raw)
     expect(storedData(storage)).toEqual(doc)
+    expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
   })
 
   // Given a full flow (token stored, edits queued, outcome written) after the code was typed

@@ -73,6 +73,11 @@ type Change =
 - `enqueue(queue, changes)`: a change replaces the queued entry with the same key in place (newest
   snapshot wins, position kept); new keys are appended. The pending count shown to the user
   (`N modifications en attente`) is `queue.length`.
+- `settle(queue, sent, results)` → `{ queue, current: PulledRows }`: an answered entry leaves the
+  queue only while its queued `updatedAt` equals the sent one; the `current` rows of refusals come
+  back grouped by kind (`PulledRows = { festivals, people, attendance }`), the result key telling a
+  festival row from a person row since both share one shape (implementation precision, batch 4).
+- `batches(queue, 100)`: consecutive pushes in queue order.
 
 ### Diff rules (`diffChanges(prev, next, now)`)
 
@@ -98,14 +103,16 @@ type PulledAttendance = { festivalId: string; personId: string; updatedAt: strin
 ### Merge rules (`mergePulled(data, pulled, queue)`)
 
 1. People, then festivals, then attendance.
-2. Skip a non-tombstone pulled row when `queue` has the same key with a newer `updatedAt`.
+2. Skip a non-tombstone pulled row when `queue` has the same key with a strictly newer `updatedAt`
+   (compared as instants, not strings).
 3. Tombstone festival / person → remove it and its pairs.
 4. Festival / person row → parse `{ ...data, id, updatedAt }` with the stored zod schema; on
-   failure skip the row (FR-015); else replace by id or append.
+   failure (or `data: null` on a non-tombstone) skip the row (FR-015); else replace by id or append.
 5. Attendance `coming && !deleted` → add the pair `{ festivalId, personId, updatedAt }` (replace
    if present); else remove the pair.
 6. `cleanAttendance` (drops pairs whose festival or person is missing).
-7. Return the same object when nothing changed, so the store writes nothing.
+7. Return the same object when nothing changed, so the store writes nothing (through
+   `shareUnchanged`, `src/domain/document.ts`, shared with the store).
 
 ### State transitions of a device
 

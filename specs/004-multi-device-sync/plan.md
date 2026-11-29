@@ -133,7 +133,7 @@ src/
 │   ├── schema.ts                        # zod for SyncState and pulled payloads
 │   ├── config.ts                        # readSyncConfig(env, override, isDev)
 │   ├── diff.ts                          # diffChanges(prev, next, now)
-│   ├── queue.ts                         # changeKey, enqueue, settle (accepted/refused results)
+│   ├── queue.ts                         # enqueue, settle (accepted/refused results), batches
 │   ├── merge.ts                         # mergePulled(data, pulled, queue)
 │   ├── transport.ts                     # createRpcTransport(config, fetch): check/pull/push
 │   ├── join.ts                          # firstJoin / rejoin / refuse transforms on (data, sync)

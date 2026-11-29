@@ -19,10 +19,13 @@ React so unit tests run fast; the UI is grouped by feature.
   - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and gags; never `Math.random` for visuals, so a festival looks the same on every load.
   - `stage-layout.ts`: where scenes go, from measured boxes. `coveredDays` (days inside a festival, also used to drop the weekend tint), `weekIndex` (segment number of a week row for a festival), `stageSpans` (per row, the widest run of cells a festival's bars own, dropped under 72 × 56 px).
   - `scene-spec.ts`: `sceneSpec(input)`, the pure seeded description of one stage (kind, sky, characters, props, gags). The kind is drawn from `fnv1a(festivalId)` alone, so every row and the card stage of a festival share it; the rest from `fnv1a(id + ':' + segment)` in a fixed order (data-model.md "SceneSpec"). `isPsyStyle` and `sceneKind` hold the camping / psytrance rules.
-- `sync/types.ts` (feature 004): wire types of the sync endpoint (`Change`, pulled rows, `PullPayload`, `PushResult`, `CheckResult`, `TransportResult`, `Transport`), see [Sync Server](060-sync-server.md).
+  - `document.ts`: whole-document helpers shared by the store and the sync merge: `cleanAttendance`, `sameRecord` and `shareUnchanged` (T092 structural sharing).
+- `sync/` (feature 004, pure: no React, no `localStorage`; see [Sync Client](065-sync-client.md)):
+  - `types.ts`: wire types of the sync endpoint (`Change`, pulled rows, `PulledRows`, `PullPayload`, `PushResult`, `CheckResult`, `TransportResult`, `Transport`), `SyncState` and `SyncConfig`; server side in [Sync Server](060-sync-server.md).
+  - `config.ts` (`readSyncConfig`), `diff.ts` (`diffChanges`), `queue.ts` (`enqueue`, `settle`, `batches`), `merge.ts` (`mergePulled`), `schema.ts` (zod for `fft:sync` and the server answers), `transport.ts` (`createRpcTransport`, the only network code).
 - `storage/store.ts`: the only module that touches `localStorage`.
   - Pure transforms `(data: AppData) => AppData`: `addFestival` and `updateFestival` (with the ticked people, in one write), `deleteFestival`, `toggleAttendance`, `markComing`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `deletePerson`.
-  - `createAppStore(storage, now)`: a small external store; `update()` re-reads the stored document, applies the change, writes it whole, and rolls back if the write fails.
+  - `createAppStore(storage, now, { sync })`: a small external store; `update()` re-reads the stored document, applies the change, writes it whole, and rolls back if the write fails. With `sync: true` it also reads `fft:sync`, queues each save's diff, and offers `applySync` for sync results ([Sync Client](065-sync-client.md)).
   - `useAppData()`: React hook over `useSyncExternalStore`.
 - `features/calendar/`
   - `RollingCalendar.tsx`: FullCalendar day grid over a long `visibleRange` inside a scroll container; rows refit when the scroller or the weekday header resizes (a web font landing after the first layout), keeping the last scrolled week in place; widens the range near either end; desktop drag selection and phone two-tap selection; desktop drag and stretch of bars ([ADR-0004](700-adr/ADR-0004-desktop-drag-editing.md)). Its FullCalendar options are kept stable, since a changed option re-renders every rendered week.
@@ -58,7 +61,7 @@ React so unit tests run fast; the UI is grouped by feature.
 ## `tests/`
 
 - `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf; feature 003 adds the `f3-*` specs (identity, scenes and scene input, WebGL smoke, motion, robustness, offline, gags and card stage). Rules: `tests/AGENTS.md`.
-- `tests/sql/`: SQL integration tests of the Supabase migration on a throwaway `postgres:17` container (`npm run test:sql`). `tests/support/`: `fake-supabase.ts` (in-memory sync server) and `sync-scenarios.ts` (scenarios shared by the SQL and the fake).
+- `tests/sql/`: SQL integration tests of the Supabase migration on a throwaway `postgres:17` container (`npm run test:sql`). `tests/support/`: `fake-supabase.ts` (in-memory sync server), `sync-scenarios.ts` (scenarios shared by the SQL and the fake) and `big-data.ts` (`bigData()`, shared by unit tests and Playwright).
 
 ## `supabase/`
 
@@ -72,5 +75,5 @@ React so unit tests run fast; the UI is grouped by feature.
 
 1. A component calls an action from `useAppData()` (for example `toggleAttendance(festivalId)`).
 2. The store re-reads `fft:data` (another tab may have saved) and applies the pure transform; a transform that throws (for example a name another tab just took) saves nothing.
-3. The whole document is written back; if the write fails the UI keeps the stored state and shows the banner.
+3. With sync on, the diff of the save is queued in `fft:sync`, written first. Then the whole document is written back. If a write fails, `fft:sync` is restored, the UI keeps the stored state, and the banner shows.
 4. Subscribers re-render; other tabs reload through the `storage` event ([ADR-0002](700-adr/ADR-0002-localstorage-and-cross-tab-sync.md)).
