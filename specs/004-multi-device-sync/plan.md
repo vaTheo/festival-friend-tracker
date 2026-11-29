@@ -147,7 +147,8 @@ src/
 tests/
 ├── support/
 │   ├── fake-supabase.ts                 # NEW: in-memory fake of the three functions (R14)
-│   └── sync-scenarios.ts                # NEW: scenarios run against fake and SQL
+│   ├── sync-scenarios.ts                # NEW: scenarios run against fake and SQL
+│   └── big-data.ts                      # bigData() moved from e2e fixtures (shared with unit timing)
 ├── unit/
 │   ├── store-v2.test.ts                 # NEW: migration, stamps, version 3 read-only
 │   ├── store-sync.test.ts               # NEW: queueing in update, applySync, backups, fft:sync
@@ -157,6 +158,7 @@ tests/
 │   ├── sync-merge.test.ts               # NEW (+ bigData timing, SC-009)
 │   ├── sync-transport.test.ts           # NEW: headers, timeout, status mapping (fake fetch)
 │   ├── sync-engine.test.ts              # NEW: cycle, cursor, triggers, code rejected, lockout, locks
+│   ├── sync-join.test.ts                # NEW: submitCode outcomes, first join, rejoin
 │   ├── sync-fake-scenarios.test.ts      # NEW: shared scenarios on the fake
 │   ├── code-screen.test.tsx             # NEW: Testing Library, eye toggle, messages
 │   ├── sync-status.test.tsx             # NEW
@@ -165,6 +167,7 @@ tests/
 │   ├── global-setup.ts                  # docker postgres:17 on 127.0.0.1:54329, roles anon/authenticated
 │   ├── db.ts                            # per-file database, bootstrap + migrations, asAnon helper
 │   ├── bootstrap.sql                    # create schema extensions
+│   ├── harness.test.ts                  # smoke: container, roles, schema
 │   ├── access.test.ts                   # RLS / grants / set_code
 │   ├── check-lockout.test.ts            # fft_check + lockout + brake
 │   ├── pull-push.test.ts                # cursor, LWW, tombstones, cascade, clock cap

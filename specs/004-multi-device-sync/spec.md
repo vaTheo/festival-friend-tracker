@@ -202,7 +202,7 @@ The owner creates the free online database project, pastes the provided setup sc
 
 - **FR-030**: The project principles MUST be amended so that this one online database becomes the single allowed network endpoint; no analytics and no other network call (constitution principle I). The decision MUST be recorded as ADR-0008.
 - **FR-031**: The stored browser document MUST move to a new version that carries what sync needs, MUST read version 1 documents, and MUST keep backing up unreadable data rather than overwriting it.
-- **FR-032**: All behaviour and end-to-end checks of features 001, 002 and 003 MUST keep passing, both when built without the shared-calendar settings and, for the stories that do not depend on the server, when built with them.
+- **FR-032**: All behaviour and end-to-end checks of features 001, 002 and 003 MUST keep passing unchanged in a build without the shared-calendar settings; in a build with them, every story of 001 and 002 MUST still be completable on a joined device, online or offline (SC-003).
 - **FR-033**: Tests MUST never call the real online database.
 
 ### Key Entities
@@ -211,7 +211,7 @@ The owner creates the free online database project, pastes the provided setup sc
 - **Attendance**: the pair (festival, person) as in feature 001; locally only "coming" pairs are shown; on the server each pair is "coming" or "not coming" with the time of its last save.
 - **Deletion marker** (server only): a festival or person kept as "deleted" so that no device can bring it back.
 - **Group**: the single group of friends; holds the hash of the group code.
-- **Device access**: a random secret the server gives a device after a right code; kept on the device, stored only hashed on the server, revoked when the code changes.
+- **Device access** (device token in the plan): a random secret the server gives a device after a right code; kept on the device, stored only hashed on the server, revoked when the code changes.
 - **Waiting change**: a change made on the device and not yet accepted by the server; the latest one per item.
 - **Sync state** (per device): the device access, the fetch cursor, the waiting changes, whether the device has joined before, and the last sync outcome.
 - **Failed check record** (server only): failed code checks per client and in total, with the lock times; never readable with the public key.
