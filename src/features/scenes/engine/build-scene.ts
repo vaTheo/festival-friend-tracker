@@ -1,16 +1,19 @@
-// SceneSpec → THREE.Scene for one stage (003 R19 port of the mock-up's `buildScene`): a tilted
+// SceneSpec → the graph of one stage (003 R19 port of the mock-up's `buildScene`): a tilted
 // orthographic camera that keeps UNITS_H world units over the free height under the bars, and the
-// sky behind it, the ground, the lights, one chibi per CharacterSpec and one group per prop. The
-// kind's moves and prop layout live in `activities/<kind>.ts`. No renderer here.
+// sky behind it, the ground, one chibi per CharacterSpec and one group per prop. The lights live in
+// the renderer's one shared scene (perf pass G2). The kind's moves and prop layout live in
+// `activities/<kind>.ts`. No renderer here.
 import * as THREE from 'three'
-import type { CharacterSpec, Prop, SceneKind, SceneSpec } from '@/domain/scene-spec'
+import { sameSceneButOutfits, type Activity, type CharacterSpec, type Prop, type SceneKind, type SceneSpec } from '@/domain/scene-spec'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { takeJump } from '@/features/scenes/jump-request'
 import { circusPiece, circusStage } from './activities/circus'
 import { dancefloorPiece, dancefloorStage, type Floor } from './activities/dancefloor'
+import { gagPlayerOf } from './activities/gags'
 import { createJumps } from './activities/jump'
 import { riverPiece, riverStage } from './activities/river'
-import { chibi, sceneLights, toon, type Chibi } from './characters'
+import { chibi, toon, type Chibi } from './characters'
+import { createCharacterInstances, type CharacterInstances } from './instancing'
 import type { Piece, StageFrame } from './props'
 import { skyMesh, skyUniforms, type SkyUniforms } from './shaders'
 
@@ -22,8 +25,11 @@ export interface StageSize {
 }
 
 export interface BuiltScene {
-  scene: THREE.Scene
+  /** The stage's root (sky, ground, props, pieces); the renderer draws it in its shared scene. */
+  scene: THREE.Group
   camera: THREE.OrthographicCamera
+  /** Opaque chibi parts as instances, kept outside `scene`; synced by the renderer before each draw. */
+  instances: CharacterInstances
   /** Re-fits the camera and the sky; a no-op when the size did not change. */
   setSize(size: StageSize): void
   /**
@@ -31,6 +37,11 @@ export interface BuiltScene {
    * never play a new attendee's jump (R14).
    */
   update(time: number, still?: boolean): void
+  /**
+   * Wears `next`'s outfits in place when it differs only by who wears which shirt (R4), and takes
+   * its jump; false when only a rebuild can show it (nothing is changed then).
+   */
+  retint(next: SceneSpec): boolean
   dispose(): void
 }
 
@@ -70,6 +81,9 @@ function looksSeed(spec: SceneSpec): number {
 function propsSeed(spec: SceneSpec): number {
   return fnv1a(`${spec.sunX}:${spec.stillTime}:props`)
 }
+
+// Acts whose gear is painted in the shirt colour (circus stilts): a new outfit there needs a rebuild.
+const OUTFIT_GEAR: ReadonlySet<Activity> = new Set(['stilts'])
 
 const depthZ = (character: CharacterSpec) => Z_FRONT + (Z_BACK - Z_FRONT) * character.depth
 
@@ -136,11 +150,12 @@ function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, kind: Sce
 }
 
 export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): BuiltScene {
-  const scene = new THREE.Scene()
+  const scene = new THREE.Group()
+  scene.name = 'stage'
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
   const sky = skyUniforms(spec.sky, duneSeed(spec))
   const quad = skyMesh(sky)
-  scene.add(quad, ...sceneLights())
+  scene.add(quad)
 
   // Owned by this stage (its shape follows the stage size): rebuilt on resize, freed on dispose.
   const ground = new THREE.Mesh(new THREE.BufferGeometry(), toon(spec.sky.ground))
@@ -183,7 +198,8 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
   })
 
   // An attendee just added to this festival: its character jumps on the first animated frames.
-  const jumps = createJumps(takeJump(spec), chibis)
+  let jumps = createJumps(takeJump(spec), chibis)
+  let worn = spec
 
   let current: StageSize | null = null
   const setSize = (next: StageSize) => {
@@ -202,10 +218,12 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
     })
   }
   setSize(size)
+  const instances = createCharacterInstances(scene)
 
   return {
     scene,
     camera,
+    instances,
     setSize,
     update(time, still = false) {
       sky.uTime.value = time
@@ -214,8 +232,24 @@ export function buildScene(spec: SceneSpec, size: StageSize = DEFAULT_SIZE): Bui
       for (const piece of pieces) piece.update(time)
       jumps.update(time, still)
     },
+    retint(next) {
+      if (!sameSceneButOutfits(worn, next)) return false
+      const changed = next.characters.map((character, i) => character.outfit !== worn.characters[i].outfit)
+      if (next.characters.some((character, i) => changed[i] && OUTFIT_GEAR.has(character.activity))) return false
+      next.characters.forEach((character, i) => {
+        if (changed[i]) for (const part of chibis[i].outfit) part.material = toon(character.outfit)
+      })
+      jumps.dispose()
+      jumps = createJumps(takeJump(next), chibis)
+      // The overlay matches a gag to its stage by spec object (gag-mirror).
+      const player = gagPlayerOf(scene.children)
+      if (player) player.spec = next
+      worn = next
+      return true
+    },
     dispose() {
       jumps.dispose()
+      instances.dispose()
       // Other geometries and toon materials are shared by every stage: only the sky material, the
       // ground shape and what the kind's stage owns (dancefloor dust, festoon rope, river water) are freed here.
       quad.material.dispose()

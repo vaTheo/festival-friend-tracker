@@ -25,7 +25,7 @@ Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement
 ## Commandes disponibles
 
 ### `npm run e2e` - suite fonctionnelle (à préférer avant un commit)
-Tous les tests sauf `@screenshots` et `@perf`, projets `desktop` (1280×800) et `phone` (375×812).
+Tous les tests sauf `@screenshots`, `@perf` et `@bench`, projets `desktop` (1280×800) et `phone` (375×812).
 ```bash
 npm run e2e
 
@@ -80,7 +80,7 @@ npm run perf
 - Micro-animations (`f3-motion`) : durée par `getAnimations({ subtree: true })` et `effect.getComputedTiming().endTime`, lue dans un `page.waitForFunction` dès la première image où l'animation existe (une pulsation de 500 ms peut être finie au tour suivant sous six workers), fin par `Promise.all(anims.map(a => a.finished))` dans `page.evaluate` (les animations CSS ignorent `page.clock`) ; le `scale` Tailwind 4 ne touche pas `transform`, mesurer la boîte ; sur phone, `page.mouse.down` suffit à poser `:active`.
 - Gags (`f3-gags-card`) : lire `data-gag-at`, `page.evaluate(() => performance.now())`, puis `page.clock.fastForward(gagAt * 1000 - pageNow)` et `runFor(500)` (temps rAF absolu modulo 600 s) ; jamais `runFor(600_000)` scènes en marche. Après `page.reload()` l'horloge garde `performance.now` : sauter au même gag une boucle de 600 s plus loin. Fin du gag : `fastForward(2900)` + `runFor(100)`, pas `runFor(3000)` (~6 s de SwiftShader). Capture d'un `card-stage` animé (31) : `shootDriven` sur horloge installée. Ordre de la carte : `MutationObserver` installé avant le clic sur `[data-testid=card-stage]`.
 - `three` est pré-bundlé (`optimizeDeps: { include: ['three'] }` dans `vite.config.ts`) : sinon le premier `import()` du moteur fait réoptimiser Vite et recharger la page en plein test. Après tout changement de dépendances (`npm install` qui touche `package-lock.json`, mise à jour de `three`), arrêter le serveur de dev, `rm -rf node_modules/.vite`, puis relancer les e2e.
-- Tags : `@screenshots` et `@perf` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`.
+- Tags : `@screenshots`, `@perf` et `@bench` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`. `npm run bench` lance le banc des scènes (`tests/e2e/perf-scenes.spec.ts`, build servi, desktop, un worker) qui rapporte dans `test-results/perf-scenes.json` sans jamais échouer sur un chiffre.
 - Installation des navigateurs : `npx playwright install chromium`. Sur une distribution que Playwright ne reconnaît pas (ici LMDE 7, détectée comme ubuntu20.04), forcer la plateforme :
   ```bash
   PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 npx playwright install chromium

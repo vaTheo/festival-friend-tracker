@@ -236,3 +236,102 @@ bars. The desktop toggle-attendance margin is still thin (946 ms, 54 ms under bu
 attendee change rebuilds the card scene, which now has up to 16 dancers. The optional follow-up is
 still T083. This is reported, not blocking, per the owner decision. The slowest scroll and drag steps
 improved over runs 1 to 3, most likely from machine-load noise (one run only).
+
+## Three.js optimisation pass (T084–T088, 2026-11-29)
+
+Owner request: a full Three.js optimisation pass, with the scenes looking the same. Measured with
+the report-only scene bench `tests/e2e/perf-scenes.spec.ts` (`npm run bench`: production build,
+desktop, one worker, SwiftShader), 3 runs each side, medians; "before" is HEAD `a22b02f`. The
+animated-frame windows pin the governor at level 0 (rAF time advances 34 ms per real frame), so
+they measure the cost of what the owner sees at full detail. i9-13900H, load average 4 to 10
+(other sessions running).
+
+### Scene bench, animated frames (governor pinned at level 0)
+
+| Scenario | Metric | Before | After |
+|---|---|---|---|
+| 50 festivals (9 stages, 46 characters) | draw calls / frame | 1329 | 459 (−65 %) |
+| | triangles / frame | 182k | 172k (−6 %) |
+| | uniform calls / frame | 2639 | 776 (−71 %) |
+| | `useProgram` / frame | 139 | 148 |
+| | rAF CPU avg / p90 (ms) | 18.0 / 25.1 | 5.6 / 6.7 (−69 %) |
+| | frame gap avg (ms) / fps | 114 / 8.9 | 76 / 13.2 (+48 % fps) |
+| | renderer + GPU process CPU per frame (ms) | 1285 | 1042 (−19 %) |
+| | instance matrix upload / frame | 1 KB | 38 KB |
+| June fixture (5 stages, 28 characters) | draw calls / frame | 1017 | 336 (−67 %) |
+| | rAF CPU avg / p90 (ms) | 14.0 / 19.0 | 3.9 / 4.6 |
+| | fps | 10.0 | 15.9 |
+| Hadra week (1 stage, 20 characters) | draw calls / frame | 436 | 100 (−77 %) |
+| | triangles / frame | 51k | 44k |
+| | rAF CPU avg / p90 (ms) | 5.7 / 7.3 | 1.8 / 2.0 |
+| | fps | 22.9 | 35.8 |
+| Card stage (card open) | draw calls / frame | 219 | 72 (−67 %) |
+| | uniform calls / frame | 426 | 100 |
+
+The GPU process (SwiftShader raster) stays the bottleneck: its CPU per second rose (11.0 s →
+13.5 s) because it now draws 48 % more frames per second; per frame it costs 19 % less.
+
+### Scene bench, load, toggle, scroll and memory
+
+| Metric | Before | After |
+|---|---|---|
+| Navigation to `data-scenes-ready` (median of 3 × 3) | 1334 ms | 1215 ms |
+| CPU per frame at full detail before the governor steps down | 30.1 ms | 7.8 ms |
+| Ready to governor still | 2357 ms (0 → 2) | 4510 ms (0 → 1 → 2) |
+| GL programs after load | 26 | 43 (instanced, vertex-colour and target variants) |
+| "Je viens" with the card open, click to painted label (median / max of 6) | 520 / 722 ms | 357 / 707 ms |
+| Long tasks during the 6 toggles | 24, 2578 ms | 18, 1626 ms |
+| Scroll step, 6 months and back (avg / p90 / max) | 1622 / 2260 / 2417 ms | 795 / 978 / 1134 ms |
+| Scroll frame CPU p90 | 38.3 ms | 10.4 ms |
+| Long tasks during the scroll | 33, 5135 ms | 28, 2527 ms |
+| JS heap growth after the scroll round trip | 1.29 MB | 1.20 MB |
+| GL objects growth after the round trip: Texture / Buffer / VAO / Program | +18 / +41 / +13 / +2 | +17 / +44 / +19 / 0 |
+| Live GL objects in the calendar context: Buffer / VAO | 176 / 55 | 489 / 168 |
+
+- No program is compiled mid-scroll any more (Program growth 0): the prewarm samples now cover
+  every program variant (`tests/unit/scene-prewarm.test.ts`).
+- Each `InstancedMesh` has its own buffers and VAO, hence more live GL objects; all are freed on
+  dispose (unit-tested). The Texture, Buffer and VAO growth after the round trip is not attributed
+  (shared caches filled on first use: mapped fabrics, geometry VAOs); a bench with two round trips
+  would tell whether it keeps growing.
+
+### Visual check
+
+Captures 24–27 and 31–33 at 1280×800 and 1920×1080 against the "before" set (header band masked,
+it is the CSS mandala animation): 27 and 33 identical; scene images 0.09 % to 0.96 % of pixels
+differ at threshold 0, 0.004 % to 0.022 % at threshold 24, all single pixels on sub-pixel facets
+(eyes, smiles, festoon bulbs) and anti-aliasing of dunes and silhouettes. Every scene crop was
+compared by eye: same crowds, poses, props, colours. A second capture of the final tree equals
+the first one within the noise floor (25 at 1280: 0.035 % in the Download stage; 31: the card
+stage animation phase).
+
+### `npm run perf` on the final tree
+
+Bundle check OK; `scene-engine` 639 kB / 167 kB gzip (625 / 162 before), entry 827 kB / 252 kB
+gzip (823 / 251). Desktop runs alternated with HEAD under the same load:
+
+| Measure (desktop) | HEAD run 1 / 2 | Final run 1 / 2 / 3 |
+|---|---|---|
+| Load to first bar, median of 5 | 666 / 663 ms | 664 / 691 / 666 ms |
+| Slowest scroll step | 922 / 1104 ms | 1338 / 1217 / 734 ms |
+| Open card | 349 / – ms | – / – / 361 ms |
+| Toggle attendance | 863 / – ms | – / – / 986 ms |
+| **Slowest drag step** | **247 / 239 ms** | **1036 / 1189 / 981 ms** |
+| Drop to painted toast | 389 / 386 ms | 467 / 482 / 491 ms |
+| Slowest resize step / release to toast | 178–187 / 289–295 ms | 115–194 / 290–301 ms |
+
+("–": the test stopped at an earlier failing assertion.) Phone: load median 701 ms, slowest scroll
+step 145 ms, open card 192 ms, toggle 366 ms.
+
+- **SC-004 desktop fails on the drag step** (budget 1 s), and the first scroll step fails in some
+  runs, as it already did at HEAD under this load. Reported, not blocking (owner decision
+  2026-11-28).
+- Cause of the drag regression: the test starts the drag right after `data-scenes-ready`. At HEAD
+  the governor had already turned the scenes still by then (0 → 2 at ~2.4 s), so the drag ran on
+  cached still pictures. Frames are now cheap enough that full detail lasts ~4.5 s, so the drag
+  start lands on the governor's step down under SwiftShader: a full rebuild of every stage with 3
+  characters, now heavier (instance buffers per batch), plus the still-target fills. On a real
+  GPU the governor does not step down. A first fix in the pass removed one cause: compiling the
+  still-target variants at idle put a blocking compile on that first drag step (1.2 s), so without
+  parallel linking they are compiled in the boot again (T088).
+- SC-011 met: desktop medians 664–691 ms against 694 ms, phone 701 ms against 724 ms.

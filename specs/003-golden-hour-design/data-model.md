@@ -307,7 +307,20 @@ Rules:
   `Date.now()`: the e2e `seed()` freezes `Date`.
 - Stage input of the engine: `useStages` returns `{ stages: { box, freeHeight, spec }[], viewTop } | null`
   (`viewTop` = weekday header bottom in scroller coordinates; `null` until the first measure, which
-  gates the lazy import). The overlay owns `off` / `loading` / `unsupported`, the engine the rest.
+  gates the engine creation; the chunk itself is fetched at the first idle period). The overlay owns
+  `off` / `loading` / `unsupported`, the engine the rest.
+- Built stage (Three.js optimisation pass, `engine/build-scene.ts`): `BuiltScene` is
+  `{ scene: THREE.Group, camera, instances: { group, sync(), dispose() }, setSize, update,
+  retint(next): boolean, dispose }`. `scene` is the stage root (named `stage`, no lights: the
+  renderer's one shared scene holds them); `instances` draws the opaque chibi parts as
+  `InstancedMesh` batches, outside `scene`. `retint(next)` recolours outfits in place and returns
+  `false` when it cannot (a changed outfit paints gear, `OUTFIT_GEAR`).
+- Engine sync rules: a new stage is built at its real box size; a spec equal to the built one but
+  for `characters[i].outfit` / `attendee` (`sameSceneButOutfits` in `scene-spec.ts`) is retinted,
+  any other change rebuilds. Either way it counts as a change (ready `false` then `true`).
+  `StageRenderer` adds `prewarm(scenes, targetsNow) → Promise | null`, `forget(built)`,
+  `width` / `height` (from a `ResizeObserver`) and the `onResize` option; `FrameLoop` adds
+  `touch()` and `recent()` (rAF time).
 - Readiness for tests: `scenesReady(page)` waits for
   `[data-testid="scene-overlay"][data-scenes-ready="true"]`; it never hangs on phone, on an empty
   calendar or without WebGL, because those states report `"true"` on the root.

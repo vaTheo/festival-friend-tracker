@@ -17,7 +17,7 @@ npx vitest run tests/unit/store.test.ts   # un fichier
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni @perf
+npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf ni @bench
 ```
 
 - Une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`.
@@ -172,5 +172,29 @@ Depuis T061 (feature 003, SC-011) :
 - si un budget casse, corriger la cause (passe de mesure, mémoïsation, gouverneur), jamais le
   budget ; comparer avec la référence sous la même charge (relancer la référence en alternance si
   besoin, voir `perf-baseline.md`).
+
+## Banc des scènes (`@bench`)
+
+```bash
+npm run bench        # vite build, puis tests/e2e/perf-scenes.spec.ts sur le build servi en 4173, desktop, un worker
+```
+
+`tests/e2e/perf-scenes.spec.ts` (passe d'optimisation Three.js) **rapporte** et n'échoue jamais sur
+un chiffre : résultats dans la console, les annotations du test et `test-results/perf-scenes.json`
+(une clé par test). Il porte le tag `@bench`, hors de `npm run e2e` et de `npm run perf` (plusieurs
+minutes). Tout est mesuré de l'extérieur : appels WebGL2 enveloppés (draws, triangles, `useProgram`,
+uniforms, objets GL vivants par contexte calendrier ou fiche), rappels rAF chronométrés, tâches
+longues, CPU par processus (CDP `SystemInfo.getProcessInfo`, processus GPU compris : SwiftShader y
+rastérise), tas JS et nœuds DOM (CDP `Performance.getMetrics`), et `renderer.info` via
+`canvas.__fftSceneInfo()`, défini seulement sous automatisation (`navigator.webdriver`).
+
+Tests : chargement (3 échantillons, gouverneur réel), images animées (50 festivals, juin, semaine
+Hadra ; gouverneur figé au niveau 0), bascule « Je viens » fiche ouverte, mémoire après 6 mois de
+défilement aller-retour. Deux pièges : `page.clock` remplace `performance` par une horloge arrondie
+à la milliseconde et remplace `requestAnimationFrame`, d'où deux scripts d'init (avant et après
+`seed()`) ; sous SwiftShader le gouverneur passe en `still` ~2 s après `ready`, d'où des fenêtres
+d'images où l'horodatage rAF avance de 34 ms par image (ralenti, même travail GL par image).
+Comparer avant/après sur 3 exécutions (médianes) et sous la même charge machine ; les chiffres de la
+passe sont dans `specs/003-golden-hour-design/perf-baseline.md` « Three.js optimisation pass ».
 
 Scénarios manuels : [001 quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md), [002 quickstart.md](../../../../specs/002-fullpage-edit-participants/quickstart.md).

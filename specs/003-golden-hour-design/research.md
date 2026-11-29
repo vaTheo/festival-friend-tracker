@@ -344,6 +344,11 @@ questions, so every open point is decided here with its reason.
     mode a scroll triggers one redraw. No hide-while-scrolling (not needed at 30 fps; revisit if
     screenshots show drift).
   - Dispose on unmount (`renderer.dispose()`, `forceContextLoss()`), important for Vite HMR.
+  - *As built (Three.js optimisation pass, R21)*: the idle import has a 1500 ms timeout and no
+    longer waits for the first measure (engine creation still does). Draws made by `setStages`
+    feed the governor no gap: the bench pins rAF time while `performance.now` runs, so a gap taken
+    from `performance.now` read as lateness. Lateness comes only from the loop's own frames, and
+    the loop skips its tick within one period after a layout draw (`FrameLoop.touch`).
 - **Rationale**: FR-024 to FR-026, SC-004, SC-009 to SC-011.
 - **Alternatives considered**: IntersectionObserver per stage (stages are not DOM elements; the
   measure pass already knows visibility); 60 fps (double the cost for little gain at this size).
@@ -753,3 +758,42 @@ questions, so every open point is decided here with its reason.
   and "engine request after first bar".
 - **Alternatives considered**: matching "three" in any URL (hashed build names may not contain it);
   `manualChunks` (deprecated path under Rolldown, unnecessary with a named entry file).
+
+## R21. Three.js optimisation pass (owner request 2026-11-28)
+
+- **Decision**: make the scenes cheaper to draw without changing what they show (owner rule:
+  beauty first; same crowds, moves, props, colours, gags and still pictures). The baseline bench
+  (`tests/e2e/perf-scenes.spec.ts`, `npm run bench`) showed the cost in the GPU process under
+  SwiftShader (about 11 s of CPU per second against 0.43 s for the renderer process), so the levers
+  were draw calls, program switches, triangles and shaded pixels, then main-thread work on scroll
+  and toggle. Numbers: `perf-baseline.md` "Three.js optimisation pass".
+- **Draw calls**: one shared `THREE.Scene` with the lights (G2); opaque chibi parts as
+  `InstancedMesh` batches by (geometry, class) with an exact instanced normal (G1); the face as two
+  shared geometries (G9); rigid prop parts baked per prop group into vertex-colour meshes (G3,
+  `rigid()` contract in the book); festoon halos instanced; translucent lycra single-pass (G5).
+- **Pixels**: the sky draws last among opaque objects and its quad is cropped to the band above
+  the horizon plus the two bottom corner squares (G7). Drawing it last alone saved nothing under
+  SwiftShader (no early-z with `discard`); the crop did.
+- **Tessellation (G4, R19)**: kept eye and cheek 6×4, hand 8×5, smile 4×8, ball 8×6 (a few pixels
+  wide; differences limited to single sub-pixel facet pixels). Reverted: heads and hair stay
+  18×14 / 18×10 (at 16 segments the card-stage heads showed faint outline rings), bush and tree
+  blobs stay 18×14 (at 12×8 and 16×12 their toon band edges moved by a pixel).
+- **Compile (T061 as built)**: canvas variants and the blit-with-map variant at creation. With
+  `KHR_parallel_shader_compile`, `compileAsync` (draws held until it settles, at most 3 s) and the
+  still-target variants at idle (2 s timeout), or at once in still mode. Without it (SwiftShader)
+  the target variants stay in the boot: a blocking compile deferred to idle landed on the first
+  drag step after ready (`perf.spec` drag step ~1.2 s, integration finding). The samples are the
+  first seeded id with the most props per kind, so every optional prop's program is compiled
+  (`tests/unit/scene-prewarm.test.ts`).
+- **Engine and React**: build at the real size (P04); recolour in place on an attendance change
+  (R4, `sameSceneButOutfits`); no double draw per scroll frame (P01); an unchanged layout publishes
+  nothing (`sameLayout`) and goes straight from the measure rAF to the engine (`onLayout` sink);
+  one DOM query per measure pass; one warm card engine reused between cards (`card-engine.ts`);
+  the "Je viens" scene re-seed runs after the label paints (T083).
+- **Alternatives considered and dropped**: a governor level lowering the pixel ratio (softens the
+  picture, changes the governor contract); lazily built gag guests (risk on seeded draw order,
+  ~1 ms gain); a 10 fps sky and water layer (changes the motion); freezing the calendar behind the
+  card sheet (visible); per-colour merged head and torso geometries (break instancing by geometry).
+  `useDeferredValue` for the toggle was tried and replaced by `afterPaint`: React's deferred render
+  usually runs before the next frame, so it could not guarantee the label paints first.
+

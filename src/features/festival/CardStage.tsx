@@ -1,13 +1,14 @@
 // Card stage (003 Story 5, FR-032, R15, contracts/ui-delta "Festival card stage"): a 160 px sunset box
-// at the top of the festival card. On desktop with WebGL a second, short-lived scene engine draws the
-// festival's larger stage there once the card has painted; phone or no WebGL keep the gradient.
+// at the top of the festival card. On desktop with WebGL the page's second scene engine, kept warm
+// between cards (card-engine.ts), draws the festival's larger stage there once the card has painted;
+// phone or no WebGL keep the gradient.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sceneSpec } from '@/domain/scene-spec'
 import type { Festival } from '@/domain/types'
-import type { SceneEngine } from '@/features/scenes/engine/scene-engine'
+import { afterPaint } from '@/features/scenes/after-paint'
 import { detailOf, type DetailLevel } from '@/features/scenes/governor'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
-import { cn } from '@/lib/utils'
+import { acquireCardEngine, type CardLease } from './card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
@@ -40,8 +41,7 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
   const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const boxRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const engine = useRef<SceneEngine | null>(null)
+  const [lease, setLease] = useState<CardLease | null>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
   const stillRef = useRef(still)
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
@@ -82,24 +82,25 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
     }
   }, [scenesOn, engineModule, unsupported])
 
-  // Second WebGL context of the page (calendar + card, never more): it lives as long as the card.
+  // Second WebGL context of the page (calendar + card, never more): borrowed while the card is open.
   useLayoutEffect(() => {
-    const canvas = canvasRef.current
-    if (!scenesOn || !engineModule || !canvas) return
+    const box = boxRef.current
+    if (!scenesOn || !engineModule || !box) return
+    let leased: CardLease
     try {
-      engine.current = engineModule.createSceneEngine(canvas, {
-        mode: stillRef.current ? 'still' : 'running',
+      leased = acquireCardEngine(engineModule, stillRef.current ? 'still' : 'running', {
         onState: (_state, ready) => setDrawn(ready),
         onDetail: setDetail,
-        prewarm: false,
       })
     } catch {
       setUnsupported(true)
       return
     }
+    box.append(leased.canvas)
+    setLease(leased)
     return () => {
-      engine.current?.dispose()
-      engine.current = null
+      leased.release()
+      setLease(null)
       setDrawn(false)
       setDetail(0)
     }
@@ -107,8 +108,13 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
 
   useLayoutEffect(() => {
     stillRef.current = still
-    engine.current?.setMode(still ? 'still' : 'running')
-  }, [still])
+    lease?.setMode(still ? 'still' : 'running')
+  }, [still, lease])
+
+  // The canvas is the engine's, outside React: its opacity follows the first complete draw here.
+  useLayoutEffect(() => {
+    lease?.canvas.classList.toggle('opacity-100', drawn)
+  }, [lease, drawn])
 
   // The sheet width follows the window: the stage box follows the canvas.
   useLayoutEffect(() => {
@@ -120,11 +126,18 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
     return () => observer.disconnect()
   }, [engineModule])
 
+  // The lease and width of the last setStages: a new spec under both is a "Je viens" toggle.
+  const placed = useRef<{ lease: CardLease; width: number } | null>(null)
   useLayoutEffect(() => {
-    if (!engine.current || width === 0) return
+    if (!lease || width === 0) return
     const box = { left: 0, top: 0, right: width, bottom: STAGE_HEIGHT, festivalId: id, segment: CARD_SEGMENT, days: CARD_DAYS, firstDate: startDate }
-    engine.current.setStages([{ box, freeHeight: FREE_HEIGHT, spec }], 0)
-  }, [engineModule, width, spec, id, startDate])
+    const stages = [{ box, freeHeight: FREE_HEIGHT, spec }]
+    const toggled = placed.current?.lease === lease && placed.current.width === width
+    placed.current = { lease, width }
+    // T083: the toggled label paints first; the 16-character rebuild follows in the next task.
+    if (toggled) return afterPaint(() => lease.setStages(stages))
+    lease.setStages(stages)
+  }, [lease, width, spec, id, startDate])
 
   const withCanvas = scenesOn && engineModule !== null && !unsupported
   const ready = withCanvas ? drawn : !scenesOn || unsupported
@@ -137,17 +150,6 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
       data-scenes-ready={String(ready)}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"
-    >
-      {withCanvas && (
-        <canvas
-          ref={canvasRef}
-          role="presentation"
-          className={cn(
-            'absolute inset-0 size-full opacity-0 transition-opacity duration-(--dur-glow)',
-            drawn && 'opacity-100',
-          )}
-        />
-      )}
-    </div>
+    />
   )
 }

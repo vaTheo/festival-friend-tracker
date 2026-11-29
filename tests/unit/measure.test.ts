@@ -2,6 +2,7 @@
 // FullCalendar, since jsdom has no layout.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { addDays } from '@/domain/dates'
+import { DAY_CELLS, topWeek, visibleTop } from '@/features/calendar/grid-dom'
 import { measureGrid } from '@/features/scenes/measure'
 
 const SCROLLER = { left: 20, top: 100, width: 1120, height: 600 }
@@ -239,5 +240,43 @@ describe('measureGrid', () => {
     expect(result.cells).toEqual([])
     expect(result.segments).toEqual([])
     expect(result.barBottoms.size).toBe(0)
+  })
+
+  // Given the 7-row grid under a weekday header ending 40 px below the scroller top
+  // When the scenes measure it
+  // Then the pass reports that header bottom in scroller coordinates, as visibleTop sees it
+  test('reports the header bottom as viewTop', () => {
+    const scroller = buildGrid(BARS)
+    const { viewTop } = measureGrid(scroller)
+    expect(viewTop).toBe(HEADER_BOTTOM - SCROLLER.top)
+    expect(viewTop).toBe(visibleTop(scroller) - SCROLLER.top)
+  })
+
+  // Given the same grid
+  // When the scenes measure it once
+  // Then the day cells and the bars are each queried once, and the scroller box read once
+  test('one query of cells and bars per pass', () => {
+    const scroller = buildGrid(BARS)
+    const queries = vi.spyOn(Element.prototype, 'querySelectorAll')
+    const before = vi.mocked(Element.prototype.getBoundingClientRect).mock.contexts.filter((el) => el === scroller).length
+    measureGrid(scroller)
+    const selectors = queries.mock.calls.map(([selector]) => selector)
+    expect(selectors.filter((s) => s === DAY_CELLS)).toHaveLength(1)
+    expect(selectors.filter((s) => s === '[data-testid="festival-bar"]')).toHaveLength(1)
+    expect(vi.mocked(Element.prototype.getBoundingClientRect).mock.contexts.filter((el) => el === scroller).length - before).toBe(1)
+  })
+
+  // Given grids scrolled to each row in turn (robustness: first row, middle, last row)
+  // When the scenes measure them
+  // Then the first measured row is the calendar's top week, as RollingCalendar reads it
+  test('starts at the same week as topWeek', () => {
+    for (const scrolled of [0, 200, 7 * ROW_H - 40]) {
+      document.body.innerHTML = ''
+      rects.clear()
+      const scroller = buildGrid(BARS)
+      for (const [el, rect] of rects) if (el.getAttribute('role') === 'cell') rects.set(el, { ...rect, top: rect.top + SCROLLED - scrolled })
+      const { cells } = measureGrid(scroller)
+      expect(cells[0]?.date).toBe(topWeek(scroller))
+    }
   })
 })

@@ -113,6 +113,7 @@ function fakeChibi(): Chibi {
     legL: group(),
     legR: group(),
     shadow: new THREE.Mesh(),
+    outfit: [],
     update: () => {},
   }
 }

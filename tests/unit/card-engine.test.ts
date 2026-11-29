@@ -1,0 +1,183 @@
+// The card stage's warm engine (003 R15, perf pass G13/R5): one canvas and one context reused from
+// card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
+// on a lost context and after a governor step down. The engine module is a fake: no WebGL in jsdom.
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { sceneSpec } from '@/domain/scene-spec'
+import type { SceneEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
+import type { SceneStage } from '@/features/scenes/useStages'
+import { acquireCardEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/festival/card-engine'
+
+type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
+
+interface FakeEngine extends SceneEngine {
+  canvas: HTMLCanvasElement
+  opts: SceneEngineOptions
+  stages: SceneStage[][]
+  disposed: boolean
+}
+
+let engines: FakeEngine[] = []
+
+function fakeModule(fail = false): EngineModule {
+  const createSceneEngine = (canvas: HTMLCanvasElement, opts: SceneEngineOptions): SceneEngine => {
+    if (fail) throw new Error('no WebGL')
+    const engine: FakeEngine = {
+      canvas,
+      opts,
+      stages: [],
+      disposed: false,
+      setStages(stages) {
+        engine.stages.push(stages)
+      },
+      redraw() {},
+      setMode() {},
+      dispose() {
+        engine.disposed = true
+        // The real renderer loses its context on dispose.
+        canvas.dispatchEvent(new Event('webglcontextlost'))
+      },
+    }
+    // The real engine reports its first state from inside createSceneEngine.
+    opts.onState('paused', true)
+    engines.push(engine)
+    return engine
+  }
+  return { createSceneEngine } as unknown as EngineModule
+}
+
+const owner = (): CardOwner & { states: boolean[] } => {
+  const states: boolean[] = []
+  return { states, onState: (_s, ready) => states.push(ready), onDetail: () => {} }
+}
+
+const stage = (festivalId: string): SceneStage => ({
+  box: { left: 0, top: 0, right: 600, bottom: 160, festivalId, segment: -1, days: 7, firstDate: '2027-06-14' },
+  freeHeight: 104,
+  spec: sceneSpec({ festivalId, camping: false, musicStyle: '', attendeeColors: [], segment: -1, days: 7 }),
+})
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  engines = []
+})
+
+afterEach(() => {
+  disposeCardEngine()
+  vi.useRealTimers()
+  document.body.innerHTML = ''
+})
+
+describe('card engine', () => {
+  // Given a card that opened, closed, and another card that opens
+  // When both borrow the card engine
+  // Then one engine and one canvas served both: no second context, no recompile
+  test('card to card reuses one engine and one canvas', () => {
+    const mod = fakeModule()
+    const first = acquireCardEngine(mod, 'running', owner())
+    first.setStages([stage('f-a')])
+    first.release()
+    const second = acquireCardEngine(mod, 'running', owner())
+    second.setStages([stage('f-b')])
+    expect(engines).toHaveLength(1)
+    expect(second.canvas).toBe(first.canvas)
+    expect(engines[0].opts.prewarm).toBe(false)
+    expect(second.canvas.getAttribute('role')).toBe('presentation')
+    expect(second.canvas.className).toContain('opacity-0')
+  })
+
+  // Given an open card drawing its stage
+  // When the card closes
+  // Then the canvas leaves the box and the stage is parked off view (loop stopped, SC-010)
+  test('release detaches the canvas and parks the stage out of view', () => {
+    const lease = acquireCardEngine(fakeModule(), 'running', owner())
+    const box = document.createElement('div')
+    document.body.append(box)
+    box.append(lease.canvas)
+    lease.canvas.classList.add('opacity-100')
+    lease.setStages([stage('f-a')])
+    lease.release()
+    expect(lease.canvas.isConnected).toBe(false)
+    expect(lease.canvas.classList.contains('opacity-100')).toBe(false)
+    const parked = engines[0].stages.at(-1)!
+    expect(parked).toHaveLength(1)
+    expect(parked[0].box.bottom).toBeLessThanOrEqual(0)
+    expect(parked[0].spec).toBe(engines[0].stages[0][0].spec)
+    expect(engines[0].disposed).toBe(false)
+  })
+
+  // Given a closed card
+  // When 30 s pass without a new card, or a card opens just before that
+  // Then the engine is freed only in the first case
+  test('idle for 30 s frees the context, a new open cancels it', () => {
+    const mod = fakeModule()
+    acquireCardEngine(mod, 'running', owner()).release()
+    vi.advanceTimersByTime(CARD_IDLE_MS - 1)
+    const lease = acquireCardEngine(mod, 'running', owner())
+    vi.advanceTimersByTime(CARD_IDLE_MS)
+    expect(engines[0].disposed).toBe(false)
+    lease.release()
+    vi.advanceTimersByTime(CARD_IDLE_MS)
+    expect(engines[0].disposed).toBe(true)
+    acquireCardEngine(mod, 'running', owner())
+    expect(engines).toHaveLength(2)
+  })
+
+  // Given a closed card's warm engine
+  // When the tab is hidden, or its context is lost
+  // Then it is freed at once; an open card keeps it until it closes (robustness)
+  test('hidden tab and lost context free an idle engine', () => {
+    const mod = fakeModule()
+    acquireCardEngine(mod, 'running', owner()).release()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(engines[0].disposed).toBe(true)
+    visibility.mockReturnValue('visible')
+
+    const open = acquireCardEngine(mod, 'running', owner())
+    open.canvas.dispatchEvent(new Event('webglcontextlost'))
+    expect(engines[1].disposed).toBe(false)
+    open.release()
+    expect(engines[1].disposed).toBe(true)
+  })
+
+  // Given a card whose governor stepped down (level 1)
+  // When it closes
+  // Then its engine is freed so the next card starts at full detail, as a fresh engine did
+  test('a stepped-down engine is not reused', () => {
+    const mod = fakeModule()
+    const lease = acquireCardEngine(mod, 'running', owner())
+    engines[0].opts.onDetail?.(1)
+    lease.release()
+    expect(engines[0].disposed).toBe(true)
+  })
+
+  // Given StrictMode's mount, unmount, mount of one card, then a second card taking over an open one
+  // When each borrows the engine
+  // Then one engine exists, reports reach only the current owner and a stale release does nothing
+  test('double mount and takeover keep one engine and route reports to the owner', () => {
+    const mod = fakeModule()
+    const a = owner()
+    acquireCardEngine(mod, 'running', a).release()
+    const again = acquireCardEngine(mod, 'running', a)
+    const b = owner()
+    const taken = acquireCardEngine(mod, 'still', b)
+    again.release()
+    again.setStages([stage('f-a')])
+    engines[0].opts.onState('running', true)
+    expect(engines).toHaveLength(1)
+    expect(b.states).toEqual([true])
+    expect(a.states).toEqual([])
+    expect(engines[0].stages.flat()).toEqual([])
+    expect(engines[0].disposed).toBe(false)
+    taken.release()
+  })
+
+  // Given a browser without WebGL
+  // When a card asks for the engine
+  // Then the error reaches the card (gradient only) and nothing is kept
+  test('creation failure throws and keeps nothing', () => {
+    expect(() => acquireCardEngine(fakeModule(true), 'running', owner())).toThrow()
+    acquireCardEngine(fakeModule(), 'running', owner())
+    expect(engines).toHaveLength(1)
+  })
+})

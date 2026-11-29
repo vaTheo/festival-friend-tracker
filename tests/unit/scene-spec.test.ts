@@ -3,7 +3,7 @@ import { barColors } from '@/domain/bar-colors'
 import { SCENE_OUTFITS, SKY_CIRCUS, SKY_DANCEFLOOR, SKY_RIVER } from '@/domain/golden-hour'
 import type { Sky } from '@/domain/golden-hour'
 import { PERSON_COLORS } from '@/domain/palette'
-import { isPsyStyle, sceneKind, sceneSpec } from '@/domain/scene-spec'
+import { isPsyStyle, sameSceneButOutfits, sceneKind, sceneSpec } from '@/domain/scene-spec'
 import type { SceneInput, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32 } from '@/domain/seed'
 import { festivals } from '../e2e/fixtures'
@@ -594,5 +594,74 @@ describe('sceneSpec fixture kinds', () => {
       ),
     )
     expect(kinds.size).toBe(1)
+  })
+})
+
+// 003 perf pass R4: an attendance change recolours a built stage in place when only the outfits move.
+describe('sameSceneButOutfits', () => {
+  const base = (festivalId: string, overrides: Partial<SceneInput> = {}): SceneInput => ({
+    festivalId,
+    camping: false,
+    musicStyle: 'Rock',
+    attendeeColors: PERSON_COLORS.slice(0, 1),
+    segment: 0,
+    days: 5,
+    ...overrides,
+  })
+  const ids = Array.from({ length: 30 }, (_, i) => `festival-${i}`)
+
+  // Given trente festivals de chaque taille, avec un puis trois participants
+  // When on compare les deux SceneSpec
+  // Then seuls les tenues et les participants diffèrent : la fonction le reconnaît, et l'inverse aussi
+  test('an attendee added or removed changes only outfits and attendees', () => {
+    for (const festivalId of ids) {
+      for (const days of [1, 3, 7]) {
+        const one = sceneSpec(base(festivalId, { days }))
+        const three = sceneSpec(base(festivalId, { days, attendeeColors: PERSON_COLORS.slice(0, 3) }))
+        const none = sceneSpec(base(festivalId, { days, attendeeColors: [] }))
+        expect(sameSceneButOutfits(one, three), festivalId).toBe(true)
+        expect(sameSceneButOutfits(three, none), festivalId).toBe(true)
+        expect(sameSceneButOutfits(one, one)).toBe(true)
+      }
+    }
+  })
+
+  // Given un festival
+  // When la foule (plafond du gouverneur), la taille, le segment, le genre ou le festival changent
+  // Then les SceneSpec ne sont plus « les mêmes à la tenue près » (il faut reconstruire)
+  test('any other change is not a recolour', () => {
+    const one = sceneSpec(base('festival-3'))
+    expect(sameSceneButOutfits(one, sceneSpec(base('festival-3', { maxCharacters: 3 })))).toBe(false)
+    expect(sameSceneButOutfits(one, sceneSpec(base('festival-3', { days: 7 })))).toBe(false)
+    expect(sameSceneButOutfits(one, sceneSpec(base('festival-3', { segment: 1 })))).toBe(false)
+    expect(sameSceneButOutfits(one, sceneSpec(base('festival-3', { camping: true })))).toBe(false)
+    expect(sameSceneButOutfits(one, sceneSpec(base('festival-4')))).toBe(false)
+  })
+
+  // Given un SceneSpec et une copie qui ne diffère que d'un champ hors tenue (activité, x, accessoire, prop, gag, ciel)
+  // When on les compare
+  // Then la fonction refuse chaque fois (aucun champ du dessin n'est ignoré)
+  test('every drawn field other than the outfit is compared', () => {
+    const spec = sceneSpec(base('festival-5', { days: 7 }))
+    const character = (patch: Partial<SceneSpec['characters'][number]>): SceneSpec => ({
+      ...spec,
+      characters: spec.characters.map((c, i) => (i === 1 ? { ...c, ...patch } : c)),
+    })
+    const other = spec.characters[1].activity === 'poi' ? 'hoop' : 'poi'
+    const variants: SceneSpec[] = [
+      character({ activity: other }),
+      character({ x: spec.characters[1].x + 0.01 }),
+      character({ depth: spec.characters[1].depth + 0.01 }),
+      character({ accessory: spec.characters[1].accessory === 'hat' ? 'none' : 'hat' }),
+      character({ phase: spec.characters[1].phase + 0.1 }),
+      character({ speed: spec.characters[1].speed + 0.1 }),
+      { ...spec, props: spec.props.slice(1) },
+      { ...spec, gags: spec.gags.map((g, i) => (i === 0 ? { ...g, at: g.at + 1 } : g)) },
+      { ...spec, sky: { ...spec.sky, mid: '#000000' } },
+      { ...spec, sunX: spec.sunX + 0.01 },
+      { ...spec, stillTime: spec.stillTime + 0.01 },
+    ]
+    for (const variant of variants) expect(sameSceneButOutfits(spec, variant)).toBe(false)
+    expect(sameSceneButOutfits(spec, character({ outfit: '#000000', attendee: 2 }))).toBe(true)
   })
 })

@@ -2,13 +2,14 @@
 // `flagBanner`, the string-art `mandala`, `rainbowTex`, `hippieTent`, `festoon`, the circus ring,
 // `campfire`, `tipi`, `bush` and the jetty), plus the comic marks and guest extras of the gags
 // (T071). Geometries are unit-sized and shared, materials and textures cached per colour, so a stage
-// owns almost no GPU resource for its props (the festoon rope is the exception, see there).
+// owns almost no GPU resource for its props (the festoon rope and the baked parts are the exceptions,
+// see there).
 import * as THREE from 'three'
-import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WATER_B } from '@/domain/golden-hour'
+import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WATER_B, WHITE } from '@/domain/golden-hour'
 import type { Accessory, Activity, CharacterSpec } from '@/domain/scene-spec'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
-import { chibi, G, mesh, toon, type Chibi } from './characters'
+import { bakeParts, chibi, G, mesh, toon, toonVertexColors, type Chibi } from './characters'
 
 /** A built prop or activity: the object to place, and its motion (also posed at the still time). */
 export interface Piece {
@@ -65,6 +66,65 @@ export function flat(color: string, glow = 0): THREE.MeshBasicMaterial {
   return material
 }
 
+let flatVC: THREE.MeshBasicMaterial | null = null
+
+/** `flat` with the colour per vertex (white × the baked colour), for baked unlit parts. */
+function flatVertexColors(): THREE.MeshBasicMaterial {
+  flatVC ??= new THREE.MeshBasicMaterial({ color: WHITE, vertexColors: true })
+  return flatVC
+}
+
+/**
+ * Marks an object that never moves, scales or hides after layout, relative to its parent (G3):
+ * `bakeStatic` merges the rigid meshes it reaches through rigid groups only, so anything an update
+ * or a gag animates must stay unmarked, and so must the groups above it.
+ */
+export function rigid<T extends THREE.Object3D>(object: T): T {
+  object.userData.rigid = true
+  return object
+}
+
+function rigidMeshes(node: THREE.Object3D, toonParts: THREE.Mesh[], flatParts: THREE.Mesh[]) {
+  for (const child of node.children) {
+    if (child.userData.rigid !== true) continue
+    if (child instanceof THREE.Mesh && !Array.isArray(child.material)) {
+      const material: THREE.Material = child.material
+      // Only the cached plain looks: mapped, two-sided, transparent or additive parts keep their own draw.
+      const plain = !material.transparent && material.side === THREE.FrontSide && !(material as THREE.MeshBasicMaterial).map
+      if (plain && material instanceof THREE.MeshToonMaterial) toonParts.push(child)
+      else if (plain && material instanceof THREE.MeshBasicMaterial && !material.vertexColors) flatParts.push(child)
+    }
+    rigidMeshes(child, toonParts, flatParts)
+  }
+}
+
+function bakeInto(root: THREE.Object3D, parts: THREE.Mesh[], material: THREE.Material, normals: boolean): THREE.BufferGeometry | null {
+  if (parts.length < 2) return null
+  const geometry = bakeParts(parts, root, normals)
+  const baked = new THREE.Mesh(geometry, material)
+  baked.name = 'baked'
+  root.add(baked)
+  // The parts stay as proxies off the camera's layer: tests and reviews read their places and
+  // colours, the baked mesh draws them in one call.
+  for (const part of parts) {
+    part.layers.set(1)
+    part.matrixAutoUpdate = false
+  }
+  return geometry
+}
+
+/**
+ * Merges the rigid opaque meshes under `root` into one toon and one flat vertex-colour mesh (one
+ * draw each instead of one per part). Returns the geometries made: the caller owns and frees them.
+ */
+export function bakeStatic(root: THREE.Object3D): THREE.BufferGeometry[] {
+  const toonParts: THREE.Mesh[] = []
+  const flatParts: THREE.Mesh[] = []
+  rigidMeshes(root, toonParts, flatParts)
+  const made = [bakeInto(root, toonParts, toonVertexColors(), true), bakeInto(root, flatParts, flatVertexColors(), false)]
+  return made.filter((geometry) => geometry !== null)
+}
+
 /** sRGB texture painted pixel by pixel: jsdom has no 2D canvas, and DataTexture needs none. */
 function paint(width: number, height: number, color: (x: number, y: number) => string): THREE.DataTexture {
   const data = new Uint8Array(width * height * 4)
@@ -85,12 +145,30 @@ function paint(width: number, height: number, color: (x: number, y: number) => s
 
 // Its colour stays white (a palette constant): the colours live in the texture.
 const mappedCache = new Map<string, THREE.MeshToonMaterial>()
+// Big-top fabrics are keyed by a shuffled palette (thousands of orders): the least recently used
+// ones are freed past this many (P17). Well above the big-tops one screen can show (~10 stages),
+// so a fabric still drawn is never evicted and uploaded again mid-scroll.
+export const RAINBOW_CAP = 64
 
 function mappedToon(key: string, texture: () => THREE.Texture, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
   const cached = mappedCache.get(key)
-  if (cached) return cached
+  if (cached) {
+    // Re-inserted: Map order is the recency order the cap evicts by.
+    mappedCache.delete(key)
+    mappedCache.set(key, cached)
+    return cached
+  }
   const material = new THREE.MeshToonMaterial({ map: texture(), gradientMap, side })
   mappedCache.set(key, material)
+  if (key.startsWith('rainbow:')) {
+    const rainbows = [...mappedCache.keys()].filter((k) => k.startsWith('rainbow:'))
+    for (const old of rainbows.slice(0, Math.max(0, rainbows.length - RAINBOW_CAP))) {
+      const evicted = mappedCache.get(old)
+      mappedCache.delete(old)
+      evicted?.map?.dispose()
+      evicted?.dispose()
+    }
+  }
   return material
 }
 
@@ -161,7 +239,9 @@ function lycra(color: string, opacity = 1): THREE.MeshToonMaterial {
   const key = `${color}:${opacity}`
   const cached = lycraCache.get(key)
   if (cached) return cached
-  const material = new THREE.MeshToonMaterial({ color, gradientMap, side: THREE.DoubleSide, transparent: opacity < 1, opacity })
+  // A translucent lycra is a flat shape (petal, shine, sail, flag): one pass paints the same pixels as
+  // three's back-then-front pair, at half the draws and without re-resolving the program (G5).
+  const material = new THREE.MeshToonMaterial({ color, gradientMap, side: THREE.DoubleSide, transparent: opacity < 1, opacity, forceSinglePass: opacity < 1 })
   lycraCache.set(key, material)
   return material
 }
@@ -188,18 +268,18 @@ export function lycraFlower(colors: readonly string[], length: number): Piece {
     group.add(petal)
     petals.push(petal)
   }
-  const hub = mesh(G.circle, toon(SAND), 0, 0, 0.05)
+  const hub = rigid(mesh(G.circle, toon(SAND), 0, 0, 0.05))
   hub.scale.setScalar(length * 0.09)
-  const hub2 = mesh(G.circle, toon(colors[1]), 0, 0, 0.06)
+  const hub2 = rigid(mesh(G.circle, toon(colors[1]), 0, 0, 0.06))
   hub2.scale.setScalar(length * 0.05)
   group.add(hub, hub2)
   return {
-    obj: group,
+    obj: rigid(group),
     update(time) {
-      petals.forEach((petal, i) => {
-        petal.scale.y = 1 + Math.sin(time * 1.1 + i * 1.3) * 0.035
-        petal.rotation.y = Math.sin(time * 0.8 + i) * 0.08
-      })
+      for (let i = 0; i < petals.length; i++) {
+        petals[i].scale.y = 1 + Math.sin(time * 1.1 + i * 1.3) * 0.035
+        petals[i].rotation.y = Math.sin(time * 0.8 + i) * 0.08
+      }
     },
   }
 }
@@ -210,11 +290,11 @@ export function lycraSail(w: number, h: number, y: number, poleX: number, color:
   const sail = new THREE.Mesh(SAIL, lycra(color, 0.96))
   sail.scale.set(w, h, 1)
   sail.position.y = y
-  const pole = mesh(G.cyl, toon(WOOD), poleX, y / 2, 0.05)
+  const pole = rigid(mesh(G.cyl, toon(WOOD), poleX, y / 2, 0.05))
   pole.scale.set(0.018, y, 0.018)
   group.add(sail, pole)
   return {
-    obj: group,
+    obj: rigid(group),
     update(time) {
       sail.rotation.x = Math.sin(time * 0.9 + w) * 0.12
     },
@@ -222,12 +302,12 @@ export function lycraSail(w: number, h: number, y: number, poleX: number, color:
 }
 
 export function speaker(): THREE.Group {
-  const group = new THREE.Group()
-  const box = mesh(G.box, toon(INK), 0, 0.3, 0)
+  const group = rigid(new THREE.Group())
+  const box = rigid(mesh(G.box, toon(INK), 0, 0.3, 0))
   box.scale.set(0.32, 0.6, 0.26)
   group.add(box)
   for (const y of [0.18, 0.44]) {
-    const cone = mesh(G.circle, toon(PLUM), 0, y, 0.135)
+    const cone = rigid(mesh(G.circle, toon(PLUM), 0, y, 0.135))
     cone.scale.setScalar(y < 0.3 ? 0.11 : 0.07)
     group.add(cone)
   }
@@ -237,7 +317,7 @@ export function speaker(): THREE.Group {
 /** Tall psy flag on a pole; `rng` sets its sway phase. */
 export function flagBanner(rng: Rng, color: string, color2: string): Piece {
   const group = new THREE.Group()
-  const pole = mesh(G.cyl, toon(WOOD), 0, 0.75, 0)
+  const pole = rigid(mesh(G.cyl, toon(WOOD), 0, 0.75, 0))
   pole.scale.set(0.016, 1.5, 0.016)
   const flag = new THREE.Mesh(FLAG, lycra(color))
   flag.position.set(0.01, 0.45, 0)
@@ -247,7 +327,7 @@ export function flagBanner(rng: Rng, color: string, color2: string): Piece {
   group.add(pole, flag, inner)
   const phase = rng() * 6
   return {
-    obj: group,
+    obj: rigid(group),
     update(time) {
       flag.rotation.y = Math.sin(time * 1.4 + phase) * 0.3
       inner.rotation.y = flag.rotation.y * 1.2
@@ -289,12 +369,12 @@ export function mandala(radius: number): Piece {
   web.add(inner)
   group.add(web)
   for (const side of [-1, 1]) {
-    const pole = mesh(G.cyl, toon(WOOD), side * (radius + 0.06), height / 2, -0.02)
+    const pole = rigid(mesh(G.cyl, toon(WOOD), side * (radius + 0.06), height / 2, -0.02))
     pole.scale.set(0.016, height, 0.016)
     group.add(pole)
   }
   return {
-    obj: group,
+    obj: rigid(group),
     update(time) {
       web.rotation.z = time * 0.05
     },
@@ -307,35 +387,54 @@ const TENT_DOOR = new THREE.CircleGeometry(0.19, 3)
 // Mock-up big-top colours; its green and purple become the lime and violet outfits.
 const TENT_COLORS = [CORAL, SUN, LIME, LAGOON, VIOLET, TANGERINE, PINK] as const
 
+/** The finial's sun disc and eight rays, as parts of `finial` (built per tent, baked once below). */
+function finialParts(finial: THREE.Object3D): THREE.Mesh[] {
+  const disc = rigid(mesh(G.circle, flat(SUN)))
+  disc.scale.setScalar(0.075)
+  const parts = [disc]
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2
+    const ray = rigid(mesh(G.cone, flat(TANGERINE), Math.cos(a) * 0.11, Math.sin(a) * 0.11, -0.005))
+    ray.scale.set(0.022, 0.06, 0.01)
+    ray.rotation.z = a - Math.PI / 2
+    parts.push(ray)
+  }
+  finial.add(...parts)
+  return parts
+}
+
+// Same disc and rays on every tent: one shared baked geometry, like the unit geometries.
+const FINIAL = (() => {
+  const template = new THREE.Group()
+  return bakeParts(finialParts(template), template, false)
+})()
+
 /** Hippie big top: patchwork walls, rainbow roof, scalloped valance and a turning sun finial. */
 export function hippieTent(rng: Rng): Piece {
   const colors = shuffle(rng, TENT_COLORS)
-  const group = new THREE.Group()
+  const group = rigid(new THREE.Group())
   const wall = mesh(TENT_WALL, rainbowToon(colors, true), 0, 0.21, 0)
   const roof = mesh(TENT_ROOF, rainbowToon(colors, false), 0, 0.7, 0)
   group.add(wall, roof)
   for (let i = 0; i < 14; i++) {
     const a = ((i + 0.5) / 14) * Math.PI * 2
-    const scallop = mesh(G.ball, toon(colors[i % colors.length]), Math.sin(a) * 0.69, 0.41, Math.cos(a) * 0.69)
+    const scallop = rigid(mesh(G.ball, toon(colors[i % colors.length]), Math.sin(a) * 0.69, 0.41, Math.cos(a) * 0.69))
     scallop.scale.set(1.3, 0.9, 1.3)
     group.add(scallop)
   }
-  const door = mesh(TENT_DOOR, flat(DUSK), 0, 0.1, 0.56)
+  const door = rigid(mesh(TENT_DOOR, flat(DUSK), 0, 0.1, 0.56))
   door.rotation.z = Math.PI / 2
-  const pole = mesh(G.cyl, toon(DUSK), 0, 1.04, 0)
+  const pole = rigid(mesh(G.cyl, toon(DUSK), 0, 1.04, 0))
   pole.scale.set(0.012, 0.22, 0.012)
+  // The finial turns: its parts are proxies of the one shared baked mesh inside it.
   const finial = new THREE.Group()
   finial.position.set(0, 1.2, 0.02)
-  const disc = mesh(G.circle, flat(SUN))
-  disc.scale.setScalar(0.075)
-  finial.add(disc)
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2
-    const ray = mesh(G.cone, flat(TANGERINE), Math.cos(a) * 0.11, Math.sin(a) * 0.11, -0.005)
-    ray.scale.set(0.022, 0.06, 0.01)
-    ray.rotation.z = a - Math.PI / 2
-    finial.add(ray)
+  for (const part of finialParts(finial)) {
+    part.updateMatrix()
+    part.layers.set(1)
+    part.matrixAutoUpdate = false
   }
+  finial.add(new THREE.Mesh(FINIAL, flatVertexColors()))
   group.add(door, pole, finial)
   return {
     obj: group,
@@ -353,33 +452,53 @@ const FESTOON_COLORS = [GOLD, CORAL, LIME, SCENE_OUTFITS[4], PINK, SUN] as const
  * is the lantern spacing. The rope is one line whose geometry this festoon owns: `dispose` frees it.
  */
 export function festoon(rng: Rng, x0: number, x1: number, y: number, step: number, sag: number): Piece & { dispose(): void } {
-  const group = new THREE.Group()
+  const group = rigid(new THREE.Group())
   const n = Math.max(5, Math.round((x1 - x0) / step))
   const at = (u: number) => new THREE.Vector3(x0 + (x1 - x0) * u, y - Math.sin(u * Math.PI) * sag - Math.sin((u * Math.PI * n) / 3) ** 2 * sag * 0.25, 0)
   const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: n * 2 + 1 }, (_, i) => at(i / (n * 2)))), ROPE)
   group.add(rope)
-  const glows: THREE.Mesh[] = []
   // Lantern size follows the spacing, so a scaled-up festoon keeps the mock-up's proportions.
   const size = step / 0.45
+  // The halos pulse every frame: one instanced draw (same additive material, same order) instead of
+  // one mesh per lantern; the bulbs never move and get baked with the stage's other rigid parts.
+  const glows = new THREE.InstancedMesh(G.circle, flat(SUN_GLOW, 0.3), n - 1)
+  glows.frustumCulled = false
+  const glowAt = new Float32Array((n - 1) * 2)
   for (let i = 1; i < n; i++) {
     const p = at(i / n)
-    const bulb = mesh(G.ball, flat(FESTOON_COLORS[i % FESTOON_COLORS.length]), p.x, p.y - 0.07 * size, p.z)
+    const bulb = rigid(mesh(G.ball, flat(FESTOON_COLORS[i % FESTOON_COLORS.length]), p.x, p.y - 0.07 * size, p.z))
     bulb.scale.set(1.15 * size, 1.35 * size, 1.15 * size)
-    const glow = mesh(G.circle, flat(SUN_GLOW, 0.3), p.x, p.y - 0.07 * size, -0.02)
-    glow.userData.size = size
-    group.add(bulb, glow)
-    glows.push(glow)
+    group.add(bulb)
+    glowAt[(i - 1) * 2] = p.x
+    glowAt[(i - 1) * 2 + 1] = p.y - 0.07 * size
   }
+  group.add(glows)
+  const matrices = glows.instanceMatrix.array
   const phase = rng() * 9
-  return {
+  const festoonPiece = {
     obj: group,
-    update(time) {
-      glows.forEach((glow, i) => glow.scale.setScalar((0.11 + Math.sin(time * 3 + i * 2.1 + phase) * 0.02) * Number(glow.userData.size)))
+    update(time: number) {
+      // Written in place: a uniform scale and a translation, the matrix the halo meshes had.
+      for (let i = 0; i < n - 1; i++) {
+        const s = (0.11 + Math.sin(time * 3 + i * 2.1 + phase) * 0.02) * size
+        const m = i * 16
+        matrices[m] = s
+        matrices[m + 5] = s
+        matrices[m + 10] = s
+        matrices[m + 12] = glowAt[i * 2]
+        matrices[m + 13] = glowAt[i * 2 + 1]
+        matrices[m + 14] = -0.02
+        matrices[m + 15] = 1
+      }
+      glows.instanceMatrix.needsUpdate = true
     },
     dispose() {
       rope.geometry.dispose()
+      glows.dispose()
     },
   }
+  festoonPiece.update(0)
+  return festoonPiece
 }
 
 const RING_SAND = SCENE_HAIR[3]
@@ -388,8 +507,8 @@ const KERB = new THREE.TorusGeometry(1, 0.03, 6, 64)
 
 /** Circus ring: a sawdust disc `rx` × `rz` on the ground with a striped kerb. */
 export function circusRing(rx: number, rz: number): THREE.Group {
-  const group = new THREE.Group()
-  const floor = mesh(G.circle, toon(RING_SAND), 0, 0.006, 0)
+  const group = rigid(new THREE.Group())
+  const floor = rigid(mesh(G.circle, toon(RING_SAND), 0, 0.006, 0))
   floor.rotation.x = -Math.PI / 2
   floor.scale.set(rx, rz, 1)
   const kerb = mesh(KERB, stripedToon(PINK, SUN, 24, true), 0, 0.03, 0)
@@ -401,9 +520,9 @@ export function circusRing(rx: number, rz: number): THREE.Group {
 
 /** Three crossed logs, two flickering flames and a warm halo; `rng` sets the flicker phase. */
 export function campfire(rng: Rng): Piece {
-  const group = new THREE.Group()
+  const group = rigid(new THREE.Group())
   for (let i = 0; i < 3; i++) {
-    const log = mesh(G.cyl, toon(WOOD), 0, 0.04, 0)
+    const log = rigid(mesh(G.cyl, toon(WOOD), 0, 0.04, 0))
     log.scale.set(0.035, 0.32, 0.035)
     log.rotation.set(Math.PI / 2, 0, (i / 3) * Math.PI)
     group.add(log)
@@ -429,16 +548,16 @@ const TIPI_DOOR = new THREE.CircleGeometry(0.12, 3)
 
 /** Striped canvas tipi with its crossed poles and a dark doorway. */
 export function tipi(rng: Rng): THREE.Group {
-  const group = new THREE.Group()
+  const group = rigid(new THREE.Group())
   const canvas = stripedToon(pick(rng, [SAND, MUTED]), pick(rng, [TERRACOTTA, MAGENTA, TANGERINE, LAGOON]), 6, false)
   group.add(mesh(TIPI, canvas, 0, 0.45, 0))
   for (const side of [-1, 1]) {
-    const pole = mesh(G.cyl, toon(WOOD), side * 0.04, 0.95, 0)
+    const pole = rigid(mesh(G.cyl, toon(WOOD), side * 0.04, 0.95, 0))
     pole.scale.set(0.01, 0.25, 0.01)
     pole.rotation.z = side * 0.3
     group.add(pole)
   }
-  const door = mesh(TIPI_DOOR, flat(DUSK), 0, 0.08, 0.3)
+  const door = rigid(mesh(TIPI_DOOR, flat(DUSK), 0, 0.08, 0.3))
   door.rotation.z = Math.PI / 2
   group.add(door)
   return group
@@ -449,10 +568,10 @@ const BUSH_GREENS = [LIME, SCENE_OUTFITS[5]] as const
 
 /** Three leafy balls. */
 export function bush(rng: Rng): THREE.Group {
-  const group = new THREE.Group()
+  const group = rigid(new THREE.Group())
   const color = pick(rng, BUSH_GREENS)
   for (let i = 0; i < 3; i++) {
-    const ball = mesh(G.head, toon(color), (i - 1) * 0.12, 0.08 + (i === 1 ? 0.05 : 0), 0)
+    const ball = rigid(mesh(G.blob, toon(color), (i - 1) * 0.12, 0.08 + (i === 1 ? 0.05 : 0), 0))
     ball.scale.setScalar(range(rng, 0.8, 1.2))
     group.add(ball)
   }
@@ -464,15 +583,15 @@ const PILE = SCENE_HAIR[0]
 
 /** Plank jetty along local +z from the bank (six planks, 1.1 long), on three pairs of piles. */
 export function jetty(): THREE.Group {
-  const group = new THREE.Group()
+  const group = rigid(new THREE.Group())
   for (let i = 0; i < 6; i++) {
-    const plank = mesh(G.box, toon(i % 2 ? PLANK_A : WOOD), 0, 0.1, i * 0.19)
+    const plank = rigid(mesh(G.box, toon(i % 2 ? PLANK_A : WOOD), 0, 0.1, i * 0.19))
     plank.scale.set(0.46, 0.035, 0.16)
     group.add(plank)
   }
   for (const z of [0.25, 0.62, 0.95]) {
     for (const side of [-1, 1]) {
-      const pile = mesh(G.cyl, toon(PILE), side * 0.2, -0.05, z)
+      const pile = rigid(mesh(G.cyl, toon(PILE), side * 0.2, -0.05, z))
       pile.scale.set(0.025, 0.32, 0.025)
       group.add(pile)
     }
@@ -524,19 +643,21 @@ export function gagMarks(name: string): GagMarks {
     obj: group,
     update(t, sweat, dizzy) {
       group.visible = sweat > 0 || dizzy > 0
-      drops.forEach(({ side, drop }, i) => {
+      for (let i = 0; i < drops.length; i++) {
+        const { side, drop } = drops[i]
         const p = (t * 2.4 + i * 0.5) % 1
         drop.visible = sweat > 0
         drop.position.set(side * (0.24 + p * 0.16), 0.12 + p * 0.1 - p * p * 0.3, 0.1)
         drop.scale.set(1.3 * sweat * (1 - p * 0.6), 1.7 * sweat * (1 - p * 0.6), 1)
-      })
-      stars.forEach((star, i) => {
+      }
+      for (let i = 0; i < stars.length; i++) {
+        const star = stars[i]
         const a = t * 5 + (i * Math.PI * 2) / 3
         star.visible = dizzy > 0
         star.position.set(Math.cos(a) * 0.28, 0.34 + Math.sin(a) * 0.05, Math.sin(a) * 0.14)
         star.rotation.z = t * 6 + i
         star.scale.setScalar(dizzy)
-      })
+      }
     },
   }
 }
