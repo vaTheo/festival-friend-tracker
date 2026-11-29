@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # "Run workflow" button in the Actions tab: a clean full run (check, build, deploy).
+  workflow_dispatch:
+
+# One Pages deployment at a time; a newer push queues behind the running one instead of cancelling it.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -17,18 +24,13 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test
+      # SQL migration tests on a throwaway postgres:17 container (Docker is on ubuntu-latest).
+      - run: npm run test:sql
 
-  deploy:
+  build:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,10 +39,30 @@ jobs:
           cache: npm
       - run: npm ci
       # Project page lives under /<repo>/, not the domain root.
+      # Repository *variables* (not secrets): the URL and the publishable key are public by design.
+      # Unset, the site builds local-only, without sync (constitution I).
       - run: npm run build -- --base=/festival-friend-tracker/
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+      # Refuses a build carrying a Supabase secret key, and checks the scene bundle split.
+      - run: node scripts/check-bundle.mjs
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  # Deploy only publishes the artifact: re-running a failed deploy reuses the build's
+  # single upload instead of uploading a second "github-pages" artifact.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5

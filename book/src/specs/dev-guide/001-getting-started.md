@@ -36,4 +36,4 @@ Scénarios manuels par story : [quickstart.md](../../../../specs/001-festival-ca
 
 ## Deployment
 
-`.github/workflows/ci.yml` runs `npm run typecheck` and `npm run test` on every pull request and push. A push to `main` also builds with `--base=/festival-friend-tracker/` and publishes `dist/` to GitHub Pages (https://vatheo.github.io/festival-friend-tracker/). The site is static: data stays in the visitor's `localStorage`.
+`.github/workflows/ci.yml` runs `npm run typecheck`, `npm run test` and `npm run test:sql` (Docker on the runner) on every pull request and push. A push to `main` (or the "Run workflow" button) also builds with `--base=/festival-friend-tracker/`, passing the repository variables `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY` (unset: a local-only site without sync), runs `node scripts/check-bundle.mjs` (fails on a Supabase secret key in `dist/`), and publishes `dist/` to GitHub Pages (https://vatheo.github.io/festival-friend-tracker/). The site is static: each device keeps its copy in `localStorage`; a configured build also syncs it with the group's Supabase project ([owner guide](004-supabase-setup.md)).
