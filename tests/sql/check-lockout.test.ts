@@ -154,7 +154,17 @@ test('failures older than the 15-minute window are forgotten', async () => {
 test('100 failures in an hour lock every client', async () => {
   await setCode(db, CODE)
   const ips = Array.from({ length: 100 }, (_, i) => `198.18.0.${i + 1}`)
-  for (const ip of ips) await check(db, ip, WRONG)
+  // Each wrong code costs one bcrypt: spread them over 5 connections (also exercises concurrent counting).
+  const lanes = await Promise.all(Array.from({ length: 5 }, () => db.connect()))
+  await Promise.all(
+    lanes.map(async (lane, l) => {
+      for (const ip of ips.filter((_, i) => i % lanes.length === l)) {
+        await db.asAnon(lane, ip, (c) => c.query('select public.fft_check($1)', [WRONG]))
+      }
+    }),
+  )
+  const brake = await db.client.query<{ failures: number }>('select failures from public.check_brake')
+  expect(brake.rows).toEqual([{ failures: 0 }])
   for (const ip of [...ips, '192.0.2.99']) {
     const wait = retryAfter(await check(db, ip, CODE))
     expect(wait).toBeGreaterThanOrEqual(890)
@@ -170,7 +180,8 @@ test('a valid token keeps pulling and pushing during both locks', async () => {
   await wrongTimes(A, 5)
   expect((await pull(db, token, null)).status).toBe('ok')
   expect((await push(db, token, [festivalChange(uuid(), at(1), 'Pendant le verrou')])).status).toBe('ok')
-  await db.client.query("insert into public.check_brake values (1, now(), 0, now() + interval '15 minutes')")
+  await db.client.query("update public.check_brake set locked_until = now() + interval '15 minutes'")
+  expect(retryAfter(await check(db, B, CODE))).toBeGreaterThan(0)
   expect((await pull(db, token, null)).status).toBe('ok')
   expect((await push(db, token, [festivalChange(uuid(), at(2), 'Pendant le frein')])).status).toBe('ok')
 })

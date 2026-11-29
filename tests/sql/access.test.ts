@@ -14,7 +14,8 @@ const COLUMNS: Record<string, string> = {
   check_brake: 'failures',
 }
 const TABLES = Object.keys(COLUMNS)
-const PUBLIC_FUNCTIONS = ['fft_check(text)', 'fft_pull(text, text)', 'fft_push(text, jsonb)']
+// regprocedure spelling: no space after commas.
+const PUBLIC_FUNCTIONS = ['fft_check(text)', 'fft_pull(text,text)', 'fft_push(text,jsonb)']
 
 let db: FreshDatabase
 
