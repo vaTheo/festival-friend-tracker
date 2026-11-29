@@ -227,6 +227,9 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
   - Rejoin (`joined === true`) after `ok`: back up `fft:data` (same rule) before the first pull,
     store the token, clear `notice`, run a cycle (push the kept queue, then pull from the kept
     cursor: same group, same calendar, design "settled after the builder check").
+  - Code answers map to `submitCode` results `empty` (no call), `wrong`, `offline`,
+    `locked` (minutes = `ceil(retryAfterS / 60)`, at least 1) and, added in Batch 5, `storage`
+    when the token cannot be stored (read-only store: no call; or a failed write).
   - Unreadable `fft:sync`: raw value kept under `fft:sync:backup-<ISO>`, state reset to defaults
     (`joined = false`); the first-join path then backs up `fft:data` too, so nothing is lost.
 - **Rationale**: exactly the design's "Code rejected or changed" rules; `joined` is what tells

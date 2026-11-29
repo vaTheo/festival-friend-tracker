@@ -255,8 +255,8 @@ describe('outcomes', () => {
   // Then the outcome is offline with the queue kept, then the online event sends it
   test('offline keeps the queue; online sends it', async () => {
     const d = joined({ sync: { queue: [pairChange(uuid(), uuid())] } })
-    d.engine.start()
     fake.offline = true
+    d.engine.start()
     await flush()
     expect(storedSync(d.storage).lastOutcome).toBe('offline')
     expect(storedSync(d.storage).queue).toHaveLength(1)
@@ -294,6 +294,24 @@ describe('outcomes', () => {
     fake.changeCode('nouveau-code-2027')
     await d.engine.syncNow()
     expect(storedSync(d.storage)).toMatchObject({ token: null, notice: 'code-changed', lastOutcome: 'rejected', cursor: '000000000003' })
+  })
+
+  // Given a cycle waiting on its pull, and another tab storing a new token meanwhile (a rejoin)
+  // When the old token's pull answers
+  // Then its rows and cursor are dropped: they belong to the replaced token
+  test('a result obtained with a replaced token is dropped', async () => {
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    const d = joined()
+    let release = () => {}
+    d.transport.gate = new Promise<void>((resolve) => (release = resolve))
+    const done = d.engine.syncNow()
+    const other: SyncState = { ...storedSync(d.storage), token: 'd'.repeat(64), lastOutcome: null }
+    d.storage.items.set(SYNC_KEY, JSON.stringify(other))
+    d.transport.gate = null
+    release()
+    await done
+    expect(storedSync(d.storage)).toEqual(other)
+    expect(d.store.getState().data.festivals).toEqual([])
   })
 
   // Given a read-only store (document from a newer app version)

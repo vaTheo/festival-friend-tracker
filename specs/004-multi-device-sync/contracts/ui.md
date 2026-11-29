@@ -24,7 +24,7 @@ the DOM, FR-001).
 | text field | label "Code du groupe"; `type="password"` by default, `type="text"` when shown; `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`; focused when the screen opens |
 | eye toggle (`button`) | accessible name "Afficher le code" with `aria-pressed="false"` (lucide `Eye`); after a press "Masquer le code" with `aria-pressed="true"` (lucide `EyeOff`); does not submit; keeps the caret in the field |
 | submit (`button type="submit"`) | "Entrer"; disabled with `aria-busy="true"` while the check runs; Enter in the field submits |
-| error (`role="alert"`, `data-testid="code-error"`) | one of: "Le code est obligatoire" (empty after trimming); "Code incorrect"; "Pas de connexion : impossible de vérifier le code. Réessaie quand le réseau revient." (outcome `offline`); "Trop d'essais, réessaie dans N min" (N = `ceil(retryAfterS / 60)`, at least 1). The field keeps its text after an error. |
+| error (`role="alert"`, `data-testid="code-error"`) | one of: "Le code est obligatoire" (empty after trimming); "Code incorrect"; "Pas de connexion : impossible de vérifier le code. Réessaie quand le réseau revient." (outcome `offline`); "Trop d'essais, réessaie dans N min" (N = `ceil(retryAfterS / 60)`, at least 1); the 001 text "Impossible d'enregistrer : le stockage du navigateur est indisponible" when the device token cannot be kept (read-only store or failed write, engine result `storage`; the app's banner is not on this screen). The field keeps its text after an error. |
 
 After `ok` the code screen is replaced by the app; the field's value is dropped from memory.
 

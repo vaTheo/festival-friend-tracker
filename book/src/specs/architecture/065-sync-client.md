@@ -4,11 +4,11 @@ Feature 004 keeps a group's devices on one calendar. This page covers the browse
 exists today: the pure modules under `src/sync/` and the store's `fft:sync` key. The server is
 described in [Sync Server](060-sync-server.md), and the choice of Supabase in
 [ADR-0008](700-adr/ADR-0008-supabase-sync.md). Contracts: `specs/004-multi-device-sync/data-model.md`
-("Sync state", "Diff rules", "Merge rules") and `contracts/storage.md` ("Key fft:sync",
-"Store API additions"). Decisions: research R1, R2, R9, R10 and R13.
+("Sync state", "Diff rules", "Merge rules", "State transitions") and `contracts/storage.md` ("Key
+fft:sync", "Store API additions"). Decisions: research R1, R2 and R9 to R13.
 
-Still to come (later batches): the sync engine (cycle, triggers, single tab), the join and
-rejoin flows, the code screen and the status indicator.
+Still to come (later batches): the code screen, the status indicator and the wiring of the engine
+into the app.
 
 ## Modules
 
@@ -24,6 +24,8 @@ the only module that touches storage.
 | `merge.ts` | `mergePulled(data, pulled, queue)`. |
 | `schema.ts` | Zod schemas for `fft:sync` (`syncStateSchema`, `changeSchema`, `defaultSyncState()`) and for the server's answers (`checkResultSchema`, `pullPayloadSchema`, `pushResultSchema`). |
 | `transport.ts` | `createRpcTransport(config, fetch?, timers?)`. |
+| `join.ts` | Access flows as pure `(data, sync) => { data, sync }` transforms: `firstJoin`, `rejoin`, `acceptToken`, `refuse`; `lockMinutes` and the `CodeResult` type. |
+| `engine.ts` | `createSyncEngine(...)`: the cycle, its triggers, one cycle per tab, one syncing tab, `submitCode`, `syncView`. |
 
 `src/domain/document.ts` holds `cleanAttendance`, `sameRecord` and `shareUnchanged`, which the
 store and the merge share. The store still re-exports `shareUnchanged`.
@@ -93,7 +95,7 @@ build left it behind, and `AppState.sync` is `null`.
   parsed.
 - **`update(change)`**: the queueing described above. If the `fft:sync` write fails, the save
   fails with the 001 "Impossible d'enregistrer" message.
-- **`applySync(change, { backup })`**: this is how the coming engine and join flows store their
+- **`applySync(change, { backup })`**: this is how the engine and the join flows store their
   results.
   - It re-reads both keys and calls `change(data, sync)`.
   - With `backup`, and when the stored document holds at least one festival or person, the raw
@@ -102,6 +104,11 @@ build left it behind, and `AppState.sync` is `null`.
     write fails, `fft:sync` is written back.
   - It clears `fft:me` when that person is gone, and it never queues.
   - It returns false, writing nothing, when the store is read-only or sync is off.
+  - A failed write shows the 001 "Impossible d'enregistrer" banner, like a failed local save: the
+    browser storage is at fault, not the network, and the user's next save would fail the same
+    way. The pulled rows are not shown (they were not stored) and come back at the next cycle.
+  - An exception thrown by `change` is not caught: it reaches the caller with nothing written. A
+    throwing sync transform is a bug, and hiding it would silently stop sync.
 - **Cross-tab**: a `storage` event on `fft:sync` reloads the state, so status and queue count
   stay current in every tab.
 - The group code is never stored. Only the device token returned by `fft_check` is.
@@ -119,3 +126,119 @@ bodies `{ p_code }` (the code trimmed), `{ p_token, p_since }` and `{ p_token, p
   fails validation all give `{ status: 'offline' }`. The transport never throws.
 - `fetch` and the timers can be injected. The unit test uses a fake `fetch` and Vitest's fake
   timers, and never reaches the network.
+
+## Sync engine
+
+`createSyncEngine({ store, transport, now?, timers?, locks?, target? })` (`src/sync/engine.ts`)
+runs the loop. It has no React and never touches `localStorage`: every result goes through
+`store.applySync`. `now`, the timers, `locks` (default `navigator.locks`, `null` for none) and
+`target` (page events and visibility, default `browserTarget()`) can be injected, so the unit tests
+drive it with Vitest fake timers, a fake lock and the in-memory server.
+
+| Member | Role |
+|---|---|
+| `start()` / `stop()` | Add or remove the listeners, the store subscription and the timers. `start()` runs a first cycle. |
+| `syncNow()` | Runs a cycle, or schedules one more after the running one. Resolves when both are done. |
+| `submitCode(code)` | The code screen's "Entrer" (see below). |
+| `view()` + `subscribe(listener)` | `{ status, pending }` from the store state, the same object while that state does not change (`useSyncExternalStore`). |
+
+### One cycle
+
+```text
+token = sync.token                   (none, or a read-only store: nothing to do, no call)
+for each batch of 100 in a snapshot of the queue:
+  fft_push(token, batch)
+    offline  -> lastOutcome 'offline', stop (queue kept)
+    rejected -> refuse: token null, notice 'code-changed', lastOutcome 'rejected', stop
+    ok       -> applySync: settle(queue, batch, results); mergePulled(data, refused rows' current)
+fft_pull(token, sync.cursor)
+  offline / rejected -> same as above
+  ok -> applySync: mergePulled(data, rows, queue); cursor = answer's cursor (verbatim);
+        lastOutcome 'ok'; lastSyncAt = now
+```
+
+- The queue is read once at the start. An edit saved during the cycle waits for the next one,
+  which its debounce schedules.
+- Each result is applied only while the stored token is still the one the call used. If another
+  tab stored a new token in between (a rejoin), the old answer is dropped and nothing is written
+  from it.
+- An empty pull leaves `fft:data` alone, because `mergePulled` hands back the same document. Only
+  `fft:sync` (outcome, `lastSyncAt`) is written.
+- A refused push brings back the server's row in `current`. It goes through the same merge as a
+  pull, so the device shows the stored version at once (FR-016).
+- A pulled tombstone of the identity's person clears `fft:me` through the store (FR-013).
+
+### Triggers
+
+| Trigger | Rule |
+|---|---|
+| `start()` | one cycle |
+| `visibilitychange` to visible | one cycle, and the 30 s interval starts again |
+| `visibilitychange` to hidden | the interval stops, no cycle |
+| `focus`, `online` | one cycle |
+| local edit | one cycle 2 s after the last edit (debounce) |
+| interval | one cycle every 30 s, only while the page is visible |
+
+A local edit is noticed through the store subscription: the queue's keys and stamps changed, the
+queue is not empty, and the change did not come from the engine's own `applySync`. Reloads after
+another tab's write re-parse an unchanged queue, which has the same signature, so they schedule
+nothing. Otherwise two tabs would keep waking each other up.
+
+### One cycle per tab, one syncing tab
+
+- **In a tab**: a running cycle is kept as a promise. Any trigger during it sets a flag, and
+  exactly one more cycle runs after it, however many triggers arrived.
+- **Across tabs**: each cycle runs inside `navigator.locks.request('fft-sync', { ifAvailable: true })`.
+  When another tab holds the lock, this tab skips the cycle. The holder's writes reach this tab
+  through the `storage` event. Without `navigator.locks`, the cycle runs anyway. Latest save wins
+  makes a duplicate push harmless.
+
+### Status
+
+`syncView(sync, readOnly)` gives:
+
+- `offline` when the last outcome is `offline` or the store is read-only (FR-021);
+- otherwise `syncing` while the queue is not empty;
+- otherwise `synced`.
+
+A background pull with an empty queue never changes it, so the header does not flicker every 30 s
+and screen readers are not told about it.
+
+## Join, rejoin and refusal
+
+The access flows are the pure transforms of `src/sync/join.ts`, applied through `applySync`.
+`submitCode(code)` returns a `CodeResult`:
+
+| Situation | Result |
+|---|---|
+| empty after trimming | `{ error: 'empty' }`, no server call |
+| store read-only | `{ error: 'storage' }`, no server call (the token could not be kept) |
+| `wrong` | `{ error: 'wrong' }` |
+| `locked` | `{ error: 'locked', minutes }`, minutes = `ceil(retryAfterS / 60)`, at least 1 |
+| `offline` | `{ error: 'offline' }` |
+| `ok` | token stored as below, then one cycle; `{ ok: true }` (`{ error: 'storage' }` if the write failed) |
+
+- **First join** (`joined: false` in the stored state): `applySync(acceptToken(token), { backup: true })`.
+  The store copies `fft:data` to `fft:data:backup-<ISO>` when it holds a festival or person. The
+  document becomes an empty version 2 document. The queue and the cursor are cleared, the token is
+  stored and `joined` becomes true. The cycle that follows has nothing to push and pulls everything
+  (`since = null`). Nothing local reaches the server (D19, FR-005).
+- **Refusal** (`rejected` from a push or a pull): `refuse` sets `token = null`,
+  `notice = 'code-changed'` and `lastOutcome = 'rejected'`. The document, the queue, the cursor and
+  `joined` are kept, and no more calls are made until a code is accepted.
+- **Rejoin** (`joined: true`): the same `applySync` with `backup: true` takes the backup before the
+  first pull, stores the token and clears `notice`. The document, the queue and the cursor are
+  kept. The cycle then pushes the kept queue and pulls from the kept cursor: same group, same
+  calendar (FR-006).
+- `joined` is read from the stored state inside `applySync`, not from React state.
+- The code is trimmed and sent to `fft_check`, then dropped. Only the device token is stored
+  (FR-004).
+
+## Tests
+
+- `tests/unit/sync-engine.test.ts`: the cycle, the triggers, single cycle and lock, the outcomes,
+  the status, and two devices on one fake server (SC-002, latest save wins, FR-013).
+- `tests/unit/sync-join.test.ts`: the pure transforms, and `submitCode` against the fake.
+- Shared helpers: `tests/support/fake-transport.ts` (a `Transport` over `FakeSupabase`, with JSON
+  round trips, a per-device call log and a `gate` to hold calls) and `tests/support/fake-browser.ts`
+  (`FakeTarget`, `fakeLocks`, a recording storage, a `device(fake, options)` builder).
