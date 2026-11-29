@@ -5,6 +5,7 @@ import type { AppData } from '../../src/domain/types'
 import type { Change, PullPayload } from '../../src/sync/types'
 import { FakeRaise, LIMITS, type FakeFunction, type FakeSupabase } from '../support/fake-supabase'
 import { seed, type SeedOptions } from './fixtures'
+import { disableWebGL } from './helpers'
 
 export const SYNC_URL = 'https://fft-e2e.supabase.test'
 export const SYNC_KEY_E2E = 'sb_publishable_e2e'
@@ -123,10 +124,14 @@ export function fillFake(fake: FakeSupabase, data: AppData): void {
 /**
  * Opens a device that joined earlier (feature 004 US2/US3): `seed` with the clock installed and paused
  * (cycles run only on `page.clock.runFor` or a page event), `fft:sync` holding a fresh token of `fake`,
- * sync enabled and mocked; waits for the indicator. Data defaults to `seedData`: give UUID ids.
+ * sync enabled and mocked, WebGL off in its context; waits for the indicator. Data defaults to
+ * `seedData`: give UUID ids.
  */
 export async function openJoined(page: Page, fake: FakeSupabase, options: SeedOptions = {}): Promise<void> {
   await seed(page, { clock: 'install', ...options, sync: { joined: true, token: fake.issueToken(), ...options.sync } })
+  // The paused clock holds the scenes' idle-time start until the spec's first clock step; their
+  // SwiftShader start-up then blocks the tab for seconds, right under a sync assertion (flaky-e2e report).
+  await disableWebGL(page.context())
   await enableSync(page)
   await mockSupabase(page, fake)
   await page.goto('/')

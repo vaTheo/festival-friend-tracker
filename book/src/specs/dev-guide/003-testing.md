@@ -66,7 +66,11 @@ navigateur sur un `FakeSupabase` du processus de test.
   (`SEED_NOW.getTime() + 3_600_000`) : sinon le plafond de 5 min ramène les horodatages et
   « la dernière sauvegarde gagne » ne se joue plus.
 - `openJoined(page, fake, options)` : appareil déjà rejoint (`seed` avec `clock: 'install'`, jeton
-  neuf du faux dans `fft:sync`, synchro activée et simulée), attend l'indicateur. Horloge en pause :
+  neuf du faux dans `fft:sync`, synchro activée et simulée, WebGL coupé dans tout le contexte par
+  `disableWebGL(page.context())`), attend l'indicateur. Sans cette coupure, l'horloge en pause retient
+  le démarrage des scènes (au premier moment libre) jusqu'au premier `runFor` / `fastForward` de la
+  spec ; leur démarrage sous SwiftShader bloque alors l'onglet plusieurs secondes, pile pendant
+  l'attente de l'indicateur (échecs intermittents de `f4-offline` sous charge). Horloge en pause :
   un cycle ne part que sur `page.clock.runFor` (anti-rebond de 2 s, minuterie de 30 s) ou un
   évènement de page. Deux sauvegardes du même élément dans la même milliseconde ont le même
   horodatage : avancer l'horloge entre les deux (`runFor(1_000)`). Sonner monte ses toasts sur une
@@ -108,7 +112,7 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `hoverStage`, `hoverUntilActive`, `calmScenes`, `stageActive`). L'état se lit sur
   `scene-overlay`, jamais sur le canvas. Seule exception : `cellsShowingPixels` de `f3-robust`
   compare des captures de l'intérieur des cellules d'une semaine sans festival (une scène restée sur
-  le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` s'appelle avant `page.goto` (script
+  le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` (ou `disableWebGL(context)` pour tous ses onglets) s'appelle avant `page.goto` (script
   d'init qui fait renvoyer `null` à `getContext('webgl'|'webgl2')`) ; `loseContext(page)` perd le
   contexte du `scene-canvas` par `WEBGL_lose_context` et garde l'extension pour `restoreContext`.
   Toute capture attend des scènes prêtes : `shoot()` appelle `scenesReady(page)`, `shootDriven()`
