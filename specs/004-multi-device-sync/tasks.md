@@ -166,7 +166,7 @@ Traces FR-004–FR-006, FR-009, FR-013, FR-014, FR-016, FR-018–FR-021, researc
 - [x] T054 [P] `README.md`: one line pointing to the owner guide and to ADR-0008 (README stays an entry point, not a copy)
 - [x] T055 Run `npm run perf` (local-only build) and report the numbers against `specs/003-golden-hour-design/perf-baseline.md`; any regression is investigated at its cause (a missed budget is reported with numbers, owner decision 2026-11-28, and does not block)
 - [x] T056 Full verification: `npm run typecheck`, `npm run test`, `npm run test:sql` (container removed afterwards), `npm run e2e`, `npm run screenshots` (open every 40–47 image and every 01–34 image whose header changed, at all three sizes), `npm run build && node scripts/check-bundle.mjs`; walk the scenario table of [quickstart.md](./quickstart.md) and tick each proof; confirm `git ls-files | grep -E '(^|/)docs/|\.env\.local'` is empty
-- [ ] T057 Final consistency pass: every task above ticked in its own commit; spec FR-001–FR-033 and SC-001–SC-011 each traced to a passing test or a documented manual check (append the trace table to this file under "Traceability"); update `specs/004-multi-device-sync/checklists/requirements.md` notes if anything changed
+- [x] T057 Final consistency pass: every task above ticked in its own commit; spec FR-001–FR-033 and SC-001–SC-011 each traced to a passing test or a documented manual check (append the trace table to this file under "Traceability"); update `specs/004-multi-device-sync/checklists/requirements.md` notes if anything changed
 
 ---
 
@@ -209,3 +209,56 @@ Lane E: T023 tests/unit/sync-transport.test.ts
 5. **MVP = US1** (Batch 6): private code screen and first join; then live sharing and offline (Batch 7); then code change, owner guide, CI (Batch 8).
 6. Polish (Batch 9): contracts merged into 001, book pages, guides, full verification, traceability.
 7. After merge, the owner follows the guide to create the project and set the variables; until then the deployed site stays local-only.
+
+## Traceability
+
+Batch 9 (T057). Every requirement and success criterion of [spec.md](./spec.md), traced to a test
+that passes at the end of Batch 9 or to a documented manual check. Unit files are under
+`tests/unit/`, SQL under `tests/sql/`, e2e under `tests/e2e/`.
+
+| Id | Proof |
+|---|---|
+| FR-001 | `f4-code-screen` (no `fft_pull` / `fft_push` before the right code, nothing in the DOM), `app.test.tsx` "sync gate" |
+| FR-002 | `code-screen.test.tsx` (title, hidden field, eye toggle, "Entrer"), `f4-code-screen` (keyboard order, 375 px), captures 40–41 |
+| FR-003 | `code-screen.test.tsx` (every error text), `sync-transport.test.ts` ("10 s timeout aborts"), `f4-code-screen` (empty / wrong / offline / locked), captures 42–44 |
+| FR-004 | `sync-join.test.ts` (token stored, code never stored), `f4-code-screen` (reload opens the calendar without the code), `f4-code-changed` |
+| FR-005 | `sync-join.test.ts` (first join backs up a non-empty document, nothing pushed), `store-sync.test.ts` (backup), `f4-code-screen` (first join with local data) |
+| FR-006 | `f4-code-changed` (notice, data and queue kept, backup then push after the new code), `sync-join.test.ts`, `sync-engine.test.ts` (`rejected`), capture 45 |
+| FR-007 | `f4-local-only` (no code screen, indicator, `fft:sync` or off-origin request), `sync-config.test.ts`, `app.test.tsx` |
+| FR-008 | `f4-sync` (festivals, people and dots shared; each device keeps its own « Je suis », A and B hold different identities); structural: `fft:me` is outside `AppData`, so `diffChanges` never emits it |
+| FR-009 | `sync-engine.test.ts` (start, visibility, focus, online, 2 s debounce, 30 s interval only while visible), `f4-sync` (30 s timer, focus) |
+| FR-010 | SQL `pull-push` (strictly newer wins, equal refused), `sync-merge.test.ts`, `f4-sync` (same festival / different festivals), shared scenarios |
+| FR-011 | SQL `pull-push` (final tombstones, cascade), `sync-merge.test.ts`, `f4-offline` (deleted festival stays deleted), shared scenarios |
+| FR-012 | `sync-diff.test.ts` / `sync-queue.test.ts` (`coming: false` change), SQL `pull-push` (attendance ordering), `f4-sync` ("Je ne viens plus") |
+| FR-013 | `sync-merge.test.ts`, `sync-engine.test.ts`, `f4-sync` (identity person deleted on A: B shows "Qui es-tu ?") |
+| FR-014 | `sync-engine.test.ts` (lock skip, bounded retries), `f4-sync` (two tabs, one sends the RPCs) |
+| FR-015 | `sync-merge.test.ts` (invalid pulled row skipped, others applied) |
+| FR-016 | SQL `pull-push` (`current` on refusal), `sync-engine.test.ts` (refused entry applies `current`) |
+| FR-017 | `f4-offline` (three offline changes, reload, every 001–003 story offline), `store-sync.test.ts` |
+| FR-018 | `sync-queue.test.ts` (latest per item, order), `sync-engine.test.ts` (batches of 100, refused dropped), `f4-offline` (queue survives reload) |
+| FR-019 | `sync-status.test.tsx`, `sync-engine.test.ts` (`syncView`), `f4-offline` (count), captures 46, 47, 47b |
+| FR-020 | `sync-transport.test.ts` (network / HTTP failures and 10 s timeout are offline), `f4-offline` (paused project, HTTP 540) |
+| FR-021 | `sync-engine.test.ts` (read-only: no call), `f4-offline` (read-only storage: no RPC, indicator offline) |
+| FR-022 | `supabase/migrations/20261129000000_fft_sync.sql`, SQL `access` (file runs twice without harm, no stale overload) |
+| FR-023 | SQL `access` (no direct table access, anon executes exactly the three functions) |
+| FR-024 | SQL `access` (bcrypt hash, 8 characters, new code revokes every token) |
+| FR-025 | SQL `check-lockout` (5 → 900 s, doubling, 24 h cap, resets, brake at 100, tokens unaffected) |
+| FR-026 | SQL `pull-push` (server-time cursor, pull waits for an open push and misses nothing) |
+| FR-027 | SQL `pull-push` (clock cap), `sync-fake-scenarios.test.ts` / SQL `scenarios` |
+| FR-028 | `.gitignore` (`.env.local`, `*.local`), `scripts/check-bundle.mjs` (no `sb_secret_` / `service_role` in `dist/`, run by CI and `npm run perf`); manual: `git ls-files \| grep -E '(^\|/)docs/\|\.env\.local'` empty (T056) |
+| FR-029 | Manual: owner guide `book/src/specs/dev-guide/004-supabase-setup.md` (project, migration, code, keys, GitHub variables, `.env.local`, code change, pause) |
+| FR-030 | Manual: constitution v3.0.0 principle I, ADR-0008 in the book |
+| FR-031 | `store-v2.test.ts` (v1 read as v2, v3 read-only), `store.test.ts` (unreadable data backed up), `f4-local-only` (v1 document) |
+| FR-032 | `npm run e2e`: every 001–003 spec green in the local-only build; `f4-offline` "every 001–003 story works offline" and `f4-sync` on joined devices |
+| FR-033 | Unit: `FakeSupabase` through `fake-transport.ts` (`use-sync.test.tsx` stubs `fetch` to reject, `use-sync-storage.test.tsx` replaces the RPC transport); e2e: `mockSupabase` fails the test on any off-origin request; `playwright.config.ts` empties `VITE_SUPABASE_*` |
+| SC-001 | `f4-sync` (B shows A's festival after its 30 s timer, installed clock) |
+| SC-002 | `sync-engine.test.ts` (two devices on one fake), `f4-offline` (two devices offline, both kept) |
+| SC-003 | `f4-offline` (every 001–003 story offline, changes after reload) |
+| SC-004 | `f4-code-screen` (0 pull / push and no shared data before the right code), `app.test.tsx` |
+| SC-005 | `f4-code-screen` (50 festivals shown within 5 s of "Entrer", measured from Node) |
+| SC-006 | SQL `check-lockout` (right code refused while locked), `f4-code-screen` (lock message) |
+| SC-007 | SQL `access` (old token rejected after `fft_set_code`), `f4-code-changed` (nothing lost) |
+| SC-008 | `f4-local-only` (no request off the origin), `f3-offline`, all 001–003 e2e specs green |
+| SC-009 | `sync-merge.test.ts` (diff + merge of `bigData()` under 16 ms), `f4-offline` (an unchanged cycle writes nothing), `npm run perf` (local-only build; T055 numbers in the Batch 9 report) |
+| SC-010 | `scripts/check-bundle.mjs` (secret-key scan of `dist/`); the group code is never in the repository (set in the SQL editor only) |
+| SC-011 | Manual (owner): first real setup from the guide alone; not provable by an automated test |
