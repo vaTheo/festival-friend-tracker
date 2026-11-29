@@ -21,6 +21,8 @@ npm run test:sql                                               # tests/sql/**/*.
 npx vitest run --config vitest.sql.config.ts tests/sql/access.test.ts   # un fichier
 ```
 
+- Prérequis : Docker démarré et l'image `postgres:17` accessible (tirée au premier run). Le port
+  54329 doit être libre ; sinon le run s'arrête et l'explique.
 - La configuration globale (`tests/sql/global-setup.ts`) lance le conteneur `fft-sql-test` (`postgres:17`, `127.0.0.1:54329`), puis l'arrête en fin de run, même si la création des rôles échoue. Elle ne touche jamais le port 5432 ni un autre conteneur. Docker est requis.
 - Chaque fichier crée sa propre base avec `freshDatabase()` (`tests/sql/db.ts`), qui exécute `bootstrap.sql` puis chaque fichier de `supabase/migrations/` dans l'ordre des noms. Une migration en échec ferme la connexion et supprime la base avant de relancer l'erreur.
 - `bootstrap.sql` reproduit le schéma `extensions` de Supabase et ses droits par défaut à `anon` / `authenticated` sur les tables et fonctions de `public`. Un `revoke` oublié dans la migration fait donc échouer `access.test.ts`.
@@ -168,7 +170,9 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
 - Locale `fr-FR`, fuseau `Europe/Paris`, et `LANG=fr_FR.UTF-8` pour les champs date et heure.
 - Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Avant un
   run, vérifier que 5173 et 4173 sont libres (`ss -ltnp | grep -E ':5173|:4173'`) : un serveur
-  d'une autre session servirait le run à sa place. Un autre serveur Vite de ce projet bloque aussi
+  d'une autre session servirait le run à sa place. Dans un second worktree, lancer toujours avec
+  `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183` (e2e, captures, perf) : le serveur 5173 d'un autre
+  checkout servirait sinon son propre code, sans erreur visible. Un autre serveur Vite de ce projet bloque aussi
   le démarrage d'un second (« Found another Vite dev process ») ; dans ce cas, lancer Playwright avec
   une config temporaire sur un autre port et `--bypass-lock` plutôt que d'arrêter le serveur d'autrui.
 - `prefers-reduced-motion: reduce` par défaut (`use.reducedMotion` dans `playwright.config.ts`) :
@@ -220,7 +224,11 @@ met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 
 horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
 qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
 Feature 004 : écran du code vide avec le focus (40), code affiché par l'œil (41), « Code incorrect »
-(42), hors ligne (43) et verrou de 15 min (44), par `enableSync` + `mockSupabase`.
+(42), hors ligne (43), verrou de 15 min (44) et avis « Le code du groupe a changé » (45), par
+`enableSync` + `mockSupabase` ; calendrier d'un appareil rejoint avec l'indicateur synchronisé (46)
+et « Hors ligne · 3 modifications en attente » (47) ; le même état à 768×1024 (47b, desktop
+seulement, `{ large: false }`) où l'en-tête passe sur deux rangées sans recouvrir le calendrier.
+À ouvrir à chaque passe : 40 à 47 dans les trois tailles et 47b.
 Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : le plafond carte du genre, 16 danseurs, 8 artistes ou 9 campeurs, sous la
 pastille des dates, phone : dégradé seul), aussi par `shootDriven` sur horloge installée : le
 gouverneur lit alors le temps de la page, et six workers chargés ne peuvent plus réduire la scène à
