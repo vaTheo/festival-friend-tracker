@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppData } from '@/domain/types'
 import { DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/store'
-import { syncView, type SyncEngine } from '@/sync/engine'
+import { LOCK_RETRIES, syncView, type SyncEngine } from '@/sync/engine'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
 import { device, emptyDoc, fakeLocks, festival, festivalUpsert, OLD, storedSync, T0, uuid, type DeviceOptions } from '../support/fake-browser'
@@ -437,6 +437,7 @@ describe('quiet cycles, stop and lock skips', () => {
     const locks = fakeLocks(true)
     const state = { available }
     return Object.assign(state, {
+      names: locks.names,
       request: ((name, options, callback) => {
         locks.names.push(`${name}:${options.ifAvailable}`)
         return callback(state.available ? { name, mode: 'exclusive' } : null)
@@ -530,6 +531,27 @@ describe('quiet cycles, stop and lock skips', () => {
     expect(callsOf(d.transport, 'fft_push')).toHaveLength(0)
     locks.available = true
     await vi.advanceTimersByTimeAsync(2_000)
+    expect(callsOf(d.transport, 'fft_push')).toHaveLength(1)
+    expect(storedSync(d.storage).queue).toEqual([])
+  })
+
+  // Given another tab holds the lock for a long time, with an edit waiting here
+  // When the retries keep finding the lock taken
+  // Then this tab stops retrying after LOCK_RETRIES skips (the 30 s interval and the holder remain),
+  // and a new local edit earns a fresh set of retries
+  test('lock skips retry a bounded number of times', async () => {
+    const locks = switchableLocks(false)
+    const d = joined({ locks })
+    d.engine.start()
+    await flush()
+    d.store.update((data) => addFestival(data, uuid()))
+    await vi.advanceTimersByTimeAsync(28_000)
+    // start + the edit's debounce + LOCK_RETRIES retries, not one request every 2 s
+    expect(locks.names).toHaveLength(2 + LOCK_RETRIES)
+    d.store.update((data) => addFestival(data, uuid()))
+    await vi.advanceTimersByTimeAsync(1_000)
+    locks.available = true
+    await vi.advanceTimersByTimeAsync(1_000)
     expect(callsOf(d.transport, 'fft_push')).toHaveLength(1)
     expect(storedSync(d.storage).queue).toEqual([])
   })

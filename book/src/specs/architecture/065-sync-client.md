@@ -201,7 +201,10 @@ the debounce in every other tab, for a cycle the editing tab was already running
   When another tab holds the lock, this tab skips the cycle. The holder's writes reach this tab
   through the `storage` event. The holder read its queue when its cycle began, so it may have
   missed an edit just made here: a skipped cycle with changes waiting arms this tab's 2 s debounce
-  again, and the next try pushes them (or finds them already sent). A skip with an empty queue is
+  again, and the next try pushes them (or finds them already sent). These retries stop after
+  `LOCK_RETRIES` (3) skips in a row, so a tab that keeps the lock for long does not get a lock
+  request every 2 s; the 30 s interval and the holder (which sends the shared queue) take over, and
+  a new local edit or an obtained lock starts the count again. A skip with an empty queue is
   not retried. Without `navigator.locks`, the cycle runs anyway. Latest save wins makes a duplicate
   push harmless.
 

@@ -12,6 +12,8 @@ export const PUSH_BATCH = 100
 export const DEBOUNCE_MS = 2_000
 export const INTERVAL_MS = 30_000
 export const LOCK_NAME = 'fft-sync'
+/** Lock skips in a row retried after the debounce delay; then the interval and the holder take over. */
+export const LOCK_RETRIES = 3
 
 export type SyncEvent = 'visibilitychange' | 'focus' | 'online'
 export type SyncStatus = 'synced' | 'syncing' | 'offline'
@@ -102,6 +104,8 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
 
   let running: Promise<void> | null = null
   let again = false
+  // Lock skips in a row with changes waiting; reset when the lock is obtained or on a local edit.
+  let lockSkips = 0
   let started = false
   // Bumped by stop(): a cycle started before it applies nothing after it (unmount, StrictMode).
   let epoch = 0
@@ -161,16 +165,21 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
   /**
    * Another tab holding the lock already syncs; its writes reach this tab through storage events.
    * Its cycle may have taken its snapshot before this tab's latest edit, so a skip with changes
-   * waiting here tries again after the debounce delay.
+   * waiting here tries again after the debounce delay, at most LOCK_RETRIES times in a row: the
+   * holder sends the shared queue on its own next cycle anyway.
    */
   async function lockedCycle(): Promise<void> {
     if (!locks) return cycle()
     let skipped = false
     await locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
-      if (lock) await cycle()
-      else skipped = true
+      if (lock) {
+        lockSkips = 0
+        await cycle()
+      } else skipped = true
     })
-    if (skipped && (store.getState().sync?.queue.length ?? 0) > 0) arm()
+    if (!skipped || (store.getState().sync?.queue.length ?? 0) === 0 || lockSkips >= LOCK_RETRIES) return
+    lockSkips += 1
+    arm()
   }
 
   async function loop(): Promise<void> {
@@ -222,6 +231,11 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
     }, DEBOUNCE_MS)
   }
 
+  function onEdit(): void {
+    lockSkips = 0
+    arm()
+  }
+
   async function submitCode(code: string): Promise<CodeResult> {
     const trimmed = code.trim()
     if (!trimmed) return { error: 'empty' }
@@ -245,7 +259,7 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
         target.listen('focus', trigger),
         target.listen('online', trigger),
         // Only this tab's edits: another tab's queued change is sent by that tab.
-        store.subscribeEdits(arm),
+        store.subscribeEdits(onEdit),
       ]
       if (target.visible()) startInterval()
       trigger()
