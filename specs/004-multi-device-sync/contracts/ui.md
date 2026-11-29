@@ -48,6 +48,8 @@ Rules:
 - A background pull with an empty queue never changes the indicator (no flicker, no announcement).
 - Colours: sand text and icon on the dusk header, via tokens; AA contrast; offline text may wrap on
   phone, never overflow horizontally.
+- Between phone and desktop widths (e.g. 768 px) the header may wrap onto two rows; it grows and the
+  calendar starts below it (batch 9, screenshot `47b-sync-offline-pending-768`).
 
 ## Behaviour hooks for tests
 
@@ -68,3 +70,4 @@ Rules:
 | `45-code-changed` | notice "Le code du groupe a changé : entre le nouveau code." |
 | `46-sync-synced` | seeded calendar, indicator `synced` in the header |
 | `47-sync-offline-pending` | seeded calendar, "Hors ligne · 3 modifications en attente" |
+| `47b-sync-offline-pending-768` | same as 47 at 768×1024 (desktop project only, batch 9): the header wraps, the calendar starts below it |

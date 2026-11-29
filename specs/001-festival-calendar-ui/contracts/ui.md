@@ -4,11 +4,14 @@ French labels are part of the contract, as tests select by role and label. `data
 
 Feature 003 (Golden Hour design, [delta](../../003-golden-hour-design/contracts/ui-delta.md)) changes no label, role, accessible name or existing `data-testid`; it only adds the decorative elements and test attributes marked "(feature 003)" below. The mock-up's "c'est moi" and "La bande" legend are not adopted.
 
+Feature 004 (multi-device sync, [delta](../../004-multi-device-sync/contracts/ui.md)) changes no existing label, role, accessible name or `data-testid`; it adds the code screen and the sync indicator below, both marked "(feature 004)". **A local-only build (without `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`) has neither**: the app is exactly as described by features 001–003.
+
 ## Header (always visible)
 
 - Title "Festivals entre amis" (Shrikhand, feature 003).
 - Feature 003: dusk `background-color` (`rgb(61, 26, 58)`) with the sunset gradient on a separate 6 px `aria-hidden` strip at the bottom edge; a decorative `<svg data-testid="header-mandala" aria-hidden="true">` turning once per 120 s (still under reduced motion). "Ajouter un festival" is the tangerine primary with ink text.
 - Identity picker: button showing "Je suis : Théo" with the person's dot, or "Qui es-tu ?" when no identity is chosen. Opens a list of people and a link to the People screen.
+- Feature 004, configured build: the sync indicator right after the identity picker (see "Sync indicator (feature 004)").
 - Button "Aujourd'hui": scrolls the calendar to the current week.
 - Button "Ajouter un festival": opens the form with empty dates.
 - Button "Personnes": opens the People screen.
@@ -49,6 +52,47 @@ Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene
 - Hover (fine pointer only): bar gradient sweep, button lift (180–400 ms). Press: button `:active` `scale: 0.97` (the `scale` property; `transform` untouched).
 - Under `prefers-reduced-motion: reduce` nothing moves (the attributes may still be set).
 
+## Code screen (feature 004)
+
+Configured build, no device token. Shown instead of the whole app (header, calendar, panels are not rendered, so no shared data is in
+the DOM, FR-001).
+
+| Element | Contract |
+|---|---|
+| `<main data-testid="code-screen">` | full page; dusk background of the 003 header, sand card centred, no horizontal scroll at 375 px |
+| heading (level 1) | "Festivals entre amis" (Shrikhand) |
+| intro text | "Entre le code du groupe pour voir le calendrier partagé." |
+| notice (`role="status"`, `data-testid="code-notice"`) | only after a refused token: "Le code du groupe a changé : entre le nouveau code." |
+| text field | label "Code du groupe"; `type="password"` by default, `type="text"` when shown; `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`; focused when the screen opens |
+| eye toggle (`button`) | accessible name "Afficher le code" with `aria-pressed="false"` (lucide `Eye`); after a press "Masquer le code" with `aria-pressed="true"` (lucide `EyeOff`); does not submit; keeps the caret in the field |
+| submit (`button type="submit"`) | "Entrer"; disabled with `aria-busy="true"` while the check runs; Enter in the field submits |
+| error (`role="alert"`, `data-testid="code-error"`) | one of: "Le code est obligatoire" (empty after trimming); "Code incorrect"; "Pas de connexion : impossible de vérifier le code. Réessaie quand le réseau revient." (outcome `offline`); "Trop d'essais, réessaie dans N min" (N = `ceil(retryAfterS / 60)`, at least 1); the 001 text "Impossible d'enregistrer : le stockage du navigateur est indisponible" when the device token cannot be kept (read-only store or failed write, engine result `storage`; the app's banner is not on this screen). The field keeps its text after an error. |
+
+After `ok` the code screen stays, "Entrer" still busy, until the first sync cycle has ended (pulled,
+offline or refused), then the app replaces it and mounts once with the group's data (SC-005, Batch 6);
+the field's value is dropped from memory.
+
+## Sync indicator (feature 004)
+
+Configured build, device joined. In the header, right after the identity picker ("Je suis : …"), before the action buttons, on every
+width. On a phone (below 640 px) the icon sits on the title row and the offline sentence takes its own
+line under the buttons. (Deviation from the first wording "before Personnes", batch 7: inside the
+phone's button row the icon squeezed "Personnes" and the offline sentence overlapped it.)
+
+| Element | Contract |
+|---|---|
+| `<div data-testid="sync-status" role="status">` | attributes `data-sync-state` = `synced` \| `syncing` \| `offline` and `data-pending` = queue length |
+| `synced` | lucide `CloudCheck` (`aria-hidden`) + visually hidden text "Synchronisé" |
+| `syncing` (queue not empty, last outcome not offline) | lucide `RefreshCw` (`aria-hidden`, turns only with motion allowed) + visually hidden text "Synchronisation…" |
+| `offline` (last outcome offline, or storage read-only) | lucide `CloudOff` (`aria-hidden`) + visible text "Hors ligne"; when `data-pending` > 0 the text continues " · 1 modification en attente" or " · N modifications en attente" |
+
+Rules:
+- A background pull with an empty queue never changes the indicator (no flicker, no announcement).
+- Colours: sand text and icon on the dusk header, via tokens; AA contrast; offline text may wrap on
+  phone, never overflow horizontally.
+- Between phone and desktop widths (e.g. 768 px) the header may wrap onto two rows; it grows and the
+  calendar starts below it (screenshot `47b-sync-offline-pending-768`).
+
 ## Festival panel (shadcn Sheet; right on ≥640 px, bottom below)
 
 Read mode, in this order: name with a "Modifier" button beside it in the header (feature 002); dates "du 18/06/2027 au 21/06/2027" with times when set; Camping Oui/Non; Style; Bénévoles recherchés Oui/Non; "Site du festival" and "Billetterie" links (new tab, hidden when empty); notes; "Qui vient" with dots and names and a "Choisir" button, which shows the attendee picker inline with "Enregistrer" and "Annuler" (feature 002); button "Je viens" / "Je ne viens plus"; button "Supprimer".
@@ -67,6 +111,6 @@ List of people with dot, name, "Modifier" and "Supprimer". Form: "Nom" and a col
 
 ## Messages
 
-Storage errors appear in a banner at the top (`role="alert"`).
+Storage errors appear in a banner at the top (`role="alert"`). Feature 004: on the code screen the same storage text appears in the code screen's own alert (`data-testid="code-error"`), not in the banner.
 
 Feature 003: panels, dialogs, popovers and toasts use white or sand surfaces, 24 px radius and a warm glow shadow; toasts use the dusk surface with sand text and the "Annuler" action shows an undo icon before its label (accessible name unchanged). Every focusable element shows a 2 px magenta ring (`rgb(181, 23, 158)` in the computed `outline-color` or `box-shadow`) with a sand offset when focused by keyboard, including the FullCalendar event element around a festival bar.
