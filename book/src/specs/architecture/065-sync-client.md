@@ -7,8 +7,7 @@ described in [Sync Server](060-sync-server.md), and the choice of Supabase in
 ("Sync state", "Diff rules", "Merge rules", "State transitions") and `contracts/storage.md` ("Key
 fft:sync", "Store API additions"). Decisions: research R1, R2 and R9 to R13.
 
-Still to come (later batches): the status indicator in the header and the "code changed" flow seen
-from the app.
+Still to come (later batches): the "code changed" flow seen from the app.
 
 ## Modules
 
@@ -100,8 +99,10 @@ build left it behind, and `AppState.sync` is `null`.
   - It re-reads both keys and calls `change(data, sync)`.
   - With `backup`, and when the stored document holds at least one festival or person, the raw
     `fft:data` is copied to `fft:data:backup-<ISO>` first.
-  - It always writes `fft:sync`. It writes `fft:data` only when the document changed. If that
-    write fails, `fft:sync` is written back.
+  - It writes `fft:sync`, and `fft:data` only when the document changed. If that write fails,
+    `fft:sync` is written back. When `change` hands back the very sync state it was given and the
+    same document (an unchanged pull, a repeated offline outcome), it writes nothing and notifies
+    nobody: other tabs get no `storage` event and do not reload every 30 s (SC-009).
   - It clears `fft:me` when that person is gone, and it never queues.
   - It returns false, writing nothing, when the store is read-only or sync is off.
   - A failed write shows the 001 "Impossible d'enregistrer" banner, like a failed local save: the
@@ -109,6 +110,8 @@ build left it behind, and `AppState.sync` is `null`.
     way. The pulled rows are not shown (they were not stored) and come back at the next cycle.
   - An exception thrown by `change` is not caught: it reaches the caller with nothing written. A
     throwing sync transform is a bug, and hiding it would silently stop sync.
+- **`subscribeEdits(listener)`**: called after an action of this tab queued changes, never for a
+  reload or a sync result. The engine's 2 s debounce listens to it.
 - **Cross-tab**: a `storage` event on `fft:sync` reloads the state, so status and queue count
   stay current in every tab.
 - The group code is never stored. Only the device token returned by `fft_check` is.
@@ -137,7 +140,7 @@ drive it with Vitest fake timers, a fake lock and the in-memory server.
 
 | Member | Role |
 |---|---|
-| `start()` / `stop()` | Add or remove the listeners, the store subscription and the timers. `start()` runs a first cycle. |
+| `start()` / `stop()` | Add or remove the listeners, the edit subscription and the timers. `start()` runs a first cycle. After `stop()`, a cycle still in flight applies nothing (see below). |
 | `syncNow()` | Runs a cycle, or schedules one more after the running one. Resolves when both are done. |
 | `submitCode(code)` | The code screen's "Entrer" (see below). |
 | `view()` + `subscribe(listener)` | `{ status, pending }` from the store state, the same object while that state does not change (`useSyncExternalStore`). |
@@ -155,6 +158,7 @@ fft_pull(token, sync.cursor)
   offline / rejected -> same as above
   ok -> applySync: mergePulled(data, rows, queue); cursor = answer's cursor (verbatim);
         lastOutcome 'ok'; lastSyncAt = now
+        (nothing new: same document, same cursor, already 'ok' -> nothing written)
 ```
 
 - The queue is read once at the start. An edit saved during the cycle waits for the next one,
@@ -162,8 +166,13 @@ fft_pull(token, sync.cursor)
 - Each result is applied only while the stored token is still the one the call used. If another
   tab stored a new token in between (a rejoin), the old answer is dropped and nothing is written
   from it.
-- An empty pull leaves `fft:data` alone, because `mergePulled` hands back the same document. Only
-  `fft:sync` (outcome, `lastSyncAt`) is written.
+- An empty pull leaves `fft:data` alone, because `mergePulled` hands back the same document. If the
+  cursor and the outcome did not change either, `fft:sync` is not written: `lastSyncAt` is the time
+  of the last cycle that changed something, which nothing reads yet (the indicator does not need
+  it). An `offline` outcome is written once, not on every failed cycle.
+- `stop()` bumps an epoch. Results of a cycle started before it are dropped, like results of a
+  replaced token, and the "one more cycle" flag is cleared. A StrictMode `start → stop → start`
+  therefore loses nothing: the second `start()` asks for a cycle of its own.
 - A refused push brings back the server's row in `current`. It goes through the same merge as a
   pull, so the device shows the stored version at once (FR-016).
 - A pulled tombstone of the identity's person clears `fft:me` through the store (FR-013).
@@ -179,10 +188,10 @@ fft_pull(token, sync.cursor)
 | local edit | one cycle 2 s after the last edit (debounce) |
 | interval | one cycle every 30 s, only while the page is visible |
 
-A local edit is noticed through the store subscription: the queue's keys and stamps changed, the
-queue is not empty, and the change did not come from the engine's own `applySync`. Reloads after
-another tab's write re-parse an unchanged queue, which has the same signature, so they schedule
-nothing. Otherwise two tabs would keep waking each other up.
+A local edit is noticed through `store.subscribeEdits`, which only this tab's actions call. A
+change queued by another tab reaches this tab as a reload and schedules nothing here: the tab that
+made it sends it. (Until batch 7, a queue signature on the general store subscription also armed
+the debounce in every other tab, for a cycle the editing tab was already running.)
 
 ### One cycle per tab, one syncing tab
 
@@ -190,8 +199,11 @@ nothing. Otherwise two tabs would keep waking each other up.
   exactly one more cycle runs after it, however many triggers arrived.
 - **Across tabs**: each cycle runs inside `navigator.locks.request('fft-sync', { ifAvailable: true })`.
   When another tab holds the lock, this tab skips the cycle. The holder's writes reach this tab
-  through the `storage` event. Without `navigator.locks`, the cycle runs anyway. Latest save wins
-  makes a duplicate push harmless.
+  through the `storage` event. The holder read its queue when its cycle began, so it may have
+  missed an edit just made here: a skipped cycle with changes waiting arms this tab's 2 s debounce
+  again, and the next try pushes them (or finds them already sent). A skip with an empty queue is
+  not retried. Without `navigator.locks`, the cycle runs anyway. Latest save wins makes a duplicate
+  push harmless.
 
 ### Status
 
@@ -203,6 +215,27 @@ nothing. Otherwise two tabs would keep waking each other up.
 
 A background pull with an empty queue never changes it, so the header does not flicker every 30 s
 and screen readers are not told about it.
+
+### Indicator in the header
+
+`src/features/sync/SyncStatus.tsx` draws the status (contracts/ui.md "Sync indicator", FR-019):
+a `role="status"` element with `data-sync-state` and `data-pending`.
+
+| Status | Shows |
+|---|---|
+| `synced` | lucide `CloudCheck` alone, hidden text "Synchronisé" |
+| `syncing` | `RefreshCw` turning only with motion allowed (`motion-safe:animate-spin`), hidden text "Synchronisation…" |
+| `offline` | `CloudOff` + visible "Hors ligne", then " · 1 modification en attente" / " · N modifications en attente" |
+
+- Sand text and icon on the dusk header, tokens only, 13 px semibold.
+- Placed right after the identity picker ("Je suis : …"), before the action buttons, on every
+  width. On a phone the icon alone fits on the title row; the offline sentence takes its own line
+  under the buttons (`max-sm:order-last`), so it never pushes a button off screen or scrolls
+  sideways. This is a documented deviation from the first contract wording ("before Personnes"):
+  inside the phone's button row the icon squeezed "Personnes" and the sentence overlapped it.
+- Rendered only by a configured build with a token: `useSync` exposes `view`
+  (`useSyncExternalStore` over `engine.view()`) and `App` passes it to `CalendarApp`; a
+  local-only build passes `null`.
 
 ## Join, rejoin and refusal
 
@@ -245,8 +278,14 @@ App        useSync(store, config) ── needsCode ──► CodeScreen (nothing
    │                              └─ otherwise ──► CalendarApp (header, calendar, panels)
    ▼
 useSync    one engine per app (createSyncEngine + createRpcTransport), start() on mount,
-           stop() on unmount; token and notice read with useSyncExternalStore
+           stop() on unmount; token, notice and the indicator's view read with
+           useSyncExternalStore
 ```
+
+Live wiring: once mounted, the engine's own triggers (start, focus, visibility, online, the 2 s
+debounce on `subscribeEdits`, the 30 s interval) keep the calendar in step; React only re-renders
+from the store, which the engine's `applySync` updates. Pulled changes therefore show without a
+reload, and an open card of a festival deleted elsewhere closes as for a deletion from another tab.
 
 - **Local-only build** (`config === null`): no engine, the store is created without sync, so
   `fft:sync` is never read nor written and `needsCode` is always false. The app is exactly the
@@ -291,7 +330,12 @@ useSync    one engine per app (createSyncEngine + createRpcTransport), start() o
   the local-only guard in the browser, over `tests/e2e/supabase-mock.ts`
   ([Tests et captures](../dev-guide/003-testing.md)).
 - `tests/unit/sync-engine.test.ts`: the cycle, the triggers, single cycle and lock, the outcomes,
-  the status, and two devices on one fake server (SC-002, latest save wins, FR-013).
+  the status, two devices on one fake server (SC-002, latest save wins, FR-013), and quiet cycles
+  (no write when nothing changed), answers after `stop()`, lock-skip retry, no cycle for another
+  tab's edit.
+- `tests/unit/sync-status.test.tsx`: the indicator's roles, attributes, texts and icons.
+- `tests/e2e/f4-sync.spec.ts` (US2) and `tests/e2e/f4-offline.spec.ts` (US3): two devices, two
+  tabs, offline work, paused project, read-only storage, reduced motion.
 - `tests/unit/sync-join.test.ts`: the pure transforms, and `submitCode` against the fake.
 - Shared helpers: `tests/support/fake-transport.ts` (a `Transport` over `FakeSupabase`, with JSON
   round trips, a per-device call log and a `gate` to hold calls) and `tests/support/fake-browser.ts`

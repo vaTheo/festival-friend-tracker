@@ -46,7 +46,9 @@ navigateur sur un `FakeSupabase` du processus de test.
   serveur de dev le lit (R13). Une spec sans `enableSync` teste donc un build local seul.
 - `mockSupabase(target, fake)` : répond à `https://fft-e2e.supabase.test/rest/v1/rpc/*` par
   `fake.handle` (HTTP 400 là où le SQL lève une erreur, requête coupée en
-  `internetdisconnected` tant que `fake.offline`), et fait échouer le test (`expect.soft`) à toute
+  `internetdisconnected` tant que `fake.offline`, HTTP 540 tant que `fake.paused` : projet en
+  pause du plan gratuit ; le transport factice des tests unitaires répond `offline` dans les deux
+  cas), et fait échouer le test (`expect.soft`) à toute
   requête vers un autre hôte que l'origine de l'app. Playwright répond lui-même aux pré-requêtes
   CORS.
 - `fillFake(fake, data)` remplit le faux comme l'aurait fait un autre appareil, puis vide son
@@ -57,11 +59,34 @@ navigateur sur un `FakeSupabase` du processus de test.
   mouvement réduit et tactile du projet.
 - `seed(page, { sync })` écrit `fft:sync` (valeurs par défaut `defaultSync` de `fixtures.ts`
   complétées par `sync`) ; sans `sync`, la clé reste absente.
-- Pour des temps de verrou stables, `new FakeSupabase({ now: () => SEED_NOW.getTime() })`.
+- Pour des temps de verrou stables, `new FakeSupabase({ now: () => SEED_NOW.getTime() })`. Pour
+  plusieurs appareils qui avancent leur horloge, placer celle du faux après celle des pages
+  (`SEED_NOW.getTime() + 3_600_000`) : sinon le plafond de 5 min ramène les horodatages et
+  « la dernière sauvegarde gagne » ne se joue plus.
+- `openJoined(page, fake, options)` : appareil déjà rejoint (`seed` avec `clock: 'install'`, jeton
+  neuf du faux dans `fft:sync`, synchro activée et simulée), attend l'indicateur. Horloge en pause :
+  un cycle ne part que sur `page.clock.runFor` (anti-rebond de 2 s, minuterie de 30 s) ou un
+  évènement de page. Deux sauvegardes du même élément dans la même milliseconde ont le même
+  horodatage : avancer l'horloge entre les deux (`runFor(1_000)`). Sonner monte ses toasts sur une
+  minuterie : `runFor(100)` après le geste qui en ouvre un. `page.clock` vaut pour tout le contexte,
+  donc pour les deux onglets d'un même appareil.
+- `syncByFocus(page, fake)` : un cycle par un évènement `focus`, attendu jusqu'à ce que le faux ait
+  reçu son `fft_pull` (le push du cycle est déjà passé). `fakeRows(fake)` : tout ce que tient le
+  faux, pierres tombales comprises, lu comme un nouvel appareil (non journalisé).
+- Un second onglet d'un appareil : `page.context().newPage()` puis `enableSync` et `mockSupabase`
+  sur cet onglet (ils sont par page) ; ne pas rappeler `seed`, qui viderait le `localStorage` partagé.
+  Pour prouver qu'aucune écriture n'a eu lieu, une clé témoin écrite après coup sert de barrière :
+  les évènements `storage` arrivent dans l'ordre.
 - Specs : `f4-code-screen` (écran du code, messages, rejoindre, rechargement sans code, ordre
   clavier, ni carte qui bouge ni focus perdu après un refus, œil centré dans le champ au survol et au focus (44×44), 375 px, rejoindre 50 festivals en moins de 5 s mesurés côté Node après Entrée dans le
-  champ) et `f4-local-only` (document version 1, aucun écran du code ni `fft:sync` ni requête
-  hors origine sans configuration, même avec un `fft:sync` périmé).
+  champ), `f4-local-only` (document version 1, aucun écran du code ni `fft:sync` ni requête
+  hors origine sans configuration, même avec un `fft:sync` périmé), `f4-sync` (US2 : deux
+  appareils, ajout / modification / déplacement / suppression, personnes, « Je viens » et « Qui
+  vient », dernière sauvegarde gagnante, festivals différents gardés, identité supprimée ailleurs,
+  carte ouverte d'un festival supprimé, « Impossible d'annuler », deux onglets) et `f4-offline`
+  (US3 : trois modifications hors ligne comptées puis envoyées, chaque story 001–003 hors ligne,
+  deux appareils hors ligne, suppression gagnante, cycle inchangé sans évènement `storage`, projet en
+  pause, lecture seule, mouvement réduit).
 
 ## Tests de bout en bout (Playwright)
 

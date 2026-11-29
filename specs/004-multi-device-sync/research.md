@@ -197,11 +197,12 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
 - **Decision**: `createSyncEngine({ store, transport, now, timers, locks, target })`
   (`src/sync/engine.ts`, no React). A cycle = push the queue in batches of 100, apply results, then
   pull since the cursor and merge. Triggers: start, `visibilitychange` to visible, `focus`,
-  `online`, 2 s after the last local edit (debounced, store subscription with a queue-length
-  change), and a 30 s interval while `document.visibilityState === 'visible'`. Only one cycle at a
+  `online`, 2 s after the last local edit (debounced; batch 7: through `store.subscribeEdits`, so
+  only the tab that edited arms it), and a 30 s interval while `document.visibilityState === 'visible'`. Only one cycle at a
   time per tab (in-flight flag; a trigger during a cycle schedules one more). Across tabs:
   `navigator.locks.request('fft-sync', { ifAvailable: true }, …)`; when the lock is taken, skip (the
-  holder's write reaches this tab through the storage event); when `navigator.locks` is missing,
+  holder's write reaches this tab through the storage event; with changes waiting in this tab, the
+  2 s debounce is armed again, since the holder may have read its queue before them); when `navigator.locks` is missing,
   run anyway (LWW makes duplicate pushes harmless). Outcomes persisted in `fft:sync.lastOutcome`:
   `ok` | `offline` | `rejected`. Status shown: `offline` when `lastOutcome = 'offline'` or the
   store is read-only; else `syncing` while the queue is not empty; else `synced`. A background pull
@@ -334,7 +335,9 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
 
 ## R17. Status indicator, code screen and screenshots
 
-- **Decision**: `SyncStatus` sits in the header before "Personnes": lucide `CloudCheck` (synced),
+- **Decision**: `SyncStatus` sits in the header right after the identity picker (batch 7: first
+  planned before "Personnes", which did not fit the phone's button row; the offline sentence takes
+  its own line under the buttons on a phone): lucide `CloudCheck` (synced),
   `RefreshCw` (syncing, `motion-safe:animate-spin`), `CloudOff` + text (offline). Code screen: full
   page on the dusk header background of feature 003 with the title "Festivals entre amis" in
   Shrikhand, a sand card with the field, the eye toggle (`Eye` / `EyeOff`, `aria-pressed`, names

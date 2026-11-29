@@ -110,6 +110,9 @@ test.describe('Feature 004 US3: keep working without signal', () => {
 
     await debouncedCycle(page, 'offline', 3)
     await expect(status(page)).toHaveText('Hors ligne · 3 modifications en attente')
+    // The sentence fits the header, also at 375 px: no horizontal scroll, the buttons stay on screen.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Personnes' })).toBeInViewport({ ratio: 1 })
 
     await page.reload()
     await expect(bars(page, garorock).first()).toBeVisible()

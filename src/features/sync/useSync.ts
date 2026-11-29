@@ -20,6 +20,8 @@ export function useSync(store: AppStore, config: SyncConfig | null) {
   }, [engine])
 
   const token = useSyncExternalStore(store.subscribe, () => store.getState().sync?.token ?? null)
+  // engine.view() returns the same object until the state it reads changes.
+  const view = useSyncExternalStore(store.subscribe, () => engine?.view() ?? null)
   const notice = useSyncExternalStore(store.subscribe, () => store.getState().sync?.notice ?? null)
   const [error, setError] = useState<CodeError | null>(null)
   const [pending, setPending] = useState(false)
@@ -44,5 +46,5 @@ export function useSync(store: AppStore, config: SyncConfig | null) {
   // The code screen stays, busy, until the first pull is merged: the calendar then mounts once with
   // the group's data, instead of empty first with the pull waiting behind that render (SC-005).
   const needsCode = engine !== null && (token === null || pending)
-  return { configured: engine !== null, needsCode, notice, submit, error, pending }
+  return { configured: engine !== null, needsCode, notice, submit, error, pending, view }
 }

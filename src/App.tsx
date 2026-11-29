@@ -14,8 +14,10 @@ import { PeopleScreen } from '@/features/people/PeopleScreen'
 import { Mandala } from '@/features/shell/Mandala'
 import { PageLoader, usePageLoader } from '@/features/shell/PageLoader'
 import { CodeScreen } from '@/features/sync/CodeScreen'
+import { SyncStatus } from '@/features/sync/SyncStatus'
 import { useSync } from '@/features/sync/useSync'
 import { getAppStore, useAppData, type AppStore } from '@/storage/store'
+import type { SyncView } from '@/sync/engine'
 import type { SyncConfig } from '@/sync/types'
 
 /** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */
@@ -56,10 +58,11 @@ export default function App({ store = getAppStore(), syncConfig = null }: AppPro
   if (sync.needsCode) {
     return <CodeScreen onSubmit={sync.submit} pending={sync.pending} error={sync.error} notice={sync.notice} />
   }
-  return <CalendarApp store={store} />
+  return <CalendarApp store={store} syncView={sync.view} />
 }
 
-function CalendarApp({ store }: { store: AppStore }) {
+/** `syncView` is null in a local-only build: no indicator at all (FR-007). */
+function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView | null }) {
   const {
     data,
     me,
@@ -252,6 +255,8 @@ function CalendarApp({ store }: { store: AppStore }) {
             onChoose={setMe}
             onManagePeople={openPeople}
           />
+          {/* Next to who I am; on a phone the offline sentence takes its own line under the buttons. */}
+          {syncView && <SyncStatus {...syncView} className={syncView.status === 'offline' ? 'max-sm:order-last max-sm:w-full' : undefined} />}
           {/* On a phone the three actions share one row under the title. */}
           <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
             <Button variant="outline" className="text-foreground max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>

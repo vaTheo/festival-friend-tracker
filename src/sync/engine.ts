@@ -2,7 +2,7 @@
 // network return, 2 s after the last local edit and every 30 s while visible; one cycle at a time
 // per tab and one syncing tab per browser. No React and no localStorage: results go through
 // `store.applySync`.
-import type { AppState, AppStore } from '@/storage/store'
+import type { AppStore } from '@/storage/store'
 import { acceptToken, lockMinutes, refuse, type CodeResult, type SyncTransform } from './join'
 import { mergePulled } from './merge'
 import { batches, settle } from './queue'
@@ -93,11 +93,6 @@ function browserLocks(): SyncLocks | null {
   return typeof navigator !== 'undefined' && navigator.locks ? navigator.locks : null
 }
 
-/** What a local edit changes in the queue; the engine's own settles are not edits. */
-function queueSignature(state: AppState): string {
-  return (state.sync?.queue ?? []).map((c) => `${c.key}@${c.updatedAt}`).join('|')
-}
-
 export function createSyncEngine(options: EngineOptions): SyncEngine {
   const { store, transport } = options
   const now = options.now ?? (() => new Date())
@@ -107,42 +102,46 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
 
   let running: Promise<void> | null = null
   let again = false
-  let applying = false
   let started = false
+  // Bumped by stop(): a cycle started before it applies nothing after it (unmount, StrictMode).
+  let epoch = 0
   let debounce: ReturnType<typeof setTimeout> | null = null
   let interval: ReturnType<typeof setInterval> | null = null
   let cleanups: Array<() => void> = []
-  let signature = ''
   let viewCache: { sync: SyncState | null; readOnly: boolean; view: SyncView } | null = null
 
-  /** Results only apply while the token they were obtained with is still the stored one. */
-  function apply(token: string, change: SyncTransform): boolean {
-    applying = true
-    try {
-      let current = true
-      const ok = store.applySync((data, sync) => {
-        current = sync.token === token
-        return current ? change(data, sync) : { data, sync }
-      })
-      return ok && current
-    } finally {
-      applying = false
-    }
+  /**
+   * Results only apply while the token they were obtained with is still the stored one, and only if
+   * the engine was not stopped since the cycle began. A transform returning `sync` untouched writes nothing.
+   */
+  function apply(token: string, started: number, change: SyncTransform): boolean {
+    if (started !== epoch) return false
+    let current = true
+    const ok = store.applySync((data, sync) => {
+      current = sync.token === token
+      return current ? change(data, sync) : { data, sync }
+    })
+    return ok && current
   }
 
-  function outcome(token: string, status: 'offline' | 'rejected'): void {
-    apply(token, (data, sync) => (status === 'rejected' ? refuse(data, sync) : { data, sync: { ...sync, lastOutcome: 'offline' } }))
+  function outcome(token: string, started: number, status: 'offline' | 'rejected'): void {
+    apply(token, started, (data, sync) => {
+      if (status === 'rejected') return refuse(data, sync)
+      // Already offline: rewriting fft:sync every 30 s would only make the other tabs reload.
+      return { data, sync: sync.lastOutcome === 'offline' ? sync : { ...sync, lastOutcome: 'offline' } }
+    })
   }
 
   async function cycle(): Promise<void> {
     const { sync, readOnly } = store.getState()
     if (!sync || readOnly || sync.token === null) return
     const token = sync.token
+    const at = epoch
     // A snapshot: edits made during the cycle wait for the next one (debounce or `again`).
     for (const sent of batches(sync.queue, PUSH_BATCH)) {
       const result = await transport.push(token, sent)
-      if (result.status !== 'ok') return outcome(token, result.status)
-      const settled = apply(token, (data, fresh) => {
+      if (result.status !== 'ok') return outcome(token, at, result.status)
+      const settled = apply(token, at, (data, fresh) => {
         const { queue, current } = settle(fresh.queue, sent, result.results)
         return { data: mergePulled(data, current, queue), sync: { ...fresh, queue } }
       })
@@ -150,19 +149,28 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
     }
     const cursor = store.getState().sync?.cursor ?? null
     const pulled = await transport.pull(token, cursor)
-    if (pulled.status !== 'ok') return outcome(token, pulled.status)
-    apply(token, (data, fresh) => ({
-      data: mergePulled(data, pulled, fresh.queue),
-      sync: { ...fresh, cursor: pulled.cursor, lastOutcome: 'ok', lastSyncAt: now().toISOString() },
-    }))
+    if (pulled.status !== 'ok') return outcome(token, at, pulled.status)
+    apply(token, at, (data, fresh) => {
+      const merged = mergePulled(data, pulled, fresh.queue)
+      // Nothing new: no write, so lastSyncAt stays at the last cycle that changed something.
+      if (merged === data && fresh.cursor === pulled.cursor && fresh.lastOutcome === 'ok') return { data, sync: fresh }
+      return { data: merged, sync: { ...fresh, cursor: pulled.cursor, lastOutcome: 'ok', lastSyncAt: now().toISOString() } }
+    })
   }
 
-  /** Another tab holding the lock already syncs; its writes reach this tab through storage events. */
+  /**
+   * Another tab holding the lock already syncs; its writes reach this tab through storage events.
+   * Its cycle may have taken its snapshot before this tab's latest edit, so a skip with changes
+   * waiting here tries again after the debounce delay.
+   */
   async function lockedCycle(): Promise<void> {
     if (!locks) return cycle()
+    let skipped = false
     await locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
       if (lock) await cycle()
+      else skipped = true
     })
+    if (skipped && (store.getState().sync?.queue.length ?? 0) > 0) arm()
   }
 
   async function loop(): Promise<void> {
@@ -204,11 +212,9 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
     } else stopInterval()
   }
 
-  function onStore(): void {
-    const next = queueSignature(store.getState())
-    const edited = next !== signature && !applying && (store.getState().sync?.queue.length ?? 0) > 0
-    signature = next
-    if (!edited) return
+  /** A cycle 2 s after the last local edit (or lock skip); only while started. */
+  function arm(): void {
+    if (!started) return
     if (debounce !== null) timers.clearTimeout(debounce)
     debounce = timers.setTimeout(() => {
       debounce = null
@@ -234,12 +240,12 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
     start() {
       if (started) return
       started = true
-      signature = queueSignature(store.getState())
       cleanups = [
         target.listen('visibilitychange', onVisibility),
         target.listen('focus', trigger),
         target.listen('online', trigger),
-        store.subscribe(onStore),
+        // Only this tab's edits: another tab's queued change is sent by that tab.
+        store.subscribeEdits(arm),
       ]
       if (target.visible()) startInterval()
       trigger()
@@ -247,6 +253,8 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
 
     stop() {
       started = false
+      epoch += 1
+      again = false
       cleanups.forEach((cleanup) => cleanup())
       cleanups = []
       stopInterval()

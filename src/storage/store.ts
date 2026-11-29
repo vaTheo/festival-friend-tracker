@@ -309,6 +309,8 @@ export function loadState(storage: StorageLike, now: () => Date = () => new Date
 export interface AppStore {
   getState(): AppState
   subscribe(listener: () => void): () => void
+  /** Called after an action of this tab queued changes (sync on); never for reloads or sync results. */
+  subscribeEdits(listener: () => void): () => void
   /**
    * Re-reads the stored document (another tab may have saved since), applies
    * the change to it and saves it whole; rolled back if the write fails.
@@ -319,7 +321,8 @@ export interface AppStore {
   /**
    * Sync results (pull merge, push outcome, join): re-reads both keys, applies `change`, backs up
    * a non-empty document first when `backup` is set, writes `fft:sync` and, only when the document
-   * changed, `fft:data`. Never queues. False and nothing written when read-only or not syncing; a
+   * changed, `fft:data`; writes nothing when `change` returns the sync state it was given and the
+   * same document. Never queues. False and nothing written when read-only or not syncing; a
    * failed write shows the 001 "Impossible d'enregistrer" message. An exception thrown by `change`
    * propagates to the caller, nothing written.
    */
@@ -378,6 +381,7 @@ export function createAppStore(
   const syncOn = options.sync === true
   let state = loadState(storage, now, syncOn)
   const listeners = new Set<() => void>()
+  const editListeners = new Set<() => void>()
 
   const set = (next: AppState) => {
     state = next
@@ -423,6 +427,11 @@ export function createAppStore(
       return () => listeners.delete(listener)
     },
 
+    subscribeEdits(listener) {
+      editListeners.add(listener)
+      return () => editListeners.delete(listener)
+    },
+
     update(change) {
       if (state.readOnly) return refuse()
       // Another tab may have saved since: build on what is stored, never discard it.
@@ -464,6 +473,7 @@ export function createAppStore(
       }
       const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
       set({ ...state, data, me: dropMissingMe(data), sync, error })
+      if (sync !== freshSync) editListeners.forEach((listener) => listener())
       return true
     },
 
@@ -480,6 +490,8 @@ export function createAppStore(
       // Not caught: a throwing sync transform is a bug, and nothing has been written yet.
       const result = change(base, freshSync)
       const data = shareUnchanged(base, result.data)
+      // An unchanged pull or a repeated offline outcome: no write, so no storage event in other tabs.
+      if (result.sync === freshSync && data === base && !backup) return true
       // First join or rejoin: keep the local document before the group's data replaces it.
       const backupKey = backup && (base.festivals.length > 0 || base.people.length > 0) ? `${BACKUP_PREFIX}${now().toISOString()}` : null
       let previousSync: string | null = null

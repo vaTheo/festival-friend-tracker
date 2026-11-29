@@ -52,7 +52,7 @@ pair locally and queues a `coming: false` change.
 | cursor | string or null | opaque server cursor from `fft_pull`; `null` = full pull; never parsed |
 | queue | `Change[]` | waiting changes, at most one per `key`, in first-queued order |
 | lastOutcome | `'ok'` \| `'offline'` \| `'rejected'` \| null | outcome of the last cycle in any tab |
-| lastSyncAt | ISO or null | time of the last `ok` cycle |
+| lastSyncAt | ISO or null | time of the last `ok` cycle that changed the stored state (an unchanged pull writes nothing, so other tabs are not woken every 30 s) |
 
 Defaults (key missing): `{ version: 1, joined: false, token: null, notice: null, cursor: null,
 queue: [], lastOutcome: null, lastSyncAt: null }`.

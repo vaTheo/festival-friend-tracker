@@ -32,7 +32,10 @@ the field's value is dropped from memory.
 
 ## Sync indicator (configured build, device joined)
 
-In the header, before the "Personnes" button, on every width.
+In the header, right after the identity picker ("Je suis : …"), before the action buttons, on every
+width. On a phone (below 640 px) the icon sits on the title row and the offline sentence takes its own
+line under the buttons. (Deviation from the first wording "before Personnes", batch 7: inside the
+phone's button row the icon squeezed "Personnes" and the offline sentence overlapped it.)
 
 | Element | Contract |
 |---|---|
