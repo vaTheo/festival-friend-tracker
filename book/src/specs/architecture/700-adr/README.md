@@ -12,3 +12,4 @@ and in `SUMMARY.md` in the same change.
 | [ADR-0005](ADR-0005-golden-hour-design-tokens.md) | Golden Hour design tokens: `src/index.css` plus the drift-tested `src/domain/golden-hour.ts`, no colour literals in UI code | Accepted |
 | [ADR-0006](ADR-0006-webgl-scene-overlay.md) | One WebGL overlay canvas for the decorative scenes | Accepted |
 | [ADR-0007](ADR-0007-scene-draw-batching.md) | Scene draw batching: one shared lit scene, instanced characters, baked rigid props, pixel-diff gate | Accepted |
+| [ADR-0008](ADR-0008-supabase-sync.md) | Supabase sync: database functions only, device token, lockout on the code check, server-time cursor, latest save wins per item with final tombstones, local copy plus queue | Accepted |
