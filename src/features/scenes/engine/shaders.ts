@@ -12,9 +12,20 @@ const DISC_LOW = new THREE.Color().setStyle(SUN_DISC_LOW, THREE.LinearSRGBColorS
 const DISC_HIGH = new THREE.Color().setStyle(SUN_DISC_HIGH, THREE.LinearSRGBColorSpace)
 const GLOW = new THREE.Color().setStyle(SUN_GLOW, THREE.LinearSRGBColorSpace)
 
+// The ground is opaque from the horizon down and lands on the window's bottom corners, so the sky is
+// only shaded above the horizon (less a 2 px seam) and in the two bottom corner squares where the
+// ground's polygon arcs leave slivers (G7). vUv stays the same linear map of the stage as before.
 const skyVS = /* glsl */ `
+uniform float uHorizon, uRadius, uInset;
+uniform vec2 uSize;
 varying vec2 vUv;
-void main() { vUv = uv; gl_Position = vec4(position.xy, .9999, 1.); }`
+void main() {
+  vec2 c = position.xy;
+  vec2 k = min(vec2(1.), (uRadius + uInset + 2.) / uSize);
+  float crop = clamp(uHorizon - 2. / uSize.y, 0., 1.);
+  vUv = position.z < .5 ? vec2(c.x, mix(crop, 1., c.y)) : vec2(position.z < 1.5 ? c.x * k.x : 1. - k.x + c.x * k.x, c.y * k.y);
+  gl_Position = vec4(vUv * 2. - 1., .9999, 1.);
+}`
 
 const skyFS = /* glsl */ `
 uniform vec3 cTop, cMid, cLow, cSun, cHill, cDiscLow, cDiscHigh, cGlow;
@@ -85,22 +96,36 @@ export function skyUniforms(sky: Sky, seed: number): SkyUniforms {
   }
 }
 
-// The full-viewport quad is shared: one geometry for every stage.
-const SKY_QUAD = new THREE.PlaneGeometry(2, 2)
+/** Three unit quads (x, y in [0, 1]; z picks the band above the horizon or a bottom corner), shared. */
+const SKY_QUADS = (() => {
+  const positions: number[] = []
+  const index: number[] = []
+  for (let region = 0; region < 3; region++) {
+    const base = region * 4
+    positions.push(0, 0, region, 1, 0, region, 1, 1, region, 0, 1, region)
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3)
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)).setIndex(index)
+})()
 
-/** Full-viewport quad drawn first and behind everything (no depth), named `sky`. */
-export function skyMesh(uniforms: SkyUniforms): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+/**
+ * The stage's sky, named `sky`: opaque, drawn last of the opaque pass with a depth test and no depth
+ * write, so pixels already covered by props and characters are rejected before shading (P03).
+ * Transparent objects still draw over it, in the same order as before.
+ */
+export function skyMesh(uniforms: SkyUniforms): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const material = new THREE.ShaderMaterial({
     vertexShader: skyVS,
     fragmentShader: skyFS,
     uniforms,
     depthWrite: false,
-    depthTest: false,
+    depthTest: true,
+    depthFunc: THREE.LessEqualDepth,
   })
-  const quad = new THREE.Mesh(SKY_QUAD, material)
+  const quad = new THREE.Mesh(SKY_QUADS, material)
   quad.name = 'sky'
   quad.frustumCulled = false
-  quad.renderOrder = -10
+  quad.renderOrder = 1e6
   return quad
 }
 

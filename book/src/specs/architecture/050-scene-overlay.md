@@ -49,14 +49,29 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
    `attendeeColors` follow people order (the order of the bar dots); specs are cached by
    festival id, segment, days, camping, music style and attendee colours, and the cache is
    pruned to the stages on screen.
-3. `measureGrid` skips bars without a box (collapsed behind "+N") and bars hidden by
+3. Publishing (Three.js optimisation pass): a pass whose result equals the last published one
+   (`sameLayout`: same stage keys, days and first date in order, same spec objects, boxes and free
+   heights within 0.5 px, same `viewTop`) publishes nothing, so neither React nor the engine does
+   any work; a pass started by the `ResizeObserver` always publishes (a still canvas resized with
+   unchanged boxes must redraw). A new layout goes first to the `onLayout` sink, called from the
+   measure rAF itself, which `SceneOverlay` wires to `engine.setStages`: the canvas draws in the
+   frame the cells moved. React state then only feeds the memoised `StageMarker` mirrors.
+   After an attendance-only change ("Je viens"), the new attendance is applied after the next
+   paint (`afterPaint`: rAF then `setTimeout(0)`), so the toggled label paints before the scene
+   re-seed (T083).
+4. One measure pass reads the scroller box once, queries the day cells and the bars once each
+   (bars bucketed by cell with `closest`, no layout read), starts the row scan at the binary-search
+   index `topWeekIndex` and returns `viewTop`. The id map, start dates and attendee lookups are
+   rebuilt only when the identity of `festivals`, `people` or `attendance` changes.
+5. `measureGrid` skips bars without a box (collapsed behind "+N") and bars hidden by
    `visibility` (FullCalendar's measuring copies, which have a real box and would otherwise
    steal days from the visible top bar).
 
 ## Engine loading and state
 
-- `SceneOverlay.tsx` imports `./engine/scene-engine` with `import()` only when scenes are on,
-  after the first measure and an idle period (`requestIdleCallback`, fallback 200 ms). Below
+- `SceneOverlay.tsx` starts `import('./engine/scene-engine')` at the first idle period once
+  scenes are on (`requestIdleCallback` with a 1500 ms timeout, fallback 200 ms), without waiting
+  for the first measure; the canvas and the engine are created only after that measure. Below
   `SCENES_QUERY` the root says `off` / ready and nothing is requested.
 - The overlay owns `off`, `loading` and `unsupported`; the engine owns `running`, `still`,
   `paused` and `lost` (data-model.md "Runtime state"). A failed import or a thrown
@@ -85,7 +100,8 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
 | `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the frame loop and the governor fed by its draws |
-| `build-scene.ts` | `buildScene(spec, size?)`: scene and tilted orthographic camera of one stage (research R19 scaling rule), lights, sky, ground, one group per prop, one chibi per `CharacterSpec`; the kind's layout comes from a `KindStage` |
+| `build-scene.ts` | `buildScene(spec, size?)`: the stage root (a `Group` named `stage`) and tilted orthographic camera of one stage (research R19 scaling rule), sky, ground, one group per prop, one chibi per `CharacterSpec`, its character instances and `retint`; the kind's layout comes from a `KindStage` |
+| `instancing.ts` | `createCharacterInstances(root)`: the opaque chibi parts drawn as `InstancedMesh` batches (see "Drawing cost") |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
 | `props.ts` | the `Piece`, `StageFrame` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
 | `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, T081's `waver` / `clapper` / `shuffler`, the DJ `booth`, prop layout, crowd placement, dust, the shared drop and the `confetti` gag |
@@ -122,15 +138,36 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   still time (same picture); later draws complete the cache. A switch to still mode with ~10
   stages used to fill every target in one frame, ~0.9 s under SwiftShader (T061).
 - Prewarm (T061): at creation, and again after a context restore, the engine builds one sample
-  stage per kind (river, dancefloor, the first seeded id that rolls circus) and
-  `renderer.prewarm` compiles their programs for the canvas and for a still target (linear
-  output, separate program variants), plus the blit quad. The samples are kept, never drawn,
-  until `dispose`: disposing them would release the cached programs. A kind first scrolled into
-  view, or a switch to still mode, then compiles nothing mid-scroll.
+  stage per kind (`sampleSpecs`: for each kind the first seeded id with the most props, so the
+  festoon rope and halos, the mandala chords and the bushes are in) and `renderer.prewarm`
+  compiles their programs, character instances included, for the canvas at once, plus the blit
+  quad with a map (the variant every still blit uses). The still-target variants (linear output)
+  are compiled at once too, unless the GPU links in parallel (`KHR_parallel_shader_compile`):
+  then everything goes through `compileAsync` (capped at 3 s, the engine holds its draws, not
+  ready, until it settles) and the target variants wait for an idle period (`requestIdleCallback`,
+  2 s timeout; at once in still mode). Without parallel linking (SwiftShader) a compile blocks
+  wherever it runs: deferred to idle, it landed on the first drag step after ready (~1 s). The samples
+  are kept, never drawn, until `dispose`: disposing them would release the cached programs. A kind
+  first scrolled into view, or a switch to still mode, then compiles nothing mid-scroll;
+  `tests/unit/scene-prewarm.test.ts` checks that the samples draw every program variant 120
+  varied festivals draw.
 - `setStages` draws synchronously, so the canvas matches the DOM measured in the same frame.
   A stage-set change (the `festivalId:segment` keys, or a spec object, which `useStages` caches)
   rebuilds only the changed scenes and flips readiness to `false`, then `true` after the draw of
-  every visible stage; boxes moving on scroll only redraw.
+  every visible stage; boxes moving on scroll only redraw. A new scene is built at its real box
+  size, so it is laid out once. A spec that differs only by outfits and attendees
+  (`sameSceneButOutfits`, an attendance change) is recoloured in place by `BuiltScene.retint`
+  (outfit materials swapped, jumps re-attached, still picture dropped with `renderer.forget`)
+  instead of rebuilt; retint refuses when a changed outfit also paints gear (`OUTFIT_GEAR`:
+  the circus stilts), and the stage is then rebuilt.
+- A frame drawn by `setStages` counts for the loop (`FrameLoop.touch`, in rAF time), so a scroll
+  frame is never drawn twice; a `setStages` that changes nothing (same items, `viewTop`) within one
+  frame period leaves the draw to the loop. Layout draws report no gap to the governor: its
+  lateness comes only from the loop's own frames (research R11, perf pass note). In still mode the
+  "same picture" check compares items identity, `viewTop` and the canvas size, no string key.
+- The canvas size is read at creation and then from a `ResizeObserver` (which asks for a redraw),
+  never per frame; a size of 0 is read again at the next draw (the card canvas is created detached
+  and appended later). Without `ResizeObserver` it is read per draw.
 - `webglcontextlost` → `lost`; `webglcontextrestored` rebuilds every scene from its spec (programs
   and buffers died with the context) and resumes (FR-024).
 - `dispose` stops the loop, disposes every scene and the renderer, then calls `forceContextLoss`
@@ -140,6 +177,56 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   rounded window (16 px radius, 4 px inset) the shader discards, so the sand shows through the
   transparent canvas. The window edge stays a hard `discard`: the T047 screenshots at 1280×800
   and 1920×1080 show no visible stair-stepping at 1×.
+
+## Drawing cost (Three.js optimisation pass)
+
+The pass changed how the scenes are drawn, never what is drawn (owner rule, beauty first): same
+crowds, moves, props, colours, gags and still pictures, checked by pixel diffs against captures
+taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optimisation pass").
+
+- **One shared scene.** The renderer owns one `THREE.Scene` holding `sceneLights()`; each stage
+  root (`BuiltScene.scene`, a `Group`) and its instance group are attached for their render and
+  removed after it. With one lights state per stage, three re-resolved every shared material's
+  program once per stage and frame.
+- **Character instancing.** `createCharacterInstances(root)` collects every mesh under a
+  `character` group (drummers, dj and gag guests included) whose material is a plain opaque rim
+  toon or ink `MeshBasicMaterial`, and groups them by (geometry, class) into `InstancedMesh`
+  batches with a per-instance colour; the sources move to layer 1 (kept for their colours and the
+  unit tests, never drawn). Each render `sync()` copies every source's `matrixWorld`; a source
+  hidden through any ancestor gets a zero-scale matrix, and a swapped material is re-read. The
+  instanced rim material patches the normal to `transpose(inverse(mat3(instanceMatrix)))`:
+  three's default is wrong for sheared matrices (a head turning in a squashed body) and moved the
+  toon bands; the patch throws if three's chunk changes. Transparent parts (cheeks, shadows) stay
+  ordinary meshes so the transparent sort does not change. The group lives outside
+  `BuiltScene.scene`.
+- **Face.** The eyes and smile are one shared module-level geometry (`FACE_INK`), the two cheeks
+  another (`FACE_BLUSH`), with each part's transform baked in: two meshes per face instead of five.
+- **Baked static props.** Parts that never move after `layout()` are marked `rigid()`, and
+  `bakeStatic(root)` merges them per prop group into at most one vertex-colour rim toon mesh
+  (`toonVertexColors`, key `rim-vc`) and one vertex-colour flat mesh, in their original add order
+  (coplanar overlaps win as before; mirrored parts get their winding flipped). Only plain cached
+  looks are baked (toon or basic, front side, opaque, no map); lycra, glows, gloss, mapped
+  fabrics and anything an update or gag moves are not. Contract: never mark `rigid()` a part an
+  update or gag animates, nor its ancestors. The originals stay as layer-1 proxies with
+  `matrixAutoUpdate` off. The stage owns the baked geometries and frees them on the next layout
+  and in `KindStage.dispose()`. The tent finial (disc and rays) is one shared baked mesh; the
+  festoon halos are one `InstancedMesh` (same additive material and order).
+- **Sky.** The sky is drawn last among opaque objects (`renderOrder` 1e6, depth test, no depth
+  write) and its quad is cropped in the vertex shader to the band above the horizon (minus 2 px)
+  plus the two bottom corner squares where the ground's rounded corners leave slivers, so pixels
+  the ground covers are never shaded. `vUv` keeps the same linear map.
+- **Lycra.** Translucent double-sided lycra is planar, so it draws in one pass
+  (`forceSinglePass`) instead of back then front.
+- **Tessellation.** Features a few pixels wide use fewer segments (named constants in
+  `characters.ts`: eye and cheek 6×4, hand 8×5, smile 4×8, ball 8×6); heads (18×14), hair
+  (18×10) and bush or tree blobs (18×14) keep their outline (research R19 note on the pass).
+- **Caches and allocations.** Big-top fabrics are an LRU capped at `RAINBOW_CAP` (64, above what
+  a screen shows); hot update paths use indexed loops and scratch objects (`stretch`,
+  `playingGag(gags, time, out)`), the renderer reuses its clip rect and size objects and caches
+  the visible count per items, `viewTop` and size.
+- **Bench hook.** One `drawAll` is one frame for `renderer.info` (`autoReset` off, reset at the
+  start of each draw). Only under automation (`navigator.webdriver`) the canvas gets
+  `__fftSceneInfo()`, read by `tests/e2e/perf-scenes.spec.ts` (`npm run bench`).
 
 ## Frame-time governor
 
@@ -344,13 +431,20 @@ Each `SceneSpec` carries seeded `gags` (`at` seconds, kind from the scene kind; 
 sits over it in a `bg-dusk/85` pill, outside the hidden box.
 
 - Desktop (`SCENES_QUERY`): after the sheet content's open animation (`getAnimations().finished`)
-  and one rAF, it imports `scene-engine` and creates a second engine on its own canvas with
-  `prewarm: false`. It draws `sceneSpec({ segment: -1, days: 7 })` with the kind's card cap (16
+  and one rAF, it imports `scene-engine` and borrows the page's one warm card engine
+  (`card-engine.ts`, `acquireCardEngine`): a module-level canvas and engine created on first use
+  with `prewarm: false`, its canvas appended into the card box. It draws `sceneSpec({ segment: -1, days: 7 })` with the kind's card cap (16
   dancers, 8 acts or 9 campers), camera fit `freeHeight` 104 px (ground under the dates pill). The canvas fades in
   over `--dur-glow`; `data-scenes-ready` mirrors the engine's readiness.
-- Two contexts at most: the calendar overlay and the card. The card engine is disposed when the
-  card unmounts (sheet closed, other festival), follows reduced motion with `setMode`, a governor
-  step through `detailOf(level).maxCharacters`, and the sheet width through a `ResizeObserver`.
+- Two contexts at most: the calendar overlay and the card. When the card unmounts (sheet closed,
+  other festival) its lease is released: the canvas is detached and the stage parked off view, so
+  the engine is `paused` (loop stopped, SC-010) but keeps its programs for the next card. The
+  engine is freed after 30 s idle (a new open cancels it), on a hidden tab while idle, on a lost
+  context, and after a governor step down (the next card then starts at full detail). A newer
+  owner takes the engine over; a stale release does nothing. The card follows reduced motion with
+  `setMode`, a governor step through `detailOf(level).maxCharacters`, and the sheet width through
+  a `ResizeObserver`. A "Je viens" toggle (same lease and width, new spec) calls `setStages` after
+  the next paint, so the label paints first (T083).
 - Phone: gradient only, no canvas, ready at once. Desktop without WebGL: the import or
   `createSceneEngine` fails, the canvas is removed and ready turns `true` then (no probe context).
 

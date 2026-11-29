@@ -10,7 +10,7 @@ import type { CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { G, mesh, toon, type Chibi } from '../characters'
-import { flagBanner, flat, LIME, lycraFlower, lycraSail, mandala, PINK, speaker, starGeometry, stripedToon, VIOLET, WOOD, type KindStage, type Piece } from '../props'
+import { bakeStatic, flagBanner, flat, LIME, lycraFlower, lycraSail, mandala, PINK, speaker, starGeometry, stripedToon, VIOLET, WOOD, type KindStage, type Piece } from '../props'
 import { GAG_S, registerGags, type GagNow } from './gags'
 
 /** Shared by the crowd: the drop makes the whole floor jump at once. */
@@ -236,9 +236,7 @@ function beams(): { group: THREE.Group; update(t: number): void } {
   return {
     group,
     update(t) {
-      pivots.forEach((pivot, i) => {
-        pivot.rotation.z = (i - 1.5) * 0.38 + Math.sin(t * 0.9 + i * 1.7) * 0.22
-      })
+      for (let i = 0; i < pivots.length; i++) pivots[i].rotation.z = (i - 1.5) * 0.38 + Math.sin(t * 0.9 + i * 1.7) * 0.22
     },
   }
 }
@@ -275,7 +273,7 @@ function dj(c: Chibi): Piece {
       c.body.position.y = 0.2 + Math.abs(Math.sin(b * Math.PI)) * 0.02
       c.armL.rotation.set(-1.1 + Math.sin(t * 9) * 0.12, 0, -0.2)
       c.armR.rotation.set(0, 0, 2.6 + Math.sin((b * Math.PI) / 2) * 0.15)
-      leds.forEach((led, i) => (led.visible = (Math.floor(b * 2) + i) % 3 !== 0))
+      for (let i = 0; i < leds.length; i++) leds[i].visible = (Math.floor(b * 2) + i) % 3 !== 0
       lights.update(t)
     },
   }
@@ -319,7 +317,7 @@ const DUST = 40
 const dustMat = new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
 
 /** Sparkles drifting up over the floor: the one geometry a dancefloor stage owns. */
-function dust(): { points: THREE.Points; seeds: number[][]; update(t: number): void } {
+function dust(): { points: THREE.Points; seeds: Float64Array; update(t: number): void } {
   const geometry = new THREE.BufferGeometry()
   const positions = new THREE.BufferAttribute(new Float32Array(DUST * 3), 3)
   const colors = new THREE.BufferAttribute(new Float32Array(DUST * 3), 3)
@@ -331,12 +329,16 @@ function dust(): { points: THREE.Points; seeds: number[][]; update(t: number): v
   geometry.setAttribute('position', positions).setAttribute('color', colors)
   const points = new THREE.Points(geometry, dustMat)
   points.frustumCulled = false
-  const seeds: number[][] = []
+  // x, y, z, phase per sparkle, filled by the layout; typed (64-bit, same maths as before) so the frame loop reads it without iterators.
+  const seeds = new Float64Array(DUST * 4)
   return {
     points,
     seeds,
     update(t) {
-      seeds.forEach(([x, y, z, ph], i) => positions.setXYZ(i, x + Math.sin(t * 0.3 + ph) * 0.2, (y + t * 0.08) % 2.4, z))
+      for (let i = 0; i < DUST; i++) {
+        const k = i * 4
+        positions.setXYZ(i, seeds[k] + Math.sin(t * 0.3 + seeds[k + 3]) * 0.2, (seeds[k + 1] + t * 0.08) % 2.4, seeds[k + 2])
+      }
       positions.needsUpdate = true
     },
   }
@@ -469,7 +471,7 @@ function confettiGag(seed: number) {
  * characters' scale, so props keep their size relative to the crowd on small stages.
  */
 export function dancefloorStage(
-  scene: THREE.Scene,
+  scene: THREE.Object3D,
   spec: SceneSpec,
   groups: Map<Prop, THREE.Group>,
   seed: number,
@@ -482,6 +484,8 @@ export function dancefloorStage(
   scene.add(air.points, confetti.group)
   let gag: GagNow | null = null
   let pieces: Piece[] = []
+  // Baked rigid parts of the prop groups (G3): this stage owns them until the next layout.
+  let baked: THREE.BufferGeometry[] = []
   let djX = 0
   const drop = (() => {
     const rng = mulberry32(seed + 1)
@@ -507,6 +511,7 @@ export function dancefloorStage(
       djX = THREE.MathUtils.clamp((spec.sunX - 0.5) * width, -width * 0.2, width * 0.2)
       stage.sunX = djX / width + 0.5
       pieces = []
+      for (const geometry of baked) geometry.dispose()
       for (const group of groups.values()) group.clear()
 
       const fan = lycraFlower(CANOPY, Math.min(2.1 * scale, width * 0.22))
@@ -556,8 +561,14 @@ export function dancefloorStage(
       web.obj.position.set(THREE.MathUtils.clamp(djX + side * 2.5 * scale, -edge + radius, edge - radius), 0, -1.55)
       add('mandala', web)
 
-      air.seeds.length = 0
-      for (let i = 0; i < DUST; i++) air.seeds.push([range(rng, -width / 2, width / 2), range(rng, 0, 2.4), range(rng, -1, 0.6), rng() * 6])
+      // Same draw order as the seeds' former [x, y, z, phase] tuples.
+      for (let i = 0; i < DUST * 4; i += 4) {
+        air.seeds[i] = range(rng, -width / 2, width / 2)
+        air.seeds[i + 1] = range(rng, 0, 2.4)
+        air.seeds[i + 2] = range(rng, -1, 0.6)
+        air.seeds[i + 3] = rng() * 6
+      }
+      baked = [...groups.values()].flatMap(bakeStatic)
     },
     characterX(character, usable) {
       if (character.activity === 'dj') return djX
@@ -577,6 +588,7 @@ export function dancefloorStage(
       confetti.update(gag)
     },
     dispose() {
+      for (const geometry of baked) geometry.dispose()
       air.points.geometry.dispose()
       confetti.dispose()
     },

@@ -1,7 +1,7 @@
 // Scene overlay of the calendar (003 Story 2, contracts/ui-delta.md "Festival scenes"): the root
 // always mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage
 // as an invisible marker for the tests. It sits behind the scroller and never takes the pointer.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
@@ -9,7 +9,7 @@ import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-med
 import { detailOf, type DetailLevel } from './governor'
 import type { EngineState, SceneEngine } from './engine/scene-engine'
 import { watchGags } from './gag-mirror'
-import { stageKeyOf, useStages, type SceneStage } from './useStages'
+import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
 type SceneState = 'off' | 'loading' | 'unsupported' | EngineState
@@ -30,18 +30,49 @@ const LOADING: Status = { state: 'loading', ready: false }
 const UNSUPPORTED: Status = { state: 'unsupported', ready: true }
 // Fallback where `requestIdleCallback` is missing (Safari): first paint is long done by then (R11).
 const IDLE_FALLBACK_MS = 200
+// A busy boot never starves the idle callback: the 5 s loader cap is not the only bound (perf R6).
+const IDLE_TIMEOUT_MS = 1500
 
 /** Runs `run` once the browser is idle; returns the cancel function. */
 function whenIdle(run: () => void): () => void {
   if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(run)
+    const id = window.requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS })
     return () => window.cancelIdleCallback(id)
   }
   const id = window.setTimeout(run, IDLE_FALLBACK_MS)
   return () => window.clearTimeout(id)
 }
 
-function StageMarker({ box, spec, jump, gag }: SceneStage & { jump: boolean; gag: Gag | undefined }) {
+// Specs are immutable and kept across scroll frames: count their attendee characters once.
+const attendeeCounts = new WeakMap<SceneSpec, number>()
+
+function attendeeCharacters(spec: SceneSpec): number {
+  let count = attendeeCounts.get(spec)
+  if (count === undefined) {
+    count = spec.characters.filter((c) => c.attendee !== null).length
+    attendeeCounts.set(spec, count)
+  }
+  return count
+}
+
+type MarkerProps = SceneStage & { jump: boolean; gag: Gag | undefined }
+
+function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
+  return (
+    a.spec === b.spec &&
+    a.jump === b.jump &&
+    a.gag === b.gag &&
+    a.box.festivalId === b.box.festivalId &&
+    a.box.segment === b.box.segment &&
+    a.box.left === b.box.left &&
+    a.box.top === b.box.top &&
+    a.box.right === b.box.right &&
+    a.box.bottom === b.box.bottom
+  )
+}
+
+// Test and a11y mirror only: memoised so a gag, a jump or one moved stage re-renders one marker.
+const StageMarker = memo(function StageMarker({ box, spec, jump, gag }: MarkerProps) {
   return (
     <div
       data-testid="scene-stage"
@@ -49,7 +80,7 @@ function StageMarker({ box, spec, jump, gag }: SceneStage & { jump: boolean; gag
       data-segment={box.segment}
       data-scene-kind={spec.kind}
       data-characters={spec.characters.length}
-      data-attendee-characters={spec.characters.filter((c) => c.attendee !== null).length}
+      data-attendee-characters={attendeeCharacters(spec)}
       data-gag-at={spec.gags[0]?.at}
       data-gag={gag}
       data-jump={jump || undefined}
@@ -57,7 +88,7 @@ function StageMarker({ box, spec, jump, gag }: SceneStage & { jump: boolean; gag
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
     />
   )
-}
+}, sameMarker)
 
 export function SceneOverlay({ scrollerRef, festivals, people, attendance }: SceneOverlayProps) {
   const scenesOn = useMediaQuery(SCENES_QUERY)
@@ -92,16 +123,23 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       ),
     [],
   )
-  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump }, scenesOn)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
   const engine = useRef<SceneEngine | null>(null)
+  // Latest layout of the measure frame (the `layout` state renders one task later).
+  const latest = useRef<StagesLayout | null>(null)
+  const onLayout = useCallback((next: StagesLayout) => {
+    latest.current = next
+    engine.current?.setStages(next.stages, next.viewTop)
+  }, [])
+  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump, onLayout }, scenesOn)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
   const stillRef = useRef(still)
   const measured = layout !== null
 
-  // Import after the calendar's first layout and an idle period, never below SCENES_QUERY (R7, R11).
+  // Download and evaluate the chunk at the first idle period, while the calendar lays out; the
+  // engine itself still waits for the first measure. Never below SCENES_QUERY (R7, R11).
   useEffect(() => {
-    if (!scenesOn || !measured || engineModule || status.state === 'unsupported') return
+    if (!scenesOn || engineModule || status.state === 'unsupported') return
     let live = true
     const cancel = whenIdle(() => {
       import('./engine/scene-engine')
@@ -112,9 +150,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       live = false
       cancel()
     }
-  }, [scenesOn, measured, engineModule, status.state])
+  }, [scenesOn, engineModule, status.state])
 
-  // The canvas exists once the chunk is here; the engine lives as long as that canvas does.
+  // The canvas exists once the chunk is here and the grid measured; the engine lives as long as it.
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (!scenesOn || !engineModule || !canvas) return
@@ -128,6 +166,8 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       setStatus(UNSUPPORTED)
       return
     }
+    // Later layouts arrive through onLayout; the one measured before the engine existed, here.
+    if (latest.current) engine.current.setStages(latest.current.stages, latest.current.viewTop)
     return () => {
       engine.current?.dispose()
       engine.current = null
@@ -136,19 +176,16 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       setStatus(LOADING)
       setDetail(0)
     }
-  }, [scenesOn, engineModule])
+  }, [scenesOn, engineModule, measured])
 
   useLayoutEffect(() => {
     stillRef.current = still
     engine.current?.setMode(still ? 'still' : 'running')
   }, [still])
-  useLayoutEffect(() => {
-    if (layout) engine.current?.setStages(layout.stages, layout.viewTop)
-  }, [layout, engineModule])
 
   const shown: Status = scenesOn ? status : { state: 'off', ready: true }
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
-  const withCanvas = scenesOn && engineModule !== null && shown.state !== 'unsupported'
+  const withCanvas = scenesOn && measured && engineModule !== null && shown.state !== 'unsupported'
   const mirror = { 'data-scene-state': shown.state, 'data-scenes-ready': String(shown.ready) }
   // T082: the page loader leaves on the first ready (no fade when no scene can ever draw).
   useEffect(() => {

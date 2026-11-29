@@ -10,7 +10,7 @@ import type { Activity, CharacterSpec, Prop, SceneSpec } from '@/domain/scene-sp
 import { mulberry32, pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { chibi, G, mesh, stretch, toon, type Chibi } from '../characters'
-import { arc, campfire, circusRing, festoon, flat, gagMarks, guestChibi, hippieTent, PINK, stripedToon, VIOLET, WOOD, type KindStage, type Piece } from '../props'
+import { arc, bakeStatic, campfire, circusRing, festoon, flat, gagMarks, guestChibi, hippieTent, PINK, rigid, stripedToon, VIOLET, WOOD, type KindStage, type Piece } from '../props'
 import { actGag, GAG_S, registerGags, setActGag, type GagNow } from './gags'
 
 // Half the width an act sweeps (local units, before the characters' scale): poi orbit, stilt walk,
@@ -174,7 +174,8 @@ function poi(c: Chibi, spec: CharacterSpec, rng: Rng): Piece {
     update(t) {
       c.root.rotation.y = Math.sin(t * 0.6 + ph) * 0.35
       c.root.position.y = Math.abs(Math.sin(t * 2.6)) * 0.03
-      heads.forEach(({ side, hand, orb, string, long, short }, k) => {
+      for (let k = 0; k < heads.length; k++) {
+        const { side, hand, orb, string, long, short } = heads[k]
         const a = t * sp * side + ph + k * Math.PI * 0.5
         at.set(hand.x + Math.cos(a) * 0.3, hand.y + Math.sin(a) * 0.3, 0.16)
         orb.position.copy(at)
@@ -182,7 +183,7 @@ function poi(c: Chibi, spec: CharacterSpec, rng: Rng): Piece {
         // A torus arc starts at angle 0 and runs counter-clockwise: rotate it so it ends on the head.
         long.rotation.z = side > 0 ? a - 2.2 : a
         short.rotation.z = side > 0 ? a - 0.9 : a
-      })
+      }
       c.armL.rotation.set(-0.9, 0, -0.9)
       c.armR.rotation.set(-0.9, 0, 0.9)
     },
@@ -509,6 +510,8 @@ function guestAct(kind: 'jugglerDrop' | 'slacklineFall', rng: Rng) {
 export function circusStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed: number, scale: number): KindStage {
   let pieces: Piece[] = []
   let rope: (() => void) | null = null
+  // Baked rigid parts of the prop groups (G3): this stage owns them until the next layout.
+  let baked: THREE.BufferGeometry[] = []
   const xs = new Map<CharacterSpec, number>()
   // Own stream for the guests, so adding them never shifted the troupe's looks or props.
   const guestRng = mulberry32(seed + 11)
@@ -541,6 +544,7 @@ export function circusStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, see
       pieces = []
       rope?.()
       rope = null
+      for (const geometry of baked) geometry.dispose()
       for (const group of groups.values()) group.clear()
 
       // The troupe: slots as wide as each act sweeps, centred near a seeded point, inside the stage.
@@ -589,10 +593,11 @@ export function circusStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, see
       rope = string.dispose
       add('festoon', string)
       for (const side of [-1, 1]) {
-        const pole = mesh(G.cyl, toon(WOOD), side * poleX, 0.61 * scale, -1.25)
+        const pole = rigid(mesh(G.cyl, toon(WOOD), side * poleX, 0.61 * scale, -1.25))
         pole.scale.set(0.022 * scale, 1.22 * scale, 0.022 * scale)
         add('festoon', pole)
       }
+      baked = [...groups.values()].flatMap(bakeStatic)
     },
     characterX: (character) => xs.get(character) ?? 0,
     update(t) {
@@ -607,6 +612,7 @@ export function circusStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, see
     },
     dispose() {
       rope?.()
+      for (const geometry of baked) geometry.dispose()
     },
   }
 }

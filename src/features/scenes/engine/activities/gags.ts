@@ -14,12 +14,20 @@ export interface GagNow {
   u: number
 }
 
-/** The gag of `gags` playing at engine `time` (raw rAF seconds, taken modulo 600 s), or null. */
-export function playingGag(gags: SceneSpec['gags'], time: number): GagNow | null {
+/**
+ * The gag of `gags` playing at engine `time` (raw rAF seconds, taken modulo 600 s), or null. With
+ * `out` (one per player, reused every frame) it is filled in place instead of allocated.
+ */
+export function playingGag(gags: SceneSpec['gags'], time: number, out?: GagNow): GagNow | null {
   const t = ((time % LOOP_S) + LOOP_S) % LOOP_S
   for (const gag of gags) {
     if (gag.at > t) break
-    if (t < gag.at + GAG_S) return { kind: gag.kind, u: (t - gag.at) / GAG_S }
+    if (t >= gag.at + GAG_S) continue
+    const u = (t - gag.at) / GAG_S
+    if (!out) return { kind: gag.kind, u }
+    out.kind = gag.kind
+    out.u = u
+    return out
   }
   return null
 }

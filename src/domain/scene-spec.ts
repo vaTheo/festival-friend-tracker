@@ -246,3 +246,22 @@ export function sceneSpec(input: SceneInput): SceneSpec {
 
   return { kind, kindFromRule: fromRule, sky, sunX, characters, props, stillTime, gags: gagSchedule(input, kind) }
 }
+
+function sameRecord<T extends object>(a: T, b: T): boolean {
+  const keys = Object.keys(a) as (keyof T)[]
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+
+/**
+ * True when `a` and `b` draw the same stage except for who wears which shirt: an attendance change
+ * moves only `outfit` and `attendee` (every draw is constant, see `slots`), so the engine recolours
+ * the built stage in place instead of rebuilding it (003 perf pass R4).
+ */
+export function sameSceneButOutfits(a: SceneSpec, b: SceneSpec): boolean {
+  if (a === b) return true
+  if (a.kind !== b.kind || a.kindFromRule !== b.kindFromRule || a.sunX !== b.sunX || a.stillTime !== b.stillTime) return false
+  if (!sameRecord(a.sky, b.sky) || a.characters.length !== b.characters.length) return false
+  if (a.props.length !== b.props.length || a.props.some((prop, i) => prop !== b.props[i])) return false
+  if (a.gags.length !== b.gags.length || a.gags.some((gag, i) => !sameRecord(gag, b.gags[i]))) return false
+  return a.characters.every((character, i) => sameRecord({ ...character, outfit: '', attendee: null }, { ...b.characters[i], outfit: '', attendee: null }))
+}

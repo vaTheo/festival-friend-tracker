@@ -10,7 +10,7 @@ import type { Activity, CharacterSpec, Prop, SceneSpec } from '@/domain/scene-sp
 import { mulberry32, pick, range } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { G, mesh, stretch, toon, type Chibi } from '../characters'
-import { arc, bush, campfire, flat, guestChibi, jetty, LIME, PINK, stripedToon, tipi, VIOLET, WOOD, type KindStage, type Piece, type StageFrame } from '../props'
+import { arc, bakeStatic, bush, campfire, flat, guestChibi, jetty, LIME, PINK, stripedToon, tipi, VIOLET, WOOD, type KindStage, type Piece, type StageFrame } from '../props'
 import { waterMaterial } from '../shaders'
 import { GAG_S, registerGags, type GagNow } from './gags'
 
@@ -205,7 +205,7 @@ function tree(rng: Rng): THREE.Group {
   trunk.scale.set(0.05, 0.9, 0.05)
   group.add(trunk)
   for (let i = 0; i < 3; i++) {
-    const crown = mesh(G.head, toon(pick(rng, FOLIAGE)), (i - 1) * 0.18, 1.0 + (i === 1 ? 0.12 : 0), 0)
+    const crown = mesh(G.blob, toon(pick(rng, FOLIAGE)), (i - 1) * 0.18, 1.0 + (i === 1 ? 0.12 : 0), 0)
     crown.scale.setScalar(range(rng, 1.25, 1.55))
     group.add(crown)
   }
@@ -355,11 +355,11 @@ function guitar(c: Chibi, spec: CharacterSpec, rng: Rng, ownFire: boolean): Piec
       c.head.rotation.z = Math.sin(t * 1.6 + ph) * 0.12
       c.armR.rotation.set(-0.55 + Math.sin(t * 10 * spec.speed) * 0.2, 0, 0.15)
       c.armL.rotation.set(-0.9, 0, -0.55)
-      notes.forEach((n, i) => {
+      for (let i = 0; i < notes.length; i++) {
         const u = (((t * 0.45 + i / 3 + ph) % 1) + 1) % 1
-        n.position.set(-0.2 + Math.sin(u * 6 + i) * 0.12, 0.75 + u * 0.7, 0.1)
-        n.scale.setScalar(Math.sin(u * Math.PI))
-      })
+        notes[i].position.set(-0.2 + Math.sin(u * 6 + i) * 0.12, 0.75 + u * 0.7, 0.1)
+        notes[i].scale.setScalar(Math.sin(u * Math.PI))
+      }
     },
   }
 }
@@ -520,6 +520,8 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
   water.rotation.x = -Math.PI / 2
   water.position.y = 0.015
   let pieces: Piece[] = []
+  // Baked rigid parts of the prop groups (G3): this stage owns them until the next layout.
+  let baked: THREE.BufferGeometry[] = []
   const xs = new Map<CharacterSpec, number>()
   const splash = splashGag(seed, scale)
   let gag: GagNow | null = null
@@ -542,6 +544,7 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
       const rng = mulberry32(seed)
       const half = width / 2
       pieces = []
+      for (const geometry of baked) geometry.dispose()
       for (const group of groups.values()) {
         group.clear()
         group.position.set(0, 0, 0)
@@ -604,6 +607,7 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
         groups.get('campfire')?.add(fire.obj)
         pieces.push(fire)
       }
+      baked = [...groups.values()].flatMap(bakeStatic)
     },
     characterX: (character) => xs.get(character) ?? 0,
     update(t) {
@@ -612,6 +616,7 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
       splash.update(gag)
     },
     dispose() {
+      for (const geometry of baked) geometry.dispose()
       water.geometry.dispose()
       water.material.dispose()
     },

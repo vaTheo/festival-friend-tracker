@@ -2,6 +2,7 @@
 // `chibi` and geometry table): shared geometries, one cached toon material per colour, so a scene
 // owns no GPU resource of its own and disposing a stage frees nothing shared.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
   CORAL,
   DUSK,
@@ -56,17 +57,113 @@ export function toon(color: string): THREE.MeshToonMaterial {
   return material
 }
 
+let toonVC: THREE.MeshToonMaterial | null = null
+
+/** The `toon` look with the colour per vertex (white × the baked linear colour): one draw for many parts. */
+export function toonVertexColors(): THREE.MeshToonMaterial {
+  if (toonVC) return toonVC
+  toonVC = new THREE.MeshToonMaterial({ color: WHITE, gradientMap, vertexColors: true })
+  toonVC.onBeforeCompile = addRim
+  toonVC.customProgramCacheKey = () => 'rim-vc'
+  return toonVC
+}
+
+/**
+ * One geometry for `parts` (meshes under `root`, matrices baked relative to it), each part's
+ * material colour (linear, as the shader reads it) in a `color` attribute. Parts keep their order,
+ * so coplanar overlaps resolve as when they were drawn one after the other; `normals` false drops
+ * them for unlit materials.
+ */
+export function bakeParts(parts: readonly THREE.Mesh[], root: THREE.Object3D, normals: boolean): THREE.BufferGeometry {
+  let vertices = 0
+  let indices = 0
+  for (const part of parts) {
+    const count = part.geometry.getAttribute('position').count
+    vertices += count
+    indices += part.geometry.index ? part.geometry.index.count : count
+  }
+  // Written straight into the merged arrays (layouts re-bake on every resize): no per-part clones.
+  const position = new Float32Array(vertices * 3)
+  const normal = normals ? new Float32Array(vertices * 3) : null
+  const color = new Float32Array(vertices * 3)
+  const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices)
+  const relative = new THREE.Matrix4()
+  const turn = new THREE.Matrix3()
+  const v = new THREE.Vector3()
+  let base = 0
+  let at = 0
+  for (const part of parts) {
+    part.updateMatrix()
+    relative.copy(part.matrix)
+    for (let node = part.parent; node && node !== root; node = node.parent) {
+      node.updateMatrix()
+      relative.premultiply(node.matrix)
+    }
+    turn.getNormalMatrix(relative)
+    const source = part.geometry
+    const from = source.getAttribute('position')
+    const normalFrom = source.getAttribute('normal')
+    const { r, g, b } = (part.material as THREE.MeshBasicMaterial).color
+    for (let i = 0; i < from.count; i++) {
+      const k = (base + i) * 3
+      v.fromBufferAttribute(from, i).applyMatrix4(relative)
+      position[k] = v.x
+      position[k + 1] = v.y
+      position[k + 2] = v.z
+      if (normal) {
+        v.fromBufferAttribute(normalFrom, i).applyNormalMatrix(turn)
+        normal[k] = v.x
+        normal[k + 1] = v.y
+        normal[k + 2] = v.z
+      }
+      color[k] = r
+      color[k + 1] = g
+      color[k + 2] = b
+    }
+    // A mirrored part would turn inside out once baked: three flips the winding per object, not per vertex.
+    const flip = relative.determinant() < 0
+    const count = source.index ? source.index.count : from.count
+    for (let i = 0; i < count; i++) {
+      const corner = flip && i % 3 ? (i % 3 === 1 ? i + 1 : i - 1) : i
+      index[at + i] = base + (source.index ? source.index.getX(corner) : corner)
+    }
+    base += from.count
+    at += count
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3))
+  if (normal) geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
+  geometry.setAttribute('color', new THREE.BufferAttribute(color, 3))
+  geometry.setIndex(new THREE.BufferAttribute(index, 1))
+  return geometry
+}
+
+// Segment counts sized to what the stage shows (003 perf pass, G4): a face feature is 2–4 px wide
+// at 1×, so its sphere needs few facets. Each is its own constant so one can be reverted alone.
+const EYE_SEGMENTS = [6, 4] as const
+const HAND_SEGMENTS = [8, 5] as const
+const SMILE_SEGMENTS = [4, 8] as const
+const BALL_SEGMENTS = [8, 6] as const
+// Bushes and tree crowns keep the former head's 18 × 14: at 12 × 8 or 16 × 12 their toon band edges
+// moved by a pixel (diff-gated), so they no longer share the lighter head.
+const BLOB_SEGMENTS = [18, 14] as const
+// Heads and hair keep their 18-segment outline: at 16 the card stage heads (~33 px wide) showed
+// faint outline rings (integration review, beauty first).
+const HEAD_SEGMENTS = [18, 14] as const
+const HAIR_SEGMENTS = [18, 10] as const
+
 export const G = {
   torso: new THREE.CapsuleGeometry(0.13, 0.12, 4, 10),
-  head: new THREE.SphereGeometry(0.2, 18, 14),
-  hair: new THREE.SphereGeometry(0.212, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-  eye: new THREE.SphereGeometry(0.034, 8, 6),
-  cheek: new THREE.SphereGeometry(0.036, 8, 6),
-  smile: new THREE.TorusGeometry(0.05, 0.013, 4, 10, Math.PI),
+  head: new THREE.SphereGeometry(0.2, ...HEAD_SEGMENTS),
+  hair: new THREE.SphereGeometry(0.212, ...HAIR_SEGMENTS, 0, Math.PI * 2, 0, Math.PI * 0.5),
+  eye: new THREE.SphereGeometry(0.034, ...EYE_SEGMENTS),
+  cheek: new THREE.SphereGeometry(0.036, ...EYE_SEGMENTS),
+  smile: new THREE.TorusGeometry(0.05, 0.013, ...SMILE_SEGMENTS, Math.PI),
   limb: new THREE.CapsuleGeometry(0.048, 0.12, 3, 6),
   leg: new THREE.CapsuleGeometry(0.055, 0.1, 3, 6),
-  hand: new THREE.SphereGeometry(0.052, 8, 6),
-  ball: new THREE.SphereGeometry(0.055, 10, 8),
+  hand: new THREE.SphereGeometry(0.052, ...HAND_SEGMENTS),
+  ball: new THREE.SphereGeometry(0.055, ...BALL_SEGMENTS),
+  blob: new THREE.SphereGeometry(0.2, ...BLOB_SEGMENTS),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 8),
   box: new THREE.BoxGeometry(1, 1, 1),
   circle: new THREE.CircleGeometry(1, 20),
@@ -75,6 +172,25 @@ export const G = {
   cone: new THREE.ConeGeometry(1, 1, 12),
   dome: new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
 }
+
+/** `geometry` moved to a part's place in the head (position, then `rotZ` and `scaleZ`). */
+function facePart(geometry: THREE.BufferGeometry, x: number, y: number, z: number, rotZ = 0, scaleZ = 1): THREE.BufferGeometry {
+  const matrix = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rotZ), new THREE.Vector3(1, 1, scaleZ))
+  const part = new THREE.BufferGeometry().setAttribute('position', geometry.getAttribute('position').clone())
+  part.setIndex(geometry.index ? geometry.index.clone() : null)
+  return part.applyMatrix4(matrix)
+}
+
+function faceGeometry(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const merged = mergeGeometries(parts)
+  if (!merged) throw new Error('face parts do not merge')
+  return merged
+}
+
+// The face never moves inside the head: both eyes and the smile are one ink draw, both cheeks one
+// blush draw, for every chibi (G9). Positions only: both materials are unlit.
+const FACE_INK = faceGeometry([facePart(G.eye, -0.075, 0, 0.178), facePart(G.eye, 0.075, 0, 0.178), facePart(G.smile, 0, -0.055, 0.186, Math.PI)])
+const FACE_BLUSH = faceGeometry([facePart(G.cheek, -0.12, -0.05, 0.15, 0, 0.4), facePart(G.cheek, 0.12, -0.05, 0.15, 0, 0.4)])
 
 const shadowMat = new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, opacity: 0.28, depthWrite: false })
 const inkMat = new THREE.MeshBasicMaterial({ color: INK })
@@ -89,10 +205,12 @@ export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x
 }
 
 const UP = new THREE.Vector3(0, 1, 0)
+// Scratch for `stretch`, which runs per poi string and slackline every frame: no allocation there.
+const span = new THREE.Vector3()
 
 /** Places a unit cylinder mesh from `a` to `b` with radius `r` (ropes, poles, strings). */
 export function stretch(target: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, r: number) {
-  const d = new THREE.Vector3().subVectors(b, a)
+  const d = span.subVectors(b, a)
   const length = d.length()
   target.position.copy(a).addScaledVector(d, 0.5)
   target.scale.set(r, length, r)
@@ -109,6 +227,8 @@ export interface Chibi {
   legL: THREE.Group
   legR: THREE.Group
   shadow: THREE.Mesh
+  /** Every mesh drawn with `toon(spec.outfit)` (torso, both sleeves): an attendance change recolours them in place. */
+  outfit: THREE.Mesh[]
   /** Idle bounce for now; the activity ports (T050–T052) replace it per activity. */
   update(time: number): void
 }
@@ -147,13 +267,14 @@ function addAccessory(head: THREE.Group, body: THREE.Group, accessory: Accessory
 }
 
 /** Sleeve in the shirt colour and a skin hand, pivoting at the shoulder. */
-function arm(body: THREE.Group, side: number, outfit: string, skin: string): THREE.Group {
+function arm(body: THREE.Group, side: number, outfit: string, skin: string): { pivot: THREE.Group; sleeve: THREE.Mesh } {
   const pivot = new THREE.Group()
   pivot.position.set(side * 0.15, 0.25, 0)
-  pivot.add(mesh(G.limb, toon(outfit), 0, -0.1, 0), mesh(G.hand, toon(skin), 0, -0.2, 0))
+  const sleeve = mesh(G.limb, toon(outfit), 0, -0.1, 0)
+  pivot.add(sleeve, mesh(G.hand, toon(skin), 0, -0.2, 0))
   pivot.rotation.z = side * 0.15
   body.add(pivot)
-  return pivot
+  return { pivot, sleeve }
 }
 
 function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
@@ -189,18 +310,13 @@ export function chibi(spec: CharacterSpec, rng: Rng): Chibi {
   const hairMesh = mesh(G.hair, toon(hair), 0, 0.01, -0.012)
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
-  head.add(mesh(G.eye, inkMat, -0.075, 0, 0.178), mesh(G.eye, inkMat, 0.075, 0, 0.178))
-  const cheekL = mesh(G.cheek, blushMat, -0.12, -0.05, 0.15)
-  const cheekR = mesh(G.cheek, blushMat, 0.12, -0.05, 0.15)
-  cheekL.scale.z = cheekR.scale.z = 0.4
-  head.add(cheekL, cheekR)
-  const smile = mesh(G.smile, inkMat, 0, -0.055, 0.186)
-  smile.rotation.z = Math.PI
-  head.add(smile)
+  head.add(new THREE.Mesh(FACE_INK, inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
   addAccessory(head, body, spec.accessory, rng)
 
-  const armL = arm(body, -1, spec.outfit, skin)
-  const armR = arm(body, 1, spec.outfit, skin)
+  const left = arm(body, -1, spec.outfit, skin)
+  const right = arm(body, 1, spec.outfit, skin)
+  const armL = left.pivot
+  const armR = right.pivot
   const legL = leg(root, -1, pants)
   const legR = leg(root, 1, pants)
   const shadow = mesh(G.circle, shadowMat, 0, 0.004, 0)
@@ -230,7 +346,7 @@ export function chibi(spec: CharacterSpec, rng: Rng): Chibi {
     head.rotation.z = Math.sin(beat * 0.5) * 0.06
     shadow.scale.set(0.24 - s * 0.03, 0.16 - s * 0.02, 1)
   }
-  return { root, body, head, armL, armR, legL, legR, shadow, update }
+  return { root, body, head, armL, armR, legL, legR, shadow, outfit: [torso, left.sleeve, right.sleeve], update }
 }
 
 /** Warm hemisphere and a low orange key light from the front left, as in the mock-up. */

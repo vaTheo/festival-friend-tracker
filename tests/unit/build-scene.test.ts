@@ -6,7 +6,9 @@ import { sceneSpec } from '@/domain/scene-spec'
 import type { Activity, Gag, SceneInput, SceneKind, SceneSpec } from '@/domain/scene-spec'
 import { GAG_S, gagPlayerOf, playingGag } from '@/features/scenes/engine/activities/gags'
 import { buildScene, CHARACTER_SCALE } from '@/features/scenes/engine/build-scene'
+import { hippieTent, RAINBOW_CAP } from '@/features/scenes/engine/props'
 import { createFrameLoop } from '@/features/scenes/engine/renderer'
+import { mulberry32 } from '@/domain/seed'
 
 // 003 T048: the scene graph built from a SceneSpec (no renderer, jsdom). Characters and props are
 // found by name so the activity and prop ports (T050–T052) can change their insides freely.
@@ -637,6 +639,11 @@ describe('scene gags', () => {
     expect(playingGag(gags, 1800 + first.at + 1)?.kind).toBe(first.kind)
     for (const gag of gags) expect(playingGag(gags, gag.at + 0.2)?.kind).toBe(gag.kind)
     expect(playingGag([], first.at + 0.5)).toBeNull()
+    // A player's scratch is filled in place, so the frame loop allocates nothing while a gag plays.
+    const out = { kind: first.kind, u: 0 }
+    expect(playingGag(gags, first.at + 0.5, out)).toBe(out)
+    expect(out.u).toBeCloseTo(0.5 / GAG_S, 5)
+    expect(playingGag(gags, first.at - 0.1, out)).toBeNull()
   })
 
   // Given une scène de chaque gag, avec ou sans l'artiste qui le joue
@@ -702,6 +709,182 @@ describe('scene gags', () => {
         }
       }
     }
+  })
+})
+
+// 003 perf pass (lane A): how the scenes are drawn changed (baked props, shared face, cropped sky),
+// never what is drawn. These pin the draw savings and that the proxies still describe every pixel.
+
+/** A prop group's own meshes, any layer (baked parts stay on layer 1 as proxies); characters and gag
+ *  extras inside it (circus guests) left out. */
+function propMeshesIn(node: THREE.Object3D, found: THREE.Mesh[] = []): THREE.Mesh[] {
+  if (node.name === 'character' || node.name.startsWith('gag-')) return found
+  if (node instanceof THREE.Mesh) found.push(node)
+  for (const child of node.children) propMeshesIn(child, found)
+  return found
+}
+
+// Draws left per prop mesh after baking: lycra petals, sails and flags (two-sided, translucent) and
+// mapped fabrics keep their own draws, so the dancefloor keeps more.
+const DRAWN_SHARE: Record<SceneKind, number> = { dancefloor: 0.65, circus: 0.5, river: 0.5 }
+
+/** sRGB hexes of a baked mesh's per-vertex colours (stored linear, as the materials hold them). */
+function vertexColorsOf(mesh: THREE.Mesh): Set<string> {
+  const colors = mesh.geometry.getAttribute('color')
+  const found = new Set<string>()
+  const color = new THREE.Color()
+  for (let i = 0; i < colors.count; i++) found.add('#' + color.setRGB(colors.getX(i), colors.getY(i), colors.getZ(i), THREE.LinearSRGBColorSpace).getHexString().toUpperCase())
+  return found
+}
+
+function vertexCount(geometry: THREE.BufferGeometry): number {
+  return geometry.getAttribute('position').count
+}
+
+describe('draw cost (003 perf pass)', () => {
+  // Given chaque genre de scène à la largeur d'une semaine
+  // When on compare les meshes dessinés des accessoires à ceux du graphe
+  // Then les pièces fixes sont fusionnées : au moins deux fois moins de draws, et chaque mesh fusionné
+  //      porte exactement les couleurs et les sommets de ses pièces (proxies hors calque 0)
+  test.each(KINDS)('%s props bake their rigid parts into vertex-colour meshes', (kind) => {
+    const spec = specOfKind(kind, { days: 7, camping: kind === 'river' })
+    const built = buildScene(spec, { width: 1300, height: 190, freeHeight: 110 })
+    let all = 0
+    let drawn = 0
+    for (const prop of spec.props) {
+      const group = namedChildren(built.scene, prop)[0]
+      const own = propMeshesIn(group)
+      const shown = own.filter((mesh) => mesh.layers.isEnabled(0))
+      all += own.length
+      drawn += shown.length
+      // Nothing bakeable left: a rigid part still drawn on its own is the only one of its kind there.
+      for (const type of ['MeshToonMaterial', 'MeshBasicMaterial']) {
+        const alone = shown.filter((mesh) => mesh.userData.rigid === true && mesh.name !== 'baked' && (mesh.material as THREE.Material).type === type)
+        expect(alone.length, `${prop} ${type}`).toBeLessThanOrEqual(1)
+      }
+      for (const baked of namedChildren(group, 'baked')) {
+        if (!(baked instanceof THREE.Mesh)) throw new Error('baked is a mesh')
+        const material = baked.material as THREE.MeshBasicMaterial
+        expect(material.vertexColors, prop).toBe(true)
+        expect(colorOf(material), prop).toBe(goldenHour.WHITE)
+        // Its proxies: the rigid meshes of the same group taken off the camera's layer, same shading kind.
+        const proxies: THREE.Mesh[] = []
+        group.traverse((child) => {
+          if (child instanceof THREE.Mesh && child.userData.rigid === true && !child.layers.isEnabled(0) && child.material.type === material.type) proxies.push(child)
+        })
+        expect(proxies.length, prop).toBeGreaterThan(1)
+        expect(vertexColorsOf(baked), prop).toEqual(new Set(proxies.map((proxy) => colorOf(proxy.material as THREE.Material))))
+        expect(vertexCount(baked.geometry), prop).toBe(proxies.reduce((sum, proxy) => sum + vertexCount(proxy.geometry), 0))
+      }
+    }
+    expect(drawn, kind).toBeLessThanOrEqual(all * DRAWN_SHARE[kind])
+  })
+
+  // Given un cirque avec guirlande
+  // When on l'anime
+  // Then les halos sont un seul draw instancié (un par lampion), centrés sous chaque ampoule, et pulsent
+  test('festoon halos are one instanced draw that pulses under each bulb', () => {
+    const spec = IDS.map((id) => sceneSpec(input(id, { days: 3 }))).find((s) => s.kind === 'circus' && s.props.includes('festoon'))
+    if (!spec) throw new Error('no seeded id rolls a circus festoon')
+    const built = buildScene(spec, { width: 525, height: 130, freeHeight: 70 })
+    const group = namedChildren(built.scene, 'festoon')[0]
+    const halos: THREE.InstancedMesh[] = []
+    group.traverse((child) => {
+      if (child instanceof THREE.InstancedMesh) halos.push(child)
+    })
+    expect(halos).toHaveLength(1)
+    const bulbs: THREE.Mesh[] = []
+    group.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.geometry.type === 'SphereGeometry' && child.userData.rigid === true) bulbs.push(child)
+    })
+    expect(halos[0].count).toBe(bulbs.length)
+    const sizes = (time: number) => {
+      built.update(time)
+      const matrix = new THREE.Matrix4()
+      const at = new THREE.Vector3()
+      return bulbs.map((bulb, i) => {
+        halos[0].getMatrixAt(i, matrix)
+        at.setFromMatrixPosition(matrix)
+        expect(at.x).toBeCloseTo(bulb.position.x, 6)
+        expect(at.y).toBeCloseTo(bulb.position.y, 6)
+        return matrix.elements[0]
+      })
+    }
+    expect(sizes(1)).not.toEqual(sizes(1.4))
+  })
+
+  // Given une scène construite puis redimensionnée, puis libérée
+  // When la mise en page refait les accessoires
+  // Then les géométries fusionnées de la mise en page précédente sont libérées, puis les dernières au dispose
+  test.each(KINDS)('%s frees its baked geometries on re-layout and dispose', (kind) => {
+    const spec = specOfKind(kind, { days: 5, camping: kind === 'river' })
+    const built = buildScene(spec, { width: 900, height: 130, freeHeight: 70 })
+    const bakedNow = () => namedChildren(built.scene, 'baked').map((mesh) => (mesh as THREE.Mesh).geometry)
+    const first = bakedNow()
+    expect(first.length).toBeGreaterThan(0)
+    const freed = first.map((geometry) => vi.spyOn(geometry, 'dispose'))
+    built.setSize({ width: 1300, height: 190, freeHeight: 110 })
+    for (const spy of freed) expect(spy).toHaveBeenCalled()
+    const last = bakedNow().map((geometry) => vi.spyOn(geometry, 'dispose'))
+    built.dispose()
+    for (const spy of last) expect(spy).toHaveBeenCalled()
+  })
+
+  // Given les personnages d'une scène
+  // When on lit les meshes de leur visage
+  // Then yeux et sourire sont un seul mesh encre, les joues un seul mesh blush, partagés par tous
+  test('every face is two shared draws: ink (eyes and smile) and blush (cheeks)', () => {
+    const { scene } = buildScene(specOfKind('dancefloor'))
+    const ink = new Set<THREE.BufferGeometry>()
+    const blush = new Set<THREE.BufferGeometry>()
+    for (const character of namedChildren(scene, 'character')) {
+      // Any layer: the ink face may be drawn as an instance of the shared geometry (G1).
+      const face: THREE.Mesh[] = []
+      character.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial && child.geometry.type === 'BufferGeometry') face.push(child)
+      })
+      expect(face).toHaveLength(2)
+      for (const mesh of face) ((mesh.material as THREE.Material).transparent ? blush : ink).add(mesh.geometry)
+    }
+    expect(ink.size).toBe(1)
+    expect(blush.size).toBe(1)
+  })
+
+  // Given la scène de chaque genre
+  // When on lit le ciel et les tissus translucides
+  // Then le ciel est opaque, testé en profondeur et dessiné après tout autre opaque ; un lycra translucide
+  //      est dessiné en une passe
+  test.each(KINDS)('%s sky draws last among opaque objects and translucent lycra in one pass', (kind) => {
+    const { scene } = buildScene(specOfKind(kind))
+    const sky = namedChildren(scene, 'sky')[0] as THREE.Mesh
+    const skyMaterial = sky.material as THREE.ShaderMaterial
+    expect(skyMaterial.transparent).toBe(false)
+    expect(skyMaterial.depthTest).toBe(true)
+    expect(skyMaterial.depthWrite).toBe(false)
+    scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh) || child === sky) return
+      const material = child.material as THREE.Material
+      if (!material.transparent) expect(child.renderOrder).toBeLessThan(sky.renderOrder)
+      if (material.side === THREE.DoubleSide && material.transparent && material instanceof THREE.MeshToonMaterial) expect(material.forceSinglePass).toBe(true)
+    })
+  })
+
+  // Given plus de chapiteaux aux couleurs mélangées qu'il n'en tient dans le cache
+  // When on les construit l'un après l'autre
+  // Then les plus anciennes textures sont libérées et le dernier chapiteau reste en cache (P17)
+  test('big-top fabrics are capped: the oldest textures are freed, the latest stay cached', () => {
+    const freed = vi.spyOn(THREE.DataTexture.prototype, 'dispose')
+    const walls = new Set<THREE.Material>()
+    let last: THREE.Material | null = null
+    for (let seed = 1; seed <= 100; seed++) {
+      const tent = hippieTent(mulberry32(seed * 7919))
+      last = (tent.obj.children[0] as THREE.Mesh).material as THREE.Material
+      walls.add(last)
+    }
+    // Two fabrics (walls and roof) per distinct palette order, RAINBOW_CAP kept.
+    expect(freed.mock.calls.length).toBeGreaterThanOrEqual(2 * walls.size - RAINBOW_CAP)
+    expect((hippieTent(mulberry32(100 * 7919)).obj.children[0] as THREE.Mesh).material).toBe(last)
+    freed.mockRestore()
   })
 })
 

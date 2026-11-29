@@ -16,6 +16,7 @@
     - [ADR-0004 Desktop Drag Editing](specs/architecture/700-adr/ADR-0004-desktop-drag-editing.md)
     - [ADR-0005 Golden Hour Design Tokens](specs/architecture/700-adr/ADR-0005-golden-hour-design-tokens.md)
     - [ADR-0006 WebGL Scene Overlay](specs/architecture/700-adr/ADR-0006-webgl-scene-overlay.md)
+    - [ADR-0007 Scene Draw Batching](specs/architecture/700-adr/ADR-0007-scene-draw-batching.md)
   - [Limits and Roadmap](specs/architecture/800-limits-roadmap.md)
 - [Dev Guide](specs/dev-guide/README.md)
   - [Démarrage](specs/dev-guide/001-getting-started.md)
