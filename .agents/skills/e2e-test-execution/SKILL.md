@@ -46,7 +46,7 @@ ls test-results/screenshots/    # <état>-desktop.png, <état>-desktop-1920.png,
 Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI terminé.
 
 ### `npm run perf` - performance sur le build de production
-`vite build`, puis `node scripts/check-bundle.mjs` (lit `dist/.vite/manifest.json` ; échoue si `three`, ou le moteur de scènes une fois créé, est atteignable depuis l'entrée sans `import()` dynamique ; argument optionnel : autre répertoire de build), puis `E2E_PREVIEW=1` sert `dist/` sur le port 4173 et lance `@perf` avec un seul worker.
+`vite build`, puis `node scripts/check-bundle.mjs` (lit `dist/.vite/manifest.json` ; échoue si `three`, ou le moteur de scènes une fois créé, est atteignable depuis l'entrée sans `import()` dynamique ; argument optionnel : autre répertoire de build), puis `E2E_PREVIEW=1` sert `dist/` sur le port de preview (`FFT_PREVIEW_PORT`, défaut 4173) et lance `@perf` avec un seul worker.
 ```bash
 npm run perf
 ```
@@ -67,9 +67,7 @@ npm run perf
 
 ## Notes
 
-- Ports : avant un run, vérifier que 5173 (dev) et 4173 (preview, `npm run perf`) sont libres : `ss -ltnp | grep -E ':5173|:4173'`. Un serveur d'une autre session servirait le run à sa place (ancien code, autre `node_modules/.vite`).
-- Serveur : `playwright.config.ts` lance `npm run dev -- --port 5173 --strictPort` et réutilise un serveur déjà ouvert sur 5173 (hors CI). Ne pas tuer le serveur de dev de l'utilisateur. Si 5173 est pris par une autre session, ne pas le réutiliser : config temporaire (hors dépôt) qui étend `playwright.config.ts` avec `baseURL` et `webServer` sur un autre port, `reuseExistingServer: false` et `npm run dev -- --port <p> --strictPort --bypass-lock` (Vite refuse sinon un second serveur du même projet).
-- Ports par variable d'environnement : `FFT_DEV_PORT` (défaut 5173) et `FFT_PREVIEW_PORT` (défaut 4173) changent le port du `webServer` et le `baseURL` ; dans un second worktree, lancer par exemple `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183 npm run e2e` après avoir vérifié que ces ports sont libres.
+- Ports : `FFT_DEV_PORT` (défaut 5173) et `FFT_PREVIEW_PORT` (défaut 4173) fixent le port du `webServer` et le `baseURL` de `playwright.config.ts` (dev : `npm run dev -- --port <FFT_DEV_PORT> --strictPort`, réutilisé s'il est déjà ouvert hors CI ; preview pour `npm run perf` / `npm run bench`). Avant un run, vérifier que les ports visés sont libres (`ss -ltnp | grep -E ':5173|:4173'`, ou les ports choisis) : un serveur d'une autre session ou d'un autre worktree servirait le run à sa place (ancien code, autre `node_modules/.vite`). Ne pas tuer le serveur de dev de l'utilisateur ; si le port est pris, choisir d'autres ports par ces variables, par exemple dans un second worktree `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183 npm run e2e` (aucune config temporaire n'est nécessaire).
 - Locale : `locale: 'fr-FR'` ne suffit pas pour les champs date et heure ; la config passe `LANG=fr_FR.UTF-8` et `LANGUAGE=fr` au navigateur. Ne pas retirer ces variables.
 - Loader de page (T082) : sur desktop avec `reducedMotion: 'no-preference'`, `page-loader` couvre la page jusqu'au premier `data-scenes-ready="true"` (ou 5 s de temps de page, ou le premier appui) ; il est `pointer-events: none`, les clics passent. Une capture attend qu'il ait disparu (`settled`, `shootDriven`).
 - Verrou de commande Vite : un autre processus Vite de ce projet fait échouer le `webServer` (« Found another Vite dev process ») ; arrêter l'autre processus, ou lancer un serveur privé avec `--bypass-lock` (voir Serveur).

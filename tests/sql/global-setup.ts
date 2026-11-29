@@ -57,10 +57,16 @@ export async function setup(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, READY_DELAY_MS))
   }
   // Supabase's API roles, nologin as there; the migrations grant to them.
-  psql(`do $$ begin
-    if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin; end if;
-    if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
-  end $$`)
+  try {
+    psql(`do $$ begin
+      if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+      if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+    end $$`)
+  } catch (error) {
+    // Vitest skips teardown when setup throws; never leave the container behind.
+    docker('stop', CONTAINER)
+    throw error
+  }
 }
 
 export function teardown(): void {
