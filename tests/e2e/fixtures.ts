@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import type { AppData, Festival, Person } from '../../src/domain/types'
+import type { AppData, Festival } from '../../src/domain/types'
 
 /** "Today" for every seeded test: Tuesday 1 June 2027, noon local time. */
 export const SEED_NOW = new Date(2027, 5, 1, 12, 0, 0)
@@ -125,38 +125,7 @@ export const hellfestOnlyData: AppData = {
   attendance: seedData.attendance.filter((a) => a.festivalId === festivals.hellfest.id),
 }
 
-const bigColors =['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
-
-/** SC-004 volume: 50 festivals from mid-May 2027 and 10 people (perf and screenshot 32). */
-export function bigData(): AppData {
-  const people: Person[] = bigColors.map((color, i) => ({ id: `p${i}`, name: `Personne ${i + 1}`, color, updatedAt: stamp }))
-  const festivals: Festival[] = []
-  const attendance: AppData['attendance'] = []
-  for (let i = 0; i < 50; i++) {
-    // One festival starting every 5 days from mid-May 2027, 1 to 4 days long.
-    const start = new Date(Date.UTC(2027, 4, 15 + i * 5))
-    const end = new Date(start.getTime() + (i % 4) * 86_400_000)
-    const iso = (d: Date) => d.toISOString().slice(0, 10)
-    festivals.push({
-      id: `f${i}`,
-      name: `Festival numéro ${i + 1}`,
-      startDate: iso(start),
-      endDate: iso(end),
-      startTime: null,
-      endTime: null,
-      camping: i % 2 === 0,
-      musicStyle: 'Rock',
-      volunteering: false,
-      eventUrl: null,
-      ticketUrl: null,
-      notes: '',
-      createdAt: '2027-05-01T10:00:00.000Z',
-      updatedAt: '2027-05-01T10:00:00.000Z',
-    })
-    for (let p = 0; p < (i % 10) + 1; p++) attendance.push(coming(`f${i}`, `p${p}`))
-  }
-  return { version: 2, people, festivals, attendance }
-}
+export { bigData } from '../support/big-data'
 
 export const emptyData: AppData = { version: 2, festivals: [], people: [], attendance: [] }
 
