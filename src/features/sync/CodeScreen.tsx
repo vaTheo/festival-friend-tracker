@@ -83,7 +83,7 @@ export function CodeScreen({ onSubmit, pending = false, error = null, notice = n
             <p
               role="status"
               data-testid="code-notice"
-              className="rounded-lg border border-sun/70 bg-sun/25 px-3 py-2 text-sm font-semibold"
+              className="rounded-lg border border-sun/70 bg-sun/25 px-3 py-2 text-sm font-semibold text-pretty"
             >
               Le code du groupe a changé : entre le nouveau code.
             </p>

@@ -680,6 +680,21 @@ test.describe('screenshots code screen @screenshots', () => {
     await enter(page, GROUP_CODE, "Trop d'essais, réessaie dans 15 min")
     await shoot(page, '44-code-locked')
   })
+
+  test('45 code changed', async ({ page }) => {
+    // A joined device whose token the owner revoked by changing the code: the start-up pull is refused.
+    const fake = new FakeSupabase()
+    fake.changeCode(GROUP_CODE)
+    const token = fake.issueToken()
+    fake.changeCode('nouveau-code-123')
+    await seed(page, { sync: { joined: true, token } })
+    await enableSync(page)
+    await mockSupabase(page, fake)
+    await page.goto('/')
+    await expect(page.getByTestId('code-notice')).toHaveText('Le code du groupe a changé : entre le nouveau code.')
+    await expect(page.getByLabel('Code du groupe')).toBeFocused()
+    await shoot(page, '45-code-changed')
+  })
 })
 
 test.describe('screenshots sync indicator @screenshots', () => {
