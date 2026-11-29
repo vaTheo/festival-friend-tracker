@@ -20,6 +20,9 @@ export const TERRACOTTA_DEEP = '#A94430'
 export const LAGOON = '#2EC4B6'
 export const MANGO = '#FF9F1C'
 export const BERRY = '#8E1B7A'
+// The river's greens (T089): yellow-leaning olives stay warm against the sunset and lagoon.
+export const OLIVE = '#8A9A3B'
+export const OLIVE_DEEP = '#6B7A2E'
 export const DESTRUCTIVE = '#B3261E'
 export const WHITE = '#FFFFFF'
 
@@ -52,6 +55,8 @@ export const CSS_TOKENS: Record<string, string> = {
   '--lagoon': LAGOON,
   '--mango': MANGO,
   '--berry': BERRY,
+  '--olive': OLIVE,
+  '--olive-deep': OLIVE_DEEP,
   '--destructive': DESTRUCTIVE,
   '--card': WHITE,
   '--popover': WHITE,

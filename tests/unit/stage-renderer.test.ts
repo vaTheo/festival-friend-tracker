@@ -8,7 +8,7 @@ import { createStageRenderer, type DrawItem } from '@/features/scenes/engine/ren
 // then from a ResizeObserver, never per frame. The card canvas is created detached and appended
 // later, so a size of 0 must be re-read at the next draw. WebGLRenderer is a stand-in (no WebGL).
 
-const gl = vi.hoisted(() => ({ sizes: [] as [number, number][], renders: 0, parallel: false, compiles: 0, asyncCompiles: 0 }))
+const gl = vi.hoisted(() => ({ sizes: [] as [number, number][], renders: 0, targets: 0, parallel: false, compiles: 0, asyncCompiles: 0 }))
 
 vi.mock('three', async (importOriginal) => {
   const actual = await importOriginal<typeof import('three')>()
@@ -28,7 +28,9 @@ vi.mock('three', async (importOriginal) => {
     setScissorTest() {}
     setViewport() {}
     setScissor() {}
-    setRenderTarget() {}
+    setRenderTarget(target: unknown) {
+      if (target) gl.targets++
+    }
     render() {
       gl.renders++
     }
@@ -57,7 +59,7 @@ const BOX: StageBox = { left: 0, top: 0, right: 600, bottom: 160, festivalId: 'f
 
 function cardItem(): DrawItem {
   const spec = sceneSpec({ festivalId: 'f-card', camping: false, musicStyle: '', attendeeColors: [], segment: -1, days: 7 })
-  return { box: BOX, freeHeight: 104, built: buildScene(spec, { width: 600, height: 160, freeHeight: 104 }), stillTime: spec.stillTime }
+  return { key: 'f-card:-1', box: BOX, freeHeight: 104, built: buildScene(spec, { width: 600, height: 160, freeHeight: 104 }), stillTime: spec.stillTime }
 }
 
 // An observer that fires only when the test says so: the first draw after append must not wait for it.
@@ -74,6 +76,7 @@ const fireObservers = () => observers.forEach((callback) => callback())
 beforeEach(() => {
   gl.sizes = []
   gl.renders = 0
+  gl.targets = 0
   gl.parallel = false
   gl.compiles = 0
   gl.asyncCompiles = 0
@@ -179,6 +182,83 @@ describe('stage renderer prewarm', () => {
     runIdle!()
     expect(gl.asyncCompiles).toBe(3)
     await pending
+    renderer.dispose()
+  })
+})
+
+describe('stage renderer motion (T090)', () => {
+  /** A second stage beside the card one, in the same canvas. */
+  function besideItem(): DrawItem {
+    const spec = sceneSpec({ festivalId: 'f-other', camping: true, musicStyle: '', attendeeColors: [], segment: 0, days: 7 })
+    const box = { ...BOX, festivalId: 'f-other', segment: 0, left: 600, right: 1200 }
+    return { key: 'f-other:0', box, freeHeight: 104, built: buildScene(spec, { width: 600, height: 160, freeHeight: 104 }), stillTime: spec.stillTime }
+  }
+
+  // Given deux scènes dans le canvas du calendrier, une survolée
+  // When une image animée est dessinée avec le mouvement de chacune
+  // Then la survolée est posée au temps de la scène, l'autre seulement à son temps immobile (jamais animée)
+  test('an animated frame poses only the moving stage live', () => {
+    const canvas = sizedCanvas({ width: 1280, height: 400 })
+    document.body.append(canvas)
+    const renderer = createStageRenderer(canvas)
+    const live = cardItem()
+    const still = besideItem()
+    const liveUpdate = vi.spyOn(live.built, 'update')
+    const stillUpdate = vi.spyOn(still.built, 'update')
+    renderer.draw([live, still], 0, 5, undefined, (item) => (item === live ? { time: 4.5, mix: 1, settling: false, prefill: false } : null))
+    expect(liveUpdate).toHaveBeenCalledWith(4.5, false)
+    expect(stillUpdate.mock.calls.every(([time, isStill]) => time === still.stillTime && isStill === true)).toBe(true)
+    renderer.dispose()
+  })
+
+  // Given des images animées où aucune scène ne bouge (toutes immobiles), chacune lente à dessiner
+  // When le gouverneur reçoit ces images
+  // Then il ne descend pas : seules les scènes rendues en direct comptent ; avec une scène en direct, il descend
+  test('only frames with a live stage feed the governor', () => {
+    const canvas = sizedCanvas({ width: 1280, height: 400 })
+    document.body.append(canvas)
+    const renderer = createStageRenderer(canvas)
+    const item = cardItem()
+    let clock = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => (clock += 30))
+    for (let i = 0; i < 80; i++) renderer.draw([item], 0, i, 32, () => null)
+    expect(renderer.detail.maxCharacters).toBeUndefined()
+    for (let i = 0; i < 80; i++) renderer.draw([item], 0, i, 32, () => ({ time: i, mix: 1, settling: false, prefill: false }))
+    expect(renderer.detail.maxCharacters).toBe(3)
+    vi.restoreAllMocks()
+    renderer.dispose()
+  })
+
+  // Given une scène sans image immobile en cache (tout était animé pendant l'intro)
+  // When elle s'éveille, puis quand elle revient à l'immobile
+  // Then en s'éveillant rien n'est rendu dans une cible (cela poserait la scène immobile et couperait un
+  //      saut) ; en revenant, son image immobile est rendue pour le fondu
+  test('a settling stage renders its missing still picture, a waking one never does', () => {
+    const canvas = sizedCanvas({ width: 1280, height: 400 })
+    document.body.append(canvas)
+    const renderer = createStageRenderer(canvas)
+    const item = cardItem()
+    renderer.draw([item], 0, 1, undefined, () => ({ time: 1, mix: 0.4, settling: false, prefill: false }))
+    expect(gl.targets).toBe(0)
+    renderer.draw([item], 0, 2, undefined, () => ({ time: 2, mix: 0.4, settling: true, prefill: false }))
+    expect(gl.targets).toBe(1)
+    renderer.dispose()
+  })
+
+  // Given une scène entièrement animée pendant l'intro, sans image immobile en cache
+  // When elle est dessinée avec prefill, puis sans
+  // Then son image immobile est remplie une fois (non affichée) pour que la fin de l'intro la trouve prête ;
+  //      sans prefill (survolée ou jouée) aucune cible n'est rendue
+  test('an intro stage fills its still picture once while live; without prefill none is rendered', () => {
+    const canvas = sizedCanvas({ width: 1280, height: 400 })
+    document.body.append(canvas)
+    const renderer = createStageRenderer(canvas)
+    const item = cardItem()
+    renderer.draw([item], 0, 1, undefined, () => ({ time: 1, mix: 1, settling: false, prefill: false }))
+    expect(gl.targets).toBe(0)
+    renderer.draw([item], 0, 2, undefined, () => ({ time: 2, mix: 1, settling: false, prefill: true }))
+    renderer.draw([item], 0, 3, undefined, () => ({ time: 3, mix: 1, settling: false, prefill: true }))
+    expect(gl.targets).toBe(1)
     renderer.dispose()
   })
 })

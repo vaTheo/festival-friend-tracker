@@ -1,13 +1,15 @@
 // Scene overlay of the calendar (003 Story 2, contracts/ui-delta.md "Festival scenes"): the root
 // always mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage
-// as an invisible marker for the tests. It sits behind the scroller and never takes the pointer.
+// as an invisible marker for the tests. It sits behind the scroller and never takes the pointer:
+// the stage under the pointer is found from the scroller's own pointer events (T090).
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { whenIdle } from '@/lib/when-idle'
 import { detailOf, type DetailLevel } from './governor'
-import type { EngineState, SceneEngine } from './engine/scene-engine'
+import type { EngineState, HoverEngine } from './engine/scene-engine'
 import { watchGags } from './gag-mirror'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
@@ -19,6 +21,8 @@ interface SceneOverlayProps {
   festivals: Festival[]
   people: Person[]
   attendance: Attendance[]
+  /** The festival rising as a sun now (003 R14): its scene plays once with it, hovered or not. */
+  freshFestivalId?: string | null
 }
 
 interface Status {
@@ -33,14 +37,15 @@ const IDLE_FALLBACK_MS = 200
 // A busy boot never starves the idle callback: the 5 s loader cap is not the only bound (perf R6).
 const IDLE_TIMEOUT_MS = 1500
 
-/** Runs `run` once the browser is idle; returns the cancel function. */
-function whenIdle(run: () => void): () => void {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS })
-    return () => window.cancelIdleCallback(id)
-  }
-  const id = window.setTimeout(run, IDLE_FALLBACK_MS)
-  return () => window.clearTimeout(id)
+// T090: a new festival's scene plays with its sunrise; a jumping attendee's stage plays its jump.
+const FRESH_PLAY_MS = 3000
+const JUMP_PLAY_MS = 2000
+
+/** Key of the stage whose day cells contain the scroller point (x, y), below the weekday header. */
+function stageAt(layout: StagesLayout | null, x: number, y: number): string | null {
+  if (!layout || y < layout.viewTop) return null
+  const hit = layout.stages.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom)
+  return hit ? stageKeyOf(hit.box) : null
 }
 
 // Specs are immutable and kept across scroll frames: count their attendee characters once.
@@ -55,12 +60,13 @@ function attendeeCharacters(spec: SceneSpec): number {
   return count
 }
 
-type MarkerProps = SceneStage & { jump: boolean; gag: Gag | undefined }
+type MarkerProps = SceneStage & { jump: boolean; gag: Gag | undefined; active: boolean }
 
 function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
   return (
     a.spec === b.spec &&
     a.jump === b.jump &&
+    a.active === b.active &&
     a.gag === b.gag &&
     a.box.festivalId === b.box.festivalId &&
     a.box.segment === b.box.segment &&
@@ -72,7 +78,7 @@ function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
 }
 
 // Test and a11y mirror only: memoised so a gag, a jump or one moved stage re-renders one marker.
-const StageMarker = memo(function StageMarker({ box, spec, jump, gag }: MarkerProps) {
+const StageMarker = memo(function StageMarker({ box, spec, jump, gag, active }: MarkerProps) {
   return (
     <div
       data-testid="scene-stage"
@@ -84,13 +90,14 @@ const StageMarker = memo(function StageMarker({ box, spec, jump, gag }: MarkerPr
       data-gag-at={spec.gags[0]?.at}
       data-gag={gag}
       data-jump={jump || undefined}
+      data-stage-active={active || undefined}
       className="invisible absolute"
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
     />
   )
 }, sameMarker)
 
-export function SceneOverlay({ scrollerRef, festivals, people, attendance }: SceneOverlayProps) {
+export function SceneOverlay({ scrollerRef, festivals, people, attendance, freshFestivalId = null }: SceneOverlayProps) {
   const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
@@ -123,14 +130,38 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       ),
     [],
   )
-  const engine = useRef<SceneEngine | null>(null)
+  // Stages animating now (hovered, played, intro or settling), as the engine reports them (T090).
+  const [active, setActive] = useState<ReadonlySet<string>>(() => new Set())
+  const engine = useRef<HoverEngine | null>(null)
   // Latest layout of the measure frame (the `layout` state renders one task later).
   const latest = useRef<StagesLayout | null>(null)
-  const onLayout = useCallback((next: StagesLayout) => {
-    latest.current = next
-    engine.current?.setStages(next.stages, next.viewTop)
+  // Last pointer position over the scroller in client pixels, null when outside (T090).
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  // Scroller box origin, read once per pointer entry or window resize: never during a scroll.
+  const origin = useRef<DOMRect | null>(null)
+  const hovered = useRef<string | null>(null)
+  // The user pressed, wheeled or typed on the calendar: no intro, even for an engine created later.
+  const calmed = useRef(false)
+  /** Re-finds the hovered stage from the last pointer position: box math only, no layout read. */
+  const resolveHover = useCallback(() => {
+    const at = pointer.current
+    const box = origin.current
+    const key = at && box ? stageAt(latest.current, at.x - box.left, at.y - box.top) : null
+    if (key === hovered.current) return
+    hovered.current = key
+    engine.current?.hover(key)
   }, [])
-  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump, onLayout }, scenesOn)
+  const onLayout = useCallback(
+    (next: StagesLayout) => {
+      latest.current = next
+      engine.current?.setStages(next.stages, next.viewTop)
+      // A scroll moves the stages under a still pointer.
+      resolveHover()
+    },
+    [resolveHover],
+  )
+  const onPlay = useCallback((festivalId: string) => engine.current?.play(festivalId, JUMP_PLAY_MS), [])
+  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
   const stillRef = useRef(still)
@@ -141,11 +172,15 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   useEffect(() => {
     if (!scenesOn || engineModule || status.state === 'unsupported') return
     let live = true
-    const cancel = whenIdle(() => {
-      import('./engine/scene-engine')
-        .then((mod) => live && setEngineModule(mod))
-        .catch(() => live && setStatus(UNSUPPORTED))
-    })
+    const cancel = whenIdle(
+      () => {
+        import('./engine/scene-engine')
+          .then((mod) => live && setEngineModule(mod))
+          .catch(() => live && setStatus(UNSUPPORTED))
+      },
+      IDLE_TIMEOUT_MS,
+      IDLE_FALLBACK_MS,
+    )
     return () => {
       live = false
       cancel()
@@ -159,18 +194,24 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     try {
       engine.current = engineModule.createSceneEngine(canvas, {
         mode: stillRef.current ? 'still' : 'running',
+        hover: true,
         onState: (state, ready) => setStatus({ state, ready }),
         onDetail: setDetail,
+        onActive: setActive,
       })
     } catch {
       setStatus(UNSUPPORTED)
       return
     }
+    // Before the first stages: a calmed calendar must not even draw an intro frame.
+    if (calmed.current) engine.current.calm()
+    engine.current.hover(hovered.current)
     // Later layouts arrive through onLayout; the one measured before the engine existed, here.
     if (latest.current) engine.current.setStages(latest.current.stages, latest.current.viewTop)
     return () => {
       engine.current?.dispose()
       engine.current = null
+      setActive(new Set())
       // A disposed engine never reports again: the root must not keep its stale running state.
       // Its governor goes with it, so the next engine starts at full detail.
       setStatus(LOADING)
@@ -182,6 +223,51 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     stillRef.current = still
     engine.current?.setMode(still ? 'still' : 'running')
   }, [still])
+
+  // T090 hover: passive listeners on the scroller, so FullCalendar's clicks and drags are untouched.
+  // Touch has no hover; a press, wheel or key ends the intro (the user is busy with the calendar).
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scenesOn || !scroller) return
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return
+      pointer.current = { x: event.clientX, y: event.clientY }
+      origin.current ??= scroller.getBoundingClientRect()
+      resolveHover()
+    }
+    const onLeave = () => {
+      pointer.current = null
+      origin.current = null
+      resolveHover()
+    }
+    const onResize = () => {
+      origin.current = null
+    }
+    const calm = () => {
+      calmed.current = true
+      engine.current?.calm()
+    }
+    scroller.addEventListener('pointermove', onMove, { passive: true })
+    scroller.addEventListener('pointerleave', onLeave, { passive: true })
+    scroller.addEventListener('pointerdown', calm, { passive: true })
+    scroller.addEventListener('wheel', calm, { passive: true })
+    scroller.addEventListener('keydown', calm, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => {
+      scroller.removeEventListener('pointermove', onMove)
+      scroller.removeEventListener('pointerleave', onLeave)
+      scroller.removeEventListener('pointerdown', calm)
+      scroller.removeEventListener('wheel', calm)
+      scroller.removeEventListener('keydown', calm)
+      window.removeEventListener('resize', onResize)
+      onLeave()
+    }
+  }, [scenesOn, scrollerRef, resolveHover])
+
+  // The sunrise of a just-added festival: its scene plays along once (T090).
+  useEffect(() => {
+    if (freshFestivalId) engine.current?.play(freshFestivalId, FRESH_PLAY_MS)
+  }, [freshFestivalId])
 
   const shown: Status = scenesOn ? status : { state: 'off', ready: true }
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
@@ -219,7 +305,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
             const key = stageKeyOf(stage.box)
             // A paused or still engine draws no gag, whatever it last reported.
             const gag = shown.state === 'running' ? gags.get(stage.spec) : undefined
-            return <StageMarker key={key} {...stage} jump={jumping.has(key)} gag={gag} />
+            return <StageMarker key={key} {...stage} jump={jumping.has(key)} gag={gag} active={active.has(key)} />
           })}
     </div>
   )

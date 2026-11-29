@@ -81,16 +81,54 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
 Engine API (kept by the real engine of T045):
 
 ```ts
-createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level), prewarm? })
-  → { setStages(stages, viewTop), redraw(), setMode(mode), dispose() }
+createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level), prewarm?, hover?, onActive?(keys) })
+  → { setStages(stages, viewTop), redraw(), setMode(mode), dispose(), hover(key), play(id, ms), calm() }
 ```
 
 - `prewarm` defaults to `true`; the card stage passes `false` (see "Card stage").
+- `hover` defaults to `false` (every stage animates: the card stage); the calendar passes `true`
+  (see "Hover to animate"). `onActive` gets the keys of the stages animating now on every change.
 
 - It throws when WebGL is unavailable.
 - `setStages` with a changed stage set reports `ready = false` synchronously, then `true` after
   a complete draw.
 - `SceneStage` is imported with `import type`, so no static edge points into the lazy chunk.
+
+## Hover to animate (T090)
+
+Owner idea for performance: on desktop with motion allowed, a calendar stage animates only while
+the pointer is over it; every other stage shows its still picture (research R11 "Decision (T090)").
+
+- **Hit test.** `SceneOverlay` listens on the scroller itself (`pointermove`, `pointerleave`, all
+  passive, touch ignored): the canvas keeps `pointer-events: none` and nothing prevents a default,
+  so FullCalendar's clicks, range selection and drags are untouched. The client point minus the
+  scroller origin is matched against the last layout's stage boxes (`stageAt`, below `viewTop`).
+  The origin is read once per pointer entry or window resize, never on a scroll: each measure pass
+  re-matches the still pointer against the new boxes (box math only), so the stage under a
+  wheel-scrolled pointer takes over. The key goes to `engine.hover(key)`.
+- **Fades.** The engine keeps per stage key a `mix` (1 live, 0 still) and a `lag`. Loop ticks move
+  `mix` up over 0.3 s (wake) or down over 0.5 s (settle), in rAF time, at most 0.1 s per tick.
+  `renderer.draw(items, viewTop, time, gapMs, motion)` asks each item how it shows: `null` blits
+  its still picture (the still-target cache, filled as in still mode), otherwise it renders live at
+  `time − lag` and, while `mix < 1`, blits the still picture over it at `1 − smoothstep(mix)`. The
+  scene time slows with the mix (`lag += dt × (1 − smoothstep(mix))`), so a settling stage eases
+  out rather than freezing, then lands on its seeded still picture. A waking stage never renders a
+  missing still picture (that render poses the scene still, which drops a jump about to start); a
+  settling one may. During the intro a stage that is neither hovered nor played gets
+  `prefill: true`: its missing still picture is filled unseen within the same per-draw fill budget,
+  so the intro's end (often a first wheel, which calls `calm()`) finds the cache warm. Without it
+  every stage filled its picture at once on that wheel (~1.3 s first scroll step under SwiftShader).
+- **Exceptions.** The intro: every stage moves from the first complete draw for 2.5 s (the boot
+  frame is fully live), then settles; a press, wheel or key on the scroller calls `calm()` and ends
+  it at once, also when it comes before the engine exists. `play(festivalId, ms)` animates every
+  stage of a festival without hover: 3 s with the sunrise of a just-added festival
+  (`freshFestivalId`, passed by `RollingCalendar`), 2 s when `useStages` registers an attendee's
+  jump (`onPlay`, called before the new spec reaches the engine; a played stage is live from its
+  first frame, under its still picture). The card engine has no `hover`: always animated.
+- **State.** `running` while a visible stage wants motion or has `mix > 0`, else `still` (or
+  `paused`); the loop stops on the tick where the last stage settles (SC-010). Reduced motion and
+  governor level 2 drop every motion at once. Only frames with a live stage feed the governor; gags
+  play on live stages only, on the frame time. Markers carry `data-stage-active` (`onActive`).
 
 ## Renderer
 
@@ -120,7 +158,8 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   and every later draw (scroll, drag) blits that texture with one quad. Without it, each scroll
   frame drew every character mesh again, which tripled the p90 scroll frame under SwiftShader
   (25 → 63 ms) and timed out the 002 drag e2e. Targets of stages that leave the item list are
-  freed on the next draw. `running` renders the scenes directly, since they move every frame.
+  freed on the next draw. In `running` the moving stages render directly (they move every frame)
+  and, on the calendar, every other stage blits its cached still picture in the same frame (T090).
 - States: `running` loops on `requestAnimationFrame` capped at 30 fps, with time taken from the
   rAF timestamp (never `Date.now()`, frozen in e2e); `still` draws each stage once at
   `spec.stillTime` on `setStages`, `redraw` and `setMode`, skipping a `setStages` whose canvas size,
@@ -260,8 +299,9 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
 - After a step the average and the count restart: the new level is judged on its own frames, not
   on the average left by the more expensive one. It never steps back up (no oscillation).
 - The renderer owns one governor per canvas, because it holds the draw: it times every animated
-  draw that drew at least one stage with `performance.now()` (CPU time of `renderer.render`; still
-  draws are cached blits and are not timed), exposes `renderer.detail` and calls
+  draw that rendered at least one stage live with `performance.now()` (CPU time of
+  `renderer.render`; still draws and animated frames where every stage blits its still picture are
+  not timed, T090), exposes `renderer.detail` and calls
   `onDetail(level)` once per step. At level 2 it serves the cached still pictures even to a
   caller still looping.
 - `createFrameLoop(frame, frameMs)` reads the frame period through a function every frame, so the
@@ -271,8 +311,14 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
   pictures. It forwards the level to the overlay through `SceneEngineOptions.onDetail`.
 - `SceneOverlay` keeps the level in React state, renders it as the canvas `data-scene-detail` and
   passes `detailOf(level).maxCharacters` to `useStages`, which adds it to `sceneSpec` input and to
-  its spec cache key: level 1 re-seeds the specs and the engine rebuilds those stages. Disposing
-  the engine resets the level to 0, since a new canvas brings a new governor.
+  its spec cache key: level 1 re-seeds the specs. Since T091 the engine does not rebuild them on
+  the spot: a spec that only shrinks the crowd within the cap (`capsOnly`: same kind, sky, sun,
+  props, gags, still time, days and attendees with their outfits; a person removed or recoloured
+  while capped rebuilds at once) keeps the built scene and its still picture, marked stale; a
+  stale stage is rebuilt at the next idle period (`whenIdle` in `src/lib/when-idle.ts`, shared with the overlay's lazy engine load), and only
+  if it animates then. Before, the step rebuilt every stage at once, and a drag started right
+  after load landed on it (~1 s drag step under SwiftShader, perf-baseline "Three.js optimisation
+  pass"). Disposing the engine resets the level to 0, since a new canvas brings a new governor.
 - The circus `drummer` (R19 note j) stays outside the cap: one extra chibi at most, only when a
   drums act is among the capped troupe, so level 1 draws 4 chibis at worst on a circus stage.
 - e2e (`f3-robust`, motion-allowed block): the page clock is installed and paused from the start
@@ -385,7 +431,8 @@ water). A stage's `dispose()` frees what it owns beyond the shared caches.
 ## Markers
 
 Markers (`scene-stage`, contract in `contracts/ui-delta.md`) exist only while the engine is
-`running`, `still` or `paused`, one per drawn stage. A stage whose top is above `viewTop` (a top
+`running`, `still` or `paused`, one per drawn stage. `data-stage-active="true"` marks a stage that
+animates now (hovered, played, intro or settling; T090). A stage whose top is above `viewTop` (a top
 row partly scrolled under the sticky header) gets no marker, since a marker box is the whole stage
 and must stay below the header; the engine still receives it and clips it.
 
@@ -462,7 +509,10 @@ that person's colour jump once (003 Story 3, research R14 implementation note T0
    and, through `requestJump`, attaches a `JumpRequest` to it in a module `WeakMap`:
    `{ characters, before, onStart, onEnd }`. `characters` are the indexes of
    `spec.characters` whose `attendee` points at an added person (`jumpingCharacters`, people
-   order as `attendeeColors`); `before` is `performance.now() + 1500`.
+   order as `attendeeColors`); `before` is `performance.now() + 1500`. Just before, it calls
+   `onPlay(festivalId)`: the overlay plays that festival's stages for 2 s (`engine.play`), so the
+   jump starts on a calendar where nothing is hovered (T090); a played stage is posed live from its
+   first frame, as a still frame would drop the request.
 3. `setStages` hands the spec to the engine as usual. `buildScene` calls `takeJump(spec)`, which
    removes the request, so a rebuild (context restore, governor step) never replays it, and
    builds `createJumps(request, chibis)` (`activities/jump.ts`).

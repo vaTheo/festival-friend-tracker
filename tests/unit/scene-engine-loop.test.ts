@@ -5,7 +5,7 @@ import type { StageBox } from '@/domain/stage-layout'
 import { detailOf, type Detail } from '@/features/scenes/governor'
 import { buildScene } from '@/features/scenes/engine/build-scene'
 import type { BuiltScene } from '@/features/scenes/engine/build-scene'
-import { createFrameLoop, type DrawItem, type StageRenderer } from '@/features/scenes/engine/renderer'
+import { createFrameLoop, type DrawItem, type StageMotion, type StageRenderer } from '@/features/scenes/engine/renderer'
 import { createSceneEngine } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 
@@ -16,6 +16,8 @@ interface Draw {
   items: DrawItem[]
   time: number | null
   gapMs: number | undefined
+  /** Per item, how it was asked to draw: null is its still picture (copied: the engine reuses one object). */
+  motions: (StageMotion | null)[]
 }
 
 const fake = vi.hoisted(() => ({
@@ -28,8 +30,13 @@ const fake = vi.hoisted(() => ({
 vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/scenes/engine/renderer')>()
   const createStageRenderer = (): StageRenderer => ({
-    draw(items, _viewTop, time, gapMs) {
-      fake.draws.push({ items, time, gapMs })
+    draw(items, _viewTop, time, gapMs, motion) {
+      const motions = items.map((item) => {
+        if (time === null) return null
+        const m = motion ? motion(item) : { time, mix: 1, settling: false, prefill: false }
+        return m && { ...m }
+      })
+      fake.draws.push({ items, time, gapMs, motions })
       return items.length
     },
     prewarm(scenes, targetsNow) {
@@ -37,6 +44,7 @@ vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
       return null
     },
     visibleCount: (items) => items.length,
+    visible: () => true,
     forget(built) {
       fake.forgotten.push(built)
     },
@@ -100,14 +108,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function engine(mode: 'running' | 'still' = 'running') {
+function engine(mode: 'running' | 'still' = 'running', hover = false) {
   const states: string[] = []
+  const active: string[][] = []
   const created = createSceneEngine(document.createElement('canvas'), {
     mode,
     prewarm: false,
+    hover,
     onState: (state, ready) => states.push(`${state}:${ready}`),
+    onActive: (keys) => active.push([...keys].sort()),
   })
-  return { engine: created, states }
+  return { engine: created, states, active }
 }
 
 describe('frame loop touch (P01)', () => {
@@ -239,14 +250,305 @@ describe('scene engine draws', () => {
     e.dispose()
   })
 
-  // Given une scène construite
-  // When le gouverneur réduit le nombre de personnages (le SceneSpec change de foule)
-  // Then la scène est reconstruite, pas recolorée
-  test('a crowd change still rebuilds', () => {
+  // Given une scène immobile construite et son image immobile (T091)
+  // When le gouverneur réduit le nombre de personnages (le SceneSpec ne garde que le début de la foule)
+  // Then rien n'est reconstruit ni redessiné : l'image immobile reste celle de la scène construite
+  test('a governor cap keeps a still stage and its picture', () => {
     const { engine: e } = engine('still')
     e.setStages([stage(sceneSpec(input()))], 40)
-    e.setStages([stage(sceneSpec(input({ maxCharacters: 3 })))], 40)
+    const built = fake.draws[0].items[0].built
+    // The governor steps first, then the overlay re-seeds the specs with its cap.
+    fake.detail = detailOf(1)
+    // useStages keeps one spec object per stage key across measure passes.
+    const capped = sceneSpec(input({ maxCharacters: 3 }))
+    e.setStages([stage(capped)], 40)
+    expect(buildScene).toHaveBeenCalledTimes(1)
+    expect(fake.draws).toHaveLength(1)
+    expect(fake.forgotten).toEqual([])
+    // A later redraw (a scroll) still blits the same built scene.
+    e.setStages([stage(capped, 101)], 40)
+    expect(fake.draws.at(-1)?.items[0].built).toBe(built)
+    e.dispose()
+  })
+
+  // Given une scène immobile avec deux participants, gouverneur au niveau 1 (T091)
+  // When un participant se retire en même temps que la foule est plafonnée
+  // Then la scène est reconstruite : le personnage du participant retiré ne reste pas à l'écran
+  test('an attendee removed while capped rebuilds the stage', () => {
+    const { engine: e } = engine('still')
+    e.setStages([stage(sceneSpec(input()))], 40)
+    const built = fake.draws[0].items[0].built
+    fake.detail = detailOf(1)
+    const capped = sceneSpec(input({ attendeeColors: PEOPLE.slice(0, 1), maxCharacters: 3 }))
+    e.setStages([stage(capped)], 40)
     expect(buildScene).toHaveBeenCalledTimes(2)
+    expect(fake.draws.at(-1)?.items[0].built).not.toBe(built)
+    e.dispose()
+  })
+
+  // Given une scène immobile avec deux participants, gouverneur au niveau 1
+  // When un participant change de couleur pendant le plafonnement (même nombre de participants)
+  // Then la scène reflète la nouvelle couleur au lieu de garder l'ancienne image immobile
+  test('an attendee colour change while capped is not kept stale', () => {
+    const { engine: e } = engine('still')
+    e.setStages([stage(sceneSpec(input()))], 40)
+    const built = fake.draws[0].items[0].built
+    fake.detail = detailOf(1)
+    const capped = sceneSpec(input({ attendeeColors: [PEOPLE[0], PEOPLE[2]], maxCharacters: 3 }))
+    e.setStages([stage(capped)], 40)
+    expect(fake.draws.at(-1)?.items[0].built).not.toBe(built)
+    e.dispose()
+  })
+
+  // Given une scène construite, gouverneur au niveau 1
+  // When sa foule rapetisse parce que le festival a moins de jours dans la rangée
+  // Then la scène est reconstruite : ce n'est pas un plafond du gouverneur
+  test('a crowd change from fewer days still rebuilds', () => {
+    const { engine: e } = engine('still')
+    fake.detail = detailOf(1)
+    e.setStages([stage(sceneSpec(input({ days: 5, maxCharacters: 3 })))], 40)
+    e.setStages([{ ...stage(sceneSpec(input({ days: 1, maxCharacters: 3 }))), box: { ...box(100), days: 1 } }], 40)
+    expect(buildScene).toHaveBeenCalledTimes(2)
+    e.dispose()
+  })
+})
+
+const HADRA = 'hadra:0'
+const OTHER = 'other:0'
+
+function otherStage(spec: SceneSpec): SceneStage {
+  return { box: { ...box(800), festivalId: 'other' }, freeHeight: 66, spec }
+}
+
+/** Runs rAF frames every `step` ms from the current time up to `to` (inclusive). */
+function runTo(to: number, step = 33) {
+  for (let at = now + step; at <= to; at += step) frameAt(at)
+}
+
+/** Motion asked for the stage `index` in the last draw. */
+const lastMotion = (index: number) => fake.draws.at(-1)?.motions[index] ?? null
+
+/** A calendar engine with two stages, past its intro (ready at 1000 ms, intro over by 3500 + fade). */
+function calmCalendar() {
+  const made = engine('running', true)
+  made.engine.setStages([stage(sceneSpec(input())), otherStage(sceneSpec(input({ festivalId: 'other' })))], 40)
+  made.engine.calm()
+  runTo(1600)
+  return made
+}
+
+describe('hover to animate (T090)', () => {
+  // Given le calendrier sur bureau, l'intro terminée, aucun survol
+  // When rien ne se passe
+  // Then les scènes sont immobiles (images immobiles), et aucune image d'animation n'est demandée
+  test('without hover the calendar stages stay still and request no frame', () => {
+    const { engine: e, states } = calmCalendar()
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    expect(fake.draws.at(-1)?.time).toBeNull()
+    e.dispose()
+  })
+
+  // Given le calendrier immobile
+  // When le pointeur entre dans une scène
+  // Then seule cette scène s'anime (fondu depuis son image immobile), l'état passe à running, le marqueur actif le dit
+  test('the hovered stage alone animates, fading in from its still picture', () => {
+    const { engine: e, states, active } = calmCalendar()
+    e.hover(HADRA)
+    expect(states.at(-1)).toBe('running:true')
+    expect(active.at(-1)).toEqual([HADRA])
+    runTo(1700)
+    const fading = lastMotion(0)
+    expect(fading?.mix).toBeGreaterThan(0)
+    expect(fading?.mix).toBeLessThan(1)
+    expect(lastMotion(1)).toBeNull()
+    runTo(2200)
+    expect(lastMotion(0)?.mix).toBe(1)
+    expect(lastMotion(1)).toBeNull()
+    e.dispose()
+  })
+
+  // Given une scène survolée et animée
+  // When le pointeur la quitte
+  // Then elle ralentit et revient à son image immobile en ~0,5 s (pas d'arrêt sec), puis la boucle s'arrête
+  test('leaving eases the stage back to its still picture over about half a second', () => {
+    const { engine: e, states, active } = calmCalendar()
+    e.hover(HADRA)
+    runTo(2200)
+    const before = lastMotion(0)!
+    e.hover(null)
+    runTo(2200 + 33 * 4)
+    const easing = lastMotion(0)!
+    expect(easing.settling).toBe(true)
+    expect(easing.mix).toBeGreaterThan(0)
+    expect(easing.mix).toBeLessThan(1)
+    // Scene time still moves, but slower than the clock (132 ms of clock).
+    expect(easing.time - before.time).toBeGreaterThan(0)
+    expect(easing.time - before.time).toBeLessThan(0.132)
+    expect(states.at(-1)).toBe('running:true')
+    runTo(2200 + 700)
+    expect(states.at(-1)).toBe('still:true')
+    expect(active.at(-1)).toEqual([])
+    expect(frames).toHaveLength(0)
+    expect(fake.draws.at(-1)?.time).toBeNull()
+    e.dispose()
+  })
+
+  // Given le calendrier qui vient de s'ouvrir
+  // When les scènes sont prêtes
+  // Then toutes s'animent ~2,5 s (intro), puis reviennent en douceur à leur image immobile
+  test('every stage animates for the intro after the first ready, then eases out', () => {
+    const { engine: e, states } = engine('running', true)
+    e.setStages([stage(sceneSpec(input())), otherStage(sceneSpec(input({ festivalId: 'other' })))], 40)
+    expect(states.at(-1)).toBe('running:true')
+    // The boot frame is already fully animated: nothing to fade in from.
+    expect(lastMotion(0)?.mix).toBe(1)
+    runTo(3400)
+    expect(lastMotion(0)?.mix).toBe(1)
+    expect(lastMotion(1)?.mix).toBe(1)
+    runTo(3700)
+    expect(lastMotion(0)?.mix).toBeLessThan(1)
+    expect(lastMotion(0)?.mix).toBeGreaterThan(0)
+    runTo(4300)
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    e.dispose()
+  })
+
+  // Given l'intro en cours sur deux scènes
+  // When l'une est survolée et l'autre jouée (saut d'un participant)
+  // Then seules les scènes de la seule intro peuvent remplir leur image immobile : une scène survolée
+  //      ou jouée peut porter un saut, qu'une pose immobile terminerait (R14)
+  test('only intro stages may fill their still picture while live', () => {
+    const { engine: e } = engine('running', true)
+    e.setStages([stage(sceneSpec(input())), otherStage(sceneSpec(input({ festivalId: 'other' })))], 40)
+    runTo(1300)
+    expect(lastMotion(0)?.prefill).toBe(true)
+    expect(lastMotion(1)?.prefill).toBe(true)
+    e.hover(HADRA)
+    e.play('other', 1000)
+    runTo(1400)
+    expect(lastMotion(0)?.prefill).toBe(false)
+    expect(lastMotion(1)?.prefill).toBe(false)
+    e.dispose()
+  })
+
+  // Given l'intro en cours
+  // When l'utilisateur agit sur le calendrier (calm)
+  // Then l'intro se termine tout de suite, en fondu
+  test('a user action ends the intro early', () => {
+    const { engine: e, states } = engine('running', true)
+    e.setStages([stage(sceneSpec(input()))], 40)
+    runTo(1200)
+    e.calm()
+    runTo(1300)
+    expect(lastMotion(0)?.mix).toBeLessThan(1)
+    runTo(1900)
+    expect(states.at(-1)).toBe('still:true')
+    e.dispose()
+  })
+
+  // Given le calendrier immobile
+  // When un festival doit jouer (participant ajouté qui saute, festival tout juste ajouté)
+  // Then ses scènes s'animent sans survol pendant la durée demandée, puis reviennent à l'immobile
+  test('play animates one festival without hover for the asked time', () => {
+    const { engine: e, states, active } = calmCalendar()
+    e.play('other', 1000)
+    expect(states.at(-1)).toBe('running:true')
+    expect(active.at(-1)).toEqual([OTHER])
+    runTo(2300)
+    expect(lastMotion(0)).toBeNull()
+    expect(lastMotion(1)?.mix).toBe(1)
+    runTo(3400)
+    expect(states.at(-1)).toBe('still:true')
+    e.dispose()
+  })
+
+  // Given le calendrier immobile et un participant ajouté dont le personnage doit sauter (R14)
+  // When le festival est joué
+  // Then la toute première image de sa scène est déjà vivante (sous son image immobile) : une image
+  //      immobile annulerait le saut avant qu'il commence
+  test('a played stage is posed live from its very first frame', () => {
+    const { engine: e } = calmCalendar()
+    e.play('other', 1000)
+    expect(lastMotion(1)).toEqual({ time: expect.any(Number), mix: 0, settling: false, prefill: false })
+    expect(lastMotion(0)).toBeNull()
+    e.dispose()
+  })
+
+  // Given une scène survolée sous mouvement réduit
+  // When le moteur dessine
+  // Then rien ne s'anime (mouvement réduit inchangé)
+  test('reduced motion ignores hover', () => {
+    const { engine: e, states } = engine('still', true)
+    e.setStages([stage(sceneSpec(input()))], 40)
+    e.hover(HADRA)
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    e.dispose()
+  })
+
+  // Given le moteur de la fiche (sans survol)
+  // When il dessine
+  // Then sa scène s'anime toujours, comme avant
+  test('an engine without hover animates every stage', () => {
+    const { engine: e, states } = engine('running')
+    e.setStages([stage(sceneSpec(input()))], 40)
+    runTo(5000)
+    expect(states.at(-1)).toBe('running:true')
+    expect(lastMotion(0)?.mix).toBe(1)
+    e.dispose()
+  })
+
+  // Given la scène de la fiche (toujours animée) quand le gouverneur réduit la foule (T091)
+  // When le spec plafonné arrive
+  // Then elle n'est reconstruite qu'au premier temps libre
+  test('a governor cap rebuilds the always-animated card stage at idle', () => {
+    let idle: (() => void) | null = null
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => {
+      idle = run
+      return 1
+    })
+    vi.stubGlobal('cancelIdleCallback', () => {})
+    const { engine: e } = engine('running')
+    e.setStages([stage(sceneSpec(input()))], 40)
+    runTo(1100)
+    fake.detail = detailOf(1)
+    e.setStages([stage(sceneSpec(input({ maxCharacters: 3 })))], 40)
+    expect(buildScene).toHaveBeenCalledTimes(1)
+    runTo(1200)
+    expect(idle).not.toBeNull()
+    idle!()
+    expect(buildScene).toHaveBeenCalledTimes(2)
+    e.dispose()
+  })
+
+  // Given une scène survolée pendant que le gouverneur réduit la foule (T091)
+  // When le spec plafonné arrive
+  // Then rien n'est reconstruit sur le chemin critique : la scène animée l'est au premier temps libre
+  test('a governor cap rebuilds an animated stage at idle, not at once', () => {
+    let idle: (() => void) | null = null
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => {
+      idle = run
+      return 1
+    })
+    vi.stubGlobal('cancelIdleCallback', () => {})
+    const { engine: e } = calmCalendar()
+    e.hover(HADRA)
+    runTo(2000)
+    fake.detail = detailOf(1)
+    const capped = [stage(sceneSpec(input({ maxCharacters: 3 }))), otherStage(sceneSpec(input({ festivalId: 'other', maxCharacters: 3 })))]
+    e.setStages(capped, 40)
+    runTo(2100)
+    expect(buildScene).toHaveBeenCalledTimes(2)
+    expect(idle).not.toBeNull()
+    idle!()
+    // Only the animated stage is rebuilt, with the capped spec.
+    expect(buildScene).toHaveBeenCalledTimes(3)
+    expect(vi.mocked(buildScene).mock.calls[2][0]).toBe(capped[0].spec)
+    runTo(2200)
+    expect(fake.draws.at(-1)?.items[0].built).not.toBe(fake.draws[0].items[0].built)
+    expect(fake.draws.at(-1)?.items[1].built).toBe(fake.draws[0].items[1].built)
     e.dispose()
   })
 })

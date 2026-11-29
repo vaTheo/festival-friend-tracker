@@ -52,7 +52,7 @@ React so unit tests run fast; the UI is grouped by feature.
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
 - `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px; its web is also exported as `MandalaWeb` for the loader), `PageLoader.tsx` (`usePageLoader` + `PageLoader`: the desktop festive loader of T082, shown until the first scenes-ready, the first pointer down or key press, or 5 s) and `page-ready.ts` (latched first-scenes-ready signal, `markScenesReady` called by `SceneOverlay`, `onScenesReady` read by the loader).
 - `components/ui/`: shadcn/ui components (generated, Checkbox and Sonner included; `form.tsx` written by hand).
-- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px), `TOUCH_QUERY` (coarse pointer or narrower), `SCENES_QUERY` (≥ 768 px, scenes on), `REDUCED_MOTION_QUERY` (still scenes) and `FINE_POINTER_QUERY` (hover-only effects).
+- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px), `TOUCH_QUERY` (coarse pointer or narrower), `SCENES_QUERY` (≥ 768 px, scenes on), `REDUCED_MOTION_QUERY` (still scenes) and `FINE_POINTER_QUERY` (hover-only effects), `whenIdle` (`when-idle.ts`: bounded idle callback shared by the overlay's lazy engine load and the engine's deferred rebuilds, kept out of the three chunk).
 
 ## `tests/`
 

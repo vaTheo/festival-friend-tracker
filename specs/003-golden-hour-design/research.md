@@ -349,6 +349,47 @@ questions, so every open point is decided here with its reason.
     feed the governor no gap: the bench pins rAF time while `performance.now` runs, so a gap taken
     from `performance.now` read as lateness. Lateness comes only from the loop's own frames, and
     the loop skips its tick within one period after a layout draw (`FrameLoop.touch`).
+  - *Decision (T090, owner idea for performance, 2026-11-29)*: hover to animate. The calendar engine
+    (`createSceneEngine(canvas, { hover: true, onActive })`, a `HoverEngine` with `hover(key)`,
+    `play(id, ms)`, `calm()`) animates a stage only while the pointer is over it; the others show
+    their still picture from the still-target cache, also inside animated frames. The overlay finds
+    the hovered stage from passive `pointermove` / `pointerleave` listeners on the scroller (touch
+    ignored): the client point minus the scroller origin (read once per pointer entry or window
+    resize) is matched against the last layout's stage boxes, and re-matched on every measure pass
+    (box math only, no layout read during a scroll). The canvas keeps `pointer-events: none`, no
+    listener prevents a default, so FullCalendar clicks and drags are untouched. Waking and
+    settling are fades: per stage a `mix` rises over 0.3 s and falls over 0.5 s; the renderer draws
+    the live scene then blits the still picture over it at `1 − smoothstep(mix)`, and the scene
+    time slows with the mix (a `lag` accumulates), so the moves ease out instead of freezing. A
+    waking stage never renders a missing still picture (that render poses it still and would drop a
+    jump about to start, R14); a settling one may. During the intro a stage neither hovered nor
+    played fills its missing still picture unseen (`prefill`, same per-draw budget), so a first
+    wheel that ends the intro finds the cache warm (integrator, 2026-11-29: without it that first
+    scroll step went from ~0.6 s to ~1.3 s under SwiftShader).
+    Exceptions that animate without hover: the intro (every stage ~2.5 s from the first complete
+    draw; a press, wheel or key on the calendar ends it early, even before the engine exists), a
+    newly added festival with its sunrise (`freshFestivalId`, ~3 s), a jumping attendee's festival
+    (`useStages` calls `onPlay` with the jump request, ~2 s; the first frame of a played stage is
+    already live under its still picture), and the card engine (no `hover`: always animated).
+    `data-scene-state` is `running` while any visible stage moves, else `still` (or `paused`);
+    markers carry `data-stage-active`. Only frames with a live stage feed the governor.
+    *Rejected*: freezing in place on leave (a hard stop, and the frozen pose differs from the
+    seeded still picture the screenshots and the cache use); a per-stage clock (gags must stay on
+    the rAF time, f3-gags-card jumps the clock to `gag.at`).
+  - *Decision (T091)*: a governor step to level 1 no longer rebuilds every stage on the critical
+    path. A spec that only shrinks the crowd within the cap (`capsOnly`: same kind, sky, sun,
+    props, gags, still time, the same days and the same attendees with their outfits, so a
+    person removed or recoloured while capped rebuilds at once) keeps its built scene and still picture, marked
+    stale; a stale stage is rebuilt at the next idle period, and only if it animates then. With
+    T090 most stages are still, so a drag right after load no longer lands on a full rebuild. GL
+    objects over two 6-month scroll round trips (bench, dev server, 2026-11-29): growth after the
+    first trip (still targets and geometry VAOs filling: Texture +26, Framebuffer +9, VAO +163),
+    none after the second (Texture −1, VAO −16): no leak. Production bench (`npm run bench`,
+    2026-11-29): second trip +0 for every GL object type. `npm run perf` after T090/T091 and the
+    intro prefill: slowest drag step 373–638 ms (HEAD 1027–1217 ms under the same load), not yet
+    under the ~300 ms target; slowest scroll step 298–543 ms (one 1031 ms outlier in six runs,
+    a governor step landing on the first wheel); toggle attendance 946–1141 ms as at HEAD
+    (perf-baseline "Hover to animate").
 - **Rationale**: FR-024 to FR-026, SC-004, SC-009 to SC-011.
 - **Alternatives considered**: IntersectionObserver per stage (stages are not DOM elements; the
   measure pass already knows visibility); 60 fps (double the cost for little gain at this size).
@@ -729,14 +770,17 @@ questions, so every open point is decided here with its reason.
   bars), cannonball and jetty 0.75, tipis 0.6–0.8 × `CHARACTER_SCALE`. The cannonball runs the
   mock-up's continuous hop, tuck, splash (12 `WHITE` balls) and wave loop; it hides while upside
   down and deep under water and wades legless, since nothing clips parts below the surface and
-  they poked out under small stages (regression test). Colour substitutions (no olive token in
-  `golden-hour.ts`): meadow `LIME` at 0.35 opacity (mock-up `#9DB83A`); bushes `LIME` or
-  `SCENE_OUTFITS[5]`; foliage `SCENE_HAIR[3]` / `[2]` / `[6]` / `MANGO`; trunks and wood `WOOD`;
+  they poked out under small stages (regression test). Colour substitutions: meadow `OLIVE`
+  (`#8A9A3B`, token `--olive`, T089) at 0.55 opacity (mock-up `#9DB83A`, opaque); bushes `OLIVE`
+  or `OLIVE_DEEP` (`#6B7A2E`, token `--olive-deep`; mock-up `#6E9E2F` / `#86A83A` / `#5E8C3A`);
+  foliage `OLIVE` / `OLIVE_DEEP` / `OLIVE` / `MANGO` (owner's olive over the mock-up's autumn
+  golds, an occasional mango crown kept for warmth); trunks and wood `WOOD`;
   planks `WOOD` / `SCENE_HAIR[2]`, piles `SCENE_HAIR[0]`; bank edge `SCENE_HAIR[2]`; tipi canvas
   `SAND` / `MUTED` with `TERRACOTTA` / `MAGENTA` / `TANGERINE` / `LAGOON` stripes; tent flaps
   `SAND`; doors `INK` / `DUSK`; ropes `DUSK`; guitar `SCENE_HAIR[2]` + `WOOD`; float rings `PINK` /
-  `TANGERINE` / `SUN` on `SAND`; board `SUN` / `SAND` / `CORAL`; blade `TANGERINE`. A real olive
-  token would need `golden-hour.ts` and its `src/index.css` mirror (later task, owner's call). Not
+  `TANGERINE` / `SUN` on `SAND`; board `SUN` / `SAND` / `CORAL`; blade `TANGERINE`. The olive
+  tokens came with T089 (`golden-hour.ts` and its `src/index.css` mirror, drift test in
+  `tests/unit/tokens.test.ts`). Not
   ported: the `zTex` "z" sprites over the napper, the points-based guitar notes (now small `SAND`
   head-and-stem meshes) and the campfire sparks, all needing a 2D canvas texture jsdom lacks; the
   rare `cannonballSplash` gag is ported in T071 (a guest diver, not the cannonball act).

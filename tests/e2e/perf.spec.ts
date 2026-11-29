@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { bigData, seed } from './fixtures'
-import { scroller } from './helpers'
+import { hoverStage, sceneStages, scenesReady, scroller } from './helpers'
 
 // T048 / SC-004: with 50 festivals and 10 people, scrolling and opening a card
 // respond in under 1 second. Timings are attached to the report. Run with
@@ -30,6 +30,19 @@ function record(name: string, ms: number | string) {
 
 const bar = (page: Page, id: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${id}"]`).first()
+
+/**
+ * The hovered stage runs, or the governor already stepped to still mode (level 2: nothing animates,
+ * hover or not; SwiftShader gets there within seconds of the intro). Either way the gesture is
+ * measured on the engine's real render state, not on its lazy boot (T061, T090).
+ */
+async function hoveredSceneSettled(page: Page) {
+  const overlay = page.getByTestId('scene-overlay')
+  const canvas = page.getByTestId('scene-canvas')
+  await expect
+    .poll(async () => (await overlay.getAttribute('data-scene-state')) === 'running' || (await canvas.getAttribute('data-scene-detail')) === '2')
+    .toBe(true)
+}
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
@@ -80,14 +93,22 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   await seed(page, { data: bigData(), me: 'p0' })
   await page.goto('/')
   await expect(bar(page, 'f3')).toBeVisible()
-  // Scroll only once the scenes animate (desktop), so the budget covers the render loop too;
-  // below 768 px the scenes stay off and the overlay says so.
-  const scenes = test.info().project.name === 'desktop' ? 'running' : 'off'
-  await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', scenes)
+  // Scroll only once a scene animates under the pointer (desktop, T090: a calendar stage animates while
+  // hovered), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
+  // the stage under it animates at every step. Below 768 px the scenes stay off and the overlay says so.
+  if (test.info().project.name === 'desktop') {
+    await scenesReady(page)
+    const [first] = await sceneStages(page)
+    await hoverStage(page, first.festivalId, first.segment)
+    await hoveredSceneSettled(page)
+  } else {
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'off')
+    // The wheel scrolls what is under the pointer: put it on the calendar (desktop already is).
+    const box = (await scroller(page).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  }
 
   // Scroll a week at a time for 3 months; each step shows its new weeks within 1 s.
-  const box = (await scroller(page).boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   const steps: number[] = []
   for (let step = 0; step < 13; step++) {
     const before = await scroller(page).evaluate((el) => el.scrollTop)
@@ -182,14 +203,15 @@ test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3)
   // f5: 9–10 June 2027; f6: 14–16 June 2027.
   await expect(bar(page, 'f5')).toBeVisible()
   // As the scroll loop: measure the gesture on running scenes, not on the engine's lazy boot (first
-  // builds and shader compiles), which otherwise lands mid-drag and made one step ~1.2 s (T061).
-  await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
+  // builds and shader compiles), which otherwise lands mid-drag and made one step ~1.2 s (T061). The
+  // pointer rests on f5's bar, inside its stage: that stage animates while hovered (T090).
   await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scenes-ready', 'true')
 
   const barBox = (await bar(page, 'f5').boundingBox())!
   const from = { x: (await cellCenter(page, '2027-06-09')).x, y: barBox.y + barBox.height / 2 }
   const shift = (await cellCenter(page, '2027-06-16')).y - (await cellCenter(page, '2027-06-09')).y
   await page.mouse.move(from.x, from.y)
+  await hoveredSceneSettled(page)
   await page.mouse.down()
   const dragStep = await slowestStep(page, from, { x: from.x, y: from.y + shift }, 10)
   record('slowest drag step', dragStep)

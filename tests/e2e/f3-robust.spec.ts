@@ -5,6 +5,7 @@ import {
   bars,
   disableWebGL,
   driveUntil,
+  hoverStage,
   isSceneEngineRequest,
   loseContext,
   restoreContext,
@@ -103,6 +104,15 @@ async function showDrivenWeek(page: Page, monday: string) {
     async () => (await sceneStages(page)).length > 0 && (await overlay(page).getAttribute('data-scenes-ready')) === 'true',
     true,
   )
+}
+
+/**
+ * `showDrivenWeek`, then the pointer on Hellfest's stage: on desktop a stage animates only while
+ * hovered (T090), so `running` lasts past the ~2.5 s intro.
+ */
+async function showHoveredWeek(page: Page) {
+  await showDrivenWeek(page, HELLFEST_WEEK)
+  await hoverStage(page, festivals.hellfest.id, 0)
 }
 
 /**
@@ -347,12 +357,12 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
   })
 
-  // Given running scenes on Hellfest's week
+  // Given Hellfest's stage running under the pointer
   // When the tab is hidden, then shown again
   // Then the overlay reads paused, then running with the very same stages (resumes where it was)
   test('a hidden tab pauses the scenes and showing it resumes them', async ({ page }) => {
     await openDriven(page)
-    await showDrivenWeek(page, HELLFEST_WEEK)
+    await showHoveredWeek(page)
     await driveUntil(page, () => sceneState(page), 'running')
     const before = await sceneStages(page)
 
@@ -363,12 +373,12 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     expect(await sceneStages(page)).toEqual(before)
   })
 
-  // Given running scenes on Hellfest's week
-  // When the calendar scrolls to a week without festival, then back
+  // Given Hellfest's stage running under the pointer
+  // When the calendar scrolls to a week without festival, then back (the pointer stays put)
   // Then the overlay reads paused, then running again
   test('a week without festival pauses the running scenes', async ({ page }) => {
     await openDriven(page)
-    await showDrivenWeek(page, HELLFEST_WEEK)
+    await showHoveredWeek(page)
     await driveUntil(page, () => sceneState(page), 'running')
 
     await scrollToWeek(page, EMPTY_WEEK)
@@ -377,12 +387,12 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     await driveUntil(page, () => sceneState(page), 'running')
   })
 
-  // Given running scenes on Hellfest's week (T059, SC-010)
+  // Given Hellfest's stage running under the pointer (T059, SC-010)
   // When the system asks for reduced motion while the page is open, then stops asking
   // Then the scenes turn still and back to running, on the same canvas and with the same stages
   test('a live reduced-motion change turns the scenes still and back without a new context', async ({ page }) => {
     await openDriven(page)
-    await showDrivenWeek(page, HELLFEST_WEEK)
+    await showHoveredWeek(page)
     await driveUntil(page, () => sceneState(page), 'running')
     const before = await stageKeys(page)
     // A new canvas (hence a new WebGL context) would not carry this marker.
@@ -399,12 +409,12 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     await expect(page.locator('[data-testid="scene-canvas"][data-e2e-same-canvas]')).toHaveCount(1)
   })
 
-  // Given running scenes (T059, SC-010)
+  // Given a stage running under the pointer (T059, SC-010)
   // When the tab is hidden, or the system asks for reduced motion
   // Then the engine requests no animation frame at all, not only reports paused or still
   test('paused and still scenes request no animation frame', async ({ page }) => {
     await openDriven(page)
-    await showDrivenWeek(page, HELLFEST_WEEK)
+    await showHoveredWeek(page)
     await driveUntil(page, () => sceneState(page), 'running')
     // Control: the counter does see the running loop.
     expect(await rafCallsOver500ms(page)).toBeGreaterThan(0)
@@ -420,12 +430,12 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     expect(await rafCallsOver500ms(page)).toBe(0)
   })
 
-  // Given running scenes whose every draw costs more than the 12 ms budget
+  // Given a hovered stage running, every draw costing more than the 12 ms budget
   // When the governor has seen enough slow frames
   // Then level 1 caps each stage at 3 characters, and level 2 turns the scenes still
   test('slow frames step the detail down to 3 characters, then to still mode', async ({ page }) => {
     await openDriven(page)
-    await showDrivenWeek(page, HELLFEST_WEEK)
+    await showHoveredWeek(page)
     await driveUntil(page, () => sceneState(page), 'running')
     const canvas = page.getByTestId('scene-canvas')
     await expect(canvas).toHaveAttribute('data-scene-detail', '0')

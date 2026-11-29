@@ -25,7 +25,8 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
 - Scènes (feature 003) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
-  `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`). L'état se lit sur
+  `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`, et depuis T090
+  `hoverStage`, `hoverUntilActive`, `calmScenes`, `stageActive`). L'état se lit sur
   `scene-overlay`, jamais sur le canvas. Seule exception : `cellsShowingPixels` de `f3-robust`
   compare des captures de l'intérieur des cellules d'une semaine sans festival (une scène restée sur
   le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` s'appelle avant `page.goto` (script
@@ -36,6 +37,18 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `driveUntil` jusqu'à `data-scenes-ready="true"` ; une capture écrite à la main fait de même. `isSceneEngineRequest` reconnaît le moteur sous les deux
   formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
   et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
+- Survol pour animer (T090, desktop, mouvement autorisé) : une scène du calendrier n'anime que
+  sous la souris ou le stylet, après une intro de ~2,5 s où toutes jouent ; un festival ajouté
+  (~3 s), le saut d'un participant (~2 s) et la scène de la carte animent sans survol. Un test qui
+  attend `data-scene-state="running"` survole donc d'abord une scène sur horloge installée
+  (`hoverStage`, ou `hoverUntilActive`, qui re-vise à chaque pas parce qu'une restauration tardive
+  du défilement peut décaler les rangées sous un pointeur immobile) ; `calmScenes` (appui sur
+  l'en-tête des jours) termine l'intro tout de suite et garde les images du démarrage bon marché.
+  Chaque marqueur porte `data-stage-active="true"` quand sa scène bouge (`stageActive`).
+  `f3-hover` couvre l'intro puis le calme, la seule scène survolée qui anime puis revient à son
+  image immobile, le festival ajouté joué sans survol, et les clics et glisser sous survol.
+  Lancer une seule capture par `npx playwright test … --grep` vide `test-results/` : passer
+  `--output` vers un autre dossier pour garder la série complète.
 - `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet
   caché, semaine vide), accessibilité de l'overlay, ordre de chargement du moteur, impression et
   gouverneur. Même en `clock: 'fixed'`, le faux `performance` de `page.clock` n'a pas de Resource
@@ -49,10 +62,12 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
 - `f3-gags-card` (Story 5) vérifie les gags et la scène de la carte. Gag : horloge installée,
   mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
   page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)` ; jamais
-  `runFor(600_000)` pendant que les scènes tournent. Second passage par `page.reload()` sur la même
-  horloge : `page.clock` garde `performance.now` après le rechargement, la page a donc déjà dépassé
-  `gagAt`, et le test saute au même gag une boucle de 600 s plus loin
-  (`at + ceil((now − at) / 600 000) × 600 000 − now`). La fin du gag se vérifie par
+  `runFor(600_000)` pendant que les scènes tournent. Un second test (séparé depuis T090 : deux
+  passages survolés avec deux gags et un rechargement dépassaient 30 s sous six workers) ouvre la
+  page sur une horloge avancée de 60 s avant `page.goto` (les premiers gags tombent entre 20 et
+  60 s) : la page a donc déjà dépassé `gagAt`, et le test saute au même gag une boucle de 600 s plus
+  loin (`at + ceil((now − at) / 600 000) × 600 000 − now`). L'identité de `data-gag-at` après
+  `page.reload()` est vérifiée par `f3-scenes` « reload gives identical stages ». La fin du gag se vérifie par
   `fastForward(2900)` puis `runFor(100)` : faire tourner chaque image des 3 s coûtait ~6 s de
   SwiftShader par passage et dépassait le délai de 30 s sous six workers. Sous mouvement réduit, aucun `data-gag` après `runFor(600_000)` (mode immobile, pas de
   boucle). Carte : un `MutationObserver` posé avant le clic note la première valeur de
@@ -108,7 +123,9 @@ cours de déplacement ou d'étirement et les toasts « déplacé », « Dates im
 reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
 cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
 14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
-avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`) ; aucune scène sur phone.
+avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`, horloge installée, intro terminée
+par `calmScenes` puis une scène survolée, T090) et une scène à mi-retour vers son image immobile
+après la sortie du pointeur (34-stage-easing, desktop) ; aucune scène sur phone.
 Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation
 d'un point (29) en 1280, 1920 et phone, toast « déplacé » avec l'icône « Annuler » (30, desktop :
 le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freezeAnimations` les
@@ -165,8 +182,8 @@ Depuis T061 (feature 003, SC-011) :
 - SC-011 : la médiane des 5 doit rester ≤ `BASELINE_MEDIAN × 1,10`, une constante par projet
   (desktop 631 ms, phone 658 ms) recopiée de `perf-baseline.md`, mesurée sur le code T003 avec la
   même méthode et la même charge machine ;
-- avant la boucle de défilement et avant le glisser, le test attend `data-scene-state="running"`
-  en desktop (`off` sur phone, où les scènes ne tournent pas sous 768 px), et `data-scenes-ready`
+- avant la boucle de défilement et avant le glisser, le test survole une scène visible
+  (`hoverStage`, T090) et attend `data-scene-state="running"` en desktop (`off` sur phone, où les scènes ne tournent pas sous 768 px), et `data-scenes-ready`
   avant le glisser : on mesure le geste sur des scènes qui tournent, pas le démarrage paresseux du
   moteur ;
 - si un budget casse, corriger la cause (passe de mesure, mémoïsation, gouverneur), jamais le
@@ -189,8 +206,9 @@ rastérise), tas JS et nœuds DOM (CDP `Performance.getMetrics`), et `renderer.i
 `canvas.__fftSceneInfo()`, défini seulement sous automatisation (`navigator.webdriver`).
 
 Tests : chargement (3 échantillons, gouverneur réel), images animées (50 festivals, juin, semaine
-Hadra ; gouverneur figé au niveau 0), bascule « Je viens » fiche ouverte, mémoire après 6 mois de
-défilement aller-retour. Deux pièges : `page.clock` remplace `performance` par une horloge arrondie
+Hadra ; gouverneur figé au niveau 0), bascule « Je viens » fiche ouverte, mémoire après deux allers-retours de
+6 mois de défilement (T091 : croissance des objets GL rapportée pour chacun, `secondTrip` dans
+`perf-scenes.json` ; un second trajet qui grandit encore signale une fuite). Deux pièges : `page.clock` remplace `performance` par une horloge arrondie
 à la milliseconde et remplace `requestAnimationFrame`, d'où deux scripts d'init (avant et après
 `seed()`) ; sous SwiftShader le gouverneur passe en `still` ~2 s après `ready`, d'où des fenêtres
 d'images où l'horodatage rAF avance de 34 ms par image (ralenti, même travail GL par image).

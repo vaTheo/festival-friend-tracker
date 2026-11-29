@@ -373,7 +373,13 @@ export function RollingCalendar({
           stays behind it: bars, chips, header and "+N" paint over the scenes and get the pointer.
           `isolate` keeps the scroller's z-10 local, so FullCalendar's body-level popover stays on top. */}
       <div className="relative isolate flex min-h-0 flex-1 flex-col">
-        <SceneOverlay scrollerRef={scrollerRef} festivals={festivals} people={people} attendance={attendance} />
+        <SceneOverlay
+          scrollerRef={scrollerRef}
+          festivals={festivals}
+          people={people}
+          attendance={attendance}
+          freshFestivalId={freshFestivalId}
+        />
         <div
           data-calendar-scroller
           ref={scrollerRef}

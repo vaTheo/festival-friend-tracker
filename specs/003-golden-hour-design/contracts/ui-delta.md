@@ -53,13 +53,22 @@ Overlay inside `[data-testid="calendar"]`, behind the scroller content:
 |---|---|---|
 | `<div data-testid="scene-overlay">` | `aria-hidden="true"`, `data-scene-state`, `data-scenes-ready` | overlay root, **always present** on the calendar at every width; **always** mirrors the state and readiness, whether a canvas exists or not |
 | `<canvas data-testid="scene-canvas">` | `aria-hidden="true"`, `role="presentation"`, `pointer-events: none`, `data-scene-state`, `data-scenes-ready`, `data-scene-detail` | the one WebGL overlay; absent before load, below 768 px and when WebGL is unsupported; when present it carries the same state and readiness as the root |
-| `data-scene-state` | `off` \| `loading` \| `running` \| `still` \| `paused` \| `lost` \| `unsupported` | runtime state ([data-model.md](../data-model.md) "Runtime state") |
+| `data-scene-state` | `off` \| `loading` \| `running` \| `still` \| `paused` \| `lost` \| `unsupported` | runtime state ([data-model.md](../data-model.md) "Runtime state"); since T090 `running` means at least one visible stage animates (hovered, played, intro or easing back), else `still` |
 | `data-scenes-ready` | `"true"` \| `"false"` | `"true"` once every visible stage has drawn its first frame since the last stage change; also `"true"` in `off`, `unsupported` and `paused` (nothing to draw) (FR-029) |
 | `data-scene-detail` (canvas) | `0` \| `1` \| `2` | governor level (FR-026) |
-| `<div data-testid="scene-stage">` (inside the overlay, empty, invisible) | `data-festival-id`, `data-segment`, `data-scene-kind` = `dancefloor` \| `circus` \| `river`, `data-characters` (count), `data-attendee-characters` (count), `data-gag-at` (seconds of the first scheduled gag, `SceneSpec.gags[0].at`), `data-gag` (gag kind while one plays, absent otherwise), `data-jump` (`"true"` while an attendee character's jump plays, absent otherwise) | one per drawn stage; its box equals the stage's day-cell area (test hook for SC-003, SC-006, FR-015, FR-016, FR-031, Story 3 scenario 2) |
+| `<div data-testid="scene-stage">` (inside the overlay, empty, invisible) | `data-festival-id`, `data-segment`, `data-scene-kind` = `dancefloor` \| `circus` \| `river`, `data-characters` (count), `data-attendee-characters` (count), `data-gag-at` (seconds of the first scheduled gag, `SceneSpec.gags[0].at`), `data-gag` (gag kind while one plays, absent otherwise), `data-jump` (`"true"` while an attendee character's jump plays, absent otherwise), `data-stage-active` (`"true"` while the stage animates: hovered, played, intro or easing back; absent while it shows its still picture, T090) | one per drawn stage; its box equals the stage's day-cell area (test hook for SC-003, SC-006, FR-015, FR-016, FR-031, Story 3 scenario 2) |
 
 Rules:
 - Pointer input (click, range selection, drag, stretch, "+N") always reaches the calendar (FR-017).
+- Hover to animate (T090, owner idea for performance; desktop, motion allowed): a stage animates only
+  while a mouse or pen pointer is over its day cells (bars included), found from the scroller's own
+  passive pointer events, never from the canvas. It wakes over ~0.3 s and, when the pointer leaves,
+  slows down and fades back to its still picture over ~0.5 s. Every other stage shows its still
+  picture. Exceptions that animate without hover: every visible stage for ~2.5 s after the first
+  `data-scenes-ready="true"` (intro; a press, wheel or key on the calendar ends it early), a newly
+  added festival's stages with its sunrise (~3 s), the stage of a festival whose attendee jumps
+  (~2 s), and the card stage while the card is open. Gags play only on an animated stage. Reduced
+  motion, phone and no-WebGL are unchanged.
 - Nothing is drawn above the weekday header or outside the scroller box (FR-017).
 - No scene element is in the accessibility tree (FR-027).
 - Below 768 px: overlay root present with `data-scene-state="off"` and `data-scenes-ready="true"`, no
