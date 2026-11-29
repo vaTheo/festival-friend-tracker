@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { AppData, Festival } from '../../src/domain/types'
+import type { SyncState } from '../../src/sync/types'
 
 /** "Today" for every seeded test: Tuesday 1 June 2027, noon local time. */
 export const SEED_NOW = new Date(2027, 5, 1, 12, 0, 0)
@@ -144,15 +145,29 @@ export interface SeedOptions {
    * `performance.now` with `page.clock.runFor` / `fastForward` (003 R12).
    */
   clock?: 'fixed' | 'install'
+  /** Written to `fft:sync` over the defaults (feature 004); absent leaves the key absent. */
+  sync?: Partial<SyncState>
+}
+
+/** `fft:sync` of a device that never joined (004 data-model "Sync state"). */
+export const defaultSync: SyncState = {
+  version: 1,
+  joined: false,
+  token: null,
+  notice: null,
+  cursor: null,
+  queue: [],
+  lastOutcome: null,
+  lastSyncAt: null,
 }
 
 /**
- * Call before `page.goto`. Freezes the date and writes `fft:data` / `fft:me`
+ * Call before `page.goto`. Freezes the date and writes `fft:data` / `fft:me` (and `fft:sync`)
  * into localStorage before the app script runs. The data is written once per
  * tab, so reloading the page keeps whatever the app saved since.
  */
 export async function seed(page: Page, options: SeedOptions = {}): Promise<void> {
-  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed' } = options
+  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed', sync } = options
   if (clock === 'install') {
     await page.clock.install({ time: now })
     await page.clock.pauseAt(now)
@@ -160,13 +175,18 @@ export async function seed(page: Page, options: SeedOptions = {}): Promise<void>
     await page.clock.setFixedTime(now)
   }
   await page.addInitScript(
-    ({ raw, me }) => {
+    ({ raw, me, rawSync }) => {
       if (sessionStorage.getItem('fft:e2e-seeded')) return
       sessionStorage.setItem('fft:e2e-seeded', '1')
       localStorage.clear()
       if (raw !== null) localStorage.setItem('fft:data', raw)
       if (me !== null) localStorage.setItem('fft:me', me)
+      if (rawSync !== null) localStorage.setItem('fft:sync', rawSync)
     },
-    { raw: rawData ?? (data ? JSON.stringify(data) : null), me },
+    {
+      raw: rawData ?? (data ? JSON.stringify(data) : null),
+      me,
+      rawSync: sync ? JSON.stringify({ ...defaultSync, ...sync }) : null,
+    },
   )
 }
