@@ -33,3 +33,7 @@ npm run e2e
 ```
 
 Scénarios manuels par story : [quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md).
+
+## Deployment
+
+`.github/workflows/ci.yml` runs `npm run typecheck` and `npm run test` on every pull request and push. A push to `main` also builds with `--base=/festival-friend-tracker/` and publishes `dist/` to GitHub Pages (https://vatheo.github.io/festival-friend-tracker/). The site is static: data stays in the visitor's `localStorage`.
