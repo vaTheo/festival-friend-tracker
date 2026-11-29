@@ -111,7 +111,17 @@ export const seedData: AppData = {
   ],
 }
 
-const bigColors = ['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
+/**
+ * Hellfest alone (Théo and Sam coming), shown at load on 1 June 2027 without scrolling: its two stages
+ * are the only scenes, so a desktop test driving frames on the paused clock pays for no other (T093).
+ */
+export const hellfestOnlyData: AppData = {
+  ...seedData,
+  festivals: [festivals.hellfest],
+  attendance: seedData.attendance.filter((a) => a.festivalId === festivals.hellfest.id),
+}
+
+const bigColors =['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
 
 /** SC-004 volume: 50 festivals from mid-May 2027 and 10 people (perf and screenshot 32). */
 export function bigData(): AppData {

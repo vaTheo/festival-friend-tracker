@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { festivals, seed } from './fixtures'
-import { bars, calmScenes, disableWebGL, driveUntil, hoverUntilActive, sceneStages, sceneState, scrollToWeek, type SceneStageMarker } from './helpers'
+import { festivals, hellfestOnlyData, seed } from './fixtures'
+import { bars, calmScenes, disableWebGL, driveUntil, hoverUntilActive, sceneStages, sceneState, type SceneStageMarker } from './helpers'
 
 // T070 (003 Story 5): rare gags in the scenes (FR-031) and the festival card stage (FR-032, R15,
 // contracts/ui-delta "Festival card stage"). No `src/domain/*` import: tests/e2e has no `@/` alias.
@@ -8,8 +8,6 @@ import { bars, calmScenes, disableWebGL, driveUntil, hoverUntilActive, sceneStag
 const dialog = (page: Page) => page.getByRole('dialog')
 const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 const hellfest = festivals.hellfest
-// Hellfest week: Hellfest's segment 0 has a river stage there on desktop (f3-scenes, f3-robust).
-const HELLFEST_WEEK = '2027-06-14'
 // The first gag of a stage is drawn in 20–60 s (scene-spec `gagSchedule`).
 const FIRST_GAG_MAX_MS = 60_000
 // data-model "Gags": each gag comes from its scene's kind. Mirror of `GAGS` in src/domain (asserted
@@ -24,14 +22,14 @@ const hellfestStage = async (page: Page): Promise<SceneStageMarker | undefined> 
   (await sceneStages(page)).find((s) => s.festivalId === hellfest.id && s.segment === 0)
 
 /**
- * Paused clock, Hellfest's week on top, and its stage drawn and ready in `state`. `running` puts the
- * pointer on the stage: a calendar stage animates, and plays its gags, only while hovered (T090).
+ * Paused clock, `hellfestOnlyData` (Hellfest on screen at load, no other stage to build: T093), and
+ * its stage drawn and ready in `state`. `running` puts the pointer on the stage: a calendar stage
+ * animates, and plays its gags, only while hovered (T090).
  */
 async function showHellfestStage(page: Page, state: 'running' | 'still'): Promise<SceneStageMarker> {
   await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
   // No intro (T090): `running` must come from the hover, and still boot frames are cheap.
   await calmScenes(page)
-  await scrollToWeek(page, HELLFEST_WEEK)
   await driveUntil(
     page,
     async () =>
@@ -71,7 +69,7 @@ test.describe('Story 5 (003): rare gags, motion allowed', () => {
   // When the clock reaches the stage's first gag
   // Then the marker reads a gag of the scene's kind, and it clears 3 s later
   test('a scene plays its first gag at data-gag-at', async ({ page }) => {
-    await seed(page, { clock: 'install' })
+    await seed(page, { clock: 'install', data: hellfestOnlyData })
     await page.goto('/')
     const stage = await showHellfestStage(page, 'running')
     expect(GAGS_BY_KIND[stage.kind], `gag of a ${stage.kind} stage`).toContain(await playFirstGag(page, stage))
@@ -90,7 +88,7 @@ test.describe('Story 5 (003): rare gags, motion allowed', () => {
   // data-gag-at is f3-scenes "reload gives identical stages"; one page load here, so the test stays
   // well under 30 s under six workers (two hovered runs in one test overran it after T090).
   test('a page opened past its first gag plays it one loop later', async ({ page }) => {
-    await seed(page, { clock: 'install' })
+    await seed(page, { clock: 'install', data: hellfestOnlyData })
     await page.clock.fastForward(FIRST_GAG_MAX_MS)
     await page.goto('/')
     const stage = await showHellfestStage(page, 'running')
@@ -108,7 +106,7 @@ test.describe('Story 5 (003): no gag under reduced motion', () => {
   // When ten minutes of page time pass, past every scheduled gag
   // Then no stage marker ever reads data-gag and the scenes stay still
   test('reduced motion never plays a gag', async ({ page }) => {
-    await seed(page, { clock: 'install' })
+    await seed(page, { clock: 'install', data: hellfestOnlyData })
     await page.goto('/')
     await showHellfestStage(page, 'still')
 

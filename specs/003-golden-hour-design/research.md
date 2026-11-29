@@ -841,3 +841,34 @@ questions, so every open point is decided here with its reason.
   `useDeferredValue` for the toggle was tried and replaced by `afterPaint`: React's deferred render
   usually runs before the next frame, so it could not guarantee the label paints first.
 
+
+## R22. Toggle and drag follow-ups (T092, 2026-11-29)
+
+- **Decision**: keep object identities across saves and keep attendance out of FullCalendar's
+  options, instead of deferring more work. Measured hot spot (Chrome trace, production build): a
+  "Je viens" click re-rendered every FullCalendar week and day cell because (1) `store.update`
+  re-parses the stored document, so festivals, people and rows all got new identities, and (2) the
+  bar dots lived in `events[].extendedProps`.
+- **Store**: `shareUnchanged(previous, next)` (`src/storage/store.ts`) re-uses every festival,
+  person and row equal to its previous counterpart (same key, same own values, key order ignored)
+  and each array whose items all survived in place; `update` applies the change to that shared
+  document and `reload` (another tab) shares too. Stored format unchanged (no version bump).
+- **Calendar**: `events` depends on `festivals` and `freshFestivalId` only. Bars read their
+  attendees from an attendee board (`src/features/calendar/attendee-board.ts`: `attendeeLists`
+  keeps the previous array of every untouched festival, `useFestivalAttendees` subscribes through
+  `useSyncExternalStore`), updated in `RollingCalendar`'s layout effect so the new dot and its pulse
+  paint in the same commit as the card's label. `FullCalendar` is wrapped in `memo`: with stable
+  props a parent render (card open, toggle) no longer runs its option reducer and tree walk.
+- **Result**: click task ~100 ms → ~22 ms; first toggle after opening a card median 1536 → 998 ms on
+  a loaded machine (perf-baseline "Post-merge follow-ups").
+- **Left as is, with the reason**: the first toggle can still meet the card stage boot (sync
+  program link under SwiftShader, ~1 s of main-thread block right after the open animation). Kept:
+  prewarming the card context at page idle would hold a second WebGL context from boot (and the
+  30 s idle release would undo it for most users); a per-program incremental compile is not
+  available through three's API. The drag step's cost is FullCalendar's internal `flushSync`
+  re-render per drag state and the re-render of the stage picture whose cells the preview takes;
+  deferring that picture to idle would show a stretched scene under the preview (visual cut).
+- **Alternatives considered and dropped**: skipping the re-parse when the raw string equals the
+  last one written (cheaper, but the in-memory transform output is not exactly the parsed shape,
+  and another tab's change would still renew everything); `renderer.debug.checkShaderErrors =
+  false` (the link wait only moves to the first `getActiveUniform`).

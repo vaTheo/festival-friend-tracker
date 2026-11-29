@@ -1,0 +1,114 @@
+// T092: every save re-reads and re-parses the stored document (another tab may have written), which
+// gave every festival, person and row a new identity. React consumers (FullCalendar's `events`, the
+// scene stages) then redid all their work on a "Je viens". Unchanged parts now keep their objects.
+import { describe, expect, test } from 'vitest'
+import type { AppData, Festival } from '@/domain/types'
+import { createAppStore, DATA_KEY, shareUnchanged } from '@/storage/store'
+import { FakeStorage } from './fake-storage'
+
+const festival = (id: string, name = id): Festival => ({
+  id,
+  name,
+  startDate: '2027-06-18',
+  endDate: '2027-06-21',
+  startTime: null,
+  endTime: null,
+  camping: false,
+  musicStyle: '',
+  volunteering: false,
+  eventUrl: null,
+  ticketUrl: null,
+  notes: '',
+  createdAt: '2027-05-01T10:00:00.000Z',
+  updatedAt: '2027-05-01T10:00:00.000Z',
+})
+
+const data: AppData = {
+  version: 1,
+  festivals: [festival('f1'), festival('f2'), festival('f3')],
+  people: [
+    { id: 'p1', name: 'Théo', color: '#2563EB' },
+    { id: 'p2', name: 'Léa', color: '#16A34A' },
+  ],
+  attendance: [
+    { festivalId: 'f1', personId: 'p1' },
+    { festivalId: 'f2', personId: 'p2' },
+  ],
+}
+
+const now = () => new Date('2027-06-01T08:00:00.000Z')
+const storeWith = (doc: AppData) => {
+  const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(doc), 'fft:me': 'p1' })
+  return { storage, store: createAppStore(storage, now) }
+}
+
+describe('shareUnchanged', () => {
+  // Given a document parsed again from the same JSON (equal values, new objects)
+  // When it is shared with the previous one
+  // Then the previous document itself comes back
+  test('an equal document is the previous one', () => {
+    const again: AppData = JSON.parse(JSON.stringify(data))
+    expect(shareUnchanged(data, again)).toBe(data)
+  })
+
+  // Given a document where one festival was renamed and one row added
+  // When it is shared with the previous one
+  // Then the people array and the untouched festivals keep their objects; changed parts are new
+  test('only the changed parts get new objects', () => {
+    const next: AppData = JSON.parse(JSON.stringify(data))
+    next.festivals[1].name = 'Hellfest'
+    next.attendance.push({ festivalId: 'f3', personId: 'p1' })
+    const shared = shareUnchanged(data, next)
+    expect(shared.people).toBe(data.people)
+    expect(shared.festivals).not.toBe(data.festivals)
+    expect(shared.festivals[0]).toBe(data.festivals[0])
+    expect(shared.festivals[1]).toEqual(festival('f2', 'Hellfest'))
+    expect(shared.festivals[2]).toBe(data.festivals[2])
+    expect(shared.attendance).toEqual([...data.attendance, { festivalId: 'f3', personId: 'p1' }])
+    expect(shared.attendance[0]).toBe(data.attendance[0])
+  })
+
+  // Given a document whose festivals were reordered, or one removed (robustness: order and count)
+  // When it is shared with the previous one
+  // Then the array is new, in the new order, and the surviving objects are kept
+  test('a reorder or a removal gives a new array of the kept objects', () => {
+    const next: AppData = JSON.parse(JSON.stringify(data))
+    next.festivals = [next.festivals[2], next.festivals[0]]
+    const shared = shareUnchanged(data, next)
+    expect(shared.festivals).toEqual([data.festivals[2], data.festivals[0]])
+    expect(shared.festivals[0]).toBe(data.festivals[2])
+    expect(shared.festivals[1]).toBe(data.festivals[0])
+  })
+})
+
+describe('store updates keep unchanged identities', () => {
+  // Given a loaded store
+  // When Théo clicks "Je viens" (attendance only)
+  // Then festivals and people keep their identity: the calendar does not re-render every week
+  test('a toggle renews the attendance array only', () => {
+    const { store } = storeWith(data)
+    const before = store.getState().data
+    expect(store.toggleAttendance('f3')).toBe(true)
+    const after = store.getState().data
+    expect(after.attendance).not.toBe(before.attendance)
+    expect(after.festivals).toBe(before.festivals)
+    expect(after.people).toBe(before.people)
+  })
+
+  // Given another tab renamed f2 since the last read
+  // When this tab toggles its attendance to f1
+  // Then the other tab's rename is kept (new f2 object) and f1, f3 and people keep theirs
+  test('a save on top of another tab’s change shares what neither changed', () => {
+    const { storage, store } = storeWith(data)
+    const before = store.getState().data
+    const other: AppData = JSON.parse(JSON.stringify(data))
+    other.festivals[1].name = 'Hellfest'
+    storage.setItem(DATA_KEY, JSON.stringify(other))
+    expect(store.toggleAttendance('f1')).toBe(true)
+    const after = store.getState().data
+    expect(after.festivals[1].name).toBe('Hellfest')
+    expect(after.festivals[0]).toBe(before.festivals[0])
+    expect(after.festivals[2]).toBe(before.festivals[2])
+    expect(after.people).toBe(before.people)
+  })
+})

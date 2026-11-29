@@ -15,7 +15,7 @@ import classicTheme from '@fullcalendar/react/themes/classic'
 import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
 import '@fullcalendar/react/themes/classic/palette.css'
-import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { memo, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { addDays, startOfWeek, toIsoDate } from '@/domain/dates'
 import { computeRowHeight } from '@/domain/rows'
@@ -25,7 +25,8 @@ import { SceneOverlay } from '@/features/scenes/SceneOverlay'
 import { hideStagesOf, markStagesDirty } from '@/features/scenes/useStages'
 import { SCENES_QUERY, TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
-import { FestivalBar } from './FestivalBar'
+import { AttendeeBoardContext, createAttendeeBoard, useFestivalAttendees } from './attendee-board'
+import { FestivalBar, type FestivalBarProps } from './FestivalBar'
 import { topWeek, visibleTop } from './grid-dom'
 import { MonthLabel } from './MonthLabel'
 import { useDragAutoScroll } from './useDragAutoScroll'
@@ -67,14 +68,21 @@ const EDGE_PX = 300
 
 const PLUGINS = [dayGridPlugin, interactionPlugin, classicTheme]
 
+// T092: FullCalendar re-runs its option reducer and walks every week on each parent render, even
+// with equal props (~240 ms per "Je viens" under SwiftShader). Every prop below is stable: skip it.
+const Calendar = memo(FullCalendar)
+
+// T092: the dots come from the attendee board, so a "Je viens" click re-renders this bar alone.
+function BoardFestivalBar(props: Omit<FestivalBarProps, 'attendees'>) {
+  return <FestivalBar {...props} attendees={useFestivalAttendees(props.festivalId)} />
+}
+
 function renderEventContent(info: EventDisplayInfo) {
-  const { attendees, fresh } = info.event.extendedProps
   return (
-    <FestivalBar
+    <BoardFestivalBar
       festivalId={info.event.id}
       name={info.event.title}
-      attendees={attendees as Person[]}
-      fresh={fresh === true}
+      fresh={info.event.extendedProps.fresh === true}
       isStart={info.isStart}
     />
   )
@@ -340,19 +348,23 @@ export function RollingCalendar({
     }
   }
 
-  const events = useMemo(() => {
-    const attendeesOf = (festivalId: string) =>
-      people.filter((p) => attendance.some((a) => a.festivalId === festivalId && a.personId === p.id))
-    return festivals.map((f) => ({
-      id: f.id,
-      title: f.name,
-      start: f.startDate,
-      end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
-      allDay: true,
-      // Through the event data, not a new eventContent: options keep their identity (ADR-0004).
-      extendedProps: { attendees: attendeesOf(f.id), fresh: f.id === freshFestivalId },
-    }))
-  }, [festivals, people, attendance, freshFestivalId])
+  // Attendance and people stay out of `events`: a new array re-renders every week (T092).
+  const events = useMemo(
+    () =>
+      festivals.map((f) => ({
+        id: f.id,
+        title: f.name,
+        start: f.startDate,
+        end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
+        allDay: true,
+        // Through the event data, not a new eventContent: options keep their identity (ADR-0004).
+        extendedProps: { fresh: f.id === freshFestivalId },
+      })),
+    [festivals, freshFestivalId],
+  )
+  const [board] = useState(() => createAttendeeBoard(people, attendance))
+  // In the commit that saved the change: the new dot (and its pulse) paints with the card's label.
+  useLayoutEffect(() => board.set(people, attendance), [board, people, attendance])
 
   return (
     <section data-testid="calendar" aria-label="Calendrier" className="relative flex min-h-0 flex-1 flex-col bg-background">
@@ -387,48 +399,50 @@ export function RollingCalendar({
           onMouseDown={touch ? undefined : autoScroll.onMouseDown}
           className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          <FullCalendar
-            plugins={PLUGINS}
-            locale={frLocale}
-            initialView="dayGrid"
-            visibleRange={range}
-            headerToolbar={false}
-            firstDay={1}
-            monthStartFormat={monthStartFormat}
-            height="auto"
-            // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
-            aspectRatio={100}
-            dayRowClass="min-h-(--row-height)"
-            events={events}
-            // FestivalBar paints the wristband; FullCalendar's harness stays see-through.
-            eventColor="transparent"
-            eventClass={EVENT_CLASS}
-            eventInnerClass={EVENT_CLASS}
-            // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
-            dayMaxEventRows={true}
-            eventContent={renderEventContent}
-            eventClick={handleEventClick}
-            // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap (research.md R3).
-            editable={!touch}
-            eventResizableFromStart
-            eventDrop={handleEventChange}
-            eventResize={handleEventChange}
-            eventDragStart={startMove}
-            eventResizeStart={startMove}
-            eventDragStop={stopMove}
-            eventResizeStop={stopMove}
-            selectable={!touch}
-            select={handleSelect}
-            dateClick={handleDateClick}
-            dayCellClass={dayCellClass}
-            dayCellTopClass={DAY_TOP_CLASS}
-            dayCellTopContent={renderDayTop}
-            dayHeaderClass={dayHeaderClass}
-            dayHeaderInnerClass={DAY_HEADER_INNER_CLASS}
-            moreLinkClass={MORE_LINK_CLASS}
-            popoverClass={POPOVER_CLASS}
-            viewClass={VIEW_CLASS}
-          />
+          <AttendeeBoardContext.Provider value={board}>
+            <Calendar
+              plugins={PLUGINS}
+              locale={frLocale}
+              initialView="dayGrid"
+              visibleRange={range}
+              headerToolbar={false}
+              firstDay={1}
+              monthStartFormat={monthStartFormat}
+              height="auto"
+              // Row min-height is width / aspectRatio / 6; neutralise it and set rows by class.
+              aspectRatio={100}
+              dayRowClass="min-h-(--row-height)"
+              events={events}
+              // FestivalBar paints the wristband; FullCalendar's harness stays see-through.
+              eventColor="transparent"
+              eventClass={EVENT_CLASS}
+              eventInnerClass={EVENT_CLASS}
+              // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
+              dayMaxEventRows={true}
+              eventContent={renderEventContent}
+              eventClick={handleEventClick}
+              // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap (research.md R3).
+              editable={!touch}
+              eventResizableFromStart
+              eventDrop={handleEventChange}
+              eventResize={handleEventChange}
+              eventDragStart={startMove}
+              eventResizeStart={startMove}
+              eventDragStop={stopMove}
+              eventResizeStop={stopMove}
+              selectable={!touch}
+              select={handleSelect}
+              dateClick={handleDateClick}
+              dayCellClass={dayCellClass}
+              dayCellTopClass={DAY_TOP_CLASS}
+              dayCellTopContent={renderDayTop}
+              dayHeaderClass={dayHeaderClass}
+              dayHeaderInnerClass={DAY_HEADER_INNER_CLASS}
+              moreLinkClass={MORE_LINK_CLASS}
+              popoverClass={POPOVER_CLASS}
+              viewClass={VIEW_CLASS}
+            />
+          </AttendeeBoardContext.Provider>
         </div>
       </div>
     </section>
