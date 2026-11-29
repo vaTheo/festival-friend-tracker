@@ -168,6 +168,7 @@ Traces FR-004–FR-006, FR-009, FR-013, FR-014, FR-016, FR-018–FR-021, researc
 - [x] T056 Full verification: `npm run typecheck`, `npm run test`, `npm run test:sql` (container removed afterwards), `npm run e2e`, `npm run screenshots` (open every 40–47 image and every 01–34 image whose header changed, at all three sizes), `npm run build && node scripts/check-bundle.mjs`; walk the scenario table of [quickstart.md](./quickstart.md) and tick each proof; confirm `git ls-files | grep -E '(^|/)docs/|\.env\.local'` is empty
 - [x] T057 Final consistency pass: every task above ticked in its own commit; spec FR-001–FR-033 and SC-001–SC-011 each traced to a passing test or a documented manual check (append the trace table to this file under "Traceability"); update `specs/004-multi-device-sync/checklists/requirements.md` notes if anything changed
 - [x] T058 Final review fixes (store): `applySync` writes `fft:data` before `fft:sync` so the cursor never points past rows the document lacks (rollback restores `fft:data` and drops the backup); the join backup is skipped when identical to the latest `fft:data:backup-*` (ruling in contracts/storage.md); tests in `store-sync.test.ts` and `sync-join.test.ts`
+- [x] T059 Final review fixes (docs, tests): global brake explained in plain French in `004-supabase-setup.md`; `build-scene.test.ts` colour test asserts at least 47 distinct colours
 
 ---
 

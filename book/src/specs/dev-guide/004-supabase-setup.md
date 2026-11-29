@@ -180,6 +180,11 @@ Pour empêcher de deviner le code, le serveur limite les essais faux :
 | Oubli d'un appareil | après 24 h sans essai faux, ou après un bon code |
 | Frein général | 100 essais faux en une heure, tous appareils confondus : tout le monde est bloqué 15 minutes |
 
+Le frein général protège le code contre quelqu'un qui essaierait depuis beaucoup d'appareils à la
+fois : au-delà d'environ 100 codes faux en une heure, d'où qu'ils viennent, **toute nouvelle
+connexion est mise en pause pendant 15 minutes**, même pour un ami qui tape le bon code. Les
+appareils qui ont déjà rejoint le groupe continuent à synchroniser normalement pendant ce temps.
+
 Pendant un blocage, l'écran affiche « Trop d'essais, réessaie dans N min » même avec le bon code.
 Les appareils déjà connectés ne sont **pas** concernés : ils continuent à synchroniser.
 

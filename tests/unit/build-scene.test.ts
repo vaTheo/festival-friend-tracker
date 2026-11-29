@@ -183,15 +183,22 @@ describe('buildScene characters', () => {
   test('every material colour is a golden-hour constant or an attendee colour', () => {
     const allowed = paletteColors()
     ATTENDEES.forEach((color) => allowed.add(color))
+    const seen = new Set<string>()
     for (const festivalId of IDS.slice(0, 8)) {
       for (const kind of KINDS) {
         for (const segment of [0, -1]) {
           const spec = sceneSpec(input(festivalId, { segment, camping: kind === 'river', musicStyle: kind === 'dancefloor' ? 'Psytrance' : 'Rock' }))
           const colors = materialsOf(buildScene(spec).scene).map(colorOf)
-          for (const color of colors) if (color !== null) expect(allowed, `${festivalId} ${kind}`).toContain(color)
+          for (const color of colors) {
+            if (color === null) continue
+            expect(allowed, `${festivalId} ${kind}`).toContain(color)
+            seen.add(color)
+          }
         }
       }
     }
+    // Coverage floor (47 measured 2026-11-29, same for 1 to 40 ids): a cut that drops a kind or variant fails here.
+    expect(seen.size).toBeGreaterThanOrEqual(47)
   })
 
   // Given le même SceneSpec construit deux fois
