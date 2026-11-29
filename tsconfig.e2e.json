@@ -16,5 +16,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["playwright.config.ts", "tests/e2e"]
+  "include": ["playwright.config.ts", "tests/e2e", "tests/support"]
 }

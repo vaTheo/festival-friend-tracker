@@ -20,6 +20,8 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
-    "vite.config.ts"
+    "vite.config.ts",
+    "vitest.sql.config.ts",
+    "tests/sql"
   ]
 }
