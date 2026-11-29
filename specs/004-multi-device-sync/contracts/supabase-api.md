@@ -32,6 +32,10 @@ Every function: `language plpgsql security definer set search_path = ''`, fully 
 
 ## Constants (top of the migration, tunable)
 
+The constants are returned by `public.fft_limits()`, an immutable SQL function at the top of the
+migration that is revoked from the API roles. `LIMITS` in `tests/support/fake-supabase.ts`
+mirrors them.
+
 | Name | Value |
 |---|---|
 | per-client failures before lock | 5 |
@@ -66,8 +70,8 @@ Every function: `language plpgsql security definer set search_path = ''`, fully 
    (reset the client row when its window is older than 15 min or `last_failure_at` older than 24 h;
    `failures + 1`; at 5: `lock_count + 1`, `locked_until = now() + least(15 min × 2^(lock_count−1), 24 h)`,
    `failures = 0`; global window reset when older than 1 h; global `failures + 1`; at 100:
-   `locked_until = now() + 15 min`) → `{ "status": "wrong" }` (or `locked` when this failure just
-   locked the client, with its `retryAfterS`).
+   `locked_until = now() + 15 min`, `failures = 0`, window restarted) → `{ "status": "wrong" }`, or
+   `locked` with the later `retryAfterS` when this failure just locked the client or the brake.
 4. Right code → delete the client's `check_failures` row; insert a token: `t = encode(extensions.gen_random_bytes(32), 'hex')`,
    store `extensions.digest(t, 'sha256')` → `{ "status": "ok", "token": "<t>" }`.
 
@@ -80,7 +84,7 @@ Every function: `language plpgsql security definer set search_path = ''`, fully 
    ```json
    {
      "status": "ok",
-     "cursor": "<greatest synced_at returned, as text; p_since when nothing returned>",
+     "cursor": "<greatest synced_at returned as YYYY-MM-DDTHH:MM:SS.ffffffZ (UTC, microseconds); p_since when nothing returned>",
      "festivals":  [{ "id": "…", "updatedAt": "…", "deleted": false, "data": { … } }],
      "people":     [{ "id": "…", "updatedAt": "…", "deleted": true,  "data": null }],
      "attendance": [{ "festivalId": "…", "personId": "…", "updatedAt": "…", "coming": true, "deleted": false }]
@@ -102,14 +106,26 @@ Every function: `language plpgsql security definer set search_path = ''`, fully 
    - festival / person, `deleted: true`: accept always; row → `deleted_at = coalesce(deleted_at, now())`,
      `data = null`, `updated_at = greatest(updated_at, t)`; no row → insert a tombstone; then every
      `attendance` row with that `festival_id` (or `person_id`) → `coming = false`,
-     `deleted_at = coalesce(deleted_at, now())`.
-   - attendance: festival or person row is a tombstone → refuse; stored `updated_at >= t` → refuse;
-     else upsert `coming`, `updated_at = t`, `deleted_at = null`.
-   - malformed change (missing id, bad uuid, bad time, oversized data) → refuse with no `current`.
+     `deleted_at = coalesce(deleted_at, now())` (rows already `coming = false` and deleted are left
+     alone, so a repeated delete does not re-send them).
+   - attendance: festival or person row is a tombstone → refuse (with `current` only when the
+     attendance row exists); stored `updated_at >= t` → refuse; else upsert `coming`,
+     `updated_at = t`, `deleted_at = null`.
+   - malformed change → refuse with no `current`. Malformed means: not an object, unknown `kind`,
+     missing id or bad uuid, `deleted` / `coming` not a boolean, `data` not an object or over
+     32 KB, or `updatedAt` not an ISO date-time. The time must start `YYYY-MM-DDTHH:MM`, so
+     `now`, `infinity` and the like are refused. The key is built from the raw fields, or the
+     change's own `key` when the kind is unknown.
 5. Return `{ "status": "ok", "results": [{ "key": "festival:<id>", "accepted": true }, { "key": "attendance:<f>:<p>", "accepted": false, "current": { …pulled-row shape… } }] }`,
    one result per change, same order; `current` present for every refusal of an existing row.
 
 ## Grants (end of the migration)
+
+The migration also defines owner-only helpers: `fft_limits`, `fft_touch_synced_at`, `fft_iso`,
+`fft_cursor`, `fft_item_json`, `fft_attendance_json`, `fft_locked`, `fft_client`,
+`fft_token_group`, `fft_parse_time`, `fft_apply`, `fft_apply_item` and `fft_apply_attendance`.
+Every one is revoked from `public, anon, authenticated` in the same statement as the four below.
+The SQL test checks that `anon` can execute exactly three functions.
 
 ```sql
 revoke execute on function public.fft_set_code(text), public.fft_check(text),

@@ -19,6 +19,7 @@ React so unit tests run fast; the UI is grouped by feature.
   - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and gags; never `Math.random` for visuals, so a festival looks the same on every load.
   - `stage-layout.ts`: where scenes go, from measured boxes. `coveredDays` (days inside a festival, also used to drop the weekend tint), `weekIndex` (segment number of a week row for a festival), `stageSpans` (per row, the widest run of cells a festival's bars own, dropped under 72 × 56 px).
   - `scene-spec.ts`: `sceneSpec(input)`, the pure seeded description of one stage (kind, sky, characters, props, gags). The kind is drawn from `fnv1a(festivalId)` alone, so every row and the card stage of a festival share it; the rest from `fnv1a(id + ':' + segment)` in a fixed order (data-model.md "SceneSpec"). `isPsyStyle` and `sceneKind` hold the camping / psytrance rules.
+- `sync/types.ts` (feature 004): wire types of the sync endpoint (`Change`, pulled rows, `PullPayload`, `PushResult`, `CheckResult`, `TransportResult`, `Transport`), see [Sync Server](060-sync-server.md).
 - `storage/store.ts`: the only module that touches `localStorage`.
   - Pure transforms `(data: AppData) => AppData`: `addFestival` and `updateFestival` (with the ticked people, in one write), `deleteFestival`, `toggleAttendance`, `markComing`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `deletePerson`.
   - `createAppStore(storage, now)`: a small external store; `update()` re-reads the stored document, applies the change, writes it whole, and rolls back if the write fails.
@@ -57,6 +58,11 @@ React so unit tests run fast; the UI is grouped by feature.
 ## `tests/`
 
 - `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf; feature 003 adds the `f3-*` specs (identity, scenes and scene input, WebGL smoke, motion, robustness, offline, gags and card stage). Rules: `tests/AGENTS.md`.
+- `tests/sql/`: SQL integration tests of the Supabase migration on a throwaway `postgres:17` container (`npm run test:sql`). `tests/support/`: `fake-supabase.ts` (in-memory sync server) and `sync-scenarios.ts` (scenarios shared by the SQL and the fake).
+
+## `supabase/`
+
+- `migrations/20261129000000_fft_sync.sql`: the sync server (tables, `fft_*` functions, grants), see [Sync Server](060-sync-server.md).
 
 ## `scripts/`
 

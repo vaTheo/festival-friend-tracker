@@ -17,6 +17,10 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
   is trivial to mock with `page.route` and with a fake `fetch` in Vitest.
 - **Alternatives**: `@supabase/supabase-js` `rpc()` (rejected: bundle size, hidden retries and
   headers, harder to mock); `postgrest-js` alone (rejected: still a dependency for three POSTs).
+- **Checked 2026-11-29**: Supabase's API keys guide says to "send publishable and secret keys on
+  the `apikey` header, not on `Authorization: Bearer`". A publishable key is not a JWT, and a
+  request carrying it with no signed-in user runs as role `anon`
+  (<https://supabase.com/docs/guides/api/api-keys>).
 
 ## R2. Result mapping: every server answer is a status, never an exception
 
@@ -63,6 +67,19 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
   running away under a flood.
 - **Alternatives**: sliding-window log table (rejected: more rows and cleanup for no user-visible
   gain); lockout on token calls too (rejected: punishes joined friends for a bot's guesses).
+- **Checked 2026-11-29**:
+  - **Header format.** PostgREST stores the request headers as JSON in the transaction setting
+    `request.headers`, with lowercased names: `current_setting('request.headers', true)::json->>'user-agent'`
+    (<https://docs.postgrest.org/en/stable/references/transactions.html>).
+  - **Which header to trust.** A Supabase community test shows that `x-forwarded-for` keeps a
+    client-supplied first entry and appends the real address (`spoofed,68.65.164.215`), while
+    `cf-connecting-ip` held the real address (<https://github.com/orgs/supabase/discussions/34647>).
+    Supabase's edge is Cloudflare, which overwrites `cf-connecting-ip`, so that header comes
+    first. The first `x-forwarded-for` entry stays only as a fallback for other hosts, and it is
+    spoofable: on such a host a bot could rotate it to dodge the per-client lock, but not the
+    global brake.
+  - **Implementation.** `public.fft_client()` in the migration. `tests/sql/check-lockout.test.ts`
+    covers the header order.
 
 ## R5. Server tables: typed metadata, `jsonb` payload
 
@@ -98,6 +115,10 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
 - **Alternatives**: `now()` (rejected: transaction start time, ties within a push and out-of-order
   commits); a global sequence (same commit-order hole); pagination (rejected: a full pull of 50
   festivals, 10 people and a few hundred attendance rows is well under 100 KB).
+- **Implemented cursor format**: the greatest `synced_at` returned, as
+  `YYYY-MM-DDTHH:MM:SS.ffffffZ` (UTC, microseconds). It does not depend on the session
+  `TimeZone` / `DateStyle`, and it compares exactly with `synced_at`. Clients still treat it as
+  opaque.
 
 ## R7. Push semantics (LWW, tombstones, cascade, clock cap)
 
@@ -289,6 +310,24 @@ settled here. Format: Decision / Rationale / Alternatives considered. The design
   stock Postgres 17 of R15 after the bootstrap.
 - **Alternatives**: tables in a private schema not exposed to the Data API (stronger, but the design
   fixes "RLS enabled with no policies"; kept as a possible later hardening in ADR-0008).
+- **Checked 2026-11-29**:
+  - **Default execute grant.** Supabase's troubleshooting guide: "All functions access is PUBLIC
+    by default", so revoke from `public` and then from `anon`
+    (<https://supabase.com/docs/guides/troubleshooting/how-can-i-revoke-execution-of-a-postgresql-function-2GYb0A>).
+    Supabase's default privileges also grant `anon`, `authenticated` and `service_role` on
+    functions created in `public`, so revoking from `public` alone is not enough.
+  - **Tables no longer exposed by default.** Since 2026-10-30, existing projects stop granting
+    table privileges to the API roles by default
+    (<https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically>).
+    The changelog is unclear about function `EXECUTE`. The migration therefore revokes
+    explicitly, from `public, anon, authenticated`, on every table and every `fft_*` function,
+    then grants only `fft_check`, `fft_pull` and `fft_push` to `anon`.
+  - **Test fidelity.** `tests/sql/bootstrap.sql` reproduces the old, permissive default
+    privileges, so a missing revoke fails `access.test.ts`.
+  - **`where true`.** This is a precaution and has not been checked against a source. Supabase is
+    known to load `pg-safeupdate` for API sessions, and that extension rejects an `update` or
+    `delete` without a `where` clause. `fft_set_code` therefore writes `where true` on its two
+    unqualified statements; this costs nothing.
 
 ## R17. Status indicator, code screen and screenshots
 

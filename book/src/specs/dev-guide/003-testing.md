@@ -14,6 +14,25 @@ npx vitest run tests/unit/store.test.ts   # un fichier
 - Domaine, schémas, store et calendrier sans navigateur ; le stockage est un `FakeStorage` injecté.
 - Configuration : bloc `test` de `vite.config.ts`, setup `tests/unit/setup.ts`.
 
+## Tests SQL (`npm run test:sql`, feature 004)
+
+```bash
+npm run test:sql                                               # tests/sql/**/*.test.ts, Postgres 17 jetable
+npx vitest run --config vitest.sql.config.ts tests/sql/access.test.ts   # un fichier
+```
+
+- La configuration globale (`tests/sql/global-setup.ts`) lance le conteneur `fft-sql-test` (`postgres:17`, `127.0.0.1:54329`), puis l'arrête en fin de run, même si la création des rôles échoue. Elle ne touche jamais le port 5432 ni un autre conteneur. Docker est requis.
+- Chaque fichier crée sa propre base avec `freshDatabase()` (`tests/sql/db.ts`), qui exécute `bootstrap.sql` puis chaque fichier de `supabase/migrations/` dans l'ordre des noms. Une migration en échec ferme la connexion et supprime la base avant de relancer l'erreur.
+- `bootstrap.sql` reproduit le schéma `extensions` de Supabase et ses droits par défaut à `anon` / `authenticated` sur les tables et fonctions de `public`. Un `revoke` oublié dans la migration fait donc échouer `access.test.ts`.
+- Pour appeler une fonction comme PostgREST : `asAnon(client, ip | headers, fn)` (`set role anon` et `request.headers` en JSON, noms en minuscules), ou les raccourcis de `tests/sql/fft.ts` (`setCode`, `check`, `pull`, `push`, `join`, fabriques de `Change`).
+- `db.connect()` ouvre une seconde connexion, utile pour la concurrence (une transaction `fft_push` ouverte pendant un `fft_pull`).
+- L'expiration d'un verrou se teste en reculant `locked_until` ou `last_failure_at` en superutilisateur, jamais par une attente. Le run complet dure environ 20 s, dont environ 70 ms de bcrypt par code vérifié.
+
+## Faux serveur et scénarios partagés (feature 004)
+
+- `tests/support/fake-supabase.ts` : `FakeSupabase` en mémoire, avec les mêmes règles que la migration et les constantes `LIMITS` (miroir de `public.fft_limits()`). On injecte l'horloge par `new FakeSupabase({ now })`. `handle(fn, body, ip?)` renvoie la réponse jsonb et lève `FakeRaise` là où le SQL lève une erreur. Interrupteurs : `offline`, `lockFor(s)`, `changeCode(code)`, `issueToken()` et le journal `calls`. Le curseur est un compteur croissant à 12 chiffres.
+- `tests/support/sync-scenarios.ts` : la table `SCENARIOS` et `runScenario(server, scenario)`. Elle tourne contre le SQL (`tests/sql/scenarios.test.ts`) et contre le faux (`tests/unit/sync-fake-scenarios.test.ts`). Toute règle ajoutée d'un côté s'ajoute aussi à un scénario, pour que les deux suites la prouvent.
+
 ## Tests de bout en bout (Playwright)
 
 ```bash
