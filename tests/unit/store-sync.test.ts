@@ -1,0 +1,313 @@
+// Feature 004 (FR-010, FR-011, FR-017, research R9): with sync configured, every saved local change
+// queues its diff in `fft:sync` inside the store's single write path; without it the key is never
+// touched (004 contracts/storage.md "Key fft:sync", "Store API additions").
+import { describe, expect, test } from 'vitest'
+import type { AppData, Festival } from '@/domain/types'
+import { createAppStore, DATA_KEY, ME_KEY, storageMessages } from '@/storage/store'
+import { diffChanges } from '@/sync/diff'
+import { defaultSyncState } from '@/sync/schema'
+import type { Change, SyncState } from '@/sync/types'
+import { FakeStorage } from './fake-storage'
+
+const SYNC_KEY = 'fft:sync'
+const OLD = '2027-05-01T10:00:00.000Z'
+const NOW = '2027-06-01T08:00:00.000Z'
+const now = () => new Date(NOW)
+const TOKEN = 'b'.repeat(64)
+
+const festival = (id: string): Festival => ({
+  id,
+  name: id,
+  startDate: '2027-06-18',
+  endDate: '2027-06-21',
+  startTime: null,
+  endTime: null,
+  camping: false,
+  musicStyle: '',
+  volunteering: false,
+  eventUrl: null,
+  ticketUrl: null,
+  notes: '',
+  createdAt: OLD,
+  updatedAt: OLD,
+})
+
+const doc: AppData = {
+  version: 2,
+  festivals: [festival('f1'), festival('f2')],
+  people: [
+    { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+    { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
+  ],
+  attendance: [{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }],
+}
+
+const joined: SyncState = { ...defaultSyncState(), joined: true, token: TOKEN, cursor: '2027-06-01T07:00:00.000000Z' }
+
+/** Storage recording every key read and written, in order. */
+class SpyStorage extends FakeStorage {
+  reads: string[] = []
+  writes: string[] = []
+  failKey: string | null = null
+  getItem(key: string) {
+    this.reads.push(key)
+    return super.getItem(key)
+  }
+  setItem(key: string, value: string) {
+    if (key === this.failKey) throw new DOMException('quota', 'QuotaExceededError')
+    this.writes.push(key)
+    super.setItem(key, value)
+  }
+  removeItem(key: string) {
+    this.writes.push(key)
+    super.removeItem(key)
+  }
+}
+
+function setup(options: { sync?: SyncState | string; data?: AppData } = {}) {
+  const initial: Record<string, string> = { [DATA_KEY]: JSON.stringify(options.data ?? doc), [ME_KEY]: 'p1' }
+  if (typeof options.sync === 'string') initial[SYNC_KEY] = options.sync
+  else if (options.sync) initial[SYNC_KEY] = JSON.stringify(options.sync)
+  const storage = new SpyStorage(initial)
+  const store = createAppStore(storage, now, { sync: true })
+  return { storage, store }
+}
+
+const storedSync = (storage: FakeStorage): SyncState => JSON.parse(storage.items.get(SYNC_KEY)!)
+const storedData = (storage: FakeStorage): AppData => JSON.parse(storage.items.get(DATA_KEY)!)
+
+describe('store without sync', () => {
+  // Given a store created without the sync option and a leftover fft:sync from a configured build
+  // When it loads and saves changes
+  // Then fft:sync is never read nor written and state.sync is null
+  test('fft:sync is never read or written', () => {
+    const storage = new SpyStorage({ [DATA_KEY]: JSON.stringify(doc), [ME_KEY]: 'p1', [SYNC_KEY]: JSON.stringify(joined) })
+    const store = createAppStore(storage, now)
+    expect(store.getState().sync).toBeNull()
+    expect(store.toggleAttendance('f2')).toBe(true)
+    store.reload()
+    window.dispatchEvent(new StorageEvent('storage', { key: SYNC_KEY }))
+    expect(storage.reads).not.toContain(SYNC_KEY)
+    expect(storage.writes).not.toContain(SYNC_KEY)
+    expect(storedSync(storage)).toEqual(joined)
+  })
+})
+
+describe('store with sync', () => {
+  // Given no fft:sync key
+  // When the store opens
+  // Then state.sync holds the defaults and nothing is written
+  test('missing key gives defaults', () => {
+    const { storage, store } = setup()
+    expect(store.getState().sync).toEqual(defaultSyncState())
+    expect(storage.writes).toEqual([])
+  })
+
+  // Given a joined device
+  // When two actions save in a row
+  // Then the queue holds exactly the diff of each save, merged by key
+  test('every action queues its diff', () => {
+    const { storage, store } = setup({ sync: joined })
+    const before = storedData(storage)
+    expect(store.toggleAttendance('f2')).toBe(true)
+    const afterFirst = storedData(storage)
+    expect(storedSync(storage).queue).toEqual(diffChanges(before, afterFirst, NOW))
+    expect(store.toggleAttendance('f2')).toBe(true)
+    expect(storedSync(storage).queue).toEqual([
+      { kind: 'attendance', key: 'attendance:f2:p1', festivalId: 'f2', personId: 'p1', updatedAt: NOW, coming: false },
+    ])
+    expect(store.getState().sync).toEqual(storedSync(storage))
+    expect(storedSync(storage).token).toBe(TOKEN)
+  })
+
+  // Given another tab saved a new festival (and its own queue) after this tab loaded
+  // When this tab says "Je viens"
+  // Then only this tab's pair is added to the stored queue; the other tab's entry is kept, not re-queued
+  test('a change written by another tab is not re-queued', () => {
+    const { storage, store } = setup({ sync: joined })
+    const otherChange: Change = { kind: 'festival', key: 'festival:f3', id: 'f3', updatedAt: OLD, deleted: false, data: { ...festival('f3') } }
+    storage.items.set(DATA_KEY, JSON.stringify({ ...doc, festivals: [...doc.festivals, festival('f3')] }))
+    storage.items.set(SYNC_KEY, JSON.stringify({ ...joined, queue: [otherChange] }))
+    expect(store.toggleAttendance('f3')).toBe(true)
+    expect(storedSync(storage).queue.map((c) => c.key)).toEqual(['festival:f3', 'attendance:f3:p1'])
+  })
+
+  // Given a joined device
+  // When an action saves
+  // Then fft:sync is written before fft:data
+  test('write order: fft:sync then fft:data', () => {
+    const { storage, store } = setup({ sync: joined })
+    storage.writes = []
+    expect(store.toggleAttendance('f2')).toBe(true)
+    expect(storage.writes).toEqual([SYNC_KEY, DATA_KEY])
+  })
+
+  // Given a joined device with one queued change, and a storage that refuses the fft:data write
+  // When an action tries to save
+  // Then it fails, fft:sync is written back to its previous value and the 001 message shows
+  test('a failing fft:data write restores the previous fft:sync', () => {
+    const queued: SyncState = {
+      ...joined,
+      queue: [{ kind: 'person', key: 'person:p2', id: 'p2', updatedAt: OLD, deleted: false, data: { name: 'Léa', color: '#16A34A' } }],
+    }
+    const { storage, store } = setup({ sync: queued })
+    const raw = storage.items.get(SYNC_KEY)
+    storage.failKey = DATA_KEY
+    expect(store.toggleAttendance('f2')).toBe(false)
+    expect(storage.items.get(SYNC_KEY)).toBe(raw)
+    expect(store.getState().error).toBe(storageMessages.unavailable)
+    expect(store.getState().sync).toEqual(queued)
+    expect(storedData(storage)).toEqual(doc)
+  })
+
+  // Given no fft:sync yet (robustness) and a failing fft:data write
+  // When an action tries to save
+  // Then the key is removed again, as if nothing happened
+  test('rollback removes an fft:sync that did not exist', () => {
+    const { storage, store } = setup()
+    storage.failKey = DATA_KEY
+    expect(store.toggleAttendance('f2')).toBe(false)
+    expect(storage.items.has(SYNC_KEY)).toBe(false)
+  })
+
+  // Given a joined device
+  // When a save changes nothing
+  // Then fft:sync is not written
+  test('an empty diff leaves fft:sync untouched', () => {
+    const { storage, store } = setup({ sync: joined })
+    storage.writes = []
+    expect(store.markComing('f1', 'p1')).toBe(true)
+    expect(storage.writes).not.toContain(SYNC_KEY)
+  })
+
+  // Given another tab saved a change
+  // When this tab reloads or receives the storage event
+  // Then nothing is queued
+  test('reload and storage events never queue', () => {
+    const { storage, store } = setup({ sync: joined })
+    storage.items.set(DATA_KEY, JSON.stringify({ ...doc, attendance: [] }))
+    store.reload()
+    window.dispatchEvent(new StorageEvent('storage', { key: DATA_KEY }))
+    expect(storage.writes).not.toContain(SYNC_KEY)
+    expect(store.getState().sync?.queue).toEqual([])
+    expect(store.getState().data.attendance).toEqual([])
+  })
+
+  // Given an fft:sync that is not JSON, or JSON of the wrong shape
+  // When the store opens
+  // Then the raw value is kept under fft:sync:backup-<ISO> and the defaults are used
+  test('unreadable fft:sync is backed up and replaced by defaults', () => {
+    for (const raw of ['{oops', JSON.stringify({ ...joined, token: 42 })]) {
+      const { storage, store } = setup({ sync: raw })
+      expect(store.getState().sync).toEqual(defaultSyncState())
+      expect(storage.items.get(`fft:sync:backup-${NOW}`)).toBe(raw)
+      expect(storage.items.has(SYNC_KEY)).toBe(false)
+    }
+  })
+
+  // Given a stored fft:sync with an unknown field
+  // When the store opens
+  // Then the field is dropped
+  test('unknown fields dropped', () => {
+    const { store } = setup({ sync: JSON.stringify({ ...joined, extra: 1 }) })
+    expect(store.getState().sync).toEqual(joined)
+  })
+
+  // Given another tab wrote fft:sync (status, queue)
+  // When the storage event arrives
+  // Then state.sync is reloaded
+  test('a storage event on fft:sync reloads state.sync', () => {
+    const { storage, store } = setup({ sync: joined })
+    storage.items.set(SYNC_KEY, JSON.stringify({ ...joined, lastOutcome: 'offline' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: SYNC_KEY }))
+    expect(store.getState().sync?.lastOutcome).toBe('offline')
+  })
+})
+
+describe('applySync', () => {
+  // Given a joined device
+  // When a cycle stores its outcome without changing the document
+  // Then fft:sync is written, fft:data is not, and nothing is queued
+  test('writes fft:sync always and fft:data only when it changed', () => {
+    const { storage, store } = setup({ sync: joined })
+    storage.writes = []
+    expect(store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok', lastSyncAt: NOW } }))).toBe(true)
+    expect(storage.writes).toEqual([SYNC_KEY])
+    expect(store.getState().sync?.lastOutcome).toBe('ok')
+
+    storage.writes = []
+    const added = (data: AppData) => ({ ...data, festivals: [...data.festivals, festival('f3')] })
+    expect(store.applySync((data, sync) => ({ data: added(data), sync }))).toBe(true)
+    expect(storage.writes).toEqual([SYNC_KEY, DATA_KEY])
+    expect(storedData(storage).festivals.map((f) => f.id)).toEqual(['f1', 'f2', 'f3'])
+    expect(storedSync(storage).queue).toEqual([])
+    expect(store.getState().data.festivals).toHaveLength(3)
+  })
+
+  // Given a document holding festivals and people
+  // When applySync runs with backup
+  // Then the raw document is copied to fft:data:backup-<ISO> first
+  test('backup before the change when the document holds something', () => {
+    const { storage, store } = setup({ sync: joined })
+    const raw = storage.items.get(DATA_KEY)
+    expect(store.applySync((_data, sync) => ({ data: { ...doc, festivals: [], people: [], attendance: [] }, sync }), { backup: true })).toBe(true)
+    expect(storage.items.get(`fft:data:backup-${NOW}`)).toBe(raw)
+    expect(storage.writes.indexOf(`fft:data:backup-${NOW}`)).toBeLessThan(storage.writes.indexOf(DATA_KEY))
+  })
+
+  // Given an empty document
+  // When applySync runs with backup
+  // Then no backup is taken
+  test('no backup of an empty document', () => {
+    const empty: AppData = { version: 2, festivals: [], people: [], attendance: [] }
+    const { storage, store } = setup({ data: empty })
+    expect(store.applySync((data, sync) => ({ data: { ...data, festivals: [festival('f1')] }, sync: { ...sync, joined: true } }), { backup: true })).toBe(true)
+    expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
+  })
+
+  // Given Théo is the chosen identity
+  // When a pulled deletion removes Théo
+  // Then fft:me is cleared
+  test('clears fft:me when its person disappears', () => {
+    const { storage, store } = setup({ sync: joined })
+    const withoutTheo = (data: AppData) => ({ ...data, people: data.people.slice(1), attendance: [] })
+    expect(store.applySync((data, sync) => ({ data: withoutTheo(data), sync }))).toBe(true)
+    expect(store.getState().me).toBeNull()
+    expect(storage.items.has(ME_KEY)).toBe(false)
+  })
+
+  // Given a read-only store (newer document version)
+  // When applySync runs
+  // Then it returns false and writes nothing
+  test('read-only: false and nothing written', () => {
+    const { storage, store } = setup({ sync: joined, data: { ...doc, version: 3 } })
+    storage.writes = []
+    expect(store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok' } }))).toBe(false)
+    expect(storage.writes).toEqual([])
+  })
+
+  // Given a storage refusing the fft:data write
+  // When applySync changes the document
+  // Then false and fft:sync is restored
+  test('a failing fft:data write restores fft:sync', () => {
+    const { storage, store } = setup({ sync: joined })
+    const raw = storage.items.get(SYNC_KEY)
+    storage.failKey = DATA_KEY
+    expect(store.applySync((data, sync) => ({ data: { ...data, attendance: [] }, sync: { ...sync, cursor: 'next' } }))).toBe(false)
+    expect(storage.items.get(SYNC_KEY)).toBe(raw)
+    expect(storedData(storage)).toEqual(doc)
+  })
+
+  // Given a full flow (token stored, edits queued, outcome written) after the code was typed
+  // When every stored value is inspected
+  // Then the group code appears nowhere
+  test('the group code never appears in a stored value', () => {
+    const code = 'festivals-2027'
+    const { storage, store } = setup()
+    store.applySync((data, sync) => ({ data, sync: { ...sync, joined: true, token: TOKEN } }))
+    store.toggleAttendance('f2')
+    store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok', lastSyncAt: NOW } }))
+    for (const value of storage.items.values()) expect(value).not.toContain(code)
+    expect(storedSync(storage).token).toBe(TOKEN)
+  })
+})

@@ -129,6 +129,21 @@ describe('fft:data version 2', () => {
     expect(storage.getItem(`fft:data:backup-${NOW}`)).toBe(JSON.stringify(broken))
   })
 
+  // Given a version 1 document that fails validation (end date before start date)
+  // When the store opens and an action saves
+  // Then the raw value is kept under fft:data:backup-<ISO>, never overwritten, and the store starts empty
+  test('an invalid version 1 document is backed up, not overwritten', () => {
+    const broken = { ...v1, festivals: [{ ...festival('f1'), endDate: '2027-01-01' }] }
+    const { storage, store } = storeWith(broken)
+    const backup = `fft:data:backup-${NOW}`
+    expect(store.getState().error).toBe(storageMessages.unreadable)
+    expect(store.getState().data.festivals).toEqual([])
+    expect(storage.getItem(backup)).toBe(JSON.stringify(broken))
+    expect(store.addFestival(values)).not.toBeNull()
+    expect(storage.getItem(backup)).toBe(JSON.stringify(broken))
+    expect(stored(storage).festivals).toHaveLength(1)
+  })
+
   // Given a version 3 document
   // When the store opens and an action runs
   // Then it is read-only with the newer-version message and storage is never written
