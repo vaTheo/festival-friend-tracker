@@ -25,4 +25,5 @@
   - [Démarrage](specs/dev-guide/001-getting-started.md)
   - [Règles de code](specs/dev-guide/002-coding-rules.md)
   - [Tests et captures](specs/dev-guide/003-testing.md)
+  - [Mettre en place la synchronisation (Supabase)](specs/dev-guide/004-supabase-setup.md)
 - [Implementation](specs/implementation/README.md)

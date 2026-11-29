@@ -1,4 +1,5 @@
 // T008: the public role reaches nothing but fft_check / fft_pull / fft_push (FR-022–FR-024).
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { freshDatabase, type FreshDatabase } from './db.ts'
 import { ANY_IP, CODE, check, join, pull, setCode } from './fft.ts'
@@ -119,4 +120,18 @@ test('RLS is enabled on every table with zero policies', async () => {
   expect(rows.every((r) => r.relrowsecurity)).toBe(true)
   const policies = await db.client.query("select * from pg_policies where schemaname = 'public'")
   expect(policies.rows).toEqual([])
+})
+
+// Given a group with a code and a joined device (owner guide, step 2: "relancer le fichier ne casse rien")
+// When the owner runs the whole migration file a second time
+// Then it succeeds, the code and the device token still work, and anon still has no direct access
+test('running the migration a second time keeps the code, the tokens and the access rules', async () => {
+  const token = await join(db)
+  const dir = new URL('../../supabase/migrations/', import.meta.url)
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
+    await db.client.query(readFileSync(new URL(name, dir), 'utf8'))
+  }
+  expect((await pull(db, token, null)).status).toBe('ok')
+  expect((await check(db, ANY_IP, CODE)).status).toBe('ok')
+  await expect(db.asAnon(db.client, ANY_IP, (c) => c.query('select * from public.groups'))).rejects.toThrow(/permission denied/)
 })
