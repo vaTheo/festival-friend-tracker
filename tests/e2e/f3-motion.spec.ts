@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { festivals, people, seed } from './fixtures'
+import { festivals, hellfestOnlyData, people, seed } from './fixtures'
 import { bars, calmScenes, center, disableWebGL, drag, driveUntil, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
 
 // T064 (003 Story 3): micro-animations (FR-003, FR-021 to FR-023, research R14, contracts/ui-delta
@@ -11,8 +11,6 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const addButton = (page: Page) => page.getByRole('button', { name: 'Ajouter un festival' })
 const hellfest = festivals.hellfest
 const jazz = festivals.jazzAVienne
-// Hellfest week: Hellfest has a scene stage there on desktop (f3-robust, f3-scenes).
-const HELLFEST_WEEK = '2027-06-14'
 
 /** Adds a festival on 2–4 June 2027, in the week shown at load, and returns its stored id. */
 async function addSunFestival(page: Page): Promise<string> {
@@ -157,30 +155,35 @@ test.describe('Story 3 (003): micro-animations', () => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes and fine-pointer hover are desktop only')
     })
 
-    // Given still scenes on Hellfest's week (intro over, nothing hovered) and identity Léa, not coming yet
+    // Given still scenes with Hellfest's stage on screen (intro over, nothing hovered) and identity Léa, not coming yet
     // When Léa presses « Je viens »
     // Then Hellfest's stage animates without hover (T090) and its marker reads data-jump while her
     //      character jumps, and not after 1.2 s
     test('"Je viens" makes the matching scene character jump once', async ({ page }) => {
-      await seed(page, { clock: 'install', me: people.lea.id })
+      // Hellfest alone, on screen at load: no scroll and no other stage to build (T093, < 15 s under six workers).
+      await seed(page, { clock: 'install', me: people.lea.id, data: hellfestOnlyData })
       await page.goto('/')
       await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
-      await scrollToWeek(page, HELLFEST_WEEK)
-      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === hellfest.id), true)
       // Driving the 2.5 s intro frame by frame costs ~20 s of SwiftShader: end it as a user would.
       await calmScenes(page)
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === hellfest.id), true)
       await driveUntil(page, () => overlayState(page), 'still')
 
-      await bars(page, hellfest.id).first().click()
-      // The click hovered the stage: the pointer goes to the card and the stage settles first.
-      await dialog(page).getByRole('heading', { name: 'Hellfest' }).hover()
+      // Opened from the keyboard: the pointer never rests on a stage, so only the jump can wake it
+      // (a click would hover it and cost an ease-out to drive before the toggle, T093).
+      await page.getByRole('button', { name: /Hellfest/ }).first().focus()
+      await page.keyboard.press('Enter')
+      await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
       await driveUntil(page, () => overlayState(page), 'still')
       await dialog(page).getByRole('button', { name: 'Je viens' }).click()
       await expect(dialog(page).getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
       await driveUntil(page, () => hellfestJumps(page), true)
       expect((await sceneStages(page)).find((s) => s.festivalId === hellfest.id && s.segment === 0)?.active).toBe(true)
 
-      await page.clock.runFor(1200)
+      // 1.2 s of page time in one jump and one 100 ms step of frames (the 0.8 s jump lands on the first
+      // frame past it): driving the 12 frames with the card stage live cost ~2 s under six workers.
+      await page.clock.fastForward(1100)
+      await page.clock.runFor(100)
       expect(await hellfestJumps(page)).toBe(false)
     })
 

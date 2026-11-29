@@ -62,7 +62,12 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
 4. One measure pass reads the scroller box once, queries the day cells and the bars once each
    (bars bucketed by cell with `closest`, no layout read), starts the row scan at the binary-search
    index `topWeekIndex` and returns `viewTop`. The id map, start dates and attendee lookups are
-   rebuilt only when the identity of `festivals`, `people` or `attendance` changes.
+   rebuilt only when the identity of `festivals`, `people` or `attendance` changes. The store keeps
+   those identities across saves (`shareUnchanged` in `store.ts`, T092): a "Je viens" renews the
+   `attendance` array only, so `festivals` and `people` stay the same objects. On the calendar side
+   the bar dots read an attendee board (`features/calendar/attendee-board.ts`) instead of
+   FullCalendar's `events`, and `FullCalendar` is memoised: a toggle re-renders the toggled
+   festival's bars, not every week (research R22).
 5. `measureGrid` skips bars without a box (collapsed behind "+N") and bars hidden by
    `visibility` (FullCalendar's measuring copies, which have a real box and would otherwise
    steal days from the visible top bar).

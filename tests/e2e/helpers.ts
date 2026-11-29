@@ -55,11 +55,14 @@ export async function sameSpotIn(page: Page, from: Point, fromDate: string, date
   return { x: from.x + b.x - a.x, y: from.y + b.y - a.y }
 }
 
-/** Mouse drag in 10 steps, so FullCalendar sees a drag and not a click. */
-export async function drag(page: Page, from: Point, to: Point) {
+/**
+ * Mouse drag in `steps` moves (10 by default), so FullCalendar sees a drag and not a click. Each move
+ * is one input round trip: a scene test on a busy page passes fewer (T093).
+ */
+export async function drag(page: Page, from: Point, to: Point, steps = 10) {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
-  await page.mouse.move(to.x, to.y, { steps: 10 })
+  await page.mouse.move(to.x, to.y, { steps })
   await page.mouse.up()
 }
 

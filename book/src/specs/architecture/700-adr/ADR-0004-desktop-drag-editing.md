@@ -21,7 +21,7 @@ at once, so a slip must be easy to take back.
 
 ## Consequences
 
-- The FullCalendar options are kept stable in `RollingCalendar.tsx`: a changed option re-renders all rendered weeks.
+- The FullCalendar options are kept stable in `RollingCalendar.tsx`: a changed option re-renders all rendered weeks. The attendee dots are not part of `events` (attendee board, `features/calendar/attendee-board.ts`) and `FullCalendar` is wrapped in `memo`; the store keeps unchanged festivals, people and rows across saves (`shareUnchanged`), so a "Je viens" no longer re-renders the weeks (T092).
 - FullCalendar still re-renders all rendered weeks (about 105) on each drag state change. With 50 festivals on the production build a drag step takes about 150 ms and a drop about 280 ms (`npm run perf`). A shorter rendered range would be faster but changes the rolling scroll of [ADR-0001](ADR-0001-fullcalendar-rolling-day-grid.md).
 - Drag handles are found in tests by their computed resize cursor, as FullCalendar 7 hashes its class names.
 - Tests: `tests/e2e/f2-edit-drag.spec.ts`, timings in `tests/e2e/perf.spec.ts`.

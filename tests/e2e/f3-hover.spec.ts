@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { festivals, seed } from './fixtures'
+import type { AppData } from '../../src/domain/types'
+import { festivals, hellfestOnlyData, seed, seedData } from './fixtures'
 import {
   bars,
   calmScenes,
@@ -31,17 +32,19 @@ test.beforeEach(({}, testInfo) => {
 })
 
 /**
- * Paused clock (R12), Hellfest's week on top, its stage drawn and ready. `calm` ends the intro with a
- * press as soon as the calendar shows (cheaper still boot frames), then waits until all is still.
+ * Paused clock (R12), Hellfest's stage drawn and ready. `calm` ends the intro with a press as soon as
+ * the calendar shows (cheaper still boot frames), then waits until all is still. With the full seed
+ * Hellfest's week is scrolled to the top; `hellfestOnlyData` shows it at load with no other stage to
+ * build or draw, for a test where no other stage matters (T093).
  */
-async function openOnHellfest(page: Page, calm = true) {
-  await seed(page, { clock: 'install' })
+async function openOnHellfest(page: Page, calm = true, data: AppData = seedData) {
+  await seed(page, { clock: 'install', data })
   await page.goto('/')
   // The pointer rests on the header: nothing is hovered unless a test says so.
   await page.mouse.move(1, 1)
   await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
   if (calm) await calmScenes(page)
-  await scrollToWeek(page, HELLFEST_WEEK)
+  if (data !== hellfestOnlyData) await scrollToWeek(page, HELLFEST_WEEK)
   await driveUntil(
     page,
     async () =>
@@ -129,7 +132,7 @@ test('a newly added festival plays its scene once without hover', async ({ page 
 // When its bar is clicked, and later dragged a week later from the hovered stage
 // Then the card opens, and the drag moves the festival: hover never takes the pointer from FullCalendar
 test('hovering a stage keeps bar clicks and drags working', async ({ page }) => {
-  await openOnHellfest(page)
+  await openOnHellfest(page, true, hellfestOnlyData)
   await hoverUntilActive(page, hellfest.id, 0)
 
   await bars(page, hellfest.id).first().click()
@@ -139,6 +142,7 @@ test('hovering a stage keeps bar clicks and drags working', async ({ page }) => 
 
   await hoverUntilActive(page, hellfest.id, 0)
   const from = await onBar(page, hellfest.id, '2027-06-18')
-  await drag(page, from, await sameSpotIn(page, from, '2027-06-18', '2027-06-25'))
+  // Three moves are enough past FullCalendar's 5 px drag threshold; ten cost ~3 s under six workers.
+  await drag(page, from, await sameSpotIn(page, from, '2027-06-18', '2027-06-25'), 3)
   await driveUntil(page, async () => (await storedFestival(page, hellfest.id)).startDate, '2027-06-25')
 })
