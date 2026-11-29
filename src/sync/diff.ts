@@ -1,15 +1,8 @@
 // Changes to queue for one saved local edit: the difference between the document before and
 // after it, one Change per item (004 data-model "Diff rules", research R9).
+import { sameRecord } from '@/domain/document'
 import type { AppData, Attendance, Festival, Person } from '@/domain/types'
 import type { Change } from './types'
-
-/** Same own keys holding the same primitive values; stored items are flat records. */
-function sameFlat(a: object, b: object): boolean {
-  if (a === b) return true
-  const x = Object.entries(a)
-  const y = new Map(Object.entries(b))
-  return x.length === y.size && x.every(([k, v]) => y.has(k) && y.get(k) === v)
-}
 
 const pairKey = (a: Pick<Attendance, 'festivalId' | 'personId'>) => `${a.festivalId}:${a.personId}`
 
@@ -39,7 +32,7 @@ function diffItems<T extends Festival | Person>(
   const changes: Change[] = []
   for (const item of next) {
     const old = before.get(item.id)
-    if (!old || !sameFlat(old, item)) changes.push(upsert(item))
+    if (!old || (old !== item && !sameRecord(old, item))) changes.push(upsert(item))
   }
   for (const item of prev) {
     if (after.has(item.id)) continue
