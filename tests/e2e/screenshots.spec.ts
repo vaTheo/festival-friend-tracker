@@ -733,4 +733,19 @@ test.describe('screenshots sync indicator @screenshots', () => {
     await expect(page.getByTestId('sync-status')).toHaveText('Hors ligne · 3 modifications en attente')
     await shoot(page, '47-sync-offline-pending')
   })
+
+  // Batch 9: between the phone and desktop layouts the header wraps; it must grow, not overlap the calendar.
+  test('47b sync offline pending at 768×1024', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'a tablet width, set on the desktop project')
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await openJoinedCalendar(page, { offline: true })
+    const status = page.getByTestId('sync-status')
+    await expect(status).toHaveText('Hors ligne · 3 modifications en attente')
+    const header = (await page.locator('header').boundingBox())!
+    const main = (await page.locator('main').boundingBox())!
+    const sentence = (await status.boundingBox())!
+    expect(header.y + header.height).toBeLessThanOrEqual(main.y + 0.5)
+    expect(sentence.y + sentence.height).toBeLessThanOrEqual(header.y + header.height)
+    await shoot(page, '47b-sync-offline-pending-768', { large: false })
+  })
 })
