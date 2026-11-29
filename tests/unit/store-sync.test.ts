@@ -345,6 +345,37 @@ describe('applySync', () => {
     expect(storage.items.get(`fft:data:backup-${clock}`)).toBe(storage.items.get(DATA_KEY))
   })
 
+  // Given a second tab on the same storage
+  // When that tab queues an edit while this tab's sync result is being computed
+  // Then the edit is still queued after applySync writes fft:sync (an edit is never lost silently)
+  test("a change queued by another tab during a sync result stays queued", () => {
+    const { storage, store } = setup({ sync: joined })
+    const other = createAppStore(storage, now, { sync: true })
+    const outcome = (data: AppData, sync: SyncState) => {
+      expect(other.toggleAttendance('f2')).toBe(true)
+      return { data, sync: { ...sync, cursor: 'next', lastOutcome: 'ok' as const } }
+    }
+    expect(store.applySync(outcome)).toBe(true)
+    expect(storedSync(storage).queue.map((c) => c.key)).toEqual(['attendance:f2:p1'])
+    expect(storedSync(storage).cursor).toBe('next')
+    expect(store.getState().sync?.queue.map((c) => c.key)).toEqual(['attendance:f2:p1'])
+  })
+
+  // Given a queued change that the push settles, and another tab queueing a new one meanwhile
+  // When the push outcome is stored
+  // Then only the other tab's entry remains: a settled entry is never brought back
+  test('settled entries stay dropped while entries added meanwhile are kept', () => {
+    const settledChange: Change = { kind: 'person', key: 'person:p2', id: 'p2', updatedAt: OLD, deleted: false, data: { name: 'Léa', color: '#16A34A' } }
+    const { storage, store } = setup({ sync: { ...joined, queue: [settledChange] } })
+    const other = createAppStore(storage, now, { sync: true })
+    const settle = (data: AppData, sync: SyncState) => {
+      expect(other.toggleAttendance('f2')).toBe(true)
+      return { data, sync: { ...sync, queue: [], lastOutcome: 'ok' as const } }
+    }
+    expect(store.applySync(settle)).toBe(true)
+    expect(storedSync(storage).queue.map((c) => c.key)).toEqual(['attendance:f2:p1'])
+  })
+
   // Given a document holding festivals and people
   // When applySync runs with backup
   // Then the raw document is copied to fft:data:backup-<ISO> first

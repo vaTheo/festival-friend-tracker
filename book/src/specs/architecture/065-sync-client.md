@@ -108,9 +108,14 @@ build left it behind, and `AppState.sync` is `null`.
     saving between the two writes would build on the old document and the pulled rows would be
     lost on this device for good (the cursor no longer asks for them). A lost `fft:sync` write
     only means a re-pull, and merging the same rows twice changes nothing. `update()` writes the
-    queue first so a saved edit can never be missing from the queue. The window left (another
-    tab's edit queued between `applySync`'s two writes is overwritten in `fft:sync`) is two
-    synchronous `setItem` calls wide; `localStorage` offers no cross-tab transaction.
+    queue first so a saved edit can never be missing from the queue.
+  - Edits queued by another tab while a result is computed are kept: just before writing
+    `fft:sync`, `applySync` re-reads it and appends every queue entry (same `key` and `updatedAt`)
+    that was not in the state handed to `change`. Entries that were in it and that `change` removed
+    were settled by the push and stay dropped. If that tab also rewrote `fft:data` in the meantime,
+    a pull merge may overwrite its edit in the document, but the edit stays queued, is pushed, and
+    the next pull brings it back. `localStorage` has no cross-tab transaction, so what remains is
+    the gap between that re-read and the `setItem` right after it.
   - It clears `fft:me` when that person is gone, and it never queues.
   - It returns false, writing nothing, when the store is read-only or sync is off.
   - A failed write shows the 001 "Impossible d'enregistrer" banner, like a failed local save: the

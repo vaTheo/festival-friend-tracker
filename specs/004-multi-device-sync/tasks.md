@@ -31,7 +31,7 @@ description: "Task list for feature 004: multi-device sync with a shared group c
 | 6 | US1 (P1) MVP | T034–T039 | Code screen, gate, first join; e2e mock infra; screenshots 40–44 | e2e + screenshot loop clean |
 | 7 | US2 + US3 (P1) | T040–T044 | Sync indicator, live wiring, two-device sync, offline queue; screenshots 46–47 | e2e + screenshot loop clean |
 | 8 | US4 + US5 (P2) | T045–T050 | Code changed flow; owner guide, CI variables, secret scan; screenshot 45 | e2e + screenshot loop clean; CI file valid |
-| 9 | Polish | T051–T060 | Contracts applied to 001, book pages, test guides, full verification | every command of quickstart green |
+| 9 | Polish | T051–T061 | Contracts applied to 001, book pages, test guides, full verification | every command of quickstart green |
 
 ---
 
@@ -170,6 +170,7 @@ Traces FR-004–FR-006, FR-009, FR-013, FR-014, FR-016, FR-018–FR-021, researc
 - [x] T058 Final review fixes (store): `applySync` writes `fft:data` before `fft:sync` so the cursor never points past rows the document lacks (rollback restores `fft:data` and drops the backup); the join backup is skipped when identical to the latest `fft:data:backup-*` (ruling in contracts/storage.md); tests in `store-sync.test.ts` and `sync-join.test.ts`
 - [x] T059 Final review fixes (docs, tests): global brake explained in plain French in `004-supabase-setup.md`; `build-scene.test.ts` colour test asserts at least 47 distinct colours
 - [x] T060 Final head verification: typecheck, unit 651, SQL 59, e2e 302 and `npm run perf` re-run (SC-011 688 / 691 ms); perf numbers recorded in `specs/003-golden-hour-design/perf-baseline.md`
+- [x] T061 `applySync` re-reads `fft:sync` before writing it and keeps the queue entries another tab added during the sync (settled entries stay dropped); tests in `store-sync.test.ts`
 
 ---
 

@@ -18,7 +18,7 @@ import { DATA_VERSION, type AppData, type Festival, type IsoDate } from '@/domai
 import { diffChanges } from '@/sync/diff'
 import { enqueue } from '@/sync/queue'
 import { defaultSyncState, syncStateSchema } from '@/sync/schema'
-import type { SyncState } from '@/sync/types'
+import type { Change, SyncState } from '@/sync/types'
 
 export { shareUnchanged }
 
@@ -300,6 +300,15 @@ function latestBackup(storage: StorageLike): string | null {
   return latest === null ? null : storage.getItem(latest)
 }
 
+const entryId = (change: Change) => `${change.key}@${change.updatedAt}`
+
+/** Adds to `next` the entries queued in `latest` since `before` was read (another tab); settled ones stay dropped. */
+function keepQueuedMeanwhile(next: SyncState, before: SyncState, latest: SyncState): SyncState {
+  const known = new Set(before.queue.map(entryId))
+  const added = latest.queue.filter((change) => !known.has(entryId(change)))
+  return added.length === 0 ? next : { ...next, queue: enqueue(next.queue, added) }
+}
+
 /** Writes back a key's previous raw value (null: the key did not exist). */
 function restore(storage: StorageLike, key: string, raw: string | null): void {
   try {
@@ -507,6 +516,7 @@ export function createAppStore(
       let previousData: string | null = null
       let dataWritten = false
       let backedUp = false
+      let sync = result.sync
       try {
         previousData = storage.getItem(DATA_KEY)
         // An identical latest copy is enough: re-entering the code must not pile up backup keys.
@@ -520,7 +530,9 @@ export function createAppStore(
           storage.setItem(DATA_KEY, JSON.stringify(data))
           dataWritten = true
         }
-        storage.setItem(SYNC_KEY, JSON.stringify(result.sync))
+        // Re-read just before writing: an edit another tab queued since `freshSync` must not be lost.
+        sync = keepQueuedMeanwhile(result.sync, freshSync, readSync(storage, now))
+        storage.setItem(SYNC_KEY, JSON.stringify(sync))
       } catch {
         // Nothing written on failure: undo the fft:data write and the backup copy.
         if (dataWritten) restore(storage, DATA_KEY, previousData)
@@ -528,7 +540,7 @@ export function createAppStore(
         return failSave(base, freshSync)
       }
       const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
-      set({ ...state, data, me: dropMissingMe(data), sync: result.sync, error })
+      set({ ...state, data, me: dropMissingMe(data), sync, error })
       return true
     },
 
