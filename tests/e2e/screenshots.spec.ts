@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { bigData, emptyData, festivals, seed, seedData } from './fixtures'
+import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
 import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
@@ -339,8 +339,8 @@ test.describe('screenshots @screenshots', () => {
     const colors = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#DC2626', '#4F46E5', '#059669']
     const many: AppData = {
       ...seedData,
-      people: names.map((name, i) => ({ id: `p-${i}`, name, color: colors[i] })),
-      attendance: ['p-0', 'p-3', 'p-9'].map((personId) => ({ festivalId: festivals.hellfest.id, personId })),
+      people: names.map((name, i) => ({ id: `p-${i}`, name, color: colors[i], updatedAt: stamp })),
+      attendance: ['p-0', 'p-3', 'p-9'].map((personId) => ({ festivalId: festivals.hellfest.id, personId, updatedAt: stamp })),
     }
     await openApp(page, { data: many, me: 'p-0' })
     await openHellfest(page)

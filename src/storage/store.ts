@@ -6,8 +6,10 @@ import { useSyncExternalStore } from 'react'
 import { newId } from '@/domain/id'
 import {
   appDataSchema,
+  appDataV1Schema,
   festivalSchema,
   makePersonFormSchema,
+  type AppDataV1,
   type FestivalFormValues,
   type PersonFormValues,
 } from '@/domain/schema'
@@ -41,6 +43,22 @@ export function emptyData(): AppData {
   return { version: DATA_VERSION, festivals: [], people: [], attendance: [] }
 }
 
+/**
+ * Stamp given to people and rows read from a version 1 document: older than any real save, so once
+ * devices sync, any stamped change made anywhere wins over these unknown-age rows (research R8).
+ */
+const MIGRATED_AT = '1970-01-01T00:00:00.000Z'
+
+/** Version 1 → 2, in memory only: the next save writes version 2 (contracts/storage.md). */
+function migrateV1(data: AppDataV1): AppData {
+  return {
+    ...data,
+    version: DATA_VERSION,
+    people: data.people.map((p) => ({ ...p, updatedAt: MIGRATED_AT })),
+    attendance: data.attendance.map((a) => ({ ...a, updatedAt: MIGRATED_AT })),
+  }
+}
+
 /** Drops attendance rows pointing to a missing festival or person, and duplicate pairs. */
 function cleanAttendance(data: AppData): AppData {
   const festivalIds = new Set(data.festivals.map((f) => f.id))
@@ -57,7 +75,7 @@ function cleanAttendance(data: AppData): AppData {
 
 interface CreateOptions {
   id: string
-  /** ISO timestamp for `createdAt` and `updatedAt`. */
+  /** ISO timestamp for `updatedAt` (and a festival's `createdAt`). */
   now: string
 }
 
@@ -87,10 +105,10 @@ export function deleteFestival(data: AppData, id: string): AppData {
 }
 
 /**
- * Marks or unmarks a person as coming ("Je viens" / "Je ne viens plus").
+ * Marks or unmarks a person as coming ("Je viens" / "Je ne viens plus"); a new pair is stamped `now`.
  * The (festival, person) pair stays unique; unknown ids change nothing.
  */
-export function toggleAttendance(data: AppData, festivalId: string, personId: string): AppData {
+export function toggleAttendance(data: AppData, festivalId: string, personId: string, now: string): AppData {
   if (!data.festivals.some((f) => f.id === festivalId) || !data.people.some((p) => p.id === personId)) {
     return data
   }
@@ -98,29 +116,31 @@ export function toggleAttendance(data: AppData, festivalId: string, personId: st
     a.festivalId === festivalId && a.personId === personId
   const attendance = data.attendance.some(isPair)
     ? data.attendance.filter((a) => !isPair(a))
-    : [...data.attendance, { festivalId, personId }]
+    : [...data.attendance, { festivalId, personId, updatedAt: now }]
   return { ...data, attendance }
 }
 
 /** Marks a person as coming; already coming or unknown ids change nothing. */
-export function markComing(data: AppData, festivalId: string, personId: string): AppData {
+export function markComing(data: AppData, festivalId: string, personId: string, now: string): AppData {
   const coming = data.attendance.some((a) => a.festivalId === festivalId && a.personId === personId)
-  return coming ? data : toggleAttendance(data, festivalId, personId)
+  return coming ? data : toggleAttendance(data, festivalId, personId, now)
 }
 
 /**
  * Sets who is coming to a festival: exactly the given known people, once each.
  * An unknown festival changes nothing; other festivals keep their rows.
+ * A pair that stays keeps its row (and `updatedAt`): only new pairs are stamped `now`.
  */
-export function setAttendees(data: AppData, festivalId: string, personIds: readonly string[]): AppData {
+export function setAttendees(data: AppData, festivalId: string, personIds: readonly string[], now: string): AppData {
   if (!data.festivals.some((f) => f.id === festivalId)) return data
   const known = new Set(data.people.map((p) => p.id))
   const ids = [...new Set(personIds)].filter((id) => known.has(id))
+  const kept = new Map(data.attendance.filter((a) => a.festivalId === festivalId).map((a) => [a.personId, a]))
   return {
     ...data,
     attendance: [
       ...data.attendance.filter((a) => a.festivalId !== festivalId),
-      ...ids.map((personId) => ({ festivalId, personId })),
+      ...ids.map((personId) => kept.get(personId) ?? { festivalId, personId, updatedAt: now }),
     ],
   }
 }
@@ -143,16 +163,16 @@ export function moveFestivalDates(
   return { ...data, festivals: data.festivals.map((f) => (f.id === id ? moved : f)) }
 }
 
-/** Adds a person; throws when the name is taken or the values are invalid. */
-export function addPerson(data: AppData, values: PersonFormValues, id: string): AppData {
+/** Adds a person stamped `now`; throws when the name is taken or the values are invalid. */
+export function addPerson(data: AppData, values: PersonFormValues, { id, now }: CreateOptions): AppData {
   const { name, color } = makePersonFormSchema(data.people).parse(values)
-  return { ...data, people: [...data.people, { id, name, color }] }
+  return { ...data, people: [...data.people, { id, name, color, updatedAt: now }] }
 }
 
-/** Renames or recolours a person; throws when the name is taken or the values are invalid. */
-export function updatePerson(data: AppData, id: string, values: PersonFormValues): AppData {
+/** Renames or recolours a person, stamped `now`; throws when the name is taken or the values are invalid. */
+export function updatePerson(data: AppData, id: string, values: PersonFormValues, now: string): AppData {
   const { name, color } = makePersonFormSchema(data.people, id).parse(values)
-  return { ...data, people: data.people.map((p) => (p.id === id ? { id, name, color } : p)) }
+  return { ...data, people: data.people.map((p) => (p.id === id ? { id, name, color, updatedAt: now } : p)) }
 }
 
 /** Removes a person and all their attendance. */
@@ -232,6 +252,13 @@ function readData(storage: StorageLike, now: () => Date): ReadResult {
       readOnly: true,
       error: storageMessages.newerVersion,
     }
+  }
+
+  if (version === 1) {
+    const v1 = appDataV1Schema.safeParse(json)
+    if (!v1.success) return backUpUnreadable(storage, raw, now)
+    // Not written back here: loading never writes, the next save stores version 2.
+    return { data: cleanAttendance(migrateV1(v1.data)), readOnly: false, error: null }
   }
 
   const parsed = appDataSchema.safeParse(json)
@@ -415,7 +442,7 @@ export function createAppStore(
       const options = { id, now: now().toISOString() }
       const change = (data: AppData) => {
         const next = addFestival(data, values, options)
-        return attendeeIds ? setAttendees(next, id, attendeeIds) : next
+        return attendeeIds ? setAttendees(next, id, attendeeIds, options.now) : next
       }
       return store.update(change) ? id : null
     },
@@ -426,7 +453,7 @@ export function createAppStore(
       const stamp = now().toISOString()
       const change = (data: AppData) => {
         const next = updateFestival(data, id, values, stamp)
-        return attendeeIds ? setAttendees(next, id, attendeeIds) : next
+        return attendeeIds ? setAttendees(next, id, attendeeIds, stamp) : next
       }
       // A save that found the festival deleted by another tab changed nothing.
       return store.update(change) && known()
@@ -440,21 +467,24 @@ export function createAppStore(
     toggleAttendance(festivalId) {
       const me = state.me
       if (me === null) return false
-      return store.update((data) => toggleAttendance(data, festivalId, me))
+      const stamp = now().toISOString()
+      return store.update((data) => toggleAttendance(data, festivalId, me, stamp))
     },
 
     markComing(festivalId, personId) {
       const known = (data: AppData) =>
         data.festivals.some((f) => f.id === festivalId) && data.people.some((p) => p.id === personId)
       if (!known(state.data)) return false
-      return store.update((data) => markComing(data, festivalId, personId)) && known(state.data)
+      const stamp = now().toISOString()
+      return store.update((data) => markComing(data, festivalId, personId, stamp)) && known(state.data)
     },
 
     setAttendees(festivalId, personIds) {
       const known = () => state.data.festivals.some((f) => f.id === festivalId)
       if (!known()) return false
       // A save that found the festival deleted by another tab changed nothing.
-      return store.update((data) => setAttendees(data, festivalId, personIds)) && known()
+      const stamp = now().toISOString()
+      return store.update((data) => setAttendees(data, festivalId, personIds, stamp)) && known()
     },
 
     moveFestivalDates(id, startDate, endDate) {
@@ -469,13 +499,14 @@ export function createAppStore(
 
     addPerson(values) {
       if (!makePersonFormSchema(state.data.people).safeParse(values).success) return null
-      const id = newId()
-      return store.update((data) => addPerson(data, values, id)) ? id : null
+      const options = { id: newId(), now: now().toISOString() }
+      return store.update((data) => addPerson(data, values, options)) ? options.id : null
     },
 
     updatePerson(id, values) {
       if (!makePersonFormSchema(state.data.people, id).safeParse(values).success) return false
-      return store.update((data) => updatePerson(data, id, values))
+      const stamp = now().toISOString()
+      return store.update((data) => updatePerson(data, id, values, stamp))
     },
 
     deletePerson(id) {

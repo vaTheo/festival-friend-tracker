@@ -5,10 +5,13 @@ import App from '@/App'
 import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, storageMessages } from '@/storage/store'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const data: AppData = {
-  version: 1,
+  version: 2,
   festivals: [],
-  people: [{ id: 'p1', name: 'Théo', color: '#2563EB' }],
+  people: [{ id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }],
   attendance: [],
 }
 
@@ -43,7 +46,7 @@ describe('App shell', () => {
 
 describe('read-only mode (FR-013)', () => {
   test('the read-only message cannot be dismissed and a refused delete keeps its dialog open', async () => {
-    localStorage.setItem(DATA_KEY, JSON.stringify({ ...data, version: 2 }))
+    localStorage.setItem(DATA_KEY, JSON.stringify({ ...data, version: 3 }))
     const store = createAppStore()
     render(<App store={store} />)
     const alert = screen.getByRole('alert')

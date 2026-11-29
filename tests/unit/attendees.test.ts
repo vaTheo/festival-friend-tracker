@@ -4,6 +4,9 @@ import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, setAttendees, storageMessages, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const festival = (id: string): Festival => ({
   id,
   name: id,
@@ -22,53 +25,54 @@ const festival = (id: string): Festival => ({
 })
 
 const data: AppData = {
-  version: 1,
+  version: 2,
   festivals: [festival('f1'), festival('f2')],
   people: [
-    { id: 'p1', name: 'Théo', color: '#2563EB' },
-    { id: 'p2', name: 'Léa', color: '#16A34A' },
-    { id: 'p3', name: 'Sam', color: '#EA580C' },
+    { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+    { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
+    { id: 'p3', name: 'Sam', color: '#EA580C', updatedAt: OLD },
   ],
   attendance: [
-    { festivalId: 'f1', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p3' },
+    { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p3', updatedAt: OLD },
   ],
 }
 
-const now = () => new Date('2027-06-01T08:00:00.000Z')
+const NOW = '2027-06-01T08:00:00.000Z'
+const now = () => new Date(NOW)
 const comingTo = (d: AppData, festivalId: string) =>
   d.attendance.filter((a) => a.festivalId === festivalId).map((a) => a.personId)
 const stored = (storage: FakeStorage): AppData => JSON.parse(storage.getItem(DATA_KEY)!)
 
 describe('setAttendees (pure)', () => {
   test('the festival attendance becomes exactly the given people', () => {
-    const next = setAttendees(data, 'f1', ['p2', 'p3'])
+    const next = setAttendees(data, 'f1', ['p2', 'p3'], NOW)
     expect(comingTo(next, 'f1')).toEqual(['p2', 'p3'])
     expect(comingTo(data, 'f1')).toEqual(['p1']) // input untouched
   })
 
   test('duplicate ids give one row each', () => {
-    expect(comingTo(setAttendees(data, 'f1', ['p2', 'p2', 'p1', 'p2']), 'f1')).toEqual(['p2', 'p1'])
+    expect(comingTo(setAttendees(data, 'f1', ['p2', 'p2', 'p1', 'p2'], NOW), 'f1')).toEqual(['p2', 'p1'])
   })
 
   test('unknown person ids are ignored', () => {
-    expect(comingTo(setAttendees(data, 'f1', ['ghost', 'p2']), 'f1')).toEqual(['p2'])
+    expect(comingTo(setAttendees(data, 'f1', ['ghost', 'p2'], NOW), 'f1')).toEqual(['p2'])
   })
 
   test('an empty list removes everyone', () => {
-    expect(comingTo(setAttendees(data, 'f1', []), 'f1')).toEqual([])
+    expect(comingTo(setAttendees(data, 'f1', [], NOW), 'f1')).toEqual([])
   })
 
   test('other festivals keep their attendance', () => {
-    const next = setAttendees(data, 'f1', ['p2'])
+    const next = setAttendees(data, 'f1', ['p2'], NOW)
     expect(next.attendance.filter((a) => a.festivalId === 'f2')).toEqual(
       data.attendance.filter((a) => a.festivalId === 'f2'),
     )
   })
 
   test('an unknown festival changes nothing', () => {
-    expect(setAttendees(data, 'nope', ['p1'])).toBe(data)
+    expect(setAttendees(data, 'nope', ['p1'], NOW)).toBe(data)
   })
 })
 
@@ -89,7 +93,7 @@ describe('store.setAttendees', () => {
   })
 
   test('read-only: refused with the reason on screen, nothing saved', () => {
-    const raw = JSON.stringify({ ...data, version: 2 })
+    const raw = JSON.stringify({ ...data, version: 3 })
     const storage = new FakeStorage({ [DATA_KEY]: raw })
     const store = createAppStore(storage, now)
     store.dismissError()
@@ -113,8 +117,8 @@ describe('store.setAttendees', () => {
     // Another tab adds Zoé and marks Léa on f2.
     const other: AppData = {
       ...data,
-      people: [...data.people, { id: 'p4', name: 'Zoé', color: '#9333EA' }],
-      attendance: [...data.attendance, { festivalId: 'f2', personId: 'p2' }],
+      people: [...data.people, { id: 'p4', name: 'Zoé', color: '#9333EA', updatedAt: OLD }],
+      attendance: [...data.attendance, { festivalId: 'f2', personId: 'p2', updatedAt: OLD }],
     }
     storage.setItem(DATA_KEY, JSON.stringify(other))
     expect(store.setAttendees('f1', ['p4'])).toBe(true)

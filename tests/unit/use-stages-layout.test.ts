@@ -9,6 +9,9 @@ import type { Attendance, Festival, Person } from '@/domain/types'
 import type { GridMeasure } from '@/features/scenes/measure'
 import { markStagesDirty, sameLayout, useStages, type StagesLayout } from '@/features/scenes/useStages'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const measure = vi.hoisted(() => ({ next: null as GridMeasure | null }))
 vi.mock('@/features/scenes/measure', () => ({ measureGrid: () => measure.next }))
 
@@ -135,13 +138,13 @@ describe('useStages publishing', () => {
   test('an attendance change re-seeds after the paint', async () => {
     const onLayout = vi.fn()
     const ref = { current: scroller }
-    const people: Person[] = [{ id: 'p1', name: 'Théo', color: '#3A86FF' }]
+    const people: Person[] = [{ id: 'p1', name: 'Théo', color: '#3A86FF', updatedAt: OLD }]
     const base = { festivals: [festival], people, maxCharacters: undefined, onLayout }
     const { rerender } = renderHook(({ attendance }) => useStages(ref, { ...base, attendance }, true), {
       initialProps: { attendance: [] as Attendance[] },
     })
     await frame()
-    rerender({ attendance: [{ festivalId: 'f-a', personId: 'p1' }] })
+    rerender({ attendance: [{ festivalId: 'f-a', personId: 'p1', updatedAt: OLD }] })
     markStagesDirty(scroller)
     await frame()
     expect(onLayout).toHaveBeenCalledTimes(1)

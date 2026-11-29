@@ -28,7 +28,7 @@ interface PeopleScreenProps {
 }
 
 /** First palette colour nobody uses yet, so new people get distinct dots. */
-function freeColor(people: Person[]): string {
+function freeColor(people: readonly Pick<Person, 'color'>[]): string {
   const used = new Set(people.map((p) => p.color.toUpperCase()))
   return PERSON_COLORS.find((c) => !used.has(c)) ?? PERSON_COLORS[0]
 }
@@ -63,7 +63,7 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
         onSubmit={form.handleSubmit((values) => {
           if (onSubmit(values) && !editing) {
             // Next free colour, computed with the person just added.
-            form.reset({ name: '', color: freeColor([...people, { id: '', ...values }]) })
+            form.reset({ name: '', color: freeColor([...people, values]) })
           }
         })}
         className="grid gap-4 rounded-card bg-card p-4 ring-1 ring-border"

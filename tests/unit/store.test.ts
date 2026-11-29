@@ -16,6 +16,9 @@ import {
 } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const festival: Festival = {
   id: 'f1',
   name: 'Hellfest',
@@ -34,18 +37,19 @@ const festival: Festival = {
 }
 
 const sample: AppData = {
-  version: 1,
+  version: 2,
   festivals: [festival],
-  people: [{ id: 'p1', name: 'Théo', color: '#2563EB' }],
-  attendance: [{ festivalId: 'f1', personId: 'p1' }],
+  people: [{ id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }],
+  attendance: [{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }],
 }
 
-const now = () => new Date('2027-06-01T08:00:00.000Z')
+const NOW = '2027-06-01T08:00:00.000Z'
+const now = () => new Date(NOW)
 
 describe('loadState', () => {
   test('missing key gives the empty document, no error', () => {
     const state = loadState(new FakeStorage(), now)
-    expect(state.data).toEqual({ version: 1, festivals: [], people: [], attendance: [] })
+    expect(state.data).toEqual({ version: 2, festivals: [], people: [], attendance: [] })
     expect(state.data).toEqual(emptyData())
     expect(state.me).toBeNull()
     expect(state.error).toBeNull()
@@ -90,19 +94,19 @@ describe('loadState', () => {
     const raw = JSON.stringify({
       ...sample,
       attendance: [
-        { festivalId: 'f1', personId: 'p1' },
-        { festivalId: 'f1', personId: 'p1' },
-        { festivalId: 'gone', personId: 'p1' },
-        { festivalId: 'f1', personId: 'gone' },
+        { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+        { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+        { festivalId: 'gone', personId: 'p1', updatedAt: OLD },
+        { festivalId: 'f1', personId: 'gone', updatedAt: OLD },
       ],
     })
     const state = loadState(new FakeStorage({ [DATA_KEY]: raw }), now)
-    expect(state.data.attendance).toEqual([{ festivalId: 'f1', personId: 'p1' }])
+    expect(state.data.attendance).toEqual([{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }])
     expect(state.error).toBeNull()
   })
 
   test('a higher version opens read-only with a message and never overwrites', () => {
-    const raw = JSON.stringify({ ...sample, version: 2 })
+    const raw = JSON.stringify({ ...sample, version: 3 })
     const storage = new FakeStorage({ [DATA_KEY]: raw })
     const store = createAppStore(storage, now)
     expect(store.getState().readOnly).toBe(true)
@@ -278,7 +282,7 @@ describe('store.addFestival', () => {
     expect(store.addFestival(formValues)).toBeNull()
     expect(store.getState().data).toEqual(sample)
 
-    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 2 }) })
+    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 3 }) })
     expect(createAppStore(newer, now).addFestival(formValues)).toBeNull()
   })
 
@@ -294,7 +298,7 @@ describe('store.addFestival', () => {
 })
 
 describe('store.addFestival with participants (002 T014 fix)', () => {
-  const lea = { id: 'p2', name: 'Léa', color: '#16A34A' }
+  const lea = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }
   const withLea: AppData = { ...sample, people: [...sample.people, lea] }
 
   // Given Théo and Léa in the list
@@ -333,16 +337,16 @@ describe('store.addFestival with participants (002 T014 fix)', () => {
     expect(id).not.toBeNull()
     const saved = JSON.parse(storage.getItem(DATA_KEY)!) as AppData
     expect(saved.festivals).toHaveLength(2)
-    expect(saved.attendance).toEqual([...withLea.attendance, { festivalId: id, personId: 'p2' }])
+    expect(saved.attendance).toEqual([...withLea.attendance, { festivalId: id, personId: 'p2', updatedAt: NOW }])
   })
 })
 
 describe('final review fixes', () => {
-  const lea = { id: 'p2', name: 'Léa', color: '#16A34A' }
+  const lea = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }
   const otherTabWrites = (storage: FakeStorage, data: AppData) => storage.items.set(DATA_KEY, JSON.stringify(data))
 
   test('read-only: the message stays visible, even after dismissing it or a refused change', () => {
-    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 2 }) })
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 3 }) })
     const store = createAppStore(storage, now)
     store.dismissError()
     expect(store.getState().error).toBe(storageMessages.newerVersion)
@@ -364,7 +368,7 @@ describe('final review fixes', () => {
   test('a write refused when another tab left newer-version data behind', () => {
     const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
     const store = createAppStore(storage, now)
-    const newer = JSON.stringify({ ...sample, version: 2 })
+    const newer = JSON.stringify({ ...sample, version: 3 })
     storage.items.set(DATA_KEY, newer)
     expect(store.deleteFestival('f1')).toBe(false)
     expect(storage.getItem(DATA_KEY)).toBe(newer)
@@ -392,7 +396,7 @@ describe('final review fixes', () => {
     expect(storage.getItem(ME_KEY)).toBeNull()
     expect(store.getState().me).toBeNull()
 
-    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 2 }) })
+    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 3 }) })
     const readOnly = createAppStore(newer, now)
     expect(readOnly.setMe('p1')).toBe(false)
     expect(newer.getItem(ME_KEY)).toBeNull()
@@ -406,8 +410,8 @@ describe('final review fixes', () => {
     expect(store.markComing('f1', 'p2')).toBe(true)
     expect(store.markComing('f1', 'p2')).toBe(true)
     expect(store.getState().data.attendance).toEqual([
-      { festivalId: 'f1', personId: 'p1' },
-      { festivalId: 'f1', personId: 'p2' },
+      { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+      { festivalId: 'f1', personId: 'p2', updatedAt: NOW },
     ])
     expect(store.markComing('missing', 'p2')).toBe(false)
   })

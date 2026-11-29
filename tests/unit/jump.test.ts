@@ -24,8 +24,9 @@ const festival = (id: string): Festival => ({
   createdAt: '2027-01-01T00:00:00.000Z',
   updatedAt: '2027-01-01T00:00:00.000Z',
 })
-const person = (id: string, color: string): Person => ({ id, name: id, color })
-const going = (festivalId: string, personId: string): Attendance => ({ festivalId, personId })
+const stamp = '2027-01-01T00:00:00.000Z'
+const person = (id: string, color: string): Person => ({ id, name: id, color, updatedAt: stamp })
+const going = (festivalId: string, personId: string): Attendance => ({ festivalId, personId, updatedAt: stamp })
 
 describe('addedAttendees', () => {
   // Given Hellfest with Théo

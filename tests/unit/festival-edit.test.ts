@@ -5,6 +5,9 @@ import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, deleteFestival, loadState, updateFestival, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const created = '2027-05-01T10:00:00.000Z'
 const stamp = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(stamp)
@@ -27,16 +30,16 @@ const festival = (id: string): Festival => ({
 })
 
 const data: AppData = {
-  version: 1,
+  version: 2,
   festivals: [festival('f1'), festival('f2')],
   people: [
-    { id: 'p1', name: 'Théo', color: '#2563EB' },
-    { id: 'p2', name: 'Léa', color: '#16A34A' },
+    { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+    { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
   ],
   attendance: [
-    { festivalId: 'f1', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p2' },
+    { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p2', updatedAt: OLD },
   ],
 }
 
@@ -72,7 +75,7 @@ describe('deleteFestival (pure)', () => {
   test('removes the festival and all its attendance', () => {
     const next = deleteFestival(data, 'f2')
     expect(next.festivals.map((f) => f.id)).toEqual(['f1'])
-    expect(next.attendance).toEqual([{ festivalId: 'f1', personId: 'p1' }])
+    expect(next.attendance).toEqual([{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }])
     expect(next.people).toEqual(data.people)
     expect(data.festivals).toHaveLength(2) // input untouched
   })
@@ -108,7 +111,7 @@ describe('store.updateFestival / store.deleteFestival', () => {
     expect(store.deleteFestival('f1')).toBe(false)
     expect(store.getState().data).toEqual(data)
 
-    const newer = createAppStore(new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...data, version: 2 }) }), now)
+    const newer = createAppStore(new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...data, version: 3 }) }), now)
     expect(newer.updateFestival('f1', edited)).toBe(false)
     expect(newer.deleteFestival('f1')).toBe(false)
   })
@@ -123,8 +126,8 @@ describe('store.updateFestival / store.deleteFestival', () => {
     const saved = loadState(storage, now).data
     expect(saved.festivals[1]).toMatchObject({ ...edited, id: 'f2' })
     expect(saved.attendance).toEqual([
-      { festivalId: 'f1', personId: 'p1' },
-      { festivalId: 'f2', personId: 'p2' },
+      { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+      { festivalId: 'f2', personId: 'p2', updatedAt: OLD },
     ])
   })
 
@@ -150,7 +153,7 @@ describe('store.updateFestival / store.deleteFestival', () => {
     expect(store.updateFestival('f2', edited, ['p2'])).toBe(false)
     const saved = loadState(storage, now).data
     expect(saved.festivals.map((f) => f.id)).toEqual(['f1'])
-    expect(saved.attendance).toEqual([{ festivalId: 'f1', personId: 'p1' }])
+    expect(saved.attendance).toEqual([{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }])
   })
 
   test('useAppData exposes both', () => {

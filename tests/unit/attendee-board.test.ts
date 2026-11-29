@@ -12,13 +12,16 @@ import {
   useFestivalAttendees,
 } from '@/features/calendar/attendee-board'
 
-const theo: Person = { id: 'p1', name: 'Théo', color: '#2563EB' }
-const lea: Person = { id: 'p2', name: 'Léa', color: '#16A34A' }
-const sam: Person = { id: 'p3', name: 'Sam', color: '#EA580C' }
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
+const theo: Person = { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }
+const lea: Person = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }
+const sam: Person = { id: 'p3', name: 'Sam', color: '#EA580C', updatedAt: OLD }
 const people = [theo, lea, sam]
 
 const going = (festivalId: string, ...persons: Person[]): Attendance[] =>
-  persons.map((p) => ({ festivalId, personId: p.id }))
+  persons.map((p) => ({ festivalId, personId: p.id, updatedAt: OLD }))
 
 afterEach(cleanup)
 

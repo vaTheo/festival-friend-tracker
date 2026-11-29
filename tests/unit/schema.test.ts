@@ -9,6 +9,9 @@ import {
 } from '@/domain/schema'
 import type { Person } from '@/domain/types'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const validForm: FestivalFormInput = {
   name: '  Hellfest  ',
   startDate: '2027-06-18',
@@ -116,8 +119,8 @@ describe('festivalFormSchema', () => {
 })
 
 const people: Person[] = [
-  { id: 'p1', name: 'Théo', color: '#2563EB' },
-  { id: 'p2', name: 'Léa', color: '#16A34A' },
+  { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+  { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
 ]
 
 describe('person schemas', () => {
@@ -157,10 +160,10 @@ describe('stored document', () => {
 
   test('accepts the contract example and drops unknown fields', () => {
     const result = appDataSchema.safeParse({
-      version: 1,
+      version: 2,
       festivals: [{ ...festival, extra: 'x' }],
       people: [people[0]],
-      attendance: [{ festivalId: 'f1', personId: 'p1' }],
+      attendance: [{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }],
       other: true,
     })
     expect(result.success).toBe(true)

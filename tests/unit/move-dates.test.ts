@@ -4,6 +4,9 @@ import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, moveFestivalDates, storageMessages, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const created = '2027-05-01T10:00:00.000Z'
 const stamp = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(stamp)
@@ -27,12 +30,12 @@ const festival = (id: string, fields: Partial<Festival> = {}): Festival => ({
 })
 
 const data: AppData = {
-  version: 1,
+  version: 2,
   festivals: [festival('f1'), festival('f2', { startDate: '2027-07-10', endDate: '2027-07-10', startTime: null, endTime: null })],
-  people: [{ id: 'p1', name: 'Théo', color: '#2563EB' }],
+  people: [{ id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }],
   attendance: [
-    { festivalId: 'f1', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p1' },
+    { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p1', updatedAt: OLD },
   ],
 }
 
@@ -103,7 +106,7 @@ describe('store.moveFestivalDates', () => {
   })
 
   test('read-only: refused, nothing saved', () => {
-    const raw = JSON.stringify({ ...data, version: 2 })
+    const raw = JSON.stringify({ ...data, version: 3 })
     const storage = new FakeStorage({ [DATA_KEY]: raw })
     const store = createAppStore(storage, now)
     expect(store.moveFestivalDates('f1', '2027-06-25', '2027-06-29')).toBe(false)
@@ -124,8 +127,8 @@ describe('store.moveFestivalDates', () => {
     const store = createAppStore(storage, now)
     const other: AppData = {
       ...data,
-      people: [...data.people, { id: 'p2', name: 'Léa', color: '#16A34A' }],
-      attendance: [...data.attendance, { festivalId: 'f1', personId: 'p2' }],
+      people: [...data.people, { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }],
+      attendance: [...data.attendance, { festivalId: 'f1', personId: 'p2', updatedAt: OLD }],
     }
     storage.setItem(DATA_KEY, JSON.stringify(other))
     expect(store.moveFestivalDates('f1', '2027-06-25', '2027-06-29')).toBe(true)
