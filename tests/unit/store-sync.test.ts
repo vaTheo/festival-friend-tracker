@@ -262,7 +262,7 @@ describe('applySync', () => {
   // Given a joined device
   // When a cycle stores its outcome without changing the document
   // Then fft:sync is written, fft:data is not, and nothing is queued
-  test('writes fft:sync always and fft:data only when it changed', () => {
+  test('writes fft:sync always and fft:data only when it changed, fft:data first', () => {
     const { storage, store } = setup({ sync: joined })
     storage.writes = []
     expect(store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok', lastSyncAt: NOW } }))).toBe(true)
@@ -272,10 +272,77 @@ describe('applySync', () => {
     storage.writes = []
     const added = (data: AppData) => ({ ...data, festivals: [...data.festivals, festival('f3')] })
     expect(store.applySync((data, sync) => ({ data: added(data), sync }))).toBe(true)
-    expect(storage.writes).toEqual([SYNC_KEY, DATA_KEY])
+    expect(storage.writes).toEqual([DATA_KEY, SYNC_KEY])
     expect(storedData(storage).festivals.map((f) => f.id)).toEqual(['f1', 'f2', 'f3'])
     expect(storedSync(storage).queue).toEqual([])
     expect(store.getState().data.festivals).toHaveLength(3)
+  })
+
+  // Given a joined device and a pull bringing a new festival with a later cursor
+  // When the merge is stored, with the storage inspected after every single write
+  // Then no intermediate state holds the advanced cursor without the pulled festival
+  // (another tab saving in between would build on that document and lose the row for good)
+  test('the stored cursor never runs ahead of the stored document', () => {
+    const { storage, store } = setup({ sync: joined })
+    const states: Array<{ cursor: string | null; ids: string[] }> = []
+    const write = storage.setItem.bind(storage)
+    storage.setItem = (key: string, value: string) => {
+      write(key, value)
+      states.push({ cursor: storedSync(storage).cursor, ids: storedData(storage).festivals.map((f) => f.id) })
+    }
+    const pulled = (data: AppData) => ({ ...data, festivals: [...data.festivals, festival('f3')] })
+    expect(store.applySync((data, sync) => ({ data: pulled(data), sync: { ...sync, cursor: 'next' } }))).toBe(true)
+    expect(states.length).toBeGreaterThan(0)
+    for (const state of states) if (state.cursor === 'next') expect(state.ids).toContain('f3')
+    expect(storedSync(storage).cursor).toBe('next')
+  })
+
+  // Given a storage refusing the fft:sync write (robustness: fft:data is now written first)
+  // When a pull merge with backup changes the document
+  // Then false, fft:data back to its previous value, fft:sync untouched, no backup left behind
+  test('a failing fft:sync write restores fft:data and drops the backup', () => {
+    const { storage, store } = setup({ sync: joined })
+    const rawData = storage.items.get(DATA_KEY)
+    const rawSync = storage.items.get(SYNC_KEY)
+    storage.failKey = SYNC_KEY
+    const change = (data: AppData, sync: SyncState) => ({ data: { ...data, attendance: [] }, sync: { ...sync, cursor: 'next' } })
+    expect(store.applySync(change, { backup: true })).toBe(false)
+    expect(storage.items.get(DATA_KEY)).toBe(rawData)
+    expect(storage.items.get(SYNC_KEY)).toBe(rawSync)
+    expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
+    expect(store.getState().data).toEqual(doc)
+    expect(store.getState().error).toBe(storageMessages.unavailable)
+  })
+
+  // Given a backup taken at one rejoin and a document unchanged since
+  // When the code is entered again later (applySync with backup)
+  // Then no second, identical fft:data:backup-* key is created
+  test('no duplicate backup of a document unchanged since the last backup', () => {
+    const storage = new SpyStorage({ [DATA_KEY]: JSON.stringify(doc), [SYNC_KEY]: JSON.stringify(joined) })
+    let clock = NOW
+    const store = createAppStore(storage, () => new Date(clock), { sync: true })
+    const keep = (data: AppData, sync: SyncState) => ({ data, sync: { ...sync, notice: null } })
+    expect(store.applySync(keep, { backup: true })).toBe(true)
+    clock = '2027-06-02T08:00:00.000Z'
+    expect(store.applySync(keep, { backup: true })).toBe(true)
+    expect([...storage.items.keys()].filter((k) => k.startsWith('fft:data:backup-'))).toEqual([`fft:data:backup-${NOW}`])
+  })
+
+  // Given a backup, then a local edit, then (robustness) an unreadable-data backup that is older
+  // When the code is entered again
+  // Then the changed document gets its own backup: only an identical latest copy is skipped
+  test('a document changed since the last backup is backed up again', () => {
+    const storage = new SpyStorage({ [DATA_KEY]: JSON.stringify(doc), [SYNC_KEY]: JSON.stringify(joined), [ME_KEY]: 'p1', 'fft:data:backup-2020-01-01T00:00:00.000Z': '{broken' })
+    let clock = NOW
+    const store = createAppStore(storage, () => new Date(clock), { sync: true })
+    const keep = (data: AppData, sync: SyncState) => ({ data, sync: { ...sync, notice: null } })
+    expect(store.applySync(keep, { backup: true })).toBe(true)
+    clock = '2027-06-02T08:00:00.000Z'
+    expect(store.toggleAttendance('f2')).toBe(true)
+    expect(store.applySync(keep, { backup: true })).toBe(true)
+    const backups = [...storage.items.keys()].filter((k) => k.startsWith('fft:data:backup-')).sort()
+    expect(backups).toEqual(['fft:data:backup-2020-01-01T00:00:00.000Z', `fft:data:backup-${NOW}`, `fft:data:backup-${clock}`])
+    expect(storage.items.get(`fft:data:backup-${clock}`)).toBe(storage.items.get(DATA_KEY))
   })
 
   // Given a document holding festivals and people
@@ -322,8 +389,8 @@ describe('applySync', () => {
 
   // Given a storage refusing the fft:data write
   // When applySync changes the document
-  // Then false, fft:sync is restored and no backup copy is left behind
-  test('a failing fft:data write restores fft:sync', () => {
+  // Then false, fft:sync never written and no backup copy is left behind
+  test('a failing fft:data write leaves fft:sync untouched', () => {
     const { storage, store } = setup({ sync: joined })
     const raw = storage.items.get(SYNC_KEY)
     storage.failKey = DATA_KEY

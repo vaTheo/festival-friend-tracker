@@ -167,6 +167,22 @@ describe('submitCode on the fake server', () => {
     expect(storedSync(d.storage)).toMatchObject({ joined: true, notice: null, queue: [], lastOutcome: 'ok' })
   })
 
+  // Given a joined device with a local calendar already in the group, and nothing new on the server
+  // When the code is entered three times, an hour apart, without any change in between
+  // Then a single fft:data:backup-* key exists: re-entering the code does not pile up identical copies
+  test('rejoin with an unchanged calendar adds no duplicate backup', async () => {
+    const shared = festival(uuid(), 'Partagé', OLD)
+    const token = fake.issueToken()
+    fake.handle('fft_push', { p_token: token, p_changes: [festivalUpsert(shared)] })
+    const cursor = (fake.handle('fft_pull', { p_token: token, p_since: null }) as { cursor: string }).cursor
+    const d = setup({ data: { ...emptyDoc(), festivals: [shared] }, sync: { joined: true, token: null, notice: 'code-changed', cursor } })
+    for (let i = 0; i < 3; i++) {
+      expect(await d.engine.submitCode(CODE)).toEqual({ ok: true })
+      vi.advanceTimersByTime(3_600_000)
+    }
+    expect([...d.storage.items.keys()].filter((k) => k.startsWith(BACKUP_PREFIX))).toEqual([`${BACKUP_PREFIX}${T0}`])
+  })
+
   // Given a wrong attempt, then a first join and a sync with an edit
   // When every stored value is inspected
   // Then the code appears nowhere (FR-004)

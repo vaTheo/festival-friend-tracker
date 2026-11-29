@@ -31,7 +31,7 @@ description: "Task list for feature 004: multi-device sync with a shared group c
 | 6 | US1 (P1) MVP | T034–T039 | Code screen, gate, first join; e2e mock infra; screenshots 40–44 | e2e + screenshot loop clean |
 | 7 | US2 + US3 (P1) | T040–T044 | Sync indicator, live wiring, two-device sync, offline queue; screenshots 46–47 | e2e + screenshot loop clean |
 | 8 | US4 + US5 (P2) | T045–T050 | Code changed flow; owner guide, CI variables, secret scan; screenshot 45 | e2e + screenshot loop clean; CI file valid |
-| 9 | Polish | T051–T057 | Contracts applied to 001, book pages, test guides, full verification | every command of quickstart green |
+| 9 | Polish | T051–T060 | Contracts applied to 001, book pages, test guides, full verification | every command of quickstart green |
 
 ---
 
@@ -167,6 +167,7 @@ Traces FR-004–FR-006, FR-009, FR-013, FR-014, FR-016, FR-018–FR-021, researc
 - [x] T055 Run `npm run perf` (local-only build) and report the numbers against `specs/003-golden-hour-design/perf-baseline.md`; any regression is investigated at its cause (a missed budget is reported with numbers, owner decision 2026-11-28, and does not block)
 - [x] T056 Full verification: `npm run typecheck`, `npm run test`, `npm run test:sql` (container removed afterwards), `npm run e2e`, `npm run screenshots` (open every 40–47 image and every 01–34 image whose header changed, at all three sizes), `npm run build && node scripts/check-bundle.mjs`; walk the scenario table of [quickstart.md](./quickstart.md) and tick each proof; confirm `git ls-files | grep -E '(^|/)docs/|\.env\.local'` is empty
 - [x] T057 Final consistency pass: every task above ticked in its own commit; spec FR-001–FR-033 and SC-001–SC-011 each traced to a passing test or a documented manual check (append the trace table to this file under "Traceability"); update `specs/004-multi-device-sync/checklists/requirements.md` notes if anything changed
+- [x] T058 Final review fixes (store): `applySync` writes `fft:data` before `fft:sync` so the cursor never points past rows the document lacks (rollback restores `fft:data` and drops the backup); the join backup is skipped when identical to the latest `fft:data:backup-*` (ruling in contracts/storage.md); tests in `store-sync.test.ts` and `sync-join.test.ts`
 
 ---
 

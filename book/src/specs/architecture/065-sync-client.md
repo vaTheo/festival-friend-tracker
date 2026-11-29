@@ -96,11 +96,21 @@ build left it behind, and `AppState.sync` is `null`.
   results.
   - It re-reads both keys and calls `change(data, sync)`.
   - With `backup`, and when the stored document holds at least one festival or person, the raw
-    `fft:data` is copied to `fft:data:backup-<ISO>` first.
-  - It writes `fft:sync`, and `fft:data` only when the document changed. If that write fails,
-    `fft:sync` is written back. When `change` hands back the very sync state it was given and the
+    `fft:data` is copied to `fft:data:backup-<ISO>` first, unless the most recent
+    `fft:data:backup-*` already holds exactly that value (re-entering the code with an unchanged
+    calendar adds no key).
+  - It writes `fft:data` (only when the document changed) **then** `fft:sync`. If the `fft:sync`
+    write fails, `fft:data` is written back and the backup copy removed. When `change` hands back the very sync state it was given and the
     same document (an unchanged pull, a repeated offline outcome), it writes nothing and notifies
     nobody: other tabs get no `storage` event and do not reload every 30 s (SC-009).
+  - Why this order, the reverse of `update()`: each order protects the key written second.
+    `applySync` must never leave the cursor past rows the document lacks; otherwise another tab
+    saving between the two writes would build on the old document and the pulled rows would be
+    lost on this device for good (the cursor no longer asks for them). A lost `fft:sync` write
+    only means a re-pull, and merging the same rows twice changes nothing. `update()` writes the
+    queue first so a saved edit can never be missing from the queue. The window left (another
+    tab's edit queued between `applySync`'s two writes is overwritten in `fft:sync`) is two
+    synchronous `setItem` calls wide; `localStorage` offers no cross-tab transaction.
   - It clears `fft:me` when that person is gone, and it never queues.
   - It returns false, writing nothing, when the store is read-only or sync is off.
   - A failed write shows the 001 "Impossible d'enregistrer" banner, like a failed local save: the
@@ -261,7 +271,7 @@ The access flows are the pure transforms of `src/sync/join.ts`, applied through 
   `notice = 'code-changed'` and `lastOutcome = 'rejected'`. The document, the queue, the cursor and
   `joined` are kept, and no more calls are made until a code is accepted.
 - **Rejoin** (`joined: true`): the same `applySync` with `backup: true` takes the backup before the
-  first pull, stores the token and clears `notice`. The document, the queue and the cursor are
+  first pull (skipped when identical to the latest backup), stores the token and clears `notice`. The document, the queue and the cursor are
   kept. The cycle then pushes the kept queue and pulls from the kept cursor: same group, same
   calendar (FR-006).
 - `joined` is read from the stored state inside `applySync`, not from React state.

@@ -37,7 +37,7 @@ export const storageMessages = {
 } as const
 
 /** The part of `Storage` the app uses, so tests can inject a fake. */
-export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
 export interface AppState {
   data: AppData
@@ -290,6 +290,16 @@ function readSync(storage: StorageLike, now: () => Date): SyncState {
   return defaultSyncState()
 }
 
+/** Raw value of the most recent `fft:data:backup-<ISO>` key (ISO suffixes sort by time), or null. */
+function latestBackup(storage: StorageLike): string | null {
+  let latest: string | null = null
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i)
+    if (key?.startsWith(BACKUP_PREFIX) && (latest === null || key > latest)) latest = key
+  }
+  return latest === null ? null : storage.getItem(latest)
+}
+
 /** Writes back a key's previous raw value (null: the key did not exist). */
 function restore(storage: StorageLike, key: string, raw: string | null): void {
   try {
@@ -320,8 +330,8 @@ export interface AppStore {
   update(change: (data: AppData) => AppData): boolean
   /**
    * Sync results (pull merge, push outcome, join): re-reads both keys, applies `change`, backs up
-   * a non-empty document first when `backup` is set, writes `fft:sync` and, only when the document
-   * changed, `fft:data`; writes nothing when `change` returns the sync state it was given and the
+   * a non-empty document first when `backup` is set (skipped when identical to the latest backup),
+   * writes `fft:data` only when the document changed, then `fft:sync`; writes nothing when `change` returns the sync state it was given and the
    * same document. Never queues. False and nothing written when read-only or not syncing; a
    * failed write shows the 001 "Impossible d'enregistrer" message. An exception thrown by `change`
    * propagates to the caller, nothing written.
@@ -369,7 +379,7 @@ function browserStorage(): StorageLike {
     const blocked = () => {
       throw new DOMException('Storage unavailable', 'SecurityError')
     }
-    return { getItem: blocked, setItem: blocked, removeItem: blocked }
+    return { getItem: blocked, setItem: blocked, removeItem: blocked, key: blocked, length: 0 }
   }
 }
 
@@ -494,19 +504,27 @@ export function createAppStore(
       if (result.sync === freshSync && data === base && !backup) return true
       // First join or rejoin: keep the local document before the group's data replaces it.
       const backupKey = backup && (base.festivals.length > 0 || base.people.length > 0) ? `${BACKUP_PREFIX}${now().toISOString()}` : null
-      let previousSync: string | null = null
-      let written = false
+      let previousData: string | null = null
+      let dataWritten = false
+      let backedUp = false
       try {
-        const raw = storage.getItem(DATA_KEY)
-        if (backupKey && raw !== null) storage.setItem(backupKey, raw)
-        previousSync = storage.getItem(SYNC_KEY)
+        previousData = storage.getItem(DATA_KEY)
+        // An identical latest copy is enough: re-entering the code must not pile up backup keys.
+        if (backupKey && previousData !== null && previousData !== latestBackup(storage)) {
+          storage.setItem(backupKey, previousData)
+          backedUp = true
+        }
+        // fft:data before fft:sync: the cursor never points past rows the document lacks (a lost
+        // fft:sync write only means a re-pull). update() does the reverse so no saved edit escapes the queue.
+        if (data !== base) {
+          storage.setItem(DATA_KEY, JSON.stringify(data))
+          dataWritten = true
+        }
         storage.setItem(SYNC_KEY, JSON.stringify(result.sync))
-        written = true
-        if (data !== base) storage.setItem(DATA_KEY, JSON.stringify(data))
       } catch {
-        // Nothing written on failure: undo the fft:sync write and the backup copy.
-        if (written) restore(storage, SYNC_KEY, previousSync)
-        if (backupKey) restore(storage, backupKey, null)
+        // Nothing written on failure: undo the fft:data write and the backup copy.
+        if (dataWritten) restore(storage, DATA_KEY, previousData)
+        if (backedUp && backupKey) restore(storage, backupKey, null)
         return failSave(base, freshSync)
       }
       const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)

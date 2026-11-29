@@ -132,6 +132,8 @@ describe('loadState', () => {
         throw new DOMException('blocked', 'SecurityError')
       },
       removeItem: () => {},
+      key: () => null,
+      length: 0,
     }
     const state = loadState(blocked, now)
     expect(state.data).toEqual(emptyData())
