@@ -268,13 +268,23 @@ useSync    one engine per app (createSyncEngine + createRpcTransport), start() o
   gone. Only the device token reaches `fft:sync` (FR-004).
 - `CodeScreen` look (research R17, Golden Hour tokens only): dusk page with the page loader's
   magenta glow and string-art web, the title in Shrikhand, a sand card with the intro, the field and
-  its eye toggle (mouse press prevented so the caret stays in the field), the warm blush error, the
-  tangerine "Entrer" and the sunset band at the foot.
+  its eye toggle, the warm blush error, the tangerine "Entrer" and the sunset band at the foot.
+- The eye is a plain `<button>` filling the field's right end (44×44, ink icon, focus ring inset),
+  not the shadcn `Button`: its `hover-lift` sets `translate` and undid a translate centring. A mouse
+  press is prevented so the caret stays in the field.
+- After a refusal, focus returns to the field with its text selected ("Entrer" was disabled while
+  pending, which drops the focus). The layout is top-anchored and the error line opens through a
+  grid-rows transition (`--dur-rise`, instant under reduced motion), so the title and the field
+  never move when it appears.
+- `useSync.submit` resets `pending` in a `finally`: a throwing engine never leaves the screen busy.
 
 ## Tests
 
 - `tests/unit/code-screen.test.tsx`: labels, roles, eye toggle, submit by button and Enter, busy
-  state, every error text (storage included), the notice, the field keeping its text.
+  state, every error text (storage included), the notice, the field keeping its text, focus and
+  selection back in the field after a refusal, the 44 px eye.
+- `tests/unit/use-sync.test.tsx`: busy state reset after a rejected `submitCode`, error exposed after
+  a refusal.
 - `tests/unit/app.test.tsx` ("sync gate"): code screen only without a token, calendar with a token,
   local-only build ignoring `fft:sync`.
 - `tests/e2e/f4-code-screen.spec.ts` and `tests/e2e/f4-local-only.spec.ts`: the gate, the join and

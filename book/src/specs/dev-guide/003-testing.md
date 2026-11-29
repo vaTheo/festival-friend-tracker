@@ -59,7 +59,7 @@ navigateur sur un `FakeSupabase` du processus de test.
   complétées par `sync`) ; sans `sync`, la clé reste absente.
 - Pour des temps de verrou stables, `new FakeSupabase({ now: () => SEED_NOW.getTime() })`.
 - Specs : `f4-code-screen` (écran du code, messages, rejoindre, rechargement sans code, ordre
-  clavier, 375 px, rejoindre 50 festivals en moins de 5 s mesurés côté Node après Entrée dans le
+  clavier, ni carte qui bouge ni focus perdu après un refus, œil centré dans le champ au survol et au focus (44×44), 375 px, rejoindre 50 festivals en moins de 5 s mesurés côté Node après Entrée dans le
   champ) et `f4-local-only` (document version 1, aucun écran du code ni `fft:sync` ni requête
   hors origine sans configuration, même avec un `fft:sync` périmé).
 

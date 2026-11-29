@@ -115,3 +115,37 @@ describe('CodeScreen', () => {
     expect(field()).toHaveValue('mauvais-code')
   })
 })
+
+describe('CodeScreen after a refusal (batch 6 review)', () => {
+  // Given a code submitted with « Entrer » (focus on the button, then disabled while pending)
+  // When the refusal comes back
+  // Then focus is back in the field with its text selected, ready to retype
+  test.each([
+    { error: 'wrong' } as const,
+    { error: 'offline' } as const,
+    { error: 'locked', minutes: 15 } as const,
+  ])('focus returns to the field with its text selected after %o', async (error) => {
+    const onSubmit = vi.fn()
+    const { rerender } = render(<CodeScreen onSubmit={onSubmit} />)
+    await userEvent.type(field(), 'mauvais-code')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrer' }))
+    rerender(<CodeScreen onSubmit={onSubmit} pending />)
+    expect(field()).not.toHaveFocus()
+    rerender(<CodeScreen onSubmit={onSubmit} error={error} />)
+    expect(field()).toHaveFocus()
+    const input = field() as HTMLInputElement
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'mauvais-code'.length])
+  })
+
+  // Given the eye on a phone
+  // When it is measured by its classes (jsdom has no layout)
+  // Then it fills the 44 px field height and is 44 px wide, inside the field, ink coloured
+  test('the eye is a 44 px target inside the field, in ink', () => {
+    render(<CodeScreen onSubmit={vi.fn()} />)
+    const eye = screen.getByRole('button', { name: 'Afficher le code' })
+    expect(eye.className).toContain('w-11')
+    expect(eye.className).toContain('inset-y-0')
+    expect(eye.className).toContain('text-foreground')
+    expect(eye.className).not.toContain('translate')
+  })
+})

@@ -168,6 +168,40 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
     }
   })
 
+  // Given a wrong code submitted with the « Entrer » button
+  // When « Code incorrect » appears
+  // Then the title and the field have not moved, and focus is back in the field with the text selected
+  test('a refusal neither moves the card nor loses the focus', async ({ page }) => {
+    const fake = groupServer()
+    await openConfigured(page, fake)
+    const title = page.getByRole('heading', { level: 1 })
+    const before = { title: (await title.boundingBox())!.y, field: (await codeField(page).boundingBox())!.y }
+    await enter(page, 'pas-le-bon-code')
+    await expect(codeError(page)).toHaveText('Code incorrect')
+    await expect(codeField(page)).toBeFocused()
+    expect(await codeField(page).evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, 15])
+    expect({ title: (await title.boundingBox())!.y, field: (await codeField(page).boundingBox())!.y }).toEqual(before)
+  })
+
+  // Given the code screen, pointer resting on the eye after pressing it from the keyboard
+  // When the eye has the focus
+  // Then its box is vertically centred in the field and stays inside it (ring included)
+  test('the focused, hovered eye stays centred inside the field', async ({ page }) => {
+    const fake = groupServer()
+    await openConfigured(page, fake)
+    const eye = page.getByRole('button', { name: 'Afficher le code' })
+    await page.keyboard.press('Tab')
+    await expect(eye).toBeFocused()
+    await eye.hover()
+    const [f, e] = [(await codeField(page).boundingBox())!, (await eye.boundingBox())!]
+    expect(Math.abs(e.y + e.height / 2 - (f.y + f.height / 2))).toBeLessThanOrEqual(1)
+    expect(e.y).toBeGreaterThanOrEqual(f.y - 0.5)
+    expect(e.y + e.height).toBeLessThanOrEqual(f.y + f.height + 0.5)
+    expect(e.x + e.width).toBeLessThanOrEqual(f.x + f.width + 0.5)
+    expect(e.height).toBeGreaterThanOrEqual(44)
+    expect(e.width).toBeGreaterThanOrEqual(44)
+  })
+
   // Given the code screen with an error message on a 375 px phone (and on desktop)
   // When the page is measured
   // Then nothing overflows horizontally

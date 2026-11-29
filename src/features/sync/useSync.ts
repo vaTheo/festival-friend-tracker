@@ -8,7 +8,8 @@ import type { SyncConfig } from '@/sync/types'
 import type { CodeError } from './CodeScreen'
 
 export function useSync(store: AppStore, config: SyncConfig | null) {
-  // Created once; a StrictMode double call only builds a spare engine that is never started.
+  // Created once (a StrictMode double call builds a spare engine that is never started). In dev,
+  // StrictMode's start → stop → start makes a joined device pull twice at start-up: harmless.
   const [engine] = useState<SyncEngine | null>(() =>
     config ? createSyncEngine({ store, transport: createRpcTransport(config) }) : null,
   )
@@ -29,9 +30,13 @@ export function useSync(store: AppStore, config: SyncConfig | null) {
       // Cleared first, so the same refusal twice is announced twice.
       setError(null)
       setPending(true)
-      const result = await engine.submitCode(code)
-      setPending(false)
-      setError('error' in result ? result : null)
+      try {
+        const result = await engine.submitCode(code)
+        setError('error' in result ? result : null)
+      } finally {
+        // A throwing transform is a bug left to surface, but never a code screen stuck busy.
+        setPending(false)
+      }
     },
     [engine],
   )
