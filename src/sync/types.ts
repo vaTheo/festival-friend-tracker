@@ -49,6 +49,13 @@ export interface PulledAttendance {
 
 export type PulledRow = PulledFestival | PulledPerson | PulledAttendance
 
+/** Pulled rows grouped by kind, as `fft_pull` returns them and `mergePulled` takes them. */
+export interface PulledRows {
+  festivals: PulledFestival[]
+  people: PulledPerson[]
+  attendance: PulledAttendance[]
+}
+
 export type PullPayload =
   | {
       status: 'ok'

@@ -3,8 +3,8 @@
 import { describe, expect, test } from 'vitest'
 import type { AppData, Festival, Person } from '@/domain/types'
 import { diffChanges } from '@/sync/diff'
-import { mergePulled, type PulledRows } from '@/sync/merge'
-import type { Change, FestivalData, PulledAttendance, PulledFestival, PulledPerson } from '@/sync/types'
+import { mergePulled } from '@/sync/merge'
+import type { Change, FestivalData, PulledAttendance, PulledFestival, PulledPerson, PulledRows } from '@/sync/types'
 import { bigData } from '../support/big-data'
 
 const OLD = '2027-05-01T10:00:00.000Z'
