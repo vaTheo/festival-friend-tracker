@@ -319,7 +319,9 @@ export interface AppStore {
   /**
    * Sync results (pull merge, push outcome, join): re-reads both keys, applies `change`, backs up
    * a non-empty document first when `backup` is set, writes `fft:sync` and, only when the document
-   * changed, `fft:data`. Never queues. False and nothing written when read-only or not syncing.
+   * changed, `fft:data`. Never queues. False and nothing written when read-only or not syncing; a
+   * failed write shows the 001 "Impossible d'enregistrer" message. An exception thrown by `change`
+   * propagates to the caller, nothing written.
    */
   applySync(
     change: (data: AppData, sync: SyncState) => { data: AppData; sync: SyncState },
@@ -475,12 +477,8 @@ export function createAppStore(
       }
       const base = shareUnchanged(state.data, fresh.data)
       const freshSync = readSync(storage, now)
-      let result: { data: AppData; sync: SyncState }
-      try {
-        result = change(base, freshSync)
-      } catch {
-        return false
-      }
+      // Not caught: a throwing sync transform is a bug, and nothing has been written yet.
+      const result = change(base, freshSync)
       const data = shareUnchanged(base, result.data)
       // First join or rejoin: keep the local document before the group's data replaces it.
       const backupKey = backup && (base.festivals.length > 0 || base.people.length > 0) ? `${BACKUP_PREFIX}${now().toISOString()}` : null

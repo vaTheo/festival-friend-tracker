@@ -170,6 +170,40 @@ describe('store with sync', () => {
     expect(storage.items.has(SYNC_KEY)).toBe(false)
   })
 
+  // Given a joined device with one queued change, and a storage that refuses the fft:sync write
+  // When an action tries to save
+  // Then it fails with the 001 message, fft:data is not half-saved and the stored queue is intact
+  test('a failing fft:sync write saves nothing and keeps the queue', () => {
+    const queued: SyncState = {
+      ...joined,
+      queue: [{ kind: 'person', key: 'person:p2', id: 'p2', updatedAt: OLD, deleted: false, data: { name: 'Léa', color: '#16A34A' } }],
+    }
+    const { storage, store } = setup({ sync: queued })
+    const rawSync = storage.items.get(SYNC_KEY)
+    const rawData = storage.items.get(DATA_KEY)
+    storage.failKey = SYNC_KEY
+    expect(store.toggleAttendance('f2')).toBe(false)
+    expect(storage.items.get(DATA_KEY)).toBe(rawData)
+    expect(storage.items.get(SYNC_KEY)).toBe(rawSync)
+    expect(store.getState().sync).toEqual(queued)
+    expect(store.getState().data).toEqual(doc)
+    expect(store.getState().error).toBe(storageMessages.unavailable)
+  })
+
+  // Given another tab queued a change in fft:sync without changing the document (no storage event yet)
+  // When this tab saves its own change, then stores a sync outcome
+  // Then the other tab's entry is still queued after both writes
+  test("another tab's queue entries survive this tab's next actions", () => {
+    const { storage, store } = setup({ sync: joined })
+    const otherChange: Change = { kind: 'person', key: 'person:p2', id: 'p2', updatedAt: NOW, deleted: false, data: { name: 'Léa', color: '#16A34A' } }
+    storage.items.set(SYNC_KEY, JSON.stringify({ ...joined, queue: [otherChange] }))
+    expect(store.toggleAttendance('f2')).toBe(true)
+    expect(storedSync(storage).queue.map((c) => c.key)).toEqual(['person:p2', 'attendance:f2:p1'])
+    expect(store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok' } }))).toBe(true)
+    expect(storedSync(storage).queue.map((c) => c.key)).toEqual(['person:p2', 'attendance:f2:p1'])
+    expect(store.getState().sync?.queue).toEqual(storedSync(storage).queue)
+  })
+
   // Given a joined device
   // When a save changes nothing
   // Then fft:sync is not written
@@ -298,6 +332,33 @@ describe('applySync', () => {
     expect(storage.items.get(SYNC_KEY)).toBe(raw)
     expect(storedData(storage)).toEqual(doc)
     expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
+  })
+
+  // Given a change callback that throws (a bug in a sync transform)
+  // When applySync runs it
+  // Then the error reaches the caller instead of being swallowed, and nothing is written
+  test('an exception thrown by change is rethrown, nothing written', () => {
+    const { storage, store } = setup({ sync: joined })
+    const before = store.getState()
+    storage.writes = []
+    expect(() =>
+      store.applySync(() => {
+        throw new Error('boom')
+      }),
+    ).toThrow('boom')
+    expect(storage.writes).toEqual([])
+    expect(store.getState()).toBe(before)
+  })
+
+  // Given a storage refusing every write
+  // When a background sync result cannot be stored
+  // Then the banner shows the 001 failed-write message (storage is the problem, not the network)
+  test('a failing applySync write shows the 001 "Impossible d\'enregistrer" message', () => {
+    const { storage, store } = setup({ sync: joined })
+    storage.failWrites = true
+    expect(store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok' } }))).toBe(false)
+    expect(store.getState().error).toBe(storageMessages.unavailable)
+    expect(store.getState().readOnly).toBe(false)
   })
 
   // Given a full flow (token stored, edits queued, outcome written) after the code was typed
