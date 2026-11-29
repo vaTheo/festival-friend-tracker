@@ -89,3 +89,25 @@ export interface Transport {
   pull(token: string, since: string | null): Promise<TransportResult<PullPayload>>
   push(token: string, changes: Change[]): Promise<TransportResult<PushResult>>
 }
+
+/** The device's sync state, stored under `fft:sync` (004 data-model "Sync state"). */
+export interface SyncState {
+  version: 1
+  /** True once this device joined at least once; a refused token never resets it. */
+  joined: boolean
+  /** 64-hex device token from `fft_check`; null shows the code screen. */
+  token: string | null
+  notice: 'code-changed' | null
+  /** Opaque server cursor; null asks for a full pull. */
+  cursor: string | null
+  /** Waiting changes, at most one per key, in first-queued order. */
+  queue: Change[]
+  lastOutcome: 'ok' | 'offline' | 'rejected' | null
+  lastSyncAt: string | null
+}
+
+export interface SyncConfig {
+  /** Project URL without a trailing slash. */
+  url: string
+  key: string
+}
