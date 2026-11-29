@@ -137,7 +137,7 @@ configured:
 | `people` | `(group_id, id)` | same as festivals | |
 | `attendance` | `(group_id, festival_id, person_id)` | `coming bool`, `updated_at`, `deleted_at`, `synced_at` | no FK to parents |
 | `device_tokens` | `token_hash bytea` | `group_id`, `created_at`, `last_used_at` | sha256 of the token |
-| `check_failures` | `client text` | `failures`, `window_started_at`, `lock_count`, `locked_until`, `last_failure_at` | per-client lockout |
+| `check_failures` | `client text` | `failures`, `window_started_at`, `lock_count`, `locked_until`, `last_failure_at` | per-client lockout; a row with no failure for 24 h and no running lock is pruned by the next failure |
 | `check_brake` | `id = 1` | `window_started_at`, `failures`, `locked_until` | global brake |
 
 All tables: RLS enabled, no policy, no grant to `anon` / `authenticated`.

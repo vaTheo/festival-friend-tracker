@@ -28,6 +28,10 @@ export type Step =
       changes: Change[]
       expect: { status: 'rejected' } | { status: 'ok'; results: Array<{ key: string; accepted: boolean; current?: ExpectedRow }> }
     }
+  /** Moves one client's failure times `hours` into the past (the SQL updates the row, the fake its clock fields). */
+  | { op: 'ageFailures'; ip: string; hours: number }
+  /** The clients that still have a failure row, sorted. */
+  | { op: 'failureClients'; expect: string[] }
   /** Pulls since the device's last cursor (null at first). */
   | {
       op: 'pull'
@@ -53,6 +57,8 @@ export interface ScenarioServer {
   check(ip: string, code: string): Promise<CheckResult>
   pull(token: string, since: string | null): Promise<PullPayload>
   push(token: string, changes: Change[]): Promise<PushResult>
+  ageFailures(ip: string, hours: number): Promise<void>
+  failureClients(): Promise<string[]>
   /** Server clock in ms, for the clock-cap check. */
   now(): number
 }
@@ -61,6 +67,7 @@ const CODE = 'soleil-de-juin'
 const NEW_CODE = 'lune-de-juillet'
 const IP_A = '203.0.113.10'
 const IP_B = '203.0.113.20'
+const IP_C = '203.0.113.30'
 const WRONG = 'pas-le-bon-code'
 const FAR_FUTURE = '2099-01-01T00:00:00.000Z'
 const CAP_MS = 5 * 60_000
@@ -287,6 +294,19 @@ export const SCENARIOS: Scenario[] = [
       { op: 'pull', device: 'B', expect: { status: 'ok', ...empty } },
     ],
   },
+  {
+    name: 'a client without failure for 24 hours is pruned by the next failure, a recent one is kept',
+    steps: [
+      { op: 'setCode', code: CODE },
+      { op: 'check', ip: IP_A, code: WRONG, expect: 'wrong' },
+      { op: 'check', ip: IP_C, code: WRONG, expect: 'wrong' },
+      { op: 'ageFailures', ip: IP_A, hours: 25 },
+      { op: 'ageFailures', ip: IP_C, hours: 23 },
+      { op: 'failureClients', expect: [IP_A, IP_C] },
+      { op: 'check', ip: IP_B, code: WRONG, expect: 'wrong' },
+      { op: 'failureClients', expect: [IP_B, IP_C] },
+    ],
+  },
 ]
 
 /** Replaces a `CAPPED` expectation by the actual stamp once it is checked against the server clock. */
@@ -320,6 +340,10 @@ export async function runScenario(server: ScenarioServer, scenario: Scenario): P
         if (step.device) devices.set(step.device, { token: result.token, cursor: null })
       }
       if (result.status === 'locked') expect(result.retryAfterS, where).toBeGreaterThan(0)
+    } else if (step.op === 'ageFailures') {
+      await server.ageFailures(step.ip, step.hours)
+    } else if (step.op === 'failureClients') {
+      expect(await server.failureClients(), where).toEqual(step.expect)
     } else if (step.op === 'push') {
       const result = await server.push(device(step.device).token, step.changes)
       expect(result, where).toEqual(step.expect)

@@ -63,11 +63,15 @@ mirrors them.
 
 1. Client id = first non-empty of `cf-connecting-ip`, first entry of `x-forwarded-for`,
    `x-real-ip` in `current_setting('request.headers', true)::json`, else `'unknown'`.
+   Then `pg_advisory_xact_lock(hashtext('fft_check'), hashtext(<client>))`: one client's checks run
+   one at a time, so a guess sent before the locking failure commits still sees the lock; `now`
+   below is `clock_timestamp()` read after that wait.
 2. Global brake row `locked_until > now()` or client row `locked_until > now()` →
    `{ "status": "locked", "retryAfterS": <ceil seconds to the later lock end> }`; nothing counted,
    no bcrypt.
-3. No group row, or `code_hash <> extensions.crypt(btrim(p_code), code_hash)` → record a failure
-   (reset the client row when its window is older than 15 min or `last_failure_at` older than 24 h;
+3. No group row, or `code_hash <> extensions.crypt(btrim(p_code), code_hash)` → first delete every
+   `check_failures` row with `last_failure_at` older than 24 h and no running lock (`for update skip
+   locked`, so the table holds one day at most), then record a failure (reset the client row when its window is older than 15 min or `last_failure_at` older than 24 h;
    `failures + 1`; at 5: `lock_count + 1`, `locked_until = now() + least(15 min × 2^(lock_count−1), 24 h)`,
    `failures = 0`; global window reset when older than 1 h; global `failures + 1`; at 100:
    `locked_until = now() + 15 min`, `failures = 0`, window restarted) → `{ "status": "wrong" }`, or
@@ -156,7 +160,9 @@ body → client outcome `offline` (research R2).
   code ignored.
 - Lockout: 5 wrong from client A → `locked` (≈ 900 s) even with the right code; client B unaffected;
   lock moved into the past → right code `ok`; second lock ≈ 1800 s; 100 wrong from many clients →
-  every client `locked`; tokens keep pulling and pushing during both locks.
+  every client `locked`; tokens keep pulling and pushing during both locks; a right code sent while
+  the 5th failure is still uncommitted waits and is `locked`; 10 simultaneous wrong codes from one
+  client count 5 failures and one lock; rows older than 24 h (not locked) are pruned by the next failure.
 - Pull: `null` since → everything; cursor round-trip returns only newer rows; empty pull keeps the
   cursor; a push after a pull is returned by the next pull.
 - Push: insert, newer update accepted, equal or older refused with `current`; delete tombstones and

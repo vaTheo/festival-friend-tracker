@@ -26,6 +26,13 @@ function sqlServer(): ScenarioServer {
     check: (ip, code) => check(db, ip, code),
     pull: (token, since) => pull(db, token, since),
     push: (token, changes) => push(db, token, changes),
+    ageFailures: async (ip, hours) => {
+      await db.client.query(
+        'update public.check_failures set last_failure_at = last_failure_at - make_interval(hours => $2), window_started_at = window_started_at - make_interval(hours => $2) where client = $1',
+        [ip, hours],
+      )
+    },
+    failureClients: async () => (await db.client.query<{ client: string }>('select client from public.check_failures order by client')).rows.map((r) => r.client),
     // The container shares the host clock.
     now: () => Date.now(),
   }

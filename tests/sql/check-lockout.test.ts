@@ -219,3 +219,81 @@ test('client id follows cf-connecting-ip, x-forwarded-for, x-real-ip, unknown', 
     expect((await clientRow(client)).failures).toBe(1)
   }
 })
+
+/** Starts `fft_check` as `ip` on its own connection, inside a transaction left open; `commit` ends it. */
+async function openCheck(ip: string, code: string) {
+  const lane = await db.connect()
+  await lane.query('begin')
+  const result = await db.asAnon(lane, ip, async (c) => (await c.query<{ r: { status: string } }>('select public.fft_check($1) as r', [code])).rows[0].r)
+  return { result, commit: () => lane.query('commit') }
+}
+
+/** Resolves once backend `pid` waits on a lock (row or advisory), so the test never relies on timing. */
+async function waitingOnLock(pid: number): Promise<void> {
+  await expect
+    .poll(async () => (await db.client.query('select wait_event_type from pg_stat_activity where pid = $1', [pid])).rows[0]?.wait_event_type, { timeout: 10_000 })
+    .toBe('Lock')
+}
+
+// Given client A at 4 failures, its 5th wrong code still uncommitted (a slow request)
+// When A sends the right code meanwhile
+// Then that guess waits for the 5th failure and is refused as locked: one client's guesses run one at a time
+test('a guess started before the locking failure commits is still refused', async () => {
+  await setCode(db, CODE)
+  await wrongTimes(A, 4)
+  const fifth = await openCheck(A, WRONG)
+  expect(fifth.result.status).toBe('locked')
+  const lane = await db.connect()
+  const pid = (await lane.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0].pid
+  const guess = db.asAnon(lane, A, async (c) => (await c.query<{ r: { status: string } }>('select public.fft_check($1) as r', [CODE])).rows[0].r)
+  await waitingOnLock(pid)
+  await fifth.commit()
+  expect((await guess).status).toBe('locked')
+  expect(await db.client.query('select count(*)::int as n from public.device_tokens')).toMatchObject({ rows: [{ n: 0 }] })
+})
+
+// Given a fresh client A
+// When it fires 10 wrong codes at once on 10 connections
+// Then exactly 5 are counted (the 5th locks, the others wait and see the lock): no failure counted while locked
+test('ten simultaneous wrong codes from one client count five failures and one lock', async () => {
+  await setCode(db, CODE)
+  const lanes = await Promise.all(Array.from({ length: 10 }, () => db.connect()))
+  const statuses = await Promise.all(
+    lanes.map((lane) => db.asAnon(lane, A, async (c) => (await c.query<{ r: { status: string } }>('select public.fft_check($1) as r', [WRONG])).rows[0].r.status)),
+  )
+  expect(statuses.filter((s) => s === 'wrong')).toHaveLength(4)
+  expect(statuses.filter((s) => s === 'locked')).toHaveLength(6)
+  expect(await clientRow(A)).toMatchObject({ failures: 0, lock_count: 1 })
+  const brake = await db.client.query<{ failures: number }>('select failures from public.check_brake')
+  expect(brake.rows).toEqual([{ failures: 5 }])
+})
+
+// Given client A whose last failure was 25 hours ago, and client C failing 23 hours ago
+// When another client B types a wrong code
+// Then A's row is pruned and C's is kept: check_failures holds only the last 24 hours
+test('failure rows older than 24 hours are pruned on the next failure', async () => {
+  await setCode(db, CODE)
+  const C = '203.0.113.30'
+  await wrongTimes(A, 2)
+  await wrongTimes(C, 2)
+  await db.client.query("update public.check_failures set last_failure_at = now() - interval '25 hours', window_started_at = now() - interval '25 hours' where client = $1", [A])
+  await db.client.query("update public.check_failures set last_failure_at = now() - interval '23 hours', window_started_at = now() - interval '23 hours' where client = $1", [C])
+  await check(db, B, WRONG)
+  const { rows } = await db.client.query<{ client: string }>('select client from public.check_failures order by client')
+  expect(rows.map((r) => r.client)).toEqual([A, B, C].filter((ip) => ip !== A).sort())
+})
+
+// Given 300 clients that each failed once more than 24 hours ago, and one of them still locked
+// When a client types a wrong code
+// Then every stale unlocked row goes in that one call, the locked row stays
+test('pruning clears hundreds of stale rows at once but never a locked one', async () => {
+  await setCode(db, CODE)
+  await db.client.query(
+    `insert into public.check_failures (client, failures, window_started_at, last_failure_at)
+       select '198.18.1.' || i, 1, now() - interval '30 hours', now() - interval '30 hours' from generate_series(1, 300) i`,
+  )
+  await db.client.query("update public.check_failures set locked_until = now() + interval '1 hour' where client = '198.18.1.7'")
+  await check(db, B, WRONG)
+  const { rows } = await db.client.query<{ client: string }>('select client from public.check_failures order by client')
+  expect(rows.map((r) => r.client)).toEqual(['198.18.1.7', B])
+})

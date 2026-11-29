@@ -147,6 +147,19 @@ export class FakeSupabase {
     this.brake = { windowStartedAt: this.brake?.windowStartedAt ?? now, failures: this.brake?.failures ?? 0, lockedUntil: now + seconds * 1000 }
   }
 
+  /** Moves one client's failure times `hours` into the past, as a test would age the SQL row. */
+  ageFailures(client: string, hours: number): void {
+    const row = this.failures.get(client)
+    if (!row) return
+    row.lastFailureAt -= hours * 3_600_000
+    row.windowStartedAt -= hours * 3_600_000
+  }
+
+  /** The clients that still have a failure row, sorted like `order by client`. */
+  failureClients(): string[] {
+    return [...this.failures.keys()].sort()
+  }
+
   /** One RPC call with its JSON body, answered with the function's jsonb; throws FakeRaise where the SQL raises. */
   handle(fn: FakeFunction, body: Record<string, unknown>, ip = 'unknown'): FakeAnswer {
     this.calls.push({ fn, body, ip })
@@ -175,7 +188,11 @@ export class FakeSupabase {
       return { status: 'ok', token }
     }
 
-    const failure = row ?? { failures: 0, windowStartedAt: now, lockCount: 0, lockedUntil: null, lastFailureAt: now }
+    // Forgotten clients (no failure for clientReset, not locked) are pruned, like the SQL.
+    for (const [key, stale] of this.failures) {
+      if (stale.lastFailureAt < now - LIMITS.clientResetMs && (stale.lockedUntil ?? 0) <= now) this.failures.delete(key)
+    }
+    const failure = this.failures.get(client) ?? { failures: 0, windowStartedAt: now, lockCount: 0, lockedUntil: null, lastFailureAt: now }
     const forgotten = failure.lastFailureAt < now - LIMITS.clientResetMs
     if (forgotten) failure.lockCount = 0
     if (forgotten || failure.windowStartedAt < now - LIMITS.failureWindowMs) {

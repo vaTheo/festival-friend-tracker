@@ -157,9 +157,9 @@ create or replace function public.fft_attendance_json(
                             'deleted', p_deleted_at is not null)
 $$;
 
-create or replace function public.fft_locked(p_until timestamptz) returns jsonb
-language sql stable set search_path = '' as $$
-  select jsonb_build_object('status', 'locked', 'retryAfterS', ceil(extract(epoch from p_until - now()))::int)
+create or replace function public.fft_locked(p_until timestamptz, p_now timestamptz) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_object('status', 'locked', 'retryAfterS', ceil(extract(epoch from p_until - p_now))::int)
 $$;
 
 -- Client id for the lockout. Cloudflare sets cf-connecting-ip on Supabase; x-forwarded-for can
@@ -356,7 +356,7 @@ create or replace function public.fft_check(p_code text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   v_limits record;
-  v_now timestamptz := now();
+  v_now timestamptz;
   v_client text := public.fft_client();
   v_brake public.check_brake;
   v_failure public.check_failures;
@@ -365,12 +365,17 @@ declare
   v_token text;
 begin
   select * into v_limits from public.fft_limits();
+  -- One client's guesses are evaluated one at a time, so a guess sent before the locking failure
+  -- commits still sees the lock (two-int key: apart from the bigint push/pull lock).
+  perform pg_advisory_xact_lock(hashtext('fft_check'), hashtext(v_client));
+  -- Read after the wait, so a queued guess never stamps a failure earlier than the one before it.
+  v_now := clock_timestamp();
   select * into v_brake from public.check_brake where id = 1;
   select * into v_failure from public.check_failures where client = v_client;
   -- During a lock: no bcrypt, nothing counted, so a flood cannot extend the lock.
   v_until := greatest(v_brake.locked_until, v_failure.locked_until);
   if v_until > v_now then
-    return public.fft_locked(v_until);
+    return public.fft_locked(v_until, v_now);
   end if;
 
   select * into v_group from public.groups limit 1;
@@ -381,6 +386,12 @@ begin
     return jsonb_build_object('status', 'ok', 'token', v_token);
   end if;
 
+  -- Forgotten clients (no failure for client_reset, not locked) go, so the table holds a day at most;
+  -- skip locked: never wait on, nor deadlock with, another client's check.
+  delete from public.check_failures where client in (
+    select client from public.check_failures
+      where last_failure_at < v_now - v_limits.client_reset and (locked_until is null or locked_until <= v_now)
+      for update skip locked);
   insert into public.check_failures (client, failures, window_started_at, last_failure_at)
     values (v_client, 0, v_now, v_now) on conflict (client) do nothing;
   update public.check_failures set
@@ -416,7 +427,7 @@ begin
 
   v_until := greatest(v_brake.locked_until, v_failure.locked_until);
   if v_until > v_now then
-    return public.fft_locked(v_until);
+    return public.fft_locked(v_until, v_now);
   end if;
   return jsonb_build_object('status', 'wrong');
 end
@@ -504,7 +515,7 @@ revoke execute on function
   public.fft_limits(), public.fft_touch_synced_at(), public.fft_iso(timestamptz), public.fft_cursor(timestamptz),
   public.fft_item_json(uuid, timestamptz, timestamptz, jsonb),
   public.fft_attendance_json(uuid, uuid, timestamptz, boolean, timestamptz),
-  public.fft_locked(timestamptz), public.fft_client(), public.fft_token_group(text), public.fft_parse_time(text),
+  public.fft_locked(timestamptz, timestamptz), public.fft_client(), public.fft_token_group(text), public.fft_parse_time(text),
   public.fft_apply_item(text, text, uuid, uuid, text, timestamptz, boolean, jsonb),
   public.fft_apply_attendance(uuid, uuid, uuid, text, timestamptz, boolean),
   public.fft_apply(uuid, jsonb, timestamptz),

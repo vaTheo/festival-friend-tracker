@@ -12,6 +12,8 @@ function fakeServer(fake: FakeSupabase, now: () => number): ScenarioServer {
     check: async (ip, code) => fake.handle('fft_check', { p_code: code }, ip) as CheckResult,
     pull: async (token, since) => fake.handle('fft_pull', { p_token: token, p_since: since }) as PullPayload,
     push: async (token, changes) => fake.handle('fft_push', { p_token: token, p_changes: changes }) as PushResult,
+    ageFailures: async (ip, hours) => fake.ageFailures(ip, hours),
+    failureClients: async () => fake.failureClients(),
     now,
   }
 }

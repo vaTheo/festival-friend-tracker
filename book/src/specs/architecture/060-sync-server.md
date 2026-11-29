@@ -73,6 +73,13 @@ lock.
 - **Global brake.** 100 failures in a fixed one-hour window lock every check for 15 minutes.
 - **During any lock**, `fft_check` answers `locked` without running bcrypt and without counting the
   attempt, so a flood cannot extend the lock.
+- **One guess at a time per client.** `fft_check` takes a transaction advisory lock keyed on the
+  client id (two-int key, apart from the push/pull lock) before reading any state. A guess sent while
+  the locking 5th failure is still running waits for it and sees the lock, so parallel requests
+  cannot buy extra guesses.
+- **Pruning.** Each recorded failure first deletes the rows with no failure for 24 h and no running
+  lock (`for update skip locked`, never waiting on another client), so `check_failures` holds about
+  one day of clients.
 
 All the numbers live in `public.fft_limits()` at the top of the migration. They are mirrored in
 `LIMITS` of `tests/support/fake-supabase.ts`.
@@ -84,8 +91,8 @@ All the numbers live in `public.fft_limits()` at the top of the migration. They 
   `extensions` schema and its default grants to `anon` / `authenticated`, so a missing revoke
   fails a test.
 - **`FakeSupabase`** (`tests/support/fake-supabase.ts`) is an in-memory copy of the three
-  functions, with an injectable clock and the test switches `offline`, `lockFor`, `changeCode`,
-  `issueToken` and `calls`. Unit and e2e tests use it in place of the network.
+  functions, with an injectable clock and the test switches `offline`, `paused`, `lockFor`, `changeCode`,
+  `issueToken`, `ageFailures`, `failureClients` and `calls`. Unit and e2e tests use it in place of the network.
 - **Shared scenarios.** The table in `tests/support/sync-scenarios.ts` runs against both the SQL
   (`tests/sql/scenarios.test.ts`) and the fake (`tests/unit/sync-fake-scenarios.test.ts`), so the
   fake cannot drift from the migration.
