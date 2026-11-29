@@ -164,6 +164,46 @@ export function deletePerson(data: AppData, id: string): AppData {
   }
 }
 
+/**
+ * Same own keys holding the same values (`===`); key order does not matter (zod rebuilds objects).
+ * Records must stay flat: a nested object or array field would never match and silently lose sharing.
+ */
+function sameRecord(a: object, b: object): boolean {
+  const x = Object.entries(a)
+  const y = new Map(Object.entries(b))
+  return x.length === y.size && x.every(([k, v]) => y.has(k) && y.get(k) === v)
+}
+
+/** `next` with every item equal to its `previous` counterpart (same key) replaced by that object. */
+function shareList<T extends object>(previous: T[], next: T[], key: (item: T) => string): T[] {
+  const byKey = new Map(previous.map((item) => [key(item), item]))
+  let same = previous.length === next.length
+  const shared = next.map((item, i) => {
+    const old = byKey.get(key(item))
+    const kept = old && sameRecord(old, item) ? old : item
+    if (kept !== previous[i]) same = false
+    return kept
+  })
+  return same ? previous : shared
+}
+
+/**
+ * `next` re-using every festival, person, row and array of `previous` it equals (T092): a save
+ * re-parses the whole stored document, and new identities everywhere made the calendar and the
+ * scenes redo all their work on a single "Je viens".
+ */
+export function shareUnchanged(previous: AppData, next: AppData): AppData {
+  const festivals = shareList(previous.festivals, next.festivals, (f) => f.id)
+  const people = shareList(previous.people, next.people, (p) => p.id)
+  const attendance = shareList(previous.attendance, next.attendance, (a) => `${a.festivalId} ${a.personId}`)
+  const same =
+    previous.version === next.version &&
+    festivals === previous.festivals &&
+    people === previous.people &&
+    attendance === previous.attendance
+  return same ? previous : { ...next, festivals, people, attendance }
+}
+
 type ReadResult = Pick<AppState, 'data' | 'readOnly' | 'error'>
 
 function readData(storage: StorageLike, now: () => Date): ReadResult {
@@ -342,18 +382,20 @@ export function createAppStore(
         set({ ...state, ...fresh, me: validMe(state.me, fresh.data) })
         return false
       }
+      // The change starts from the shared document, so what it leaves alone keeps its identity.
+      const base = shareUnchanged(state.data, fresh.data)
       let data: AppData
       try {
-        data = change(fresh.data)
+        data = change(base)
       } catch {
         // Invalid against the fresh data (e.g. a name another tab just took).
-        set({ ...state, data: fresh.data, me: validMe(state.me, fresh.data) })
+        set({ ...state, data: base, me: validMe(state.me, base) })
         return false
       }
       try {
         storage.setItem(DATA_KEY, JSON.stringify(data))
       } catch {
-        set({ ...state, data: fresh.data, me: validMe(state.me, fresh.data), error: storageMessages.unavailable })
+        set({ ...state, data: base, me: validMe(state.me, base), error: storageMessages.unavailable })
         return false
       }
       const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
@@ -459,7 +501,8 @@ export function createAppStore(
     reload() {
       const next = loadState(storage, now)
       if (next.readOnly) readOnlyMessage = next.error ?? storageMessages.unavailable
-      set(next)
+      // Another tab's save: only what it changed gets new objects (T092).
+      set({ ...next, data: shareUnchanged(state.data, next.data) })
     },
   }
   // SC-003: another tab saved; show its data instead of a stale copy.

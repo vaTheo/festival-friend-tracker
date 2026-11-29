@@ -398,3 +398,83 @@ The animated-frame windows run on the real clock with the governor pinned at lev
 festivals" now measures one live stage (the hovered or intro ones) over still blits. The second
 round trip grows nothing: no GL leak (T091, open problem 4 closed). "Goto to scenes ready" is
 ~110 ms longer: the boot now also draws the intro's first fully live frame of every stage.
+
+## Post-merge follow-ups (T092, 2026-11-29)
+
+### Profile (Chrome trace of the production build, desktop, SwiftShader)
+
+The "Je viens" click, card already open and warm, scenes hovered as in `perf.spec`:
+
+- **Click task at HEAD `35a3a91`**: 90–116 ms on a calm machine, 588 ms under load, almost all
+  React: FullCalendar re-rendering every rendered week (~105) and every day cell (`formatToParts`,
+  props comparisons), followed by a 394 ms compositor commit for the repainted grid.
+- **Cause 1, the store**: every save re-reads and re-parses the stored document (another tab may
+  have written since), so a toggle gave every festival, person and attendance row a new identity.
+  `events`, `dayCellClass` (via `coveredDays(festivals)`) and the scene stage lookups all changed.
+- **Cause 2, the calendar**: the attendee dots travelled inside `events[].extendedProps`, so an
+  attendance change was a new `events` array (full FullCalendar re-render) even with stable
+  festivals. Even with equal props, each parent render runs FullCalendar's option reducer and
+  walks the whole tree (`Calendar` is not memoised).
+- **Fix** (no visual change): `shareUnchanged` in `store.ts` keeps every unchanged festival,
+  person, row and array of the previous state; the dots read an attendee board
+  (`features/calendar/attendee-board.ts`, `useSyncExternalStore`) so only the toggled festival's
+  bars re-render; `events` depends on `festivals` and `freshFestivalId` only; FullCalendar is
+  wrapped in `memo` (all its props are stable). Unit tests: `tests/unit/store-sharing.test.ts`,
+  `tests/unit/attendee-board.test.ts` (both red before the code).
+- **Click task after**: 20–24 ms (67 ms in one loaded run). The later 394 ms commit is gone.
+
+The first toggle after opening a card is slower than the next ones (both trees): the card stage
+boots right after the sheet's open animation, while Playwright waits for the button to be stable,
+and that boot compiles the card context's programs synchronously (SwiftShader has no
+`KHR_parallel_shader_compile`: `getProgramInfoLog` ~175 ms of JS, then a ~760 ms commit while the
+GPU process links and draws). It is not on the toggle path itself and has no fix without a visual
+change or a second context kept alive (see research R22).
+
+The drag step: per drag state change FullCalendar re-renders every week from inside its own
+`flushSync` (~65–75 ms of JS, unchanged by the memo, which only stops parent renders), and when the
+preview takes or frees cells of another stage, that stage's still picture is re-rendered at its new
+box (~200 ms in the GPU process). Both are by design (preview owns its cells, 003 T053); deferring
+the picture to idle would show a stretched or wrong scene under the preview, refused (beauty first).
+
+### Timings
+
+HEAD `35a3a91` and the T092 tree built side by side and run alternately (one worker, desktop
+1280×800, SwiftShader) with a copy of `perf.spec.ts` that toggles five times in a row and skips the
+SC-011 load assertion (the shared machine ran other agents' e2e suites: load average 7–26, so the
+absolute numbers are higher than an idle `npm run perf`; compare columns, not with older sections).
+
+| Measure (desktop) | HEAD runs | T092 runs |
+|---|---|---|
+| First toggle after opening the card | 1252 / 1879 / 1943 / 1815 / 1258 / 1196 ms, **median 1536** | 798 / 884 / 1787 / 1857 / 1021 / 975 ms, **median 998** |
+| Toggles 2–5 (24 samples) | median 380 ms | median 284 ms |
+| Click task (traced, card warm) | median 101 ms | median 22 ms |
+| Open card | median ~450 ms | median ~440 ms |
+| Slowest drag step (9 runs) | median 446 ms | median 435 ms |
+
+Phone (one run each): toggles 353 / 167 / 144 / 137 / 134 ms at HEAD, 313 / 95 / 97 / 102 / 112 ms
+after; scroll and open card unchanged (145 / 188 ms).
+
+- SC-004 desktop toggle: under the 1 s budget in the median, still over it when the machine is
+  loaded and the card boot overlaps the click (two of six runs). The drag step is unchanged and
+  stays above the ~300 ms T091 target under SwiftShader; on a real GPU programs link in parallel and
+  the governor does not step down.
+### `npm run perf` at integration (calmer machine, load average 3–5)
+
+Integration run of the T092 + T093 tree against HEAD `35a3a91` (a copy of HEAD, its own `dist/`),
+alternately, desktop. The unmodified `npm run perf` on the tree passed 3 of 5 runs; HEAD passed none
+of 3 because the SC-011 load-median gate (≤ 694 ms) failed first (HEAD 705–833 ms, tree 668–766 ms):
+that gate sits at the noise floor of this machine on both trees. With the load gate off in the
+scratch copies only (`tests/e2e/perf.spec.ts` is unchanged):
+
+| Measure (desktop, one toggle) | HEAD | T092 tree |
+|---|---|---|
+| Toggle attendance | 944 / 1091 / 893 ms, **median 944** | 872 / 922 / 1020 / 880 / 897 ms, **median 897** |
+| Slowest drag step | 179 / 245 / 339 / 275 / 365 / 394 ms | 256 / 259 / 474 / 184 / 131 / 254 ms |
+| Open card | 404 / 359 / 371 ms | 360 / 399 / 365 / 345 / 362 ms |
+| Phone toggle | — | 301 / 307 / 325 ms |
+
+- The `npm run perf` toggle is the first toggle right after the card opens, so it still contains
+  the card stage's synchronous shader link (SwiftShader, R22): under 1 s in 4 of 5 tree runs on a
+  calm machine, one 1020 ms miss. The steady-state toggle cost (toggles 2–5, click task) is where
+  T092 removed the work. SC-004 desktop toggle stays **partially met** under SwiftShader.
+- The drag step is unchanged (noise-dominated, 131–474 ms on both trees), as stated above.

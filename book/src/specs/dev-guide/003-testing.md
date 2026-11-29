@@ -77,10 +77,13 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   animations CSS ne suivent pas `page.clock`, on lit `getAnimations({ subtree: true })` et la fin de
   chacune par `effect.getComputedTiming().endTime` (≤ 1000 ms), lue dans un `waitForFunction` dès la
   première image où l'animation existe, puis on attend leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
-  des barres est comparé à un onglet en mouvement réduit.
+  des barres est comparé à un onglet en mouvement réduit. Le saut du personnage (desktop) part de
+  `hellfestOnlyData`, ouvre la carte au clavier (`focus` + `Enter` : un clic survolerait la scène,
+  qui s'animerait sans le saut) et vérifie la fin par `fastForward(1100)` + `runFor(100)`.
 - `f3-gags-card` (Story 5) vérifie les gags et la scène de la carte. Gag : horloge installée,
   mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
-  page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)` ; jamais
+  page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)`, sur `hellfestOnlyData`
+  (Hellfest seul, visible au chargement : ni défilement ni autre scène à construire, T093) ; jamais
   `runFor(600_000)` pendant que les scènes tournent. Un second test (séparé depuis T090 : deux
   passages survolés avec deux gags et un rechargement dépassaient 30 s sous six workers) ouvre la
   page sur une horloge avancée de 60 s avant `page.goto` (les premiers gags tombent entre 20 et
@@ -93,7 +96,14 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `data-scenes-ready` du `card-stage` et si le titre et « Qui vient » étaient déjà là quand elle
   passe à `true` ; phone et sans WebGL : dégradé seul, prêt tout de suite, sans canvas.
 - Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
-  utilisés par `f2-edit-drag` et `f3-scenes-input`.
+  utilisés par `f2-edit-drag` et `f3-scenes-input`. `drag` fait 10 mouvements par défaut ; le test de
+  glisser sous survol de `f3-hover` en passe 3 (chaque mouvement est un aller-retour d'entrée, ~1 s
+  de plus pour 10 sous six workers).
+- Durée d'un test de scènes desktop (T093) : viser moins de ~15 s sous six workers en coupant le
+  travail (données réduites `hellfestOnlyData`, pas de défilement inutile, `calmScenes` tôt, saut
+  d'horloge puis `runFor(100)`, carte ouverte au clavier, moins de mouvements de souris), jamais en
+  relevant un délai. Mesure avant/après : les tests visés lancés deux fois chacun sur six workers
+  (`--workers 6 --repeat-each 2 -g '<titres>'`), serveur déjà chaud, même charge machine.
 - Pendant la feature 003, une spec `f3-*` ou un test unitaire écrit avant son implémentation peut
   rester rouge jusqu'à la tâche qui l'implémente (« Green rule » de
   `specs/003-golden-hour-design/tasks.md`) ; tout le reste doit être vert.
@@ -227,7 +237,11 @@ rastérise), tas JS et nœuds DOM (CDP `Performance.getMetrics`), et `renderer.i
 Tests : chargement (3 échantillons, gouverneur réel), images animées (50 festivals, juin, semaine
 Hadra ; gouverneur figé au niveau 0), bascule « Je viens » fiche ouverte, mémoire après deux allers-retours de
 6 mois de défilement (T091 : croissance des objets GL rapportée pour chacun, `secondTrip` dans
-`perf-scenes.json` ; un second trajet qui grandit encore signale une fuite). Deux pièges : `page.clock` remplace `performance` par une horloge arrondie
+`perf-scenes.json` ; un second trajet qui grandit encore signale une fuite). Depuis T093 la mémoire est
+un `describe` en série de deux tests, un aller-retour chacun dans le délai par défaut, sur une seule
+page ouverte dans `beforeAll` (`browser.newPage`, qui reprend les options `use` de la config) : le
+second trajet doit tourner sur la page que le premier a réchauffée, sinon une fuite ne se distingue
+pas des caches qui se remplissent. Plus de `test.setTimeout(180_000)`. Deux pièges : `page.clock` remplace `performance` par une horloge arrondie
 à la milliseconde et remplace `requestAnimationFrame`, d'où deux scripts d'init (avant et après
 `seed()`) ; sous SwiftShader le gouverneur passe en `still` ~2 s après `ready`, d'où des fenêtres
 d'images où l'horodatage rAF avance de 34 ms par image (ralenti, même travail GL par image).

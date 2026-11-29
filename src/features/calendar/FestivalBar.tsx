@@ -4,11 +4,11 @@ import type { Person } from '@/domain/types'
 import { cn } from '@/lib/utils'
 import { visibleDotCount } from './dots'
 
-interface FestivalBarProps {
+export interface FestivalBarProps {
   festivalId: string
   name: string
   /** People coming, in display order. */
-  attendees: Person[]
+  attendees: readonly Person[]
   /** The festival was just added (003 R14 sunrise). */
   fresh?: boolean
   /** First segment of the festival (FullCalendar `isStart`); only it gets the sunrise. */
@@ -48,7 +48,7 @@ const NO_PULSE: ReadonlySet<string> = new Set()
  * Ids of attendees added since the previous render, kept until their pulse ends (003 R14). The
  * first render records the list without pulsing, so nothing pulses on load or reload.
  */
-function usePulsing(attendees: Person[]) {
+function usePulsing(attendees: readonly Person[]) {
   const ids = attendees.map((p) => p.id).join(' ')
   const previous = useRef<string | null>(null)
   const [pulsing, setPulsing] = useState(NO_PULSE)
