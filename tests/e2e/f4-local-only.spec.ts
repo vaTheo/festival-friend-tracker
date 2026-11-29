@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { festivals, people, seed, SEED_NOW, seedData } from './fixtures'
 import { bars, storedData } from './helpers'
 
@@ -40,5 +40,59 @@ test.describe('Feature 004: fft:data version 1 still opens', () => {
       personId: people.theo.id,
       updatedAt: SEED_NOW.toISOString(),
     })
+  })
+})
+
+/** Every request leaving the app's origin, collected from now on. */
+function offOrigin(page: Page): string[] {
+  const seen: string[] = []
+  const origin = new URL(test.info().project.use.baseURL ?? 'http://localhost').origin
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== origin) seen.push(request.url())
+  })
+  return seen
+}
+
+/** Opens Nuits sonores and presses « Je viens »: one saved edit. */
+async function comeToNuitsSonores(page: Page) {
+  await bars(page, festivals.nuitsSonores.id).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Je viens' }).click()
+  await expect(dialog.getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
+}
+
+test.describe('Feature 004: a build without Supabase stays local-only (FR-007, SC-008)', () => {
+  // Given a build without VITE_SUPABASE_URL / VITE_SUPABASE_KEY and no dev override
+  // When the calendar opens and Théo saves an edit
+  // Then no code screen, no sync indicator, no fft:sync key and no request off the origin
+  test('no code screen, no indicator, no fft:sync and no network', async ({ page }) => {
+    const requests = offOrigin(page)
+    await seed(page)
+    await page.goto('/')
+    await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
+    await expect(page.getByTestId('code-screen')).toHaveCount(0)
+    await expect(page.getByTestId('sync-status')).toHaveCount(0)
+    await comeToNuitsSonores(page)
+    expect(await page.evaluate(() => localStorage.getItem('fft:sync'))).toBeNull()
+    expect(requests).toEqual([])
+  })
+
+  // Given a stale fft:sync left by a configured build (token refused, code changed)
+  // When the local-only build opens and Théo saves an edit
+  // Then the calendar shows as before and fft:sync is neither read for a gate nor rewritten
+  test('a stale fft:sync is ignored and left untouched', async ({ page }) => {
+    const requests = offOrigin(page)
+    // The state that shows the code screen with its notice in a configured build.
+    await seed(page, { sync: { joined: true, token: null, notice: 'code-changed', lastOutcome: 'rejected' } })
+    await page.goto('/')
+    const before = await page.evaluate(() => localStorage.getItem('fft:sync'))
+    await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
+    await expect(page.getByTestId('code-screen')).toHaveCount(0)
+    await expect(page.getByTestId('code-notice')).toHaveCount(0)
+    await expect(page.getByTestId('sync-status')).toHaveCount(0)
+    await comeToNuitsSonores(page)
+    expect(await page.evaluate(() => localStorage.getItem('fft:sync'))).toBe(before)
+    expect(requests).toEqual([])
   })
 })
