@@ -15,7 +15,9 @@ values and the mock-up port map: [research.md](../../../../specs/003-golden-hour
 ## Tokens
 
 - One light palette whatever the system theme (no dark variant). Named colours: sand, ink, dusk,
-  tangerine, sun, coral, magenta, blush, terracotta (and terracotta deep), lagoon, mango, berry.
+  tangerine, sun, coral, magenta, blush, terracotta (and terracotta deep), lagoon, mango, berry,
+  and two scene greens, olive `#8A9A3B` and olive deep `#6B7A2E` (river meadow, bushes and tree
+  crowns; yellow-leaning so they stay warm against the sunset sky and the lagoon, T089).
 - They live in `src/index.css` (`:root` and `@theme inline`, mapped onto the shadcn names:
   background sand, foreground ink, primary tangerine with ink text, ring magenta) and are mirrored
   in `src/domain/golden-hour.ts` for the code that cannot read CSS variables (bar gradients,

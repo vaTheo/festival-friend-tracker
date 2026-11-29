@@ -5,7 +5,7 @@
 // from the builder's streams (FR-014). The `cannonballSplash` gag (T071) is a guest's belly-flop-sized
 // cannonball into the lagoon.
 import * as THREE from 'three'
-import { CORAL, DUSK, INK, LAGOON, MANGO, SAND, SCENE_HAIR, SUN, TANGERINE, WATER_B, WHITE } from '@/domain/golden-hour'
+import { CORAL, DUSK, INK, LAGOON, MANGO, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SUN, TANGERINE, WATER_B, WHITE } from '@/domain/golden-hour'
 import type { Activity, CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
@@ -196,8 +196,8 @@ function cannonball(c: Chibi, spec: CharacterSpec, rng: Rng, ownJetty: boolean):
   }
 }
 
-// The mock-up's autumn foliage golds and oranges, as hair and mango tokens.
-const FOLIAGE = [SCENE_HAIR[3], SCENE_HAIR[2], SCENE_HAIR[6], MANGO] as const
+// Olive crowns (owner's call over the mock-up's autumn golds), a mango one now and then for warmth.
+const FOLIAGE = [OLIVE, OLIVE_DEEP, OLIVE, MANGO] as const
 
 function tree(rng: Rng): THREE.Group {
   const group = new THREE.Group()
@@ -490,8 +490,8 @@ function splashGag(seed: number, scale: number) {
 }
 
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1)
-// The mock-up's meadow green has no token: lime over the sand ground reads as dry summer grass.
-const MEADOW = new THREE.MeshBasicMaterial({ color: LIME, transparent: true, opacity: 0.35, depthWrite: false })
+// Olive over the sand ground: 0.55 keeps the mock-up's grassy meadow without hiding the warm ground.
+const MEADOW = new THREE.MeshBasicMaterial({ color: OLIVE, transparent: true, opacity: 0.55, depthWrite: false })
 const BANK = SCENE_HAIR[2]
 
 /** World x farthest from every taken x among a few seeded candidates (a lone prop's spot). */

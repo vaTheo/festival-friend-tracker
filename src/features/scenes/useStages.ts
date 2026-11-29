@@ -48,6 +48,8 @@ interface StagesInput {
   maxCharacters: number | undefined
   /** A new attendee's character starts (true) or ends (false) its jump on stage `key` (003 R14). */
   onJump?(key: string, playing: boolean): void
+  /** Festival `id` has a jump to play: its stages must animate though not hovered (T090). */
+  onPlay?(festivalId: string): void
   /**
    * Called from the measure frame itself with each new layout, before React renders it: the engine
    * draws in the frame the cells scrolled in, never one frame behind them (003 R1 of the perf pass).
@@ -74,6 +76,8 @@ function askJump(spec: SceneSpec, key: string, input: StagesInput, festivalId: s
   if (!onJump) return
   const characters = jumpingCharacters(spec, input.people, input.attendance, festivalId, added)
   if (characters.length === 0) return
+  // Before the engine gets the new spec (same frame): the jump starts on its first animated frame.
+  input.onPlay?.(festivalId)
   requestJump(spec, {
     characters,
     before: performance.now() + JUMP_WINDOW_MS,
@@ -188,11 +192,11 @@ function layoutStages(
  */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
-  { festivals, people, attendance, maxCharacters, onJump, onLayout }: StagesInput,
+  { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }: StagesInput,
   enabled: boolean,
 ): StagesLayout | null {
   const [layout, setLayout] = useState<StagesLayout | null>(null)
-  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters, onJump, onLayout })
+  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay })
   const derived = useRef<Derived | null>(null)
   // Attendees added since the last measure pass; that pass hands them to the new specs, then forgets.
   const added = useRef(new Map<string, Set<string>>())
@@ -259,7 +263,7 @@ export function useStages(
       }
       const changed = before.festivals !== festivals || before.people !== people || before.attendance !== attendance
       if (changed) derived.current = null
-      input.current = { festivals, people, attendance, maxCharacters, onJump, onLayout }
+      input.current = { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }
       markDirty.current()
     }
     const now = input.current
@@ -273,7 +277,7 @@ export function useStages(
       now.maxCharacters === maxCharacters
     if (attendanceOnly) return afterPaint(apply)
     apply()
-  }, [festivals, people, attendance, maxCharacters, onJump, onLayout, enabled])
+  }, [festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay, enabled])
 
   return layout
 }

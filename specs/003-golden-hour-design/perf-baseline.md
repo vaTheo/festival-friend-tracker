@@ -335,3 +335,66 @@ step 145 ms, open card 192 ms, toggle 366 ms.
   still-target variants at idle put a blocking compile on that first drag step (1.2 s), so without
   parallel linking they are compiled in the boot again (T088).
 - SC-011 met: desktop medians 664–691 ms against 694 ms, phone 701 ms against 724 ms.
+
+## Hover to animate (T089–T091, 2026-11-29)
+
+T090 animates a calendar stage only while hovered (plus a 2.5 s intro, a new festival, a jump and
+the card stage); T091 keeps built scenes and still pictures on a governor cap (rebuilt at idle only
+when animated); the integrator added the intro `prefill` (an intro-only stage fills its missing
+still picture unseen, same per-draw budget). "Before" is HEAD `6546ebe` (optimisation pass) built
+in a separate worktree and run alternately with the final tree on the same machine (i9-13900H,
+idle, SwiftShader, one worker).
+
+### `npm run perf`
+
+| Measure (desktop) | HEAD runs | Final tree runs (with prefill) |
+|---|---|---|
+| Load to first bar, median of 5 | 689 ms | 668 / 676 / 675 / 683 ms |
+| Slowest scroll step | 557 / 575 / 726 ms | 341 / 1031 / 331 / 298 ms |
+| Open card | 365 ms | 344–375 ms |
+| Toggle attendance | 1150 / 1017 / 1031 ms | 1141 / 946 / 1090 ms |
+| **Slowest drag step** | **1175 / 1076 / 1217 / 1027 ms** | **509 / 542 / 373 ms** (598 / 638 in two earlier runs) |
+| Drop to painted toast | 485 ms | 409–467 ms |
+| Slowest resize step / release to toast | 194 / 295 ms | 142–188 / 297–343 ms |
+
+Phone: load median 679–697 ms, slowest scroll step 141–151 ms, open card 177–183 ms, toggle
+192–362 ms.
+
+- The drag step is about halved (T091 + T090: the drag no longer lands on a full rebuild of every
+  stage), but stays above the ~300 ms target under SwiftShader. On a real GPU the governor does not
+  step down and none of these paths run.
+- Before the intro prefill the T090 tree's first scroll step was 834–1457 ms: the wheel ends the
+  intro, and every stage then had to fill its still picture (none was cached while all were live).
+  Profile: ~1.7 s of native time waiting on the GPU process for those renders and first-use program
+  links. With the prefill it is back under HEAD, with one 1031 ms outlier in six runs (a governor
+  step to still mode landing on the first wheel).
+- SC-004 desktop still fails on the toggle (946–1141 ms, as at HEAD) and in some runs on one step;
+  reported, not blocking (owner decision 2026-11-28). SC-011 met (median 668–683 ms).
+- `perf.spec.ts`: on desktop the gesture starts once the hovered stage runs *or* the governor
+  already stepped to still mode (level 2 under SwiftShader, where no hover animates); phone moves
+  the pointer onto the calendar before the wheel loop (the T090 edit had dropped it, so phone wheels
+  hit the header and nothing scrolled).
+
+### `npm run bench`
+
+| Measure | HEAD | Final tree |
+|---|---|---|
+| 50 festivals, animated: draw calls / frame | 459 | 143 |
+| 50 festivals: triangles / frame | 172 k | 48 k |
+| 50 festivals: process CPU / frame | 1088 ms | 406 ms |
+| 50 festivals: fps (real clock) | 12.9 | 28.3 |
+| June fixture: draw calls / frame, fps | 336, 15.3 | 144, 26.2 |
+| Hadra week (one stage, hovered or not the same) | 100 calls, 36 fps | 100 calls, 35 fps |
+| Load: goto to scenes ready (median) | 1208 ms | 1318 ms |
+| Load: ready to still (median) | 4588 ms | 2232 ms |
+| "Je viens" with card open: click to paint median / max | 319 / 435 ms | 169 / 290 ms |
+| Toggle: long tasks | 20 (2268 ms) | 9 (641 ms) |
+| 6-month scroll round trip: step avg / p90 / max | 757 / 893 / 1055 ms | 260 / 363 / 1150 ms |
+| Scroll round trip: long tasks | 27 (2443 ms) | 2 (171 ms) |
+| GL growth, first trip (Texture / Buffer / VAO) | +17 / +44 / +19 | +17 / +44 / −6 |
+| GL growth, second trip (every type) | – | 0 |
+
+The animated-frame windows run on the real clock with the governor pinned at level 0, so "50
+festivals" now measures one live stage (the hovered or intro ones) over still blits. The second
+round trip grows nothing: no GL leak (T091, open problem 4 closed). "Goto to scenes ready" is
+~110 ms longer: the boot now also draws the intro's first fully live frame of every stage.

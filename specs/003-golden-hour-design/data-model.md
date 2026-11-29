@@ -48,6 +48,8 @@ literal (unit test `tests/unit/no-color-literals.test.ts`, allow-list: `Person.c
 | `BERRY` | `#8E1B7A` | `--berry` | dark bar stop |
 | `DESTRUCTIVE` | `#B3261E` | `--destructive` | destructive text and buttons (5.87:1 on sand) |
 | `WHITE` | `#FFFFFF` | `--card`, `--popover` | surfaces, white text on dark bars |
+| `OLIVE` | `#8A9A3B` | `--olive` | scene green (T089): river meadow (0.55 opacity), bushes, tree crowns |
+| `OLIVE_DEEP` | `#6B7A2E` | `--olive-deep` | scene green (T089): darker bushes and tree crowns |
 
 `CSS_TOKENS: Record<string, string>` (token name → constant) is the single list the drift test
 walks: every entry must appear in `src/index.css` `:root` with the same uppercase hex. Besides the
@@ -289,8 +291,8 @@ selector works on every project); the `scene-canvas` carries the same two attrib
 |---|---|---|---|
 | `off` | scenes not wanted here (below `SCENES_QUERY`); engine never imported | `"true"` | `loading` when the window widens |
 | `loading` | waiting for first paint or the `scene-engine` chunk | `"false"` | `running`, `still`, `paused`, `unsupported` |
-| `running` | animation loop on, at least one visible stage | `"true"` after the first complete draw of every visible stage since the last stage change, else `"false"` | `paused`, `still`, `lost` |
-| `still` | reduced motion or governor level 2: one frame per layout change | same rule as `running` | `running` if the setting changes |
+| `running` | animation loop on: at least one visible stage animates (calendar: hovered, played, intro or easing back, T090; card: always) | `"true"` after the first complete draw of every visible stage since the last stage change, else `"false"` | `paused`, `still`, `lost` |
+| `still` | reduced motion, governor level 2, or (calendar, T090) no visible stage animating: one frame per layout change | same rule as `running` | `running` when a stage is hovered or played, or the setting changes |
 | `paused` | zero visible stages, or tab hidden | `"true"` (nothing left to draw) | `running` / `still` when a stage becomes visible or the tab is shown |
 | `lost` | WebGL context lost | `"false"` | `running` / `still` on restore |
 | `unsupported` | WebGL unavailable at creation or the chunk failed to load | `"true"` | final for this page load (spec assumption) |
@@ -300,7 +302,19 @@ Rules:
   (the engine still loads so that scrolling to a festival does not wait for the chunk).
 - `paused` is reached from `running` and from `still` (a hidden tab or an empty week in still mode
   is also `paused`); leaving `paused` returns to the mode that applies (`still` under reduced motion
-  or governor level 2, else `running`). Resuming keeps the same stages and specs.
+  or governor level 2 or with nothing animating, else `running`). Resuming keeps the same stages,
+  specs and hover.
+- Stage motion (T090, calendar engine created with `hover: true`): per stage key a `mix` in [0, 1]
+  (1 live, 0 its still picture) and a `lag` in seconds. A stage wants motion while hovered
+  (`hover(key)`), while its festival is played (`play(id, ms)`: a jump ~2 s, a new festival's sunrise
+  ~3 s), or during the intro (~2.5 s from the first complete draw; `calm()` on a press, wheel or key
+  ends it). `mix` rises over 0.3 s and falls over 0.5 s on loop ticks (rAF time, at most 0.1 s per
+  tick); scene time is frame time minus `lag`, and `lag` grows by `dt × (1 − smoothstep(mix))`, so a
+  settling stage slows down while its cached still picture fades in over it. A stage with no motion
+  draws its still picture (the still-target cache) even in animated frames; `StageMotion.prefill`
+(intro only, neither hovered nor played) lets a live stage fill its missing still picture unseen; gags play only on moving
+  stages, with the frame time. The marker `data-stage-active` mirrors "wants motion or `mix` > 0"
+  (`onActive`). Reduced motion and governor level 2 drop every motion at once.
 - `paused` with zero visible stages clears the canvas (one bare draw): no picture of the stages that
   scrolled away may stay on screen (T078). A hidden tab leaves the canvas as it is.
 - Engine time comes from the `requestAnimationFrame` timestamp (or `performance.now()`), never
@@ -318,6 +332,10 @@ Rules:
 - Engine sync rules: a new stage is built at its real box size; a spec equal to the built one but
   for `characters[i].outfit` / `attendee` (`sameSceneButOutfits` in `scene-spec.ts`) is retinted,
   any other change rebuilds. Either way it counts as a change (ready `false` then `true`).
+  Exception (T091): a spec that only shrinks the crowd within the governor cap (same kind, sky, sun,
+  props, gags, still time, days and attendees with their outfits; `capsOnly` in `scene-engine.ts`) keeps the built scene and its
+  still picture, marked stale, and is no change; a stale stage is rebuilt at the next idle period
+  only once it animates.
   `StageRenderer` adds `prewarm(scenes, targetsNow) → Promise | null`, `forget(built)`,
   `width` / `height` (from a `ResizeObserver`) and the `onResize` option; `FrameLoop` adds
   `touch()` and `recent()` (rAF time).

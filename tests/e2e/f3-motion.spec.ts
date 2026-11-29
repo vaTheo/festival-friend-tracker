@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed } from './fixtures'
-import { bars, center, disableWebGL, drag, driveUntil, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
+import { bars, calmScenes, center, disableWebGL, drag, driveUntil, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
 
 // T064 (003 Story 3): micro-animations (FR-003, FR-021 to FR-023, research R14, contracts/ui-delta
 // "Motion"). CSS animations follow the document timeline, not `page.clock`: wait on `finished`.
@@ -157,21 +157,28 @@ test.describe('Story 3 (003): micro-animations', () => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes and fine-pointer hover are desktop only')
     })
 
-    // Given running scenes on Hellfest's week and identity Léa, not coming yet
+    // Given still scenes on Hellfest's week (intro over, nothing hovered) and identity Léa, not coming yet
     // When Léa presses « Je viens »
-    // Then Hellfest's stage marker reads data-jump while her character jumps, and not after 1.2 s
+    // Then Hellfest's stage animates without hover (T090) and its marker reads data-jump while her
+    //      character jumps, and not after 1.2 s
     test('"Je viens" makes the matching scene character jump once', async ({ page }) => {
       await seed(page, { clock: 'install', me: people.lea.id })
       await page.goto('/')
       await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
       await scrollToWeek(page, HELLFEST_WEEK)
-      await driveUntil(page, () => overlayState(page), 'running')
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === hellfest.id), true)
+      // Driving the 2.5 s intro frame by frame costs ~20 s of SwiftShader: end it as a user would.
+      await calmScenes(page)
+      await driveUntil(page, () => overlayState(page), 'still')
 
       await bars(page, hellfest.id).first().click()
+      // The click hovered the stage: the pointer goes to the card and the stage settles first.
+      await dialog(page).getByRole('heading', { name: 'Hellfest' }).hover()
+      await driveUntil(page, () => overlayState(page), 'still')
       await dialog(page).getByRole('button', { name: 'Je viens' }).click()
       await expect(dialog(page).getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
       await driveUntil(page, () => hellfestJumps(page), true)
+      expect((await sceneStages(page)).find((s) => s.festivalId === hellfest.id && s.segment === 0)?.active).toBe(true)
 
       await page.clock.runFor(1200)
       expect(await hellfestJumps(page)).toBe(false)

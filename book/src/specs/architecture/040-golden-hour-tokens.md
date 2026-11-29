@@ -10,7 +10,7 @@ constants: `data-model.md` "Golden hour palette".
 
 | Place | Holds | Read by |
 |---|---|---|
-| `src/index.css` `:root` | shadcn names (`--background`, `--primary`, …) and named tokens (`--sand`, `--ink`, `--dusk`, `--tangerine`, `--sun`, `--coral`, `--magenta`, `--blush`, `--terracotta`, `--terracotta-deep`, `--lagoon`, `--mango`, `--berry`), uppercase hex | every component through Tailwind classes |
+| `src/index.css` `:root` | shadcn names (`--background`, `--primary`, …) and named tokens (`--sand`, `--ink`, `--dusk`, `--tangerine`, `--sun`, `--coral`, `--magenta`, `--blush`, `--terracotta`, `--terracotta-deep`, `--lagoon`, `--mango`, `--berry`, `--olive`, `--olive-deep`), uppercase hex | every component through Tailwind classes |
 | `src/index.css` `@theme inline` | `--color-<name>` (including `--color-sand`, `--color-ink`, `--color-muted-ink`), `--shadow-glow`, `--shadow-glow-strong`, `--shadow-bar`, `--ease-spring`, `--radius-bar`, `--radius-card`, `--font-sans`, `--font-display` | Tailwind: `bg-dusk`, `ring-sand`, `text-magenta`, `shadow-glow`, `shadow-bar`, `ease-spring`, `rounded-bar`, `rounded-card`, `font-display` |
 | `src/index.css` `[data-testid="calendar"]` | FullCalendar classic palette overrides (`--fc-classic-*`), see "Calendar surface" | FullCalendar's classic theme CSS |
 | `src/domain/golden-hour.ts` | the same hex as constants, `CSS_TOKENS` (token → constant), and the canvas-only palettes (skies, water, outfits, skin, hair, pants) | bar gradients (inline styles) and scenes (WebGL), which cannot read CSS variables cheaply |
@@ -131,6 +131,13 @@ colours from `src/domain/golden-hour.ts`:
 - the rounded window (16 px radius, 4 px inset from the stage box, CSS pixels), constants local to
   `shaders.ts`.
 
+Scene greens (T089): `OLIVE` `#8A9A3B` and `OLIVE_DEEP` `#6B7A2E` (`--olive`, `--olive-deep`,
+`bg-olive` if the UI ever needs it) replace the lime, mint and hair-colour stand-ins of the river
+scene. The meadow is `OLIVE` at 0.55 opacity over the sand ground, bushes pick one of the two
+shades, tree crowns pick from olive, olive deep, olive and mango (an occasional warm crown, the
+mock-up's autumn trees). Both lean yellow (hue about 67°) so the toon shading never turns them grey
+or muddy beside the magenta sky and the turquoise water.
+
 ## Header mandala
 
 `src/features/shell/Mandala.tsx` draws two abstract string-art webs (24 lines skip 9 and 12 lines
@@ -188,7 +195,8 @@ when the weekday header resizes, from the last scrolled position, so the top wee
 ## Guard tests
 
 - `tests/unit/tokens.test.ts`: reads `@/index.css?raw`, checks every `CSS_TOKENS` entry against the
-  `:root` block, the absence of a `.dark {` block and the radius and mandala tokens. Vitest blanks
+  `:root` block, the absence of a `.dark {` block, the radius and mandala tokens and the two olive
+  scene greens. Vitest blanks
   CSS by default, so `vite.config.ts` lists `src/index.css?raw` in `test.css.include`.
 - `tests/unit/no-color-literals.test.ts`: scans `src/features/**/*.{ts,tsx}` and `src/App.tsx` for
   `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(`, `rgba(`, `hsl(`, `hsla(` and reports file and line, with

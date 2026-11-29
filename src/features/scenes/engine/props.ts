@@ -5,7 +5,7 @@
 // owns almost no GPU resource for its props (the festoon rope and the baked parts are the exceptions,
 // see there).
 import * as THREE from 'three'
-import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WATER_B, WHITE } from '@/domain/golden-hour'
+import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WATER_B, WHITE } from '@/domain/golden-hour'
 import type { Accessory, Activity, CharacterSpec } from '@/domain/scene-spec'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
@@ -563,8 +563,8 @@ export function tipi(rng: Rng): THREE.Group {
   return group
 }
 
-// The mock-up's olive greens have no token: lime and mint, shaded by the toon steps.
-const BUSH_GREENS = [LIME, SCENE_OUTFITS[5]] as const
+// The mock-up's olive bushes, two shades so a row of them does not read as one blob.
+const BUSH_GREENS = [OLIVE, OLIVE_DEEP] as const
 
 /** Three leafy balls. */
 export function bush(rng: Rng): THREE.Group {

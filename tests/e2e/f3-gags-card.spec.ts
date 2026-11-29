@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed } from './fixtures'
-import { bars, disableWebGL, driveUntil, sceneStages, sceneState, scrollToWeek, type SceneStageMarker } from './helpers'
+import { bars, calmScenes, disableWebGL, driveUntil, hoverUntilActive, sceneStages, sceneState, scrollToWeek, type SceneStageMarker } from './helpers'
 
 // T070 (003 Story 5): rare gags in the scenes (FR-031) and the festival card stage (FR-032, R15,
 // contracts/ui-delta "Festival card stage"). No `src/domain/*` import: tests/e2e has no `@/` alias.
@@ -10,6 +10,8 @@ const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 const hellfest = festivals.hellfest
 // Hellfest week: Hellfest's segment 0 has a river stage there on desktop (f3-scenes, f3-robust).
 const HELLFEST_WEEK = '2027-06-14'
+// The first gag of a stage is drawn in 20–60 s (scene-spec `gagSchedule`).
+const FIRST_GAG_MAX_MS = 60_000
 // data-model "Gags": each gag comes from its scene's kind. Mirror of `GAGS` in src/domain (asserted
 // there by tests/unit/scene-spec.test.ts); a drift fails both.
 const GAGS_BY_KIND: Record<string, string[]> = {
@@ -21,11 +23,15 @@ const GAGS_BY_KIND: Record<string, string[]> = {
 const hellfestStage = async (page: Page): Promise<SceneStageMarker | undefined> =>
   (await sceneStages(page)).find((s) => s.festivalId === hellfest.id && s.segment === 0)
 
-/** Paused clock, Hellfest's week on top, and its stage drawn and ready in `state`. */
+/**
+ * Paused clock, Hellfest's week on top, and its stage drawn and ready in `state`. `running` puts the
+ * pointer on the stage: a calendar stage animates, and plays its gags, only while hovered (T090).
+ */
 async function showHellfestStage(page: Page, state: 'running' | 'still'): Promise<SceneStageMarker> {
   await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
+  // No intro (T090): `running` must come from the hover, and still boot frames are cheap.
+  await calmScenes(page)
   await scrollToWeek(page, HELLFEST_WEEK)
-  await driveUntil(page, () => sceneState(page), state)
   await driveUntil(
     page,
     async () =>
@@ -33,6 +39,8 @@ async function showHellfestStage(page: Page, state: 'running' | 'still'): Promis
       (await page.getByTestId('scene-overlay').getAttribute('data-scenes-ready')) === 'true',
     true,
   )
+  if (state === 'running') await hoverUntilActive(page, hellfest.id, 0)
+  await driveUntil(page, () => sceneState(page), state)
   return (await hellfestStage(page))!
 }
 
@@ -45,8 +53,8 @@ async function playFirstGag(page: Page, stage: SceneStageMarker): Promise<string
   expect(stage.gagAt, 'data-gag-at on the stage').not.toBeNull()
   const at = stage.gagAt! * 1000
   const pageNow = await page.evaluate(() => performance.now())
-  // page.clock keeps performance.now across page.reload(): on the second run the page is already past
-  // `at`, so jump to the same gag one 600 s loop later (this also exercises the modulo).
+  // A page opened on an advanced clock is already past `at`: jump to the same gag one 600 s loop
+  // later (this exercises the modulo).
   const loops = Math.max(0, Math.ceil((pageNow - at) / 600_000))
   await page.clock.fastForward(at + loops * 600_000 - pageNow)
   await page.clock.runFor(500)
@@ -59,28 +67,35 @@ test.describe('Story 5 (003): rare gags, motion allowed', () => {
     test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
   })
 
-  // Given Hellfest's scene running on the paused clock
-  // When the clock reaches the stage's first gag, on two runs of the page
-  // Then the marker reads the same gag of the scene's kind both times, and it clears 3 s later
-  test('a scene plays its first gag at data-gag-at, the same on every run', async ({ page }) => {
+  // Given Hellfest's scene running under the pointer on the paused clock
+  // When the clock reaches the stage's first gag
+  // Then the marker reads a gag of the scene's kind, and it clears 3 s later
+  test('a scene plays its first gag at data-gag-at', async ({ page }) => {
     await seed(page, { clock: 'install' })
     await page.goto('/')
-    const runs: { kind: string; gagAt: number | null; gag: string | null }[] = []
-    for (let run = 0; run < 2; run++) {
-      if (run > 0) await page.reload()
-      const stage = await showHellfestStage(page, 'running')
-      const gag = await playFirstGag(page, stage)
-      expect(GAGS_BY_KIND[stage.kind], `gag of a ${stage.kind} stage`).toContain(gag)
-      runs.push({ kind: stage.kind, gagAt: stage.gagAt, gag })
+    const stage = await showHellfestStage(page, 'running')
+    expect(GAGS_BY_KIND[stage.kind], `gag of a ${stage.kind} stage`).toContain(await playFirstGag(page, stage))
 
-      // 3 s more of page time, past the gag's end. Never runFor(600_000) here: running scenes would draw
-      // 18 000 frames and the governor step down. A jump then 100 ms of frames: running every frame of
-      // the 3 s took ~6 s of SwiftShader per run and timed the test out under six workers.
-      await page.clock.fastForward(2900)
-      await page.clock.runFor(100)
-      expect((await hellfestStage(page))?.gag ?? null, 'data-gag cleared after the gag').toBeNull()
-    }
-    expect(runs[1]).toEqual(runs[0])
+    // 3 s more of page time, past the gag's end. Never runFor(600_000) here: running scenes would draw
+    // 18 000 frames and the governor step down. A jump then 100 ms of frames: running every frame of
+    // the 3 s took ~6 s of SwiftShader per run and timed the test out under six workers.
+    await page.clock.fastForward(2900)
+    await page.clock.runFor(100)
+    expect((await hellfestStage(page))?.gag ?? null, 'data-gag cleared after the gag').toBeNull()
+  })
+
+  // Given a page opened on a clock already past every first gag (first gags fall in 20–60 s)
+  // When Hellfest's stage, hovered, reaches its first gag one 600 s loop later
+  // Then it plays a gag of its kind: engine time is the rAF time modulo 600 s. Reload identity of
+  // data-gag-at is f3-scenes "reload gives identical stages"; one page load here, so the test stays
+  // well under 30 s under six workers (two hovered runs in one test overran it after T090).
+  test('a page opened past its first gag plays it one loop later', async ({ page }) => {
+    await seed(page, { clock: 'install' })
+    await page.clock.fastForward(FIRST_GAG_MAX_MS)
+    await page.goto('/')
+    const stage = await showHellfestStage(page, 'running')
+    expect(await page.evaluate(() => performance.now()), 'page time past the first gag').toBeGreaterThan(stage.gagAt! * 1000)
+    expect(GAGS_BY_KIND[stage.kind], `gag of a ${stage.kind} stage`).toContain(await playFirstGag(page, stage))
   })
 })
 

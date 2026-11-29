@@ -51,6 +51,8 @@
     --color-lagoon: var(--lagoon);
     --color-mango: var(--mango);
     --color-berry: var(--berry);
+    --color-olive: var(--olive);
+    --color-olive-deep: var(--olive-deep);
     --shadow-glow: var(--glow);
     --shadow-glow-strong: var(--glow-strong);
     --shadow-bar: var(--shadow-bar);
@@ -110,6 +112,9 @@
     --lagoon: #2EC4B6;
     --mango: #FF9F1C;
     --berry: #8E1B7A;
+    /* Scene greens (meadow, bushes, foliage): yellow-leaning so they never turn muddy at sunset. */
+    --olive: #8A9A3B;
+    --olive-deep: #6B7A2E;
 
     /* The mock-up header's 72-100 % sunset band, rescaled for the 6 px strip under the header (R19). */
     --sunset-gradient: linear-gradient(180deg, var(--dusk) 0%, var(--magenta) 43%, var(--tangerine) 75%, var(--sun) 100%);

@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { expect, test, type CDPSession, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { bigData, festivals, people, seed, seedData } from './fixtures'
-import { sceneStages, scenesReady, scroller, scrollToWeek } from './helpers'
+import { hoverStage, sceneStages, scenesReady, scroller, scrollToWeek } from './helpers'
 
 // Scene rendering bench (Three.js perf pass after 003): it REPORTS, it never fails on a number.
 // Measured from outside the app: wrapped WebGL2 calls (draws, triangles, live GL objects), timed rAF
@@ -287,8 +287,15 @@ async function openBench(page: Page, data: AppData, me: string, pin = true): Pro
   return start
 }
 
-async function calendarRunning(page: Page) {
+/**
+ * Scenes ready, then the pointer on a stage (`festivalId`'s, else the first one): since T090 a calendar
+ * stage animates only while hovered, so a frame window measures one live stage over still pictures.
+ */
+async function calendarRunning(page: Page, festivalId?: string) {
   await scenesReady(page)
+  const stages = await sceneStages(page)
+  const target = stages.find((s) => festivalId === undefined || s.festivalId === festivalId) ?? stages[0]
+  await hoverStage(page, target.festivalId, target.segment)
   await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
 }
 
@@ -458,6 +465,8 @@ async function loadSample(page: Page): Promise<{ sample: LoadSample; stuck?: unk
 
 // Governor live (not pinned): how long a fresh page takes to draw its scenes, and how long they stay
 // animated at full detail before the governor steps down (null: still running after GOVERNOR_MS).
+// Since T090 nothing is hovered here, so the scenes also turn still when the ~2.5 s intro ends: a
+// `readyToStillMs` of null with `data-scene-state` still means the intro ended before any step down.
 // One test per sample: page.clock belongs to the context, so a second page of the same context would
 // get the fake `performance` before the bench could keep the real one.
 for (let i = 1; i <= LOAD_SAMPLES; i++) {
@@ -515,7 +524,7 @@ test('scene bench: animated frames, Hadra dancefloor week @bench', async ({ page
   await expect
     .poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hadra.id && s.kind === 'dancefloor'))
     .toBe(true)
-  await calendarRunning(page)
+  await calendarRunning(page, festivals.hadra.id)
   report('framesHadra', await measureWindow(page, browserCdp))
 })
 
@@ -578,46 +587,60 @@ test('scene bench: "Je viens" toggle with the card open @bench', async ({ page }
 })
 
 // Given 50 festivals with scenes running
-// When the calendar scrolls 6 months forward and back
-// Then JS heap, DOM node and live GL object growth, and the scroll step times, are reported
+// When the calendar scrolls 6 months forward and back, twice
+// Then JS heap, DOM node and live GL object growth after each round trip, and the scroll step times,
+//      are reported: growth after the first trip only is caches filling, growth again after the
+//      second is a leak (T091, open problem 4)
 test('scene bench: memory after scrolling 6 months and back @bench', async ({ page }) => {
-  // 14 scroll steps on pinned full-detail scenes under SwiftShader (~1-3 s each, scenes rebuilt).
-  test.setTimeout(120_000)
+  // 28 scroll steps under SwiftShader (~1-3 s each, scenes rebuilt).
+  test.setTimeout(180_000)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   await openBench(page, bigData(), 'p0')
   await calendarRunning(page)
   const live = async () => (await read(page)).contexts.find((c) => c.kind === 'calendar')?.live ?? null
   const startTop = await scroller(page).evaluate((el) => el.scrollTop)
-  const before = { ...(await heap(cdp)), gl: await live(), rendererInfo: (await readSceneInfo(page)).calendar }
+  const snapshot = async () => ({ ...(await heap(cdp)), gl: await live(), rendererInfo: (await readSceneInfo(page)).calendar })
+  const before = await snapshot()
   const marker = await read(page)
 
-  const box = (await scroller(page).boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  // The wheel goes through the hovered stage's pointer: the stage under it animates at every step.
   const steps: number[] = []
-  for (const dy of [STEP_PX, -STEP_PX]) {
-    for (let i = 0; i < SIX_MONTHS; i++) {
-      const top = await scroller(page).evaluate((el) => el.scrollTop)
-      const t = Date.now()
-      await page.mouse.wheel(0, dy)
-      await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).not.toBe(top)
-      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))))
-      steps.push(Date.now() - t)
+  const roundTrip = async () => {
+    for (const dy of [STEP_PX, -STEP_PX]) {
+      for (let i = 0; i < SIX_MONTHS; i++) {
+        const top = await scroller(page).evaluate((el) => el.scrollTop)
+        const t = Date.now()
+        await page.mouse.wheel(0, dy)
+        await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).not.toBe(top)
+        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))))
+        steps.push(Date.now() - t)
+      }
     }
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeLessThanOrEqual(startTop + STEP_PX)
+    await calendarRunning(page)
   }
-  await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeLessThanOrEqual(startTop + STEP_PX)
-  await calendarRunning(page)
+  await roundTrip()
   const during = await read(page, marker.frameCount)
+  const after = await snapshot()
+  await roundTrip()
+  const second = await snapshot()
   const calendar = during.contexts.find((c) => c.kind === 'calendar')
   const scrollFrames = during.frames.filter((f) => f.ctx === calendar?.id)
-  const after = { ...(await heap(cdp)), gl: await live(), rendererInfo: (await readSceneInfo(page)).calendar }
-  const glGrowth = before.gl && after.gl ? Object.fromEntries(Object.keys(after.gl).map((k) => [k, after.gl![k] - (before.gl![k] ?? 0)])) : null
+  const growth = (from: typeof before, to: typeof before) =>
+    from.gl && to.gl ? Object.fromEntries(Object.keys(to.gl).map((k) => [k, to.gl![k] - (from.gl![k] ?? 0)])) : null
   report('memoryScroll6Months', {
     jsHeapGrowthMB: round(after.jsHeapUsedMB - before.jsHeapUsedMB),
     domNodeGrowth: after.domNodes - before.domNodes,
-    glObjectGrowth: glGrowth,
+    glObjectGrowth: growth(before, after),
+    secondTrip: {
+      jsHeapGrowthMB: round(second.jsHeapUsedMB - after.jsHeapUsedMB),
+      domNodeGrowth: second.domNodes - after.domNodes,
+      glObjectGrowth: growth(after, second),
+    },
     before,
     after,
+    second,
     scrollStepMsAvg: round(mean(steps)),
     scrollStepMsP90: quantile(steps, 0.9),
     scrollStepMsMax: Math.max(...steps),

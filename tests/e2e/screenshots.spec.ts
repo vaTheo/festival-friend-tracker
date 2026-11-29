@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, seed, seedData } from './fixtures'
-import { bars, disableWebGL, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -487,11 +487,37 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
     })
 
+    // T090: a calendar stage animates while hovered; the pointer rests on the first one. Installed
+    // clock, as 31: on the real clock six busy workers stepped the governor down to still mode during
+    // the intro, and a hover then animates nothing.
     test('32 fifty festivals', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
-      await openApp(page, { data: bigData(), me: 'p0' })
-      await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
-      await shoot(page, '32-fifty-festivals')
+      await seed(page, { clock: 'install', data: bigData(), me: 'p0' })
+      await page.goto('/')
+      await driveUntil(page, () => page.getByTestId('festival-bar').count().then((n) => n > 0), true)
+      await calmScenes(page)
+      await driveUntil(page, async () => (await sceneStages(page)).length > 0, true)
+      const [first] = await sceneStages(page)
+      await hoverStage(page, first.festivalId, first.segment)
+      await driveUntil(page, () => sceneState(page), 'running')
+      await shootDriven(page, '32-fifty-festivals', () => page.clock.runFor(100))
+    })
+
+    // T090: Hellfest's stage a fifth of a second after the pointer left, easing back to its still
+    // picture (live scene slowing under the fading-in still one); its neighbours stay still.
+    test('34 stage easing', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes and hover are desktop only')
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await calmScenes(page)
+      await scrollToWeek(page, '2027-06-14')
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id), true)
+      await hoverStage(page, festivals.hellfest.id, 0)
+      await driveUntil(page, () => sceneState(page), 'running')
+      await page.clock.runFor(500)
+      await page.mouse.move(1, 1)
+      await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
     })
   })
 
