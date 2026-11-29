@@ -36,4 +36,4 @@ Scénarios manuels par story : [quickstart.md](../../../../specs/001-festival-ca
 
 ## Deployment
 
-`.github/workflows/ci.yml` runs `npm run typecheck` and `npm run test` on every pull request and push. A push to `main` also builds with `--base=/festival-friend-tracker/` and publishes `dist/` to GitHub Pages (https://vatheo.github.io/festival-friend-tracker/). The site is static: data stays in the visitor's `localStorage`.
+`.github/workflows/ci.yml` runs `npm run typecheck` and `npm run test` (job `check`) on every pull request and push. On `main` (push, or the "Run workflow" button in the Actions tab), job `build` builds with `--base=/festival-friend-tracker/` and uploads `dist/` once, then job `deploy` publishes it to GitHub Pages (https://vatheo.github.io/festival-friend-tracker/). If only `deploy` fails (a GitHub hiccup), "Re-run failed jobs" reuses the same upload; for a fresh build, use "Run workflow". Deployments never overlap (concurrency group). The site is static: data stays in the visitor's `localStorage`.
