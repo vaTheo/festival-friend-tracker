@@ -30,7 +30,7 @@ npx vitest run --config vitest.sql.config.ts tests/sql/access.test.ts   # un fic
 
 ## Faux serveur et scénarios partagés (feature 004)
 
-- `tests/support/fake-supabase.ts` : `FakeSupabase` en mémoire, avec les mêmes règles que la migration et les constantes `LIMITS` (miroir de `public.fft_limits()`). On injecte l'horloge par `new FakeSupabase({ now })`. `handle(fn, body, ip?)` renvoie la réponse jsonb et lève `FakeRaise` là où le SQL lève une erreur. Interrupteurs : `offline`, `lockFor(s)`, `changeCode(code)`, `issueToken()` et le journal `calls`. Le curseur est un compteur croissant à 12 chiffres.
+- `tests/support/fake-supabase.ts` : `FakeSupabase` en mémoire, avec les mêmes règles que la migration et les constantes `LIMITS` (miroir de `public.fft_limits()`). On injecte l'horloge par `new FakeSupabase({ now })`. `handle(fn, body, ip?)` renvoie la réponse jsonb et lève `FakeRaise` là où le SQL lève une erreur. Interrupteurs : `offline`, `paused`, `lockFor(s)`, `changeCode(code)`, `issueToken()`, `ageFailures(ip, heures)` / `failureClients()` (purge des échecs de plus de 24 h, scénario partagé) et le journal `calls`. Le curseur est un compteur croissant à 12 chiffres.
 - `tests/support/sync-scenarios.ts` : la table `SCENARIOS` et `runScenario(server, scenario)`. Elle tourne contre le SQL (`tests/sql/scenarios.test.ts`) et contre le faux (`tests/unit/sync-fake-scenarios.test.ts`). Toute règle ajoutée d'un côté s'ajoute aussi à un scénario, pour que les deux suites la prouvent.
 - `tests/support/fake-transport.ts` : `fakeTransport(fake)`, un `Transport` au-dessus de `FakeSupabase` pour les tests du moteur. Corps et réponses passent par un aller-retour JSON comme sur le réseau ; `fake.offline` et `FakeRaise` (HTTP 400) donnent `offline`. Journal `calls` par appareil (`callsOf(t, 'fft_push')`) avec la réponse reçue, et `gate` : tant qu'il vaut une promesse, chaque appel l'attend (cycle en cours, déclencheurs pendant un cycle).
 - `tests/support/fake-browser.ts` : `FakeTarget` (événements `visibilitychange`, `focus`, `online` et visibilité), `fakeLocks(available)` (`navigator.locks` avec `ifAvailable`), `RecordingStorage` (clés écrites) et `device(fake, options)`, qui assemble stockage, store avec synchro, moteur et faux transport pour un appareil ; plusieurs appareils peuvent partager un faux serveur. Les tests du moteur utilisent les faux minuteurs de Vitest (`vi.useFakeTimers`, `advanceTimersByTimeAsync`).
@@ -86,7 +86,10 @@ navigateur sur un `FakeSupabase` du processus de test.
   carte ouverte d'un festival supprimé, « Impossible d'annuler », deux onglets) et `f4-offline`
   (US3 : trois modifications hors ligne comptées puis envoyées, chaque story 001–003 hors ligne,
   deux appareils hors ligne, suppression gagnante, cycle inchangé sans évènement `storage`, projet en
-  pause, lecture seule, mouvement réduit).
+  pause, lecture seule, mouvement réduit) et `f4-code-changed` (US4 : code changé pendant une
+  absence hors ligne, avis sur l'écran du code sans calendrier, document et file gardés, ancien
+  code refusé, nouveau code : sauvegarde `fft:data:backup-*` puis envoi des deux modifications ;
+  avis et file gardés après un rechargement).
 
 ## Tests de bout en bout (Playwright)
 
@@ -242,7 +245,9 @@ On baisse le parallélisme plutôt que d'augmenter les délais.
 npm run perf         # vite build, puis scripts/check-bundle.mjs, puis @perf sur le build servi en 4173, un worker
 ```
 
-`scripts/check-bundle.mjs` lit `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
+`scripts/check-bundle.mjs` échoue d'abord si un fichier de `dist/` contient une clé secrète
+Supabase (`sb_secret_`, le texte `service_role`, ou un JWT de rôle `service_role`) ; la CI le lance
+après chaque build publié. Il lit ensuite `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
 `three` est atteint depuis l'entrée par des imports statiques, ou, dès qu'il existe, si le moteur
 de scènes n'est pas chargé par un `import()` dynamique. Un argument optionnel désigne un autre
 répertoire de build (`node scripts/check-bundle.mjs /tmp/dist`).

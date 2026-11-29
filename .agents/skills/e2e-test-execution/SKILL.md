@@ -46,7 +46,7 @@ ls test-results/screenshots/    # <état>-desktop.png, <état>-desktop-1920.png,
 Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI terminé.
 
 ### `npm run perf` - performance sur le build de production
-`vite build`, puis `node scripts/check-bundle.mjs` (lit `dist/.vite/manifest.json` ; échoue si `three`, ou le moteur de scènes une fois créé, est atteignable depuis l'entrée sans `import()` dynamique ; argument optionnel : autre répertoire de build), puis `E2E_PREVIEW=1` sert `dist/` sur le port de preview (`FFT_PREVIEW_PORT`, défaut 4173) et lance `@perf` avec un seul worker.
+`vite build`, puis `node scripts/check-bundle.mjs` (échoue sur une clé secrète Supabase dans `dist/` ; lit `dist/.vite/manifest.json` ; échoue si `three`, ou le moteur de scènes une fois créé, est atteignable depuis l'entrée sans `import()` dynamique ; argument optionnel : autre répertoire de build), puis `E2E_PREVIEW=1` sert `dist/` sur le port de preview (`FFT_PREVIEW_PORT`, défaut 4173) et lance `@perf` avec un seul worker.
 ```bash
 npm run perf
 ```
