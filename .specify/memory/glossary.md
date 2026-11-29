@@ -6,8 +6,10 @@ Definitions: title in English, body in French. One behavior per rule.
 ## Product vision
 
 Un calendrier partagé par un petit groupe d'amis (une dizaine) pour noter les
-festivals de l'année et voir qui y va. Aucune connexion, aucun serveur : chaque
-navigateur garde ses données (`localStorage`).
+festivals de l'année et voir qui y va : un calendrier partagé entre les appareils
+du groupe via un code commun, utilisable hors ligne. Aucun compte : chaque
+appareil garde sa copie locale (`localStorage`) et la synchronise avec le projet
+Supabase du groupe quand le réseau le permet (feature 004).
 
 ## Entities
 
@@ -15,6 +17,11 @@ navigateur garde ses données (`localStorage`).
 - **Personne (Person)** : un ami saisi à la main, avec un nom unique (insensible à la casse) et une couleur parmi 12. Pas de compte.
 - **Présence (Attendance)** : le couple (festival, personne) qui dit « cette personne vient ». Affichée par un point de la couleur de la personne sous le nom du festival.
 - **Identité (« Qui es-tu ? »)** : la personne choisie dans ce navigateur (`fft:me`). Non partagée : chaque navigateur a la sienne. Le bouton affiche « Je suis : Théo » ou « Qui es-tu ? ».
+- **Code du groupe** : le secret commun du groupe d'amis (au moins 8 caractères), saisi une fois par appareil sur l'écran du code. Le serveur n'en garde que l'empreinte ; il n'est jamais écrit dans le dépôt ni dans l'app.
+- **Jeton d'appareil** : secret aléatoire que le serveur donne à un appareil après un bon code ; gardé sur l'appareil (`fft:sync`), stocké seulement haché côté serveur, révoqué quand le code change.
+- **Modification en attente** : un changement fait sur l'appareil et pas encore accepté par le serveur ; seule la dernière par élément est gardée. Le compteur de l'indicateur compte les éléments modifiés.
+- **Synchronisation** : l'échange entre la copie locale et le serveur (envoi des modifications en attente, puis récupération des changements depuis le curseur), au focus, au retour du réseau et toutes les 30 secondes.
+- **Indicateur de synchronisation** : petite icône dans l'en-tête : « Synchronisé », « Synchronisation… », ou « Hors ligne » suivi de « · N modifications en attente ». Absent quand l'app est construite sans configuration Supabase.
 
 ## Cross-cutting concepts
 
@@ -46,6 +53,22 @@ THEN l'enregistrement est refusé avec « Ce nom existe déjà »
 GIVEN une date de fin avant la date de début
 WHEN on enregistre le festival
 THEN rien n'est enregistré et l'erreur s'affiche sous le champ
+
+GIVEN un festival supprimé par un appareil
+WHEN un autre appareil l'a modifié hors ligne plus tard puis se reconnecte
+THEN la suppression l'emporte et le festival disparaît aussi de cet appareil
+
+GIVEN deux appareils qui modifient le même élément
+WHEN les deux modifications arrivent au serveur
+THEN la dernière enregistrée (selon l'heure de l'appareil) l'emporte pour cet élément
+
+GIVEN deux appareils hors ligne qui modifient des éléments différents
+WHEN ils se reconnectent
+THEN les deux modifications sont gardées sur tous les appareils
+
+GIVEN un appareil rejoint dont le code du groupe a changé
+WHEN il se synchronise
+THEN l'écran du code s'affiche et ses données locales et modifications en attente sont gardées
 ```
 
 ## Conventions
