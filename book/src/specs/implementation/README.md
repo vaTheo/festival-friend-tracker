@@ -28,6 +28,11 @@ repository root, created and filled by the `speckit-*` skills (`.agents/skills/`
   [plan](../../../../specs/002-fullpage-edit-participants/plan.md),
   [tasks](../../../../specs/002-fullpage-edit-participants/tasks.md),
   [quickstart](../../../../specs/002-fullpage-edit-participants/quickstart.md)
+- `003-golden-hour-design`: Golden Hour identity (warm tokens, display fonts, wristband bars, dusk header with mandala) and, in later stories, 3D festival scenes. In progress: Story 1 (app fully warm, no 3D) done through T031; Story 2 scene overlay wired through T043 (stub engine, see [Scene Overlay](../architecture/050-scene-overlay.md)); tokens and calendar surface in [Golden Hour Tokens](../architecture/040-golden-hour-tokens.md).
+  [spec](../../../../specs/003-golden-hour-design/spec.md),
+  [plan](../../../../specs/003-golden-hour-design/plan.md),
+  [tasks](../../../../specs/003-golden-hour-design/tasks.md),
+  [quickstart](../../../../specs/003-golden-hour-design/quickstart.md)
 
 ## Related sections
 

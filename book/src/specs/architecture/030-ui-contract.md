@@ -3,6 +3,9 @@
 French labels are part of the contract: tests select by role and label, and by
 `data-testid` where roles are not enough. The full list of labels and test ids is in
 [contracts/ui.md](../../../../specs/001-festival-calendar-ui/contracts/ui.md); change it together with the code and the tests.
+Feature 003 (Golden Hour, [ui-delta.md](../../../../specs/003-golden-hour-design/contracts/ui-delta.md))
+changed no label, role, accessible name or existing test id: it adds decorative elements and test
+attributes only (see "Golden Hour additions" below).
 
 ## Layout
 
@@ -14,6 +17,37 @@ French labels are part of the contract: tests select by role and label, and by
 - **Qui vient**: the card lists the people coming with a "Choisir" button; it opens the attendee picker (`attendee-picker`, one tick box per person named after them) with "Enregistrer" and "Annuler". The form has the same picker; on add the chosen identity is pre-ticked. No people yet: "Aucune personne pour l’instant" and "Gérer les personnes".
 - **People screen**: Sheet with the list of people and a 12-swatch colour palette.
 - **Messages**: storage errors in a banner at the top (`role="alert"`).
+
+## Golden Hour additions (feature 003)
+
+The look itself is described in [Design System](040-design-system.md). What tests rely on:
+
+- **Header**: `header-mandala` (`aria-hidden` SVG, hidden below 700 px); dusk background with a
+  separate sunset strip, so the header's computed background stays dusk.
+- **Day cells**: today's chip carries `data-today="true"`; the phone selection keeps `range-start`.
+- **Festival bar**: `data-bar-from`, `data-bar-to`, `data-bar-text` (hex from `barColors`); dots keep
+  the exact person colour with a sand ring.
+- **Focus**: a 2 px magenta ring (`rgb(181, 23, 158)`) on every focusable element, festival bars
+  included.
+- **Scenes** (desktop ≥ 768 px): `scene-overlay` root, always present, with `data-scene-state`
+  (`off`, `loading`, `running`, `still`, `paused`, `lost`, `unsupported`) and `data-scenes-ready`;
+  `scene-canvas` (absent below 768 px or without WebGL) adds `data-scene-detail` (governor level);
+  one invisible `scene-stage` marker per drawn stage with `data-festival-id`, `data-segment`,
+  `data-scene-kind`, `data-characters`, `data-attendee-characters`, `data-gag-at`, and `data-gag` /
+  `data-jump` while a gag or an attendee jump plays. Every scene element is `aria-hidden` and lets
+  pointer input through to the calendar.
+- **Micro-animations**: `data-fresh="true"` and `animate-sunrise` on the first bar segment of a
+  festival just added; `data-pulse="true"` and `animate-dot-pulse` on a new attendee's dot;
+  `animate-toast-rise` on toasts and `animate-spin-once` on the "Annuler" icon. None moves under
+  reduced motion; the attributes may still be set.
+- **Page loader** (desktop ≥ 768 px, motion allowed, WebGL2 present): `page-loader` with
+  `role="status"`, label « Le festival se prépare… » and `data-state` `shown` | `leaving`; the app
+  root carries `aria-busy="true"` while it shows. `pointer-events: none` from its first frame, it
+  leaves on the first scenes-ready, pointer down or key press, or 5 s after navigation start.
+- **Card stage**: `card-stage` (`aria-hidden`, 160 px) at the top of the card, with
+  `data-scenes-ready`; the date range sits over it in a dusk pill, same text.
+
+Tests and captures wait for `data-scenes-ready="true"` instead of a delay (FR-029).
 
 ## Adding by day range
 
@@ -32,6 +66,9 @@ French labels are part of the contract: tests select by role and label, and by
 - A festival bar opens with the keyboard; its dots carry a label "Viennent : Théo, Léa", so the people coming are named, not only shown as colours.
 - Panels trap focus, close with Escape, and return focus to the bar or button that opened them.
 - Every form input has a label.
-- Checked by `tests/e2e/a11y.spec.ts`.
+- Scenes, the mandala and the card stage are decorative and stay out of the accessibility tree; all
+  information stays in the bars, dots and labels (003 FR-027).
+- Text colour pairs reach 4.5:1 (unit-tested, [Golden Hour Tokens](040-golden-hour-tokens.md#rules-of-use)).
+- Checked by `tests/e2e/a11y.spec.ts` and `tests/e2e/f3-identity.spec.ts`.
 
-Manual scenarios per story: [001 quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md), [002 quickstart.md](../../../../specs/002-fullpage-edit-participants/quickstart.md).
+Manual scenarios per story: [001 quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md), [002 quickstart.md](../../../../specs/002-fullpage-edit-participants/quickstart.md), [003 quickstart.md](../../../../specs/003-golden-hour-design/quickstart.md).

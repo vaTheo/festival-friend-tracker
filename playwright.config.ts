@@ -7,6 +7,9 @@ const baseURL = preview ? 'http://localhost:4173' : 'http://localhost:5173'
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  // Each worker runs Chromium + SwiftShader WebGL; past ~6 the CPU saturates and slow
+  // 001/002 drag tests time out (003 integrator measurement). Cap rather than raise timeouts.
+  workers: process.env.CI ? undefined : 6,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
@@ -14,8 +17,14 @@ export default defineConfig({
     baseURL,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
-    // Date and time inputs follow the browser process locale, not `locale`.
-    launchOptions: { env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' } },
+    // Deterministic, cheaper runs; a spec that measures motion opts back in (003 R12).
+    reducedMotion: 'reduce',
+    launchOptions: {
+      // Date and time inputs follow the browser process locale, not `locale`.
+      env: { ...process.env, LANG: 'fr_FR.UTF-8', LANGUAGE: 'fr' },
+      // Headless Chromium has no GPU: SwiftShader gives the scenes a WebGL2 context (003 R12).
+      args: ['--enable-unsafe-swiftshader'],
+    },
     trace: 'retain-on-failure',
   },
   projects: [

@@ -8,15 +8,17 @@ This section describes how festival-friend-tracker is built and the decisions be
 2. `010-source-layout.md`
 3. `020-data-and-storage.md`
 4. `030-ui-contract.md`
-5. `700-adr/` ([index](700-adr/README.md), ADR-0001 to ADR-0004)
-6. `800-limits-roadmap.md`
+5. `040-design-system.md`, then its detail pages `040-golden-hour-tokens.md` and `050-scene-overlay.md`
+6. `700-adr/` ([index](700-adr/README.md), ADR-0001 to ADR-0006)
+7. `800-limits-roadmap.md`
 
 ## Use this section for
 
 - understanding the app end to end before changing it
 - finding where a piece of logic lives
 - the stored data format and its guarantees
-- why FullCalendar, localStorage and shadcn/ui were chosen, and why bar editing is desktop only
+- the Golden Hour design: colour, font and motion tokens and their guard tests, wristband bars, the desktop scenes
+- why FullCalendar, localStorage and shadcn/ui were chosen, why bar editing is desktop only, and why the design uses CSS tokens and one WebGL overlay
 
 ## Related sections
 

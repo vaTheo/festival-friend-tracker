@@ -1,4 +1,4 @@
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon, Undo2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,8 @@ import { FestivalForm, festivalToForm } from '@/features/festival/FestivalForm'
 import { FestivalPanel } from '@/features/festival/FestivalPanel'
 import { IdentityPicker } from '@/features/people/IdentityPicker'
 import { PeopleScreen } from '@/features/people/PeopleScreen'
+import { Mandala } from '@/features/shell/Mandala'
+import { PageLoader, usePageLoader } from '@/features/shell/PageLoader'
 import { useAppData, type AppStore } from '@/storage/store'
 
 /** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */
@@ -23,6 +25,20 @@ const MOVE_TOAST = 'festival-move'
 /** Errors get their own toast so they never replace a still-valid undo. */
 const MOVE_ERROR_TOAST = 'festival-move-error'
 const dayMonth = (iso: IsoDate) => isoToDisplay(iso).slice(0, 5)
+// The sunrise lasts under 1 s; past this bound a bar that never mounted (week off-screen) or never
+// reported its rays' end must not rise later when scrolled to.
+const FRESH_MAX_MS = 1500
+
+/** Runs `run` on the first frame without any open dialog (a closing sheet stays until its slide ends). */
+function whenDialogsGone(run: () => void): () => void {
+  let frame = 0
+  const check = () => {
+    if (document.querySelector('[role=dialog]')) frame = requestAnimationFrame(check)
+    else run()
+  }
+  check()
+  return () => cancelAnimationFrame(frame)
+}
 
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
@@ -52,8 +68,34 @@ export default function App({ store }: AppProps) {
   } = useAppData(store)
   const person = data.people.find((p) => p.id === me)
   const calendar = useRef<RollingCalendarHandle>(null)
+  const [loader, loaderGone] = usePageLoader()
 
   const [panel, setPanel] = useState<Panel | null>(null)
+  // 003 R14 sunrise: the festival just added, until its last ray has faded. It waits for the add
+  // panel to be gone, or it would rise unseen behind the closing sheet.
+  const [freshFestivalId, setFreshFestivalId] = useState<string | null>(null)
+  const [addedFestivalId, setAddedFestivalId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!addedFestivalId || panel) return
+    return whenDialogsGone(() => {
+      setFreshFestivalId(addedFestivalId)
+      setAddedFestivalId(null)
+    })
+  }, [addedFestivalId, panel])
+  useEffect(() => {
+    if (!freshFestivalId) return
+    // The bar lives inside FullCalendar's tree: listen on the document. `sun-ray` ends last;
+    // under reduced motion the animations last 0.01 ms, so this still fires.
+    const ended = (event: AnimationEvent) => {
+      if (event.animationName === 'sun-ray') setFreshFestivalId(null)
+    }
+    document.addEventListener('animationend', ended)
+    const bound = window.setTimeout(() => setFreshFestivalId(null), FRESH_MAX_MS)
+    return () => {
+      document.removeEventListener('animationend', ended)
+      window.clearTimeout(bound)
+    }
+  }, [freshFestivalId])
   const [peopleOpen, setPeopleOpen] = useState(false)
   // Story 3: the calendar is back at the same place when a panel closes.
   const savedScroll = useRef<CalendarPosition | null>(null)
@@ -114,7 +156,16 @@ export default function App({ store }: AppProps) {
     toast(`« ${before.name} » déplacé du ${dayMonth(startDate)} au ${dayMonth(endDate)}`, {
       id: MOVE_TOAST,
       duration: 6000,
-      action: { label: 'Annuler', onClick: () => undoMove(id, startDate, endDate, before) },
+      action: {
+        // Icon is aria-hidden so the button's accessible name stays exactly « Annuler ».
+        label: (
+          <>
+            <Undo2Icon aria-hidden className="size-3.5 animate-spin-once" />
+            Annuler
+          </>
+        ),
+        onClick: () => undoMove(id, startDate, endDate, before),
+      },
     })
     return true
   }
@@ -152,127 +203,148 @@ export default function App({ store }: AppProps) {
     shownPanel?.mode === 'edit' ? 'Modifier le festival' : viewed && shownPanel?.mode === 'view' ? viewed.name : 'Ajouter un festival'
 
   return (
-    // Story 1 (002): exactly the window height; the calendar takes what the header leaves.
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      {error && (
-        <div
-          role="alert"
-          className="flex shrink-0 items-center justify-between gap-3 border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
-        >
-          <p>{error}</p>
-          {/* Read-only: the reason stays on screen, since nothing will be saved (FR-013). */}
-          {!readOnly && (
-            <Button variant="ghost" size="sm" onClick={dismissError}>
-              Fermer
-            </Button>
-          )}
-        </div>
-      )}
-
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-3">
-        <h1 className="mr-auto text-lg font-semibold">Festivals entre amis</h1>
-        <IdentityPicker
-          people={data.people}
-          me={person}
-          onChoose={setMe}
-          onManagePeople={openPeople}
-        />
-        {/* On a phone the three actions share one row under the title. */}
-        <div className="flex gap-2 max-sm:w-full max-sm:justify-between">
-          <Button variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>
-            Aujourd'hui
-          </Button>
-          <Button className="max-sm:px-2 max-sm:text-[13px]" onClick={() => openPanel({ mode: 'add' })}>
-            Ajouter un festival
-          </Button>
-          <Button ref={peopleButton} variant="outline" className="max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
-            Personnes
-          </Button>
-        </div>
-      </header>
-
-      <main className="flex min-h-0 flex-1 flex-col px-4">
-        <RollingCalendar
-          ref={calendar}
-          festivals={data.festivals}
-          people={data.people}
-          attendance={data.attendance}
-          onSelectRange={(startDate, endDate) => openPanel({ mode: 'add', startDate, endDate })}
-          onFestivalClick={(festivalId) => openPanel({ mode: 'view', festivalId })}
-          onMoveFestival={moveDates}
-        />
-      </main>
-
-      <FestivalPanel
-        open={open}
-        onOpenChange={(open) => !open && closePanel()}
-        title={title}
-        action={
-          viewed &&
-          shownPanel?.mode === 'view' && (
-            <Button variant="outline" size="sm" onClick={() => setPanel({ mode: 'edit', festivalId: viewed.id })}>
-              <PencilIcon />
-              Modifier
-            </Button>
-          )
-        }
-        returnFocus={returnFocus}
-      >
-        {shownPanel?.mode === 'add' && (
-          <FestivalForm
-            defaultValues={{ startDate: shownPanel.startDate ?? '', endDate: shownPanel.endDate ?? '' }}
-            people={data.people}
-            defaultAttendees={person ? [person.id] : []}
-            onSubmit={(values, attendeeIds) => {
-              if (addFestival(values, attendeeIds)) closePanel()
-            }}
-            onCancel={closePanel}
-            onManagePeople={managePeople}
-          />
+    <>
+      {/* Story 1 (002): exactly the window height; the calendar takes what the header leaves.
+          Busy while the page loader covers it (T082); the loader sits outside so it is still read. */}
+      <div aria-busy={loader === 'shown' || undefined} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+        {error && (
+          <div
+            role="alert"
+            // Warm, not alarm red: ink on blush stays AA (003 R19).
+            className="flex shrink-0 items-center justify-between gap-3 border-b border-terracotta-deep/30 bg-blush/60 px-4 py-2 text-sm font-medium text-foreground"
+          >
+            <p>{error}</p>
+            {/* Read-only: the reason stays on screen, since nothing will be saved (FR-013). */}
+            {!readOnly && (
+              <Button variant="ghost" size="sm" onClick={dismissError}>
+                Fermer
+              </Button>
+            )}
+          </div>
         )}
-        {viewed && shownPanel?.mode === 'edit' && (
-          <FestivalForm
-            key={viewed.id}
-            defaultValues={festivalToForm(viewed)}
-            people={data.people}
-            defaultAttendees={attendees.map((p) => p.id)}
-            onSubmit={(values, attendeeIds) => {
-              if (updateFestival(viewed.id, values, attendeeIds)) setPanel({ mode: 'view', festivalId: viewed.id })
-            }}
-            onCancel={() => setPanel({ mode: 'view', festivalId: viewed.id })}
-            onManagePeople={managePeople}
-          />
-        )}
-        {viewed && shownPanel?.mode === 'view' && (
-          <FestivalCard
-            key={viewed.id}
-            festival={viewed}
-            attendees={attendees}
+
+        {/* Dusk header (003 R19); `isolate` keeps the mandala layer behind the content and inside the header. */}
+        <header className="relative isolate flex min-h-16 shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-dusk px-4 pt-3 pb-[calc(0.75rem+6px)] text-background max-[700px]:px-3">
+          {/* Absolute and clipped: never widens the page; Mandala hides itself below 700 px. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+            <Mandala />
+          </div>
+          <h1 className="mr-auto font-display text-[25px] leading-tight whitespace-nowrap text-background [text-shadow:0_2px_0_var(--magenta),0_0_18px_color-mix(in_srgb,var(--tangerine)_33%,transparent)] max-[700px]:text-base">
+            Festivals entre amis
+          </h1>
+          <IdentityPicker
             people={data.people}
             me={person}
-            onSaveAttendees={(personIds) => setAttendees(viewed.id, personIds)}
-            onToggleAttendance={() => toggleAttendance(viewed.id)}
-            onChooseIdentity={(personId) => {
-              // They pressed "Je viens": mark them unless they already are.
-              if (setMe(personId)) markComing(viewed.id, personId)
-            }}
-            onManagePeople={managePeople}
-            onDelete={() => {
-              if (deleteFestival(viewed.id)) closePanel()
-            }}
+            onChoose={setMe}
+            onManagePeople={openPeople}
           />
-        )}
-      </FestivalPanel>
+          {/* On a phone the three actions share one row under the title. */}
+          <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
+            <Button variant="outline" className="text-foreground max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>
+              Aujourd'hui
+            </Button>
+            <Button
+              className="h-[38px] rounded-full bg-[linear-gradient(100deg,var(--sun),var(--tangerine)_60%,var(--coral))] px-4 font-extrabold text-primary-foreground shadow-glow max-sm:h-8 max-sm:px-3 max-sm:text-[13px]"
+              onClick={() => openPanel({ mode: 'add' })}
+            >
+              Ajouter un festival
+            </Button>
+            <Button ref={peopleButton} variant="outline" className="text-foreground max-sm:px-2 max-sm:text-[13px]" onClick={openPeople}>
+              Personnes
+            </Button>
+          </div>
+          {/* The sunset band is its own strip, so the header's computed background stays dusk. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-(image:--sunset-gradient)" />
+        </header>
 
-      <FestivalPanel open={peopleOpen} onOpenChange={(open) => (open ? openPeople() : closePeople())} title="Personnes" returnFocus={returnFocus}>
-        <PeopleScreen
-          people={data.people}
-          attendance={data.attendance}
-          onAdd={(values) => addPerson(values) !== null}
-          onUpdate={updatePerson}
-          onDelete={deletePerson}
-        />
-      </FestivalPanel>
-    </div>
+        <main className="flex min-h-0 flex-1 flex-col px-4">
+          <RollingCalendar
+            ref={calendar}
+            festivals={data.festivals}
+            people={data.people}
+            attendance={data.attendance}
+            freshFestivalId={freshFestivalId}
+            onSelectRange={(startDate, endDate) => openPanel({ mode: 'add', startDate, endDate })}
+            onFestivalClick={(festivalId) => openPanel({ mode: 'view', festivalId })}
+            onMoveFestival={moveDates}
+          />
+        </main>
+
+        <FestivalPanel
+          open={open}
+          onOpenChange={(open) => !open && closePanel()}
+          title={title}
+          action={
+            viewed &&
+            shownPanel?.mode === 'view' && (
+              <Button variant="outline" size="sm" onClick={() => setPanel({ mode: 'edit', festivalId: viewed.id })}>
+                <PencilIcon />
+                Modifier
+              </Button>
+            )
+          }
+          returnFocus={returnFocus}
+        >
+          {shownPanel?.mode === 'add' && (
+            <FestivalForm
+              defaultValues={{ startDate: shownPanel.startDate ?? '', endDate: shownPanel.endDate ?? '' }}
+              people={data.people}
+              defaultAttendees={person ? [person.id] : []}
+              onSubmit={(values, attendeeIds) => {
+                const id = addFestival(values, attendeeIds)
+                if (!id) return
+                setAddedFestivalId(id)
+                closePanel()
+              }}
+              onCancel={closePanel}
+              onManagePeople={managePeople}
+            />
+          )}
+          {viewed && shownPanel?.mode === 'edit' && (
+            <FestivalForm
+              key={viewed.id}
+              defaultValues={festivalToForm(viewed)}
+              people={data.people}
+              defaultAttendees={attendees.map((p) => p.id)}
+              onSubmit={(values, attendeeIds) => {
+                if (updateFestival(viewed.id, values, attendeeIds)) setPanel({ mode: 'view', festivalId: viewed.id })
+              }}
+              onCancel={() => setPanel({ mode: 'view', festivalId: viewed.id })}
+              onManagePeople={managePeople}
+            />
+          )}
+          {viewed && shownPanel?.mode === 'view' && (
+            <FestivalCard
+              key={viewed.id}
+              festival={viewed}
+              attendees={attendees}
+              people={data.people}
+              me={person}
+              onSaveAttendees={(personIds) => setAttendees(viewed.id, personIds)}
+              onToggleAttendance={() => toggleAttendance(viewed.id)}
+              onChooseIdentity={(personId) => {
+                // They pressed "Je viens": mark them unless they already are.
+                if (setMe(personId)) markComing(viewed.id, personId)
+              }}
+              onManagePeople={managePeople}
+              onDelete={() => {
+                if (deleteFestival(viewed.id)) closePanel()
+              }}
+            />
+          )}
+        </FestivalPanel>
+
+        <FestivalPanel open={peopleOpen} onOpenChange={(open) => (open ? openPeople() : closePeople())} title="Personnes" returnFocus={returnFocus}>
+          <PeopleScreen
+            people={data.people}
+            attendance={data.attendance}
+            onAdd={(values) => addPerson(values) !== null}
+            onUpdate={updatePerson}
+            onDelete={deletePerson}
+          />
+        </FestivalPanel>
+      </div>
+      {loader !== 'gone' && <PageLoader leaving={loader === 'leaving'} onGone={loaderGone} />}
+    </>
   )
 }

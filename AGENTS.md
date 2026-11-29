@@ -64,7 +64,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 - Éviter les fonctions définies dans d'autres fonctions quand une fonction de module nommée suffit.
 - Avant d'ajouter du code, chercher si un helper existant couvre déjà le besoin (`src/domain/dates.ts`, `src/lib/utils.ts`, `tests/e2e/helpers.ts`).
 - Textes visibles en français ; les libellés du contrat UI ne changent pas sans mettre à jour `contracts/ui.md` et les tests.
-- Style visuel volontairement neutre (Tailwind + shadcn/ui par défaut) jusqu'à la PR de design.
+- Style Golden Hour : couleurs, polices, rayons, ombres et durées uniquement depuis les tokens de `src/index.css` et leur miroir `src/domain/golden-hour.ts` ; aucune couleur en dur dans `src/features/` ni `src/App.tsx` (constitution V, ADR-0005).
 
 ## Generated Code Objectives
 

@@ -16,7 +16,7 @@ description: Run the Playwright end-to-end tests of festival-friend-tracker (pro
 
 Pour tout changement frontend (règle de `AGENTS.md`, « Testing Guidelines ») :
 1. `npm run e2e` : tout doit passer.
-2. `npm run screenshots` : captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812). Si un état touché n'a pas de capture, l'ajouter dans `tests/e2e/screenshots.spec.ts`.
+2. `npm run screenshots` : captures de chaque écran et état touchés en desktop (1280×800 et 1920×1080) et téléphone (375×812). Si un état touché n'a pas de capture, l'ajouter dans `tests/e2e/screenshots.spec.ts`.
 3. Ouvrir chaque capture concernée (outil Read) : mise en page, débordement à 375 px, libellés français, focus, lisibilité.
 4. Corriger ce qui ne va pas et recommencer depuis l'étape 1 jusqu'à ce que ce soit propre.
 
@@ -25,7 +25,7 @@ Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement
 ## Commandes disponibles
 
 ### `npm run e2e` - suite fonctionnelle (à préférer avant un commit)
-Tous les tests sauf `@screenshots` et `@perf`, projets `desktop` (1280×800) et `phone` (375×812).
+Tous les tests sauf `@screenshots`, `@perf` et `@bench`, projets `desktop` (1280×800) et `phone` (375×812).
 ```bash
 npm run e2e
 
@@ -40,17 +40,21 @@ npx playwright test -g "Je viens"
 Données figées (`tests/e2e/fixtures.ts`, date 1 juin 2027), chaque état aux deux tailles.
 ```bash
 npm run screenshots
-ls test-results/screenshots/    # <état>-desktop.png, <état>-phone.png
+ls test-results/screenshots/    # <état>-desktop.png, <état>-desktop-1920.png, <état>-phone.png
 ```
+`shoot()` attend `document.fonts.ready`, deux images (une copie 1920 garde les mêmes scènes, donc `data-scenes-ready` reste vrai : sans ces images la passe de mesure n'a pas encore redessiné et une scène animée sort étirée) et `scenesReady` (dès que `scene-overlay` existe), puis copie chaque état desktop en 1920×1080. Pour une capture prise bouton enfoncé, passer `{ large: false }` et ajouter une passe « at 1920×1080 » au test (voir 06, 19, 20) ; au-delà de trois captures par test, découper le test (le délai de 30 s ne s'allonge pas).
 Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI terminé.
 
 ### `npm run perf` - performance sur le build de production
-`vite build`, puis `E2E_PREVIEW=1` sert `dist/` sur le port 4173 et lance `@perf` avec un seul worker.
+`vite build`, puis `node scripts/check-bundle.mjs` (lit `dist/.vite/manifest.json` ; échoue si `three`, ou le moteur de scènes une fois créé, est atteignable depuis l'entrée sans `import()` dynamique ; argument optionnel : autre répertoire de build), puis `E2E_PREVIEW=1` sert `dist/` sur le port 4173 et lance `@perf` avec un seul worker.
 ```bash
 npm run perf
 ```
 - Un autre `vite preview` de ce projet (même sur un autre port) bloque celui de Playwright (« Found another Vite preview process ») : l'arrêter, ou lancer le sien avec `--bypass-lock`.
 - Dans un test `@perf`, ne pas attendre avec `getByText` : chaque essai lit le texte des ~735 cellules du calendrier et ce temps est mesuré. Préférer un sélecteur CSS ciblé (`[data-sonner-toast]`) ou une mesure dans la page.
+- `perf.spec.ts` (T061) : `reducedMotion: 'no-preference'` et `trace: 'off'` pour tout le fichier (la trace photographie le DOM à chaque action et ajoutait ~150 ms par chargement) ; « load to first bar » horodaté par la page (boucle rAF + `page.exposeFunction`), pas par les relances de `expect` (paliers de 100 / 250 / 500 ms) ; attente de `data-scene-state="running"` (desktop, après `hoverStage` sur une scène visible depuis T090) ou `off` (phone) avant défilement et glisser ; SC-011 compare la médiane des 5 à `BASELINE_MEDIAN × 1,10` par projet.
+- Comparer à la référence SC-011 sous la même charge : un worktree jetable du commit de référence (`git worktree add --detach <scratchpad>/base 24b4d16`, `npm ci` dedans), on y recopie la fonction de mesure, puis on alterne `E2E_PREVIEW=1 npx playwright test --grep "load, scroll" --workers 1` entre ce worktree et le dépôt (après un `vite build` de chaque côté). Supprimer le worktree ensuite (`git worktree remove`).
+- `pkill -f "vite preview"` tue aussi le shell qui lance la commande (sa ligne contient le motif) : arrêter un `preview` par le PID que donne `ss -ltnp`.
 
 ### Règle de choix
 
@@ -63,9 +67,22 @@ npm run perf
 
 ## Notes
 
-- Serveur : `playwright.config.ts` lance `npm run dev -- --port 5173 --strictPort` et réutilise un serveur déjà ouvert sur 5173 (hors CI). Ne pas tuer le serveur de dev de l'utilisateur.
+- Ports : avant un run, vérifier que 5173 (dev) et 4173 (preview, `npm run perf`) sont libres : `ss -ltnp | grep -E ':5173|:4173'`. Un serveur d'une autre session servirait le run à sa place (ancien code, autre `node_modules/.vite`).
+- Serveur : `playwright.config.ts` lance `npm run dev -- --port 5173 --strictPort` et réutilise un serveur déjà ouvert sur 5173 (hors CI). Ne pas tuer le serveur de dev de l'utilisateur. Si 5173 est pris par une autre session, ne pas le réutiliser : config temporaire (hors dépôt) qui étend `playwright.config.ts` avec `baseURL` et `webServer` sur un autre port, `reuseExistingServer: false` et `npm run dev -- --port <p> --strictPort --bypass-lock` (Vite refuse sinon un second serveur du même projet).
 - Locale : `locale: 'fr-FR'` ne suffit pas pour les champs date et heure ; la config passe `LANG=fr_FR.UTF-8` et `LANGUAGE=fr` au navigateur. Ne pas retirer ces variables.
-- Tags : `@screenshots` et `@perf` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`.
+- Loader de page (T082) : sur desktop avec `reducedMotion: 'no-preference'`, `page-loader` couvre la page jusqu'au premier `data-scenes-ready="true"` (ou 5 s de temps de page, ou le premier appui) ; il est `pointer-events: none`, les clics passent. Une capture attend qu'il ait disparu (`settled`, `shootDriven`).
+- Verrou de commande Vite : un autre processus Vite de ce projet fait échouer le `webServer` (« Found another Vite dev process ») ; arrêter l'autre processus, ou lancer un serveur privé avec `--bypass-lock` (voir Serveur).
+- Mouvement : `reducedMotion: 'reduce'` par défaut (runs déterministes). Une spec qui mesure une animation se met en `test.use({ reducedMotion: 'no-preference' })` en tête de fichier ou de `describe` (`f3-motion`, `perf`, blocs de `f3-gags-card`, `f3-robust`, `screenshots`), jamais en changeant la config ; pour basculer en cours de test, `page.emulateMedia({ reducedMotion })`.
+- WebGL : `launchOptions.args: ['--enable-unsafe-swiftshader']` donne un contexte WebGL2 en headless sans GPU. Ne pas retirer ce flag : le Chromium actuel a encore un repli SwiftShader implicite, mais `f3-webgl-smoke.spec.ts` (desktop) attrapera sa disparition.
+- Sans WebGL : `disableWebGL(page)` avant `page.goto` (script d'init, `getContext('webgl'|'webgl2')` renvoie `null`). Perte de contexte : `loseContext(page)` puis `restoreContext(page)` (extension `WEBGL_lose_context` du `scene-canvas`, gardée sur `window` car un contexte perdu ne la rend plus).
+- Captures : toujours par `shoot()` (1280×800 + copie 1920×1080 en desktop, 375×812 en phone) ou `shootDriven()` sur horloge installée ; une capture écrite à la main attend d'abord `scenesReady(page)` (ou `driveUntil` sur `data-scenes-ready` si l'horloge est en pause).
+- Scènes : lire l'état sur `scene-overlay` (`sceneState`, `scenesReady`), jamais sur le canvas (seule exception : `cellsShowingPixels` de `f3-robust`, captures de cellules vides contre une scène restée affichée) ; `isSceneEngineRequest` couvre les URL du serveur de dev et celles du build `E2E_PREVIEW=1`. Un test qui veut des scènes `running` stables (mouvement autorisé) part de `seed(page, { clock: 'install' })` et avance l'horloge par pas de 100 ms tant qu'une condition n'est pas vraie (`driveUntil` de `helpers.ts`, budget compté en temps de page, 50 pas par défaut, pas en temps réel : sous six workers un seul `runFor(100)` qui compile les shaders peut durer plusieurs secondes et épuisait un `expect.poll`) : depuis T061 le gouverneur compte aussi les images en retard, et avec six workers SwiftShader il passerait en `still` en quelques secondes. Gouverneur : envelopper `performance.now` (saut de 20 ms par appel : au-dessus des 12 ms de budget, sous les 48 ms qui sautent le niveau 1) puis `page.clock.runFor` (test « slow frames »).
+- Micro-animations (`f3-motion`) : durée par `getAnimations({ subtree: true })` et `effect.getComputedTiming().endTime`, lue dans un `page.waitForFunction` dès la première image où l'animation existe (une pulsation de 500 ms peut être finie au tour suivant sous six workers), fin par `Promise.all(anims.map(a => a.finished))` dans `page.evaluate` (les animations CSS ignorent `page.clock`) ; le `scale` Tailwind 4 ne touche pas `transform`, mesurer la boîte ; sur phone, `page.mouse.down` suffit à poser `:active`.
+- Survol pour animer (T090) : mouvement autorisé, une scène du calendrier n'anime que survolée, après une intro de ~2,5 s. Un `running` stable demande donc un survol sur horloge installée (`hoverStage` / `hoverUntilActive` de `helpers.ts`, `data-stage-active` via `stageActive`) ; `calmScenes` (appui sur l'en-tête des jours) termine l'intro tout de suite. La carte anime toujours ; un festival ajouté joue ~3 s et un saut ~2 s sans survol. Spec : `f3-hover.spec.ts` ; capture `34-stage-easing`.
+- Lancer une seule capture avec `npx playwright test ... --grep '<état>'` vide `test-results/` (donc les autres captures) ; passer `--output <autre dossier>` pour garder la série complète.
+- Gags (`f3-gags-card`) : lire `data-gag-at`, `page.evaluate(() => performance.now())`, puis `page.clock.fastForward(gagAt * 1000 - pageNow)` et `runFor(500)` (temps rAF absolu modulo 600 s) ; jamais `runFor(600_000)` scènes en marche. Après `page.reload()` l'horloge garde `performance.now` : sauter au même gag une boucle de 600 s plus loin. Fin du gag : `fastForward(2900)` + `runFor(100)`, pas `runFor(3000)` (~6 s de SwiftShader). Capture d'un `card-stage` animé (31) : `shootDriven` sur horloge installée. Ordre de la carte : `MutationObserver` installé avant le clic sur `[data-testid=card-stage]`.
+- `three` est pré-bundlé (`optimizeDeps: { include: ['three'] }` dans `vite.config.ts`) : sinon le premier `import()` du moteur fait réoptimiser Vite et recharger la page en plein test. Après tout changement de dépendances (`npm install` qui touche `package-lock.json`, mise à jour de `three`), arrêter le serveur de dev, `rm -rf node_modules/.vite`, puis relancer les e2e.
+- Tags : `@screenshots`, `@perf` et `@bench` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`. `npm run bench` lance le banc des scènes (`tests/e2e/perf-scenes.spec.ts`, build servi, desktop, un worker) qui rapporte dans `test-results/perf-scenes.json` sans jamais échouer sur un chiffre.
 - Installation des navigateurs : `npx playwright install chromium`. Sur une distribution que Playwright ne reconnaît pas (ici LMDE 7, détectée comme ubuntu20.04), forcer la plateforme :
   ```bash
   PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 npx playwright install chromium

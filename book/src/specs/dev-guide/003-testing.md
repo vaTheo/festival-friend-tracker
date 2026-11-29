@@ -17,40 +17,202 @@ npx vitest run tests/unit/store.test.ts   # un fichier
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots ni @perf
+npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf ni @bench
 ```
 
 - Une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`.
 - Données et date figées par `seed()` (`tests/e2e/fixtures.ts`, aujourd'hui = 1 juin 2027).
+  `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
+  aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
+- Scènes (feature 003) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
+  `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`, et depuis T090
+  `hoverStage`, `hoverUntilActive`, `calmScenes`, `stageActive`). L'état se lit sur
+  `scene-overlay`, jamais sur le canvas. Seule exception : `cellsShowingPixels` de `f3-robust`
+  compare des captures de l'intérieur des cellules d'une semaine sans festival (une scène restée sur
+  le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` s'appelle avant `page.goto` (script
+  d'init qui fait renvoyer `null` à `getContext('webgl'|'webgl2')`) ; `loseContext(page)` perd le
+  contexte du `scene-canvas` par `WEBGL_lose_context` et garde l'extension pour `restoreContext`.
+  Toute capture attend des scènes prêtes : `shoot()` appelle `scenesReady(page)`, `shootDriven()`
+  (horloge installée en pause, où une attente seule ne verrait jamais d'image) avance par
+  `driveUntil` jusqu'à `data-scenes-ready="true"` ; une capture écrite à la main fait de même. `isSceneEngineRequest` reconnaît le moteur sous les deux
+  formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
+  et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
+- Survol pour animer (T090, desktop, mouvement autorisé) : une scène du calendrier n'anime que
+  sous la souris ou le stylet, après une intro de ~2,5 s où toutes jouent ; un festival ajouté
+  (~3 s), le saut d'un participant (~2 s) et la scène de la carte animent sans survol. Un test qui
+  attend `data-scene-state="running"` survole donc d'abord une scène sur horloge installée
+  (`hoverStage`, ou `hoverUntilActive`, qui re-vise à chaque pas parce qu'une restauration tardive
+  du défilement peut décaler les rangées sous un pointeur immobile) ; `calmScenes` (appui sur
+  l'en-tête des jours) termine l'intro tout de suite et garde les images du démarrage bon marché.
+  Chaque marqueur porte `data-stage-active="true"` quand sa scène bouge (`stageActive`).
+  `f3-hover` couvre l'intro puis le calme, la seule scène survolée qui anime puis revient à son
+  image immobile, le festival ajouté joué sans survol, et les clics et glisser sous survol.
+  Lancer une seule capture par `npx playwright test … --grep` vide `test-results/` : passer
+  `--output` vers un autre dossier pour garder la série complète.
+- `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet
+  caché, semaine vide), accessibilité de l'overlay, ordre de chargement du moteur, impression et
+  gouverneur. Même en `clock: 'fixed'`, le faux `performance` de `page.clock` n'a pas de Resource
+  Timing : l'ordre des requêtes s'horodate côté Node. Le gouverneur se teste en comptant des images :
+  horloge installée en cours de test, `performance.now` qui saute à chaque appel, `page.clock.runFor`.
+- `f3-motion` (Story 3) vérifie les micro-animations en `reducedMotion: 'no-preference'` : les
+  animations CSS ne suivent pas `page.clock`, on lit `getAnimations({ subtree: true })` et la fin de
+  chacune par `effect.getComputedTiming().endTime` (≤ 1000 ms), lue dans un `waitForFunction` dès la
+  première image où l'animation existe, puis on attend leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
+  des barres est comparé à un onglet en mouvement réduit.
+- `f3-gags-card` (Story 5) vérifie les gags et la scène de la carte. Gag : horloge installée,
+  mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
+  page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)` ; jamais
+  `runFor(600_000)` pendant que les scènes tournent. Un second test (séparé depuis T090 : deux
+  passages survolés avec deux gags et un rechargement dépassaient 30 s sous six workers) ouvre la
+  page sur une horloge avancée de 60 s avant `page.goto` (les premiers gags tombent entre 20 et
+  60 s) : la page a donc déjà dépassé `gagAt`, et le test saute au même gag une boucle de 600 s plus
+  loin (`at + ceil((now − at) / 600 000) × 600 000 − now`). L'identité de `data-gag-at` après
+  `page.reload()` est vérifiée par `f3-scenes` « reload gives identical stages ». La fin du gag se vérifie par
+  `fastForward(2900)` puis `runFor(100)` : faire tourner chaque image des 3 s coûtait ~6 s de
+  SwiftShader par passage et dépassait le délai de 30 s sous six workers. Sous mouvement réduit, aucun `data-gag` après `runFor(600_000)` (mode immobile, pas de
+  boucle). Carte : un `MutationObserver` posé avant le clic note la première valeur de
+  `data-scenes-ready` du `card-stage` et si le titre et « Qui vient » étaient déjà là quand elle
+  passe à `true` ; phone et sans WebGL : dégradé seul, prêt tout de suite, sans canvas.
+- Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
+  utilisés par `f2-edit-drag` et `f3-scenes-input`.
+- Pendant la feature 003, une spec `f3-*` ou un test unitaire écrit avant son implémentation peut
+  rester rouge jusqu'à la tâche qui l'implémente (« Green rule » de
+  `specs/003-golden-hour-design/tasks.md`) ; tout le reste doit être vert.
 - Locale `fr-FR`, fuseau `Europe/Paris`, et `LANG=fr_FR.UTF-8` pour les champs date et heure.
-- Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà.
+- Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Avant un
+  run, vérifier que 5173 et 4173 sont libres (`ss -ltnp | grep -E ':5173|:4173'`) : un serveur
+  d'une autre session servirait le run à sa place. Un autre serveur Vite de ce projet bloque aussi
+  le démarrage d'un second (« Found another Vite dev process ») ; dans ce cas, lancer Playwright avec
+  une config temporaire sur un autre port et `--bypass-lock` plutôt que d'arrêter le serveur d'autrui.
+- `prefers-reduced-motion: reduce` par défaut (`use.reducedMotion` dans `playwright.config.ts`) :
+  les runs sont déterministes et moins coûteux ; une spec qui mesure le mouvement le réactive
+  avec `test.use({ reducedMotion: 'no-preference' })`.
+  Sous reduced motion, `src/index.css` coupe les animations à `0.01ms` et les transitions à `0s` :
+  avec l'horloge figée de `seed()`, une transition non nulle sur `*` ne se termine jamais et laisse
+  des styles intermédiaires (lignes du calendrier à une hauteur périmée). Ne pas remettre de durée
+  de transition non nulle dans ce bloc.
+- Chromium est lancé avec `--enable-unsafe-swiftshader` : sans GPU en headless, SwiftShader
+  fournit le contexte WebGL2 des scènes (feature 003). Le Chromium actuel de Playwright le fait
+  encore sans le flag ; il est gardé pour le jour où ce repli implicite disparaîtra, et
+  `f3-webgl-smoke.spec.ts` le détectera alors.
+- `three` est pré-bundlé par le serveur de dev (`optimizeDeps: { include: ['three'] }` dans
+  `vite.config.ts`) : importé seulement à la demande, il ferait sinon recharger la page en plein
+  test (« new dependencies optimized »). Après tout changement de dépendances (`npm install` qui
+  modifie `package-lock.json`, mise à jour de `three`), arrêter le serveur de dev, supprimer
+  `node_modules/.vite` une fois, puis relancer les e2e.
 - Rapport HTML : `npx playwright show-report`.
 
 ## Boucle de captures
 
 ```bash
-npm run screenshots  # -> test-results/screenshots/<état>-desktop.png et -phone.png
+npm run screenshots  # -> test-results/screenshots/<état>-desktop.png, -desktop-1920.png et -phone.png
 ```
 
-Chaque état est capturé aux deux tailles : calendrier vide, rempli, défilé de 3 mois,
+Chaque état est capturé en 1280×800 et 375×812, et chaque état desktop aussi en 1920×1080
+(feature 003) : `shoot()` attend les polices (`document.fonts.ready`) et les scènes
+(`scenesReady`, dès que `scene-overlay` existe), capture, passe en 1920×1080, capture
+`<état>-desktop-1920.png`, puis revient à la taille d'avant. Les états pris bouton de souris
+enfoncé (06, 19, 20) ne sont pas redimensionnés en plein geste : ces tests ont une seconde passe
+« at 1920×1080 ». États : calendrier vide, rempli, défilé de 3 mois,
 formulaire, erreurs, sélection de plage, fiche, après « Je viens », choix d'identité,
 écran Personnes, confirmation de suppression, bannière d'erreur de stockage ; puis
 (feature 002) formulaire de modification, choix de « Qui vient » (fiche et formulaire,
 liste vide, liste longue), en-tête avec un nom long et, en desktop seulement, barre en
 cours de déplacement ou d'étirement et les toasts « déplacé », « Dates impossibles » et
-« Impossible d'annuler ». Le calendrier et la fiche sont aussi capturés en 1920×1080.
+« Impossible d'annuler ». Le bloc 22 (calendrier et fiche ouverts directement en 1920×1080)
+reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
+cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
+14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
+avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`, horloge installée, intro terminée
+par `calmScenes` puis une scène survolée, T090) et une scène à mi-retour vers son image immobile
+après la sortie du pointeur (34-stage-easing, desktop) ; aucune scène sur phone.
+Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation
+d'un point (29) en 1280, 1920 et phone, toast « déplacé » avec l'icône « Annuler » (30, desktop :
+le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freezeAnimations` les
+met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 28 et 29 tournent
+horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
+qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
+Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : le plafond carte du genre, 16 danseurs, 8 artistes ou 9 campeurs, sous la
+pastille des dates, phone : dégradé seul), aussi par `shootDriven` sur horloge installée : le
+gouverneur lit alors le temps de la page, et six workers chargés ne peuvent plus réduire la scène à
+3 personnages avant la capture. `shoot()` attend aussi `data-scenes-ready="true"` sur un
+`card-stage` ouvert (07, 13, 14, 21, 22b).
+Loader de page (T082) : sur desktop avec mouvement autorisé, `page-loader` couvre la page jusqu'aux
+scènes prêtes ; `settled` (donc `shoot()`) et `shootDriven()` attendent qu'il ait disparu. Seule
+exception, `33-page-loader` (desktop, horloge installée en pause, animations figées à 1,1 s)
+n'attend pas `scenesReady`, sinon le loader serait déjà parti.
+`shoot()` attend deux images avant la copie 1920 : la même série de scènes garde
+`data-scenes-ready` vrai, et une scène animée serait sinon capturée étirée.
 Pour tout changement d'UI, ouvrir chaque image concernée avant de déclarer le travail
 terminé (constitution, principe IV).
+
+En local, `playwright.config.ts` limite les e2e à 6 workers : chaque worker lance Chromium avec
+WebGL SwiftShader, et au-delà le CPU sature et les tests de glisser 001/002 dépassent leur délai.
+On baisse le parallélisme plutôt que d'augmenter les délais.
 
 ## Performance
 
 ```bash
-npm run perf         # vite build, puis @perf sur le build servi en 4173, un worker
+npm run perf         # vite build, puis scripts/check-bundle.mjs, puis @perf sur le build servi en 4173, un worker
 ```
+
+`scripts/check-bundle.mjs` lit `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
+`three` est atteint depuis l'entrée par des imports statiques, ou, dès qu'il existe, si le moteur
+de scènes n'est pas chargé par un `import()` dynamique. Un argument optionnel désigne un autre
+répertoire de build (`node scripts/check-bundle.mjs /tmp/dist`).
 
 Vérifie SC-004 : avec 50 festivals et 10 personnes, défilement et ouverture d'une fiche
 en moins d'une seconde. En desktop, mesure aussi le déplacement et l'étirement d'une
 barre (pas le plus lent, et temps entre le relâchement et le toast affiché, mesuré dans
 la page). Les mesures sont jointes au rapport Playwright et affichées dans la console.
+« load to first bar » est mesuré 5 fois, chaque fois sur une page neuve, et la valeur retenue
+est la médiane (un seul échantillon est trop bruité) ; chaque pas de défilement est aussi
+journalisé. La référence de la feature 003 est notée dans
+`specs/003-golden-hour-design/perf-baseline.md`.
+
+Depuis T061 (feature 003, SC-011) :
+
+- tout `perf.spec.ts` tourne avec `reducedMotion: 'no-preference'` (scènes animées, le pire cas)
+  et `trace: 'off'` : la trace photographie le DOM à chaque action, ce qui ajoutait ~150 ms par
+  chargement et grandissait avec le nombre de nœuds ;
+- « load to first bar » est horodaté par la page elle-même (boucle rAF qui teste la visibilité de
+  la barre, puis `page.exposeFunction` pour lire l'heure côté Node, `page.clock` faussant celle de
+  la page) : les relances de `expect` (100 / 250 / 500 ms) arrondissaient un écart de 50 ms à un
+  palier entier ;
+- SC-011 : la médiane des 5 doit rester ≤ `BASELINE_MEDIAN × 1,10`, une constante par projet
+  (desktop 631 ms, phone 658 ms) recopiée de `perf-baseline.md`, mesurée sur le code T003 avec la
+  même méthode et la même charge machine ;
+- avant la boucle de défilement et avant le glisser, le test survole une scène visible
+  (`hoverStage`, T090) et attend `data-scene-state="running"` en desktop (`off` sur phone, où les scènes ne tournent pas sous 768 px), et `data-scenes-ready`
+  avant le glisser : on mesure le geste sur des scènes qui tournent, pas le démarrage paresseux du
+  moteur ;
+- si un budget casse, corriger la cause (passe de mesure, mémoïsation, gouverneur), jamais le
+  budget ; comparer avec la référence sous la même charge (relancer la référence en alternance si
+  besoin, voir `perf-baseline.md`).
+
+## Banc des scènes (`@bench`)
+
+```bash
+npm run bench        # vite build, puis tests/e2e/perf-scenes.spec.ts sur le build servi en 4173, desktop, un worker
+```
+
+`tests/e2e/perf-scenes.spec.ts` (passe d'optimisation Three.js) **rapporte** et n'échoue jamais sur
+un chiffre : résultats dans la console, les annotations du test et `test-results/perf-scenes.json`
+(une clé par test). Il porte le tag `@bench`, hors de `npm run e2e` et de `npm run perf` (plusieurs
+minutes). Tout est mesuré de l'extérieur : appels WebGL2 enveloppés (draws, triangles, `useProgram`,
+uniforms, objets GL vivants par contexte calendrier ou fiche), rappels rAF chronométrés, tâches
+longues, CPU par processus (CDP `SystemInfo.getProcessInfo`, processus GPU compris : SwiftShader y
+rastérise), tas JS et nœuds DOM (CDP `Performance.getMetrics`), et `renderer.info` via
+`canvas.__fftSceneInfo()`, défini seulement sous automatisation (`navigator.webdriver`).
+
+Tests : chargement (3 échantillons, gouverneur réel), images animées (50 festivals, juin, semaine
+Hadra ; gouverneur figé au niveau 0), bascule « Je viens » fiche ouverte, mémoire après deux allers-retours de
+6 mois de défilement (T091 : croissance des objets GL rapportée pour chacun, `secondTrip` dans
+`perf-scenes.json` ; un second trajet qui grandit encore signale une fuite). Deux pièges : `page.clock` remplace `performance` par une horloge arrondie
+à la milliseconde et remplace `requestAnimationFrame`, d'où deux scripts d'init (avant et après
+`seed()`) ; sous SwiftShader le gouverneur passe en `still` ~2 s après `ready`, d'où des fenêtres
+d'images où l'horodatage rAF avance de 34 ms par image (ralenti, même travail GL par image).
+Comparer avant/après sur 3 exécutions (médianes) et sous la même charge machine ; les chiffres de la
+passe sont dans `specs/003-golden-hour-design/perf-baseline.md` « Three.js optimisation pass ».
 
 Scénarios manuels : [001 quickstart.md](../../../../specs/001-festival-calendar-ui/quickstart.md), [002 quickstart.md](../../../../specs/002-fullpage-edit-participants/quickstart.md).

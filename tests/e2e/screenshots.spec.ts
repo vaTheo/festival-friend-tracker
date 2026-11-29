@@ -1,19 +1,130 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { emptyData, festivals, seed, seedData } from './fixtures'
-import { bars, scrollToWeek } from './helpers'
+import { bigData, emptyData, festivals, seed, seedData } from './fixtures'
+import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
-// every state at 1280×800 (desktop project) and 375×812 (phone project).
+// every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
+// 1920×1080 copy of every desktop state, `<name>-desktop-1920.png`.
 // Run with `npm run screenshots`; images land in test-results/screenshots/.
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
-async function shoot(page: Page, name: string) {
+const LARGE = { width: 1920, height: 1080 }
+
+/** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
+async function settled(page: Page) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  // A resize keeps the same stages, so readiness stays true: two frames let the measure pass (queued
+  // by the ResizeObserver) redraw at the new size, or running scenes are captured stretched (T062).
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  // The overlay lands with T042; until then there is no scene to wait for.
+  if ((await page.locator('[data-testid="scene-overlay"]').count()) > 0) await scenesReady(page)
+  // T073: an open festival card waits for its stage (scene drawn on desktop, gradient at once otherwise).
+  const stage = page.getByTestId('card-stage')
+  if ((await stage.count()) > 0) await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
+  // T082: the page loader fades out once the scenes are ready; the capture shows the calendar, not the fade.
+  await expect(page.getByTestId('page-loader')).toHaveCount(0)
+}
+
+/** `<name>-phone.png`, `<name>-desktop.png`, or `<name>-desktop-1920.png` when the desktop page is 1920 wide. */
+function shotPath(page: Page, name: string): string {
+  const project = test.info().project.name
+  const suffix = project === 'desktop' && page.viewportSize()?.width === LARGE.width ? 'desktop-1920' : project
+  return `test-results/screenshots/${name}-${suffix}.png`
+}
+
+interface ShootOptions {
+  large?: boolean
+  /** Runs right before each capture, e.g. to pause an animation midway again after a resize. */
+  prepare?: () => Promise<void>
+}
+
+async function shoot(page: Page, name: string, { large = true, prepare }: ShootOptions = {}) {
   // Let sheet and dialog animations finish.
   await page.waitForTimeout(400)
-  const project = test.info().project.name
-  await page.screenshot({ path: `test-results/screenshots/${name}-${project}.png` })
+  await settled(page)
+  await prepare?.()
+  await page.screenshot({ path: shotPath(page, name) })
+  const size = page.viewportSize()
+  // Desktop states also at 1920×1080, unless already at that size or mid-gesture: a resize under a
+  // held mouse button moves the bars away from the pointer (those tests run a 1920 pass of their own).
+  if (!large || test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
+  await page.setViewportSize(LARGE)
+  await settled(page)
+  await prepare?.()
+  await page.screenshot({ path: shotPath(page, name) })
+  // Back to the project size so the rest of the test runs on the layout it was written for.
+  await page.setViewportSize(size)
+  await settled(page)
+}
+
+// Midway times (ms) of the Story 3 captures: rise 450 ms with rays at their brightest, pulse
+// 500 ms, toast and icon 700 ms (motion tokens in src/index.css).
+const SUNRISE_AT = 220
+const PULSE_AT = 200
+const TOAST_AT = 350
+// Page loader: the 2.4 s sunrise is nearly done, the sun sits just above the horizon line.
+const LOADER_AT = 1100
+const FRESH = '[data-testid="festival-bar"][data-fresh]'
+const PULSE = '[data-testid="attendee-dot"][data-pulse]'
+
+/** Pauses every animation of `locator`'s elements (pseudo-elements included) at `at` ms; returns how many. */
+async function freezeAnimations(locator: Locator, at: number): Promise<number> {
+  return locator.evaluateAll((nodes, time) => {
+    const all = nodes.flatMap((node) => node.getAnimations({ subtree: true }))
+    for (const animation of all) {
+      animation.pause()
+      animation.currentTime = time
+    }
+    return all.length
+  }, at)
+}
+
+/**
+ * From now on, pauses at `at` ms the animations of any element matching `selector` the moment it
+ * appears (MutationObserver, so even a 500 ms pulse that starts and ends inside one heavy `runFor`
+ * is caught). Call before the action that starts the animation.
+ */
+async function freezeOnAppear(page: Page, selector: string, at: number) {
+  await page.evaluate(
+    ({ selector, at }) => {
+      const freeze = () => {
+        for (const el of document.querySelectorAll(selector)) {
+          for (const animation of el.getAnimations({ subtree: true })) {
+            if (animation.playState === 'paused') continue
+            animation.pause()
+            animation.currentTime = at
+          }
+        }
+      }
+      new MutationObserver(freeze).observe(document.body, { subtree: true, childList: true, attributes: true })
+    },
+    { selector, at },
+  )
+}
+
+/**
+ * `shoot` for a page on the installed, paused clock: frames only run inside `runFor`, so `settled`'s
+ * rAF wait would never resolve. Frames are driven until the scenes are drawn, then `freeze` runs again.
+ */
+async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>) {
+  const capture = async () => {
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    const overlay = page.locator('[data-testid="scene-overlay"]')
+    await driveUntil(page, () => overlay.getAttribute('data-scenes-ready'), 'true')
+    await driveUntil(page, () => page.getByTestId('page-loader').count(), 0)
+    await freeze()
+    await page.screenshot({ path: shotPath(page, name) })
+  }
+  await capture()
+  const size = page.viewportSize()
+  if (test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
+  await page.setViewportSize(LARGE)
+  // A resize keeps readiness true: two driven frames let the measure pass redraw at the new size.
+  await page.clock.runFor(100)
+  await capture()
+  await page.setViewportSize(size)
 }
 
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
@@ -25,6 +136,36 @@ async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
 async function openHellfest(page: Page) {
   await bars(page, festivals.hellfest.id).first().click()
   await expect(dialog(page)).toBeVisible()
+}
+
+/** Hellfest card with the attendee picker open and Léa ticked, not saved yet. */
+async function pickLea(page: Page) {
+  await openApp(page)
+  await openHellfest(page)
+  await dialog(page).getByRole('button', { name: 'Choisir' }).click()
+  await dialog(page).getByRole('checkbox', { name: 'Léa' }).click()
+  await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+}
+
+/**
+ * Puts `monday`'s week on the top row. Desktop: waits until each festival of `stages` has a stage
+ * of that kind (any kind when null), so the capture is not taken on the previous scroll position's
+ * markers. Phone: scenes stay off below 768 px, the same week is captured without any stage.
+ */
+async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
+  await scrollToWeek(page, monday)
+  await expect(page.getByTestId('calendar-month-label')).toHaveText(month)
+  if (test.info().project.name !== 'desktop') {
+    await scenesReady(page)
+    await expect(page.getByTestId('scene-stage')).toHaveCount(0)
+    return
+  }
+  await expect
+    .poll(async () => {
+      const shown = await sceneStages(page)
+      return stages.filter(([id, kind]) => !shown.some((s) => s.festivalId === id && (!kind || s.kind === kind)))
+    })
+    .toEqual([])
 }
 
 test.describe('screenshots @screenshots', () => {
@@ -63,27 +204,34 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '05-form-errors')
   })
 
-  test('06 range selection', async ({ page }, testInfo) => {
-    await openApp(page)
-    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
-    if (testInfo.project.name === 'phone') {
-      // First tap: the hint shows until the last day is tapped.
-      await cell('2027-06-15').click()
-      await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
-      await shoot(page, '06-range-selection')
-      await cell('2027-06-17').click()
-    } else {
-      const a = (await cell('2027-06-15').boundingBox())!
-      const b = (await cell('2027-06-17').boundingBox())!
-      await page.mouse.move(a.x + a.width / 2, a.y + a.height - 10)
-      await page.mouse.down()
-      await page.mouse.move(b.x + b.width / 2, b.y + b.height - 10, { steps: 5 })
-      await shoot(page, '06-range-selection')
-      await page.mouse.up()
-    }
-    await expect(dialog(page).getByLabel('Date de début')).toHaveValue('2027-06-15')
-    await shoot(page, '06b-range-prefilled-form')
-  })
+  // A drag is tied to the layout it started on, so the desktop drag has its own 1920 pass.
+  for (const viewport of [null, LARGE]) {
+    test(`06 range selection${viewport ? ' at 1920×1080' : ''}`, async ({ page }, testInfo) => {
+      const phone = testInfo.project.name === 'phone'
+      test.skip(phone && !!viewport, 'the phone has one size')
+      if (viewport) await page.setViewportSize(viewport)
+      await openApp(page)
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      if (phone) {
+        // First tap: the hint shows until the last day is tapped.
+        await cell('2027-06-15').click()
+        await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
+        await shoot(page, '06-range-selection')
+        await cell('2027-06-17').click()
+      } else {
+        const a = (await cell('2027-06-15').boundingBox())!
+        const b = (await cell('2027-06-17').boundingBox())!
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height - 10)
+        await page.mouse.down()
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height - 10, { steps: 5 })
+        await shoot(page, '06-range-selection', { large: false })
+        await page.mouse.up()
+      }
+      await expect(dialog(page).getByLabel('Date de début')).toHaveValue('2027-06-15')
+      await expect(dialog(page).getByLabel('Date de fin')).toHaveValue('2027-06-17')
+      await shoot(page, '06b-range-prefilled-form', { large: false })
+    })
+  }
 
   test('07 festival card', async ({ page }) => {
     await openApp(page)
@@ -147,12 +295,13 @@ test.describe('screenshots @screenshots', () => {
   })
 
   test('14 card attendee picker', async ({ page }) => {
-    await openApp(page)
-    await openHellfest(page)
-    await dialog(page).getByRole('button', { name: 'Choisir' }).click()
-    await dialog(page).getByRole('checkbox', { name: 'Léa' }).click()
-    await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
+    await pickLea(page)
     await shoot(page, '14-card-attendee-picker')
+  })
+
+  // Split from 14: six captures with the 1920 copies are too many for one test's time budget.
+  test('14b card after save', async ({ page }) => {
+    await pickLea(page)
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
     await expect(dialog(page).getByRole('button', { name: 'Choisir' })).toBeVisible()
     await shoot(page, '14b-card-after-save')
@@ -204,40 +353,44 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // Story 3 (002): drag and stretch are desktop only.
-  test('19 bar drag and move toast', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
-    await openApp(page)
-    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
-    const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
-    const from = (await cell('2027-06-18').boundingBox())!
-    const to = (await cell('2027-06-25').boundingBox())!
-    const y = bar.y + bar.height / 2
-    await page.mouse.move(from.x + from.width / 2, y)
-    await page.mouse.down()
-    await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
-    await shoot(page, '19-bar-mid-drag')
-    await page.mouse.up()
-    await expect(page.getByText('« Hellfest » déplacé du 25/06 au 28/06')).toBeVisible()
-    await shoot(page, '19b-after-move-toast')
-  })
+  for (const viewport of [null, LARGE]) {
+    test(`19 bar drag and move toast${viewport ? ' at 1920×1080' : ''}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
+      if (viewport) await page.setViewportSize(viewport)
+      await openApp(page)
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
+      const from = (await cell('2027-06-18').boundingBox())!
+      const to = (await cell('2027-06-25').boundingBox())!
+      const y = bar.y + bar.height / 2
+      await page.mouse.move(from.x + from.width / 2, y)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
+      await shoot(page, '19-bar-mid-drag', { large: false })
+      await page.mouse.up()
+      await expect(page.getByText('« Hellfest » déplacé du 25/06 au 28/06')).toBeVisible()
+      await shoot(page, '19b-after-move-toast', { large: false })
+    })
 
-  test('20 bar stretch and impossible dates', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'stretching bars is desktop only')
-    const nightOwl = { ...festivals.nuitsSonores, id: 'f-night-owl', name: 'Night Owl', startDate: '2027-06-23', endDate: '2027-06-24', startTime: '22:00', endTime: '04:00' }
-    await openApp(page, { data: { ...seedData, festivals: [...seedData.festivals, nightOwl] } })
-    const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
-    const bar = (await bars(page, nightOwl.id).first().boundingBox())!
-    const shift = (await cell('2027-06-23').boundingBox())!.x - (await cell('2027-06-24').boundingBox())!.x
-    const edge = { x: bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
-    await page.mouse.move(edge.x, edge.y)
-    await shoot(page, '20-bar-edge-hover')
-    await page.mouse.down()
-    await page.mouse.move(edge.x + shift, edge.y, { steps: 10 })
-    await shoot(page, '20b-bar-mid-stretch')
-    await page.mouse.up()
-    await expect(page.getByText('Dates impossibles')).toBeVisible()
-    await shoot(page, '20c-dates-impossibles')
-  })
+    test(`20 bar stretch and impossible dates${viewport ? ' at 1920×1080' : ''}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'stretching bars is desktop only')
+      if (viewport) await page.setViewportSize(viewport)
+      const nightOwl = { ...festivals.nuitsSonores, id: 'f-night-owl', name: 'Night Owl', startDate: '2027-06-23', endDate: '2027-06-24', startTime: '22:00', endTime: '04:00' }
+      await openApp(page, { data: { ...seedData, festivals: [...seedData.festivals, nightOwl] } })
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      const bar = (await bars(page, nightOwl.id).first().boundingBox())!
+      const shift = (await cell('2027-06-23').boundingBox())!.x - (await cell('2027-06-24').boundingBox())!.x
+      const edge = { x: bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
+      await page.mouse.move(edge.x, edge.y)
+      await shoot(page, '20-bar-edge-hover', { large: false })
+      await page.mouse.down()
+      await page.mouse.move(edge.x + shift, edge.y, { steps: 10 })
+      await shoot(page, '20b-bar-mid-stretch', { large: false })
+      await page.mouse.up()
+      await expect(page.getByText('Dates impossibles')).toBeVisible()
+      await shoot(page, '20c-dates-impossibles', { large: false })
+    })
+  }
 
   test('23 undo refused', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
@@ -271,6 +424,182 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '23-undo-refused')
   })
 
+  // 003 Story 2 (T047): sky windows must sit inside their days, under bars and day chips, never
+  // over the weekday header. The phone captures the same weeks with scenes off.
+  test('24 scenes in June', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-06-07', 'juin 2027', [
+      [festivals.nuitsSonores.id, null],
+      [festivals.hellfest.id, 'river'],
+    ])
+    await shoot(page, '24-scenes-june')
+  })
+
+  test('25 scenes across a week boundary', async ({ page }) => {
+    await openApp(page)
+    // Hellfest (Fri 18 → Mon 21) has one stage per week row; Download under it on 20–21 June.
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await shoot(page, '25-scenes-crossing-week')
+  })
+
+  test('26 dancefloor scene', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'dancefloor']])
+    await shoot(page, '26-scene-dancefloor')
+  })
+
+  // T051: Rock en Seine (27–29 August) is the fixture that rolls circus (tasks.md, T038 table).
+  test('26b circus scene', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-08-23', 'août 2027', [[festivals.rockEnSeine.id, 'circus']])
+    await shoot(page, '26b-scene-circus')
+  })
+
+  // T052: Hellfest (camping) is river by rule; its week of 14 June shows the lagoon and campers.
+  test('26c river scene', async ({ page }) => {
+    await openApp(page)
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await shoot(page, '26c-scene-river')
+  })
+
+  // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
+  test('27 scenes without WebGL', async ({ page }) => {
+    await disableWebGL(page)
+    await openApp(page)
+    const expected = test.info().project.name === 'desktop' ? 'unsupported' : 'off'
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', expected)
+    await shoot(page, '27-scenes-no-webgl')
+  })
+
+  // T061: the SC-004 volume with scenes animated, the case the perf budgets must hold under.
+  test.describe('scenes animated', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    // T073 (Story 5): the card stage animated on desktop (the kind's card cap under the dates pill); phone
+    // keeps the sunset gradient only. Installed clock: the governor reads page time, so six busy
+    // workers cannot step the card scene down to 3 characters before the capture.
+    test('31 card stage', async ({ page }) => {
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      const stage = dialog(page).getByTestId('card-stage')
+      await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
+    })
+
+    // T090: a calendar stage animates while hovered; the pointer rests on the first one. Installed
+    // clock, as 31: on the real clock six busy workers stepped the governor down to still mode during
+    // the intro, and a hover then animates nothing.
+    test('32 fifty festivals', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
+      await seed(page, { clock: 'install', data: bigData(), me: 'p0' })
+      await page.goto('/')
+      await driveUntil(page, () => page.getByTestId('festival-bar').count().then((n) => n > 0), true)
+      await calmScenes(page)
+      await driveUntil(page, async () => (await sceneStages(page)).length > 0, true)
+      const [first] = await sceneStages(page)
+      await hoverStage(page, first.festivalId, first.segment)
+      await driveUntil(page, () => sceneState(page), 'running')
+      await shootDriven(page, '32-fifty-festivals', () => page.clock.runFor(100))
+    })
+
+    // T090: Hellfest's stage a fifth of a second after the pointer left, easing back to its still
+    // picture (live scene slowing under the fading-in still one); its neighbours stay still.
+    test('34 stage easing', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes and hover are desktop only')
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await calmScenes(page)
+      await scrollToWeek(page, '2027-06-14')
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id), true)
+      await hoverStage(page, festivals.hellfest.id, 0)
+      await driveUntil(page, () => sceneState(page), 'running')
+      await page.clock.runFor(500)
+      await page.mouse.move(1, 1)
+      await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
+    })
+  })
+
+  // T082: the festive page loader, sun most of the way up over the mandala. Desktop only: the phone
+  // never shows it. The paused clock keeps the scenes from getting ready (no idle callback, no frame),
+  // so the loader stays; its CSS animations are paused at a fixed time, like the micro-animations.
+  test.describe('page loader', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('33 page loader', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      const loader = page.getByTestId('page-loader')
+      await expect(loader).toBeVisible()
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      await freezeAnimations(loader, LOADER_AT)
+      await page.screenshot({ path: shotPath(page, '33-page-loader') })
+      await page.setViewportSize(LARGE)
+      await freezeAnimations(loader, LOADER_AT)
+      await page.screenshot({ path: shotPath(page, '33-page-loader') })
+    })
+  })
+
+  // 003 Story 3 (T069): micro-animations caught midway. CSS animations ignore `page.clock` (R12), so
+  // each one is paused at a fixed time through the Web Animations API, again before every capture.
+  test.describe('micro-animations midway', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('28 sunrise midway', async ({ page }) => {
+      // Installed paused clock: the app's 1.5 s fallback that ends the sunrise only runs inside `runFor`.
+      await seed(page, { clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+      const form = dialog(page)
+      await form.getByLabel('Nom', { exact: true }).fill('Fête du Soleil')
+      await form.getByLabel('Date de début', { exact: true }).fill('2027-06-02')
+      await form.getByLabel('Date de fin', { exact: true }).fill('2027-06-04')
+      await freezeOnAppear(page, FRESH, SUNRISE_AT)
+      await form.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(dialog(page)).toHaveCount(0)
+      const fresh = page.locator(FRESH)
+      await driveUntil(page, () => fresh.count().then((n) => n > 0), true)
+      await shootDriven(page, '28-sunrise-midway', () => freezeAnimations(fresh, SUNRISE_AT))
+    })
+
+    test('29 dot pulse', async ({ page }) => {
+      await seed(page, { clock: 'install', me: 'p-lea' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      await freezeOnAppear(page, PULSE, PULSE_AT)
+      await dialog(page).getByRole('button', { name: 'Je viens' }).click()
+      const pulse = page.locator(PULSE)
+      await expect(pulse.first()).toBeAttached()
+      // The frozen ring outlives the sheet: the capture shows it on the calendar, not behind the panel.
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+      await shootDriven(page, '29-dot-pulse', () => freezeAnimations(pulse, PULSE_AT))
+    })
+
+    test('30 toast undo', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'the move toast comes from a drag, desktop only')
+      await openApp(page)
+      const cell = (date: string) => page.locator(`[role=cell][data-date="${date}"]`)
+      const bar = (await bars(page, festivals.hellfest.id).first().boundingBox())!
+      const from = (await cell('2027-06-18').boundingBox())!
+      const to = (await cell('2027-06-25').boundingBox())!
+      const y = bar.y + bar.height / 2
+      await page.mouse.move(from.x + from.width / 2, y)
+      await page.mouse.down()
+      await page.mouse.move(to.x + to.width / 2, y + to.y - from.y, { steps: 10 })
+      await page.mouse.up()
+      const toast = page.locator('[data-sonner-toast]', { hasText: '« Hellfest » déplacé du 25/06 au 28/06' })
+      await expect(toast).toBeVisible()
+      // Hovering pauses the 6 s toast timer.
+      await toast.hover()
+      await shoot(page, '30-toast-undo', { prepare: () => freezeAnimations(toast, TOAST_AT).then(() => undefined) })
+    })
+  })
+
   test('21 card header with a long name', async ({ page }) => {
     const longName = 'Festival international des musiques du monde de Saint-Jean-de-Luz'
     const data: AppData = {
@@ -290,8 +619,8 @@ test.describe('screenshots 1920×1080 @screenshots', () => {
   test('22 large screen', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'one large-screen set is enough')
     await openApp(page)
-    await shoot(page, '22-filled-calendar-1920')
+    await shoot(page, '22-filled-calendar')
     await openHellfest(page)
-    await shoot(page, '22b-festival-card-1920')
+    await shoot(page, '22b-festival-card')
   })
 })

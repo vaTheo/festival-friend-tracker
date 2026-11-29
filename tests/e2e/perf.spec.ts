@@ -1,44 +1,21 @@
-import { expect, test, type Page } from '@playwright/test'
-import type { AppData, Festival, Person } from '../../src/domain/types'
-import { seed } from './fixtures'
-import { scroller } from './helpers'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { bigData, seed } from './fixtures'
+import { hoverStage, sceneStages, scenesReady, scroller } from './helpers'
 
 // T048 / SC-004: with 50 festivals and 10 people, scrolling and opening a card
 // respond in under 1 second. Timings are attached to the report. Run with
 // `npm run perf` (production build, one worker); `npm run e2e` leaves it out
 // because timings on a busy dev server say little.
 
-const colors = ['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
+// 003 R17: scenes animated (motion allowed) is the worst case the budgets must hold under. No trace:
+// it snapshots the DOM at every action, which added ~150 ms per load and grows with the node count (T061).
+test.use({ reducedMotion: 'no-preference', trace: 'off' })
 
-function bigData(): AppData {
-  const people: Person[] = colors.map((color, i) => ({ id: `p${i}`, name: `Personne ${i + 1}`, color }))
-  const festivals: Festival[] = []
-  const attendance: AppData['attendance'] = []
-  for (let i = 0; i < 50; i++) {
-    // One festival starting every 5 days from mid-May 2027, 1 to 4 days long.
-    const start = new Date(Date.UTC(2027, 4, 15 + i * 5))
-    const end = new Date(start.getTime() + (i % 4) * 86_400_000)
-    const iso = (d: Date) => d.toISOString().slice(0, 10)
-    festivals.push({
-      id: `f${i}`,
-      name: `Festival numéro ${i + 1}`,
-      startDate: iso(start),
-      endDate: iso(end),
-      startTime: null,
-      endTime: null,
-      camping: i % 2 === 0,
-      musicStyle: 'Rock',
-      volunteering: false,
-      eventUrl: null,
-      ticketUrl: null,
-      notes: '',
-      createdAt: '2027-05-01T10:00:00.000Z',
-      updatedAt: '2027-05-01T10:00:00.000Z',
-    })
-    for (let p = 0; p < (i % 10) + 1; p++) attendance.push({ festivalId: `f${i}`, personId: `p${p}` })
-  }
-  return { version: 1, people, festivals, attendance }
-}
+// SC-011: "Before" medians of 5 at 24b4d16 (T003 code), re-measured by T061 with the frame-stamped
+// load below under the same machine load; see specs/003-golden-hour-design/perf-baseline.md.
+// The median after 003 may be at most 10 % slower.
+const BASELINE_MEDIAN: Record<string, number> = { desktop: 631, phone: 658 }
+const SC011_FACTOR = 1.1
 
 async function timed(fn: () => Promise<unknown>): Promise<number> {
   const start = Date.now()
@@ -46,7 +23,7 @@ async function timed(fn: () => Promise<unknown>): Promise<number> {
   return Date.now() - start
 }
 
-function record(name: string, ms: number) {
+function record(name: string, ms: number | string) {
   test.info().annotations.push({ type: 'timing', description: `${name}: ${ms} ms` })
   console.log(`[${test.info().project.name}] ${name}: ${ms} ms`)
 }
@@ -54,30 +31,96 @@ function record(name: string, ms: number) {
 const bar = (page: Page, id: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${id}"]`).first()
 
-test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) @perf', async ({ page }) => {
+/**
+ * The hovered stage runs, or the governor already stepped to still mode (level 2: nothing animates,
+ * hover or not; SwiftShader gets there within seconds of the intro). Either way the gesture is
+ * measured on the engine's real render state, not on its lazy boot (T061, T090).
+ */
+async function hoveredSceneSettled(page: Page) {
+  const overlay = page.getByTestId('scene-overlay')
+  const canvas = page.getByTestId('scene-canvas')
+  await expect
+    .poll(async () => (await overlay.getAttribute('data-scene-state')) === 'running' || (await canvas.getAttribute('data-scene-detail')) === '2')
+    .toBe(true)
+}
+
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+
+/** Page side of `loadToFirstBar`: reports the first animation frame where bar `id` is visible. */
+function watchFirstBar(id: string) {
+  const win = window as Window & { __fftFirstBar?: () => void }
+  const check = () => {
+    const el = document.querySelector(`[data-testid="festival-bar"][data-festival-id="${id}"]`)
+    if (el?.checkVisibility({ visibilityProperty: true })) win.__fftFirstBar?.()
+    else requestAnimationFrame(check)
+  }
+  requestAnimationFrame(check)
+}
+
+/**
+ * Opens a fresh seeded page and returns the ms from navigation to the first visible bar. Stamped by
+ * the page on the frame it shows up (node-side clock, `page.clock` fakes the page's): `expect`'s
+ * 100 / 250 / 500 ms re-polls would round a 50 ms change up to a whole step (T061).
+ */
+async function loadToFirstBar(context: BrowserContext): Promise<number> {
+  const fresh = await context.newPage()
+  await seed(fresh, { data: bigData(), me: 'p0' })
+  let shownAt = 0
+  await fresh.exposeFunction('__fftFirstBar', () => {
+    shownAt ||= Date.now()
+  })
+  await fresh.addInitScript(watchFirstBar, 'f3')
+  const start = Date.now()
+  await fresh.goto('/')
+  await expect(bar(fresh, 'f3')).toBeVisible()
+  await expect.poll(() => shownAt).toBeGreaterThan(0)
+  await fresh.close()
+  return shownAt - start
+}
+
+test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) @perf', async ({ context, page }) => {
+  // 003 R17: one wall-clock sample is too noisy (it moves with machine load), so the value is the
+  // median of 5 fresh pages, compared with the T003 baseline (SC-011).
+  const samples: number[] = []
+  for (let i = 0; i < 5; i++) samples.push(await loadToFirstBar(context))
+  samples.forEach((ms, i) => record(`load to first bar sample ${i + 1}`, ms))
+  const loadMedian = median(samples)
+  record('load to first bar (median of 5)', loadMedian)
+  const baseline = BASELINE_MEDIAN[test.info().project.name]
+  expect(baseline, 'no SC-011 baseline for this project').toBeDefined()
+  expect(loadMedian).toBeLessThanOrEqual(baseline * SC011_FACTOR)
+
   await seed(page, { data: bigData(), me: 'p0' })
-  record(
-    'load to first bar',
-    await timed(async () => {
-      await page.goto('/')
-      await expect(bar(page, 'f3')).toBeVisible()
-    }),
-  )
+  await page.goto('/')
+  await expect(bar(page, 'f3')).toBeVisible()
+  // Scroll only once a scene animates under the pointer (desktop, T090: a calendar stage animates while
+  // hovered), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
+  // the stage under it animates at every step. Below 768 px the scenes stay off and the overlay says so.
+  if (test.info().project.name === 'desktop') {
+    await scenesReady(page)
+    const [first] = await sceneStages(page)
+    await hoverStage(page, first.festivalId, first.segment)
+    await hoveredSceneSettled(page)
+  } else {
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'off')
+    // The wheel scrolls what is under the pointer: put it on the calendar (desktop already is).
+    const box = (await scroller(page).boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  }
 
   // Scroll a week at a time for 3 months; each step shows its new weeks within 1 s.
-  const box = (await scroller(page).boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  let slowest = 0
+  const steps: number[] = []
   for (let step = 0; step < 13; step++) {
     const before = await scroller(page).evaluate((el) => el.scrollTop)
-    slowest = Math.max(
-      slowest,
+    steps.push(
       await timed(async () => {
         await page.mouse.wheel(0, 96)
         await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(before)
       }),
     )
   }
+  record('scroll steps', steps.join(' / '))
+  const slowest = Math.max(...steps)
   record('slowest scroll step', slowest)
   expect(slowest).toBeLessThan(1000)
   await expect(page.getByTestId('calendar-month-label')).toHaveText(/^(août|septembre) 2027$/)
@@ -159,11 +202,16 @@ test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3)
   await page.goto('/')
   // f5: 9–10 June 2027; f6: 14–16 June 2027.
   await expect(bar(page, 'f5')).toBeVisible()
+  // As the scroll loop: measure the gesture on running scenes, not on the engine's lazy boot (first
+  // builds and shader compiles), which otherwise lands mid-drag and made one step ~1.2 s (T061). The
+  // pointer rests on f5's bar, inside its stage: that stage animates while hovered (T090).
+  await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scenes-ready', 'true')
 
   const barBox = (await bar(page, 'f5').boundingBox())!
   const from = { x: (await cellCenter(page, '2027-06-09')).x, y: barBox.y + barBox.height / 2 }
   const shift = (await cellCenter(page, '2027-06-16')).y - (await cellCenter(page, '2027-06-09')).y
   await page.mouse.move(from.x, from.y)
+  await hoveredSceneSettled(page)
   await page.mouse.down()
   const dragStep = await slowestStep(page, from, { x: from.x, y: from.y + shift }, 10)
   record('slowest drag step', dragStep)

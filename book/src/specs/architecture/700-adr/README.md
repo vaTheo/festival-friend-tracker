@@ -7,5 +7,8 @@ and in `SUMMARY.md` in the same change.
 |-----|----------|--------|
 | [ADR-0001](ADR-0001-fullcalendar-rolling-day-grid.md) | FullCalendar day grid over a long range for the rolling calendar | Accepted |
 | [ADR-0002](ADR-0002-localstorage-and-cross-tab-sync.md) | `localStorage` document and cross-tab sync | Accepted |
-| [ADR-0003](ADR-0003-shadcn-ui.md) | shadcn/ui for the interface | Accepted |
+| [ADR-0003](ADR-0003-shadcn-ui.md) | shadcn/ui for the interface | Accepted (neutral-styling consequence superseded by ADR-0005) |
 | [ADR-0004](ADR-0004-desktop-drag-editing.md) | Drag and stretch bars on desktop only, with an undo toast | Accepted |
+| [ADR-0005](ADR-0005-golden-hour-design-tokens.md) | Golden Hour design tokens: `src/index.css` plus the drift-tested `src/domain/golden-hour.ts`, no colour literals in UI code | Accepted |
+| [ADR-0006](ADR-0006-webgl-scene-overlay.md) | One WebGL overlay canvas for the decorative scenes | Accepted |
+| [ADR-0007](ADR-0007-scene-draw-batching.md) | Scene draw batching: one shared lit scene, instanced characters, baked rigid props, pixel-diff gate | Accepted |

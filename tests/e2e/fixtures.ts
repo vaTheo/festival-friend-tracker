@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import type { AppData, Festival } from '../../src/domain/types'
+import type { AppData, Festival, Person } from '../../src/domain/types'
 
 /** "Today" for every seeded test: Tuesday 1 June 2027, noon local time. */
 export const SEED_NOW = new Date(2027, 5, 1, 12, 0, 0)
@@ -77,6 +77,14 @@ export const festivals = {
     endTime: '23:30',
     musicStyle: 'Jazz',
   }),
+  // Alone in the week of 12–18 July so earlier specs are unaffected (003 research R16).
+  hadra: festival({
+    id: 'f-hadra',
+    name: 'Hadra Trance Festival',
+    startDate: '2027-07-14',
+    endDate: '2027-07-18',
+    musicStyle: 'Psytrance',
+  }),
   rockEnSeine: festival({
     id: 'f-rock-en-seine',
     name: 'Rock en Seine',
@@ -98,8 +106,42 @@ export const seedData: AppData = {
     { festivalId: festivals.eurockeennes.id, personId: people.theo.id },
     { festivalId: festivals.eurockeennes.id, personId: people.lea.id },
     { festivalId: festivals.eurockeennes.id, personId: people.sam.id },
+    { festivalId: festivals.hadra.id, personId: people.lea.id },
     { festivalId: festivals.rockEnSeine.id, personId: people.lea.id },
   ],
+}
+
+const bigColors = ['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
+
+/** SC-004 volume: 50 festivals from mid-May 2027 and 10 people (perf and screenshot 32). */
+export function bigData(): AppData {
+  const people: Person[] = bigColors.map((color, i) => ({ id: `p${i}`, name: `Personne ${i + 1}`, color }))
+  const festivals: Festival[] = []
+  const attendance: AppData['attendance'] = []
+  for (let i = 0; i < 50; i++) {
+    // One festival starting every 5 days from mid-May 2027, 1 to 4 days long.
+    const start = new Date(Date.UTC(2027, 4, 15 + i * 5))
+    const end = new Date(start.getTime() + (i % 4) * 86_400_000)
+    const iso = (d: Date) => d.toISOString().slice(0, 10)
+    festivals.push({
+      id: `f${i}`,
+      name: `Festival numéro ${i + 1}`,
+      startDate: iso(start),
+      endDate: iso(end),
+      startTime: null,
+      endTime: null,
+      camping: i % 2 === 0,
+      musicStyle: 'Rock',
+      volunteering: false,
+      eventUrl: null,
+      ticketUrl: null,
+      notes: '',
+      createdAt: '2027-05-01T10:00:00.000Z',
+      updatedAt: '2027-05-01T10:00:00.000Z',
+    })
+    for (let p = 0; p < (i % 10) + 1; p++) attendance.push({ festivalId: `f${i}`, personId: `p${p}` })
+  }
+  return { version: 1, people, festivals, attendance }
 }
 
 export const emptyData: AppData = { version: 1, festivals: [], people: [], attendance: [] }
@@ -113,6 +155,12 @@ export interface SeedOptions {
   me?: string | null
   /** Frozen "now". Default: `SEED_NOW`. */
   now?: Date
+  /**
+   * `'fixed'` (default): only `Date` is frozen, timers and rAF run normally.
+   * `'install'`: fake timers paused at `now`, so a test drives rAF and
+   * `performance.now` with `page.clock.runFor` / `fastForward` (003 R12).
+   */
+  clock?: 'fixed' | 'install'
 }
 
 /**
@@ -121,8 +169,13 @@ export interface SeedOptions {
  * tab, so reloading the page keeps whatever the app saved since.
  */
 export async function seed(page: Page, options: SeedOptions = {}): Promise<void> {
-  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW } = options
-  await page.clock.setFixedTime(now)
+  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed' } = options
+  if (clock === 'install') {
+    await page.clock.install({ time: now })
+    await page.clock.pauseAt(now)
+  } else {
+    await page.clock.setFixedTime(now)
+  }
   await page.addInitScript(
     ({ raw, me }) => {
       if (sessionStorage.getItem('fft:e2e-seeded')) return

@@ -5,7 +5,7 @@ React so unit tests run fast; the UI is grouped by feature.
 
 ## `src/`
 
-- `main.tsx`: mounts `App` and loads `index.css` (Tailwind, shadcn theme, Geist font).
+- `main.tsx`: mounts `App` and loads `index.css`: Tailwind, the Golden Hour tokens (mirrored in `domain/golden-hour.ts`, see [Golden Hour Tokens](040-golden-hour-tokens.md)), the bundled latin Shrikhand and Bricolage Grotesque fonts.
 - `App.tsx`: layout (header, calendar, panels; exactly the window height), opens and closes panels, returns focus to the control that opened them, shows the move toasts and runs "Annuler".
 - `domain/`: pure TypeScript.
   - `types.ts`: `Festival`, `Person`, `Attendance`, `AppData`, `DATA_VERSION`.
@@ -13,23 +13,54 @@ React so unit tests run fast; the UI is grouped by feature.
   - `dates.ts`: `YYYY-MM-DD` arithmetic through UTC midnight, French formatting.
   - `rows.ts`: week row height from the space left under the header (72 px, 64 px on phone, to 160 px).
   - `palette.ts`: the 12 person colours. `id.ts`: UUIDs, also outside secure contexts.
+  - `golden-hour.ts`: the Golden Hour colour constants, `CSS_TOKENS` (CSS token → hex, drift-tested against `index.css`) and the canvas-only palettes (skies, water, outfits, skin, hair, pants).
+  - `contrast.ts`: WCAG `luminance`, `contrast` and `pickText` (ink, white or none on given stops).
+  - `bar-colors.ts`: `BAR_PAIRS` (10 wristband gradient pairs from the Golden Hour constants) and `barColors(festivalId)` (pair `fnv1a(id) % 10`, text ink or white).
+  - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and gags; never `Math.random` for visuals, so a festival looks the same on every load.
+  - `stage-layout.ts`: where scenes go, from measured boxes. `coveredDays` (days inside a festival, also used to drop the weekend tint), `weekIndex` (segment number of a week row for a festival), `stageSpans` (per row, the widest run of cells a festival's bars own, dropped under 72 × 56 px).
+  - `scene-spec.ts`: `sceneSpec(input)`, the pure seeded description of one stage (kind, sky, characters, props, gags). The kind is drawn from `fnv1a(festivalId)` alone, so every row and the card stage of a festival share it; the rest from `fnv1a(id + ':' + segment)` in a fixed order (data-model.md "SceneSpec"). `isPsyStyle` and `sceneKind` hold the camping / psytrance rules.
 - `storage/store.ts`: the only module that touches `localStorage`.
   - Pure transforms `(data: AppData) => AppData`: `addFestival` and `updateFestival` (with the ticked people, in one write), `deleteFestival`, `toggleAttendance`, `markComing`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `deletePerson`.
   - `createAppStore(storage, now)`: a small external store; `update()` re-reads the stored document, applies the change, writes it whole, and rolls back if the write fails.
   - `useAppData()`: React hook over `useSyncExternalStore`.
 - `features/calendar/`
-  - `RollingCalendar.tsx`: FullCalendar day grid over a long `visibleRange` inside a scroll container; widens the range near either end; desktop drag selection and phone two-tap selection; desktop drag and stretch of bars ([ADR-0004](700-adr/ADR-0004-desktop-drag-editing.md)). Its FullCalendar options are kept stable, since a changed option re-renders every rendered week.
+  - `RollingCalendar.tsx`: FullCalendar day grid over a long `visibleRange` inside a scroll container; rows refit when the scroller or the weekday header resizes (a web font landing after the first layout), keeping the last scrolled week in place; widens the range near either end; desktop drag selection and phone two-tap selection; desktop drag and stretch of bars ([ADR-0004](700-adr/ADR-0004-desktop-drag-editing.md)). Its FullCalendar options are kept stable, since a changed option re-renders every rendered week.
+  - `grid-dom.ts`: DOM reads on the day grid (`visibleTop` below the sticky weekday header, `topWeek` = Monday of the first visible row), shared by the calendar's scroll position and the scene overlay's measure pass.
   - `range.ts`: initial range (26 weeks back, 79 ahead), `widenRange` (+26 weeks), month label of a week.
   - `FestivalBar.tsx` + `dots.ts`: bar content, name then dots and "+N" fitted to the bar width.
   - `MonthLabel.tsx`, `useDragAutoScroll.ts`: sticky month label, auto-scroll while dragging a selection or a bar near an edge.
-- `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
+- `features/scenes/`: the Golden Hour scene overlay (spec 003 Story 2, see [Scene Overlay](050-scene-overlay.md)).
+  - `measure.ts`: `measureGrid(scroller)`, the one DOM read pass per layout. From `topWeek` it walks the visible week rows (stops at the first row starting below the scroller), and returns the 7 cell boxes of each row (`rowMonday` from the first cell), the box of every `festival-bar` with its festival id, and the lowest bar bottom per row. Boxes are relative to the scroller; empty bars (collapsed behind "+N") and bars hidden by `visibility` (FullCalendar's measuring copies) are skipped; it never writes to the DOM.
+  - `useStages.ts`: dirty flags (scroll, resize, grid mutations, data, and the calendar's explicit `markStagesDirty` signal on drop, stretch and range growth) → one animation frame of `measureGrid` → `stageSpans` → cached `sceneSpec`; returns `{ stages, viewTop } | null`. `hideStagesOf(scroller, id)` hides a moving festival's stage during a drag or stretch.
+  - `governor.ts`: the frame-time governor (pure, no `three`): an average of frame cost steps detail from level 0 to 1 (`maxCharacters: 3`, 20 fps) and 2 (still); `detailOf(level)` is shared by the overlay and the card stage (see [Scene Overlay](050-scene-overlay.md#frame-time-governor)).
+  - `gag-mirror.ts`: `reportGag` / `watchGags`, the gag each stage plays now, from the renderer to the overlay's `data-gag` (no React, no `three`, imported by both chunks).
+  - `jump-request.ts`: the attendee jump hand-off (003 R14), without React or DOM so the lazy engine may import it: `addedAttendees` (pure attendance diff), `jumpingCharacters`, and `requestJump` / `takeJump` (a `JumpRequest` held per `SceneSpec` in a `WeakMap`).
+  - `SceneOverlay.tsx`: the `scene-overlay` root (state and readiness on every width), the lazy engine import and state machine, the `scene-canvas` and the invisible `scene-stage` markers. Mounted by `RollingCalendar.tsx` behind the scroller (overlay `z-0`, scroller `z-10` and transparent, wrapper `isolate`, sand on the section, `viewClass="bg-transparent!"`).
+  - `engine/`: the lazy chunk, the only code importing `three` (see [Scene Overlay](050-scene-overlay.md#renderer)).
+    - `scene-engine.ts`: `createSceneEngine(canvas, opts)`, the `running` / `still` / `paused` / `lost` state machine and readiness, scene cache, context restore.
+    - `renderer.ts`: one `WebGLRenderer`, per-stage viewport and scissor below the weekday header, 30 fps rAF loop.
+    - `build-scene.ts`: `buildScene(spec, size?)`, a stage's scene and tilted orthographic camera, sky, ground, prop groups and characters (no renderer, unit-testable).
+    - `characters.ts`: procedural chibis, shared geometries and cached toon materials.
+    - `props.ts`: `Piece` / `KindStage` interfaces and shared background props (lycra canopy and sails, speaker, flags, string-art mandala).
+    - `activities/dancefloor.ts`: dancefloor moves (stomper, arms up, spinner, totem, DJ), the DJ `booth`, prop layout and crowd placement, the `confetti` gag.
+    - `activities/circus.ts`: circus acts (juggler, poi, hoop, stilts, slackline, drums, lyra), each holding its apparatus, around the ring and big top; the `jugglerDrop` and `slacklineFall` gags.
+    - `activities/river.ts`: river and camping kind (tipis on a meadow, campers on the bank, swimmers and a paddler on the lagoon); the `cannonballSplash` gag.
+    - `activities/gags.ts`: the rare-gag schedule read on engine time (`playingGag`, `GAG_S`) and the hand-off from the renderer to the kinds.
+    - `activities/jump.ts`: `createJumps`, the joyful jump of a just-added attendee's character, applied over the activity's pose and undone before its next update.
+    - `shaders.ts`: the sky shader (gradient, retro sun, dunes, rounded window) and the river's water material.
+- `features/festival/`: `FestivalPanel` (Sheet, right on ≥ 640 px, bottom below; header slot for "Modifier"), `FestivalCard` (read mode, "Qui vient", "Je viens"), `CardStage` (the 160 px `card-stage` at the top of the card: sunset gradient, and on desktop with WebGL a second, short-lived scene engine drawing the festival's larger stage; see [Scene Overlay](050-scene-overlay.md#card-stage)), `FestivalForm`, `AttendeePicker` (tick boxes, shared by the card and the form).
 - `features/people/`: `PeopleScreen`, `IdentityPicker`, `PersonDot`.
+- `features/shell/`: `Mandala` (decorative header SVG, two counter-turning string-art webs driven by `--dur-mandala` with Tailwind's `spin` keyframe; needs a `relative overflow-hidden` parent, hidden below 700 px; its web is also exported as `MandalaWeb` for the loader), `PageLoader.tsx` (`usePageLoader` + `PageLoader`: the desktop festive loader of T082, shown until the first scenes-ready, the first pointer down or key press, or 5 s) and `page-ready.ts` (latched first-scenes-ready signal, `markScenesReady` called by `SceneOverlay`, `onScenesReady` read by the loader).
 - `components/ui/`: shadcn/ui components (generated, Checkbox and Sonner included; `form.tsx` written by hand).
-- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px) and `TOUCH_QUERY` (coarse pointer or narrower).
+- `lib/`: `cn()`, `useMediaQuery` with `WIDE_QUERY` (≥ 640 px), `TOUCH_QUERY` (coarse pointer or narrower), `SCENES_QUERY` (≥ 768 px, scenes on), `REDUCED_MOTION_QUERY` (still scenes) and `FINE_POINTER_QUERY` (hover-only effects), `whenIdle` (`when-idle.ts`: bounded idle callback shared by the overlay's lazy engine load and the engine's deferred rebuilds, kept out of the three chunk).
 
 ## `tests/`
 
-- `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf. Rules: `tests/AGENTS.md`.
+- `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf; feature 003 adds the `f3-*` specs (identity, scenes and scene input, WebGL smoke, motion, robustness, offline, gags and card stage). Rules: `tests/AGENTS.md`.
+
+## `scripts/`
+
+- `check-bundle.mjs`: run by `npm run perf` after the production build; reads the Vite manifest and fails if `three` is in the entry's static graph or if `scene-engine.ts` is reached other than through a dynamic import ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)).
 
 ## Data flow
 

@@ -11,6 +11,7 @@ import {
 import { formatDateRange } from '@/domain/dates'
 import type { Festival, Person } from '@/domain/types'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
+import { CardStage } from '@/features/festival/CardStage'
 import { PersonChoices } from '@/features/people/IdentityPicker'
 import { PersonDot } from '@/features/people/PersonDot'
 
@@ -36,9 +37,12 @@ interface FestivalCardProps {
 
 const yesNo = (value: boolean) => (value ? 'Oui' : 'Non')
 
+// Warm white section on the sand panel (003 FR-009); shared by the card blocks.
+const SECTION = 'rounded-2xl bg-card p-4 shadow-xs ring-1 ring-border'
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 py-1.5">
+    <div className="flex justify-between gap-4 py-2">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="text-right font-medium break-words">{children}</dd>
     </div>
@@ -51,7 +55,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-primary underline underline-offset-4"
+      className="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-magenta"
     >
       {children}
     </a>
@@ -86,16 +90,23 @@ export function FestivalCard({
 
   return (
     <div className="grid gap-4 text-sm">
-      <p className="text-base">{formatDateRange(festival)}</p>
+      {/* The dates sit on the stage's dusk sky, outside its aria-hidden box so they stay readable;
+          top-left keeps them off the characters standing at the bottom. */}
+      <div className="relative">
+        <CardStage festival={festival} attendeeColors={attendees.map((p) => p.color)} />
+        <p className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] rounded-xl bg-dusk/85 px-3 py-1.5 text-base font-semibold text-background">
+          {formatDateRange(festival)}
+        </p>
+      </div>
 
-      <dl className="divide-y border-y">
+      <dl className={`${SECTION} divide-y divide-border py-1`}>
         <Row label="Camping">{yesNo(festival.camping)}</Row>
         {festival.musicStyle && <Row label="Style">{festival.musicStyle}</Row>}
         <Row label="Bénévoles recherchés">{yesNo(festival.volunteering)}</Row>
       </dl>
 
       {links.length > 0 && (
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap gap-4 px-1">
           {links.map((link) => (
             <ExternalLink key={link.label} href={link.href}>
               {link.label}
@@ -105,14 +116,14 @@ export function FestivalCard({
       )}
 
       {festival.notes && (
-        <p data-testid="festival-notes" className="whitespace-pre-wrap break-words">
+        <p data-testid="festival-notes" className={`${SECTION} whitespace-pre-wrap break-words`}>
           {festival.notes}
         </p>
       )}
 
-      <section aria-labelledby="qui-vient" className="grid gap-2">
+      <section aria-labelledby="qui-vient" className={`${SECTION} grid gap-3`}>
         <div className="flex items-center justify-between gap-2">
-          <h3 id="qui-vient" className="font-semibold">
+          <h3 id="qui-vient" className="font-display text-lg leading-tight font-normal">
             Qui vient
           </h3>
           {picking === null && (
@@ -143,9 +154,12 @@ export function FestivalCard({
         ) : attendees.length === 0 ? (
           <p className="text-muted-foreground">Personne pour l’instant</p>
         ) : (
-          <ul className="grid gap-1">
+          <ul className="flex flex-wrap gap-2">
             {attendees.map((person) => (
-              <li key={person.id} className="flex items-center gap-2">
+              <li
+                key={person.id}
+                className="flex min-w-0 items-center gap-1.5 rounded-full bg-background py-1 pr-3 pl-1.5 font-medium break-words ring-1 ring-border"
+              >
                 <PersonDot color={person.color} />
                 {person.name}
               </li>
@@ -155,8 +169,8 @@ export function FestivalCard({
       </section>
 
       {picking !== null ? null : askingIdentity && !me ? (
-        <section aria-labelledby="qui-es-tu" className="grid gap-2 rounded-md border p-3">
-          <h3 id="qui-es-tu" className="font-semibold">
+        <section aria-labelledby="qui-es-tu" className="grid gap-2 rounded-2xl bg-card p-4 shadow-glow">
+          <h3 id="qui-es-tu" className="font-display text-lg leading-tight font-normal">
             Qui es-tu ?
           </h3>
           <p className="text-muted-foreground">Choisis ton nom pour dire que tu viens.</p>
@@ -186,7 +200,7 @@ export function FestivalCard({
         </Button>
       )}
 
-      <div className="border-t pt-4">
+      <div className="border-t border-border pt-4">
         <Button variant="outline" className="text-destructive" onClick={() => setConfirmingDelete(true)}>
           Supprimer
         </Button>

@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test'
+import { isDeepStrictEqual } from 'node:util'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 
 export const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
@@ -23,6 +24,45 @@ export async function scrollToWeek(page: Page, monday: string) {
   }, monday)
 }
 
+export type Point = { x: number; y: number }
+
+/** The stored festival `id`. */
+export async function storedFestival(page: Page, id: string) {
+  return (await storedData(page)).festivals.find((f) => f.id === id)!
+}
+
+export async function center(locator: Locator): Promise<Point> {
+  const box = (await locator.boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Point on the festival bar segment, straight above the centre of day `date`. */
+export async function onBar(page: Page, festivalId: string, date: string, segment = 0): Promise<Point> {
+  const bar = (await bars(page, festivalId).nth(segment).boundingBox())!
+  return { x: (await center(dayCell(page, date))).x, y: bar.y + bar.height / 2 }
+}
+
+/** Point just inside the left or right end of a bar segment, where its resize edge is. */
+export async function barEdge(page: Page, festivalId: string, side: 'start' | 'end', segment = 0): Promise<Point> {
+  const bar = (await bars(page, festivalId).nth(segment).boundingBox())!
+  return { x: side === 'start' ? bar.x + 2 : bar.x + bar.width - 2, y: bar.y + bar.height / 2 }
+}
+
+/** `from` moved to the same spot in day `date`'s cell as it had in day `fromDate`'s cell. */
+export async function sameSpotIn(page: Page, from: Point, fromDate: string, date: string): Promise<Point> {
+  const a = (await dayCell(page, fromDate).boundingBox())!
+  const b = (await dayCell(page, date).boundingBox())!
+  return { x: from.x + b.x - a.x, y: from.y + b.y - a.y }
+}
+
+/** Mouse drag in 10 steps, so FullCalendar sees a drag and not a click. */
+export async function drag(page: Page, from: Point, to: Point) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 10 })
+  await page.mouse.up()
+}
+
 /**
  * Dates whose cell has a bar segment of the festival covering its centre,
  * i.e. the days the bar visibly spans.
@@ -42,4 +82,194 @@ export async function barDays(page: Page, festivalId: string): Promise<string[]>
       })
       .map((cell) => cell.dataset.date!)
   }, festivalId)
+}
+
+// --- Scene overlay (feature 003). Tests read the overlay root and its stage markers, never
+// the canvas pixels: the root exists at every width and always mirrors the runtime state.
+
+const sceneOverlay = (page: Page) => page.locator('[data-testid="scene-overlay"]')
+
+/** Waits until every visible stage has drawn since the last stage change (FR-029). */
+export async function scenesReady(page: Page): Promise<void> {
+  // The overlay is aria-hidden and may have no size: wait for attachment, not visibility.
+  await page
+    .locator('[data-testid="scene-overlay"][data-scenes-ready="true"]')
+    .waitFor({ state: 'attached' })
+}
+
+export type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'lost' | 'unsupported'
+
+/** Runtime state read from the overlay root, which exists even when no canvas does. */
+export async function sceneState(page: Page): Promise<SceneState | null> {
+  return (await sceneOverlay(page).getAttribute('data-scene-state')) as SceneState | null
+}
+
+export interface SceneStageMarker {
+  festivalId: string
+  segment: number
+  kind: string
+  characters: number
+  attendeeCharacters: number
+  gagAt: number | null
+  gag: string | null
+  jump: boolean
+  /** The stage animates now: hovered, played, intro or easing back to still (T090). */
+  active: boolean
+  /** Viewport coordinates, like `locator.boundingBox()`. */
+  box: { x: number; y: number; width: number; height: number }
+}
+
+/** Every `scene-stage` marker in DOM order, with its attributes and box. */
+export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
+  return sceneOverlay(page)
+    .locator('[data-testid="scene-stage"]')
+    .evaluateAll((nodes) =>
+      (nodes as HTMLElement[]).map((el) => {
+        const d = el.dataset
+        const r = el.getBoundingClientRect()
+        return {
+          festivalId: d.festivalId ?? '',
+          segment: Number(d.segment),
+          kind: d.sceneKind ?? '',
+          characters: Number(d.characters),
+          attendeeCharacters: Number(d.attendeeCharacters),
+          gagAt: d.gagAt === undefined ? null : Number(d.gagAt),
+          gag: d.gag ?? null,
+          jump: d.jump === 'true',
+          active: d.stageActive === 'true',
+          box: { x: r.x, y: r.y, width: r.width, height: r.height },
+        }
+      }),
+    )
+}
+
+/**
+ * Moves the mouse over the stage of `festivalId` (segment `segment`, else its first marker): on
+ * desktop a calendar stage animates only while hovered (T090). Two moves inside the stage, so a
+ * pointer already resting there (after a reload) still sends a `pointermove`. Waits for nothing:
+ * callers on the paused clock drive frames themselves (`driveUntil`).
+ */
+export async function hoverStage(page: Page, festivalId: string, segment?: number): Promise<SceneStageMarker> {
+  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivalId && (segment === undefined || s.segment === segment))
+  if (!stage) throw new Error(`no scene-stage marker for ${festivalId}`)
+  const { x, y, width, height } = stage.box
+  // The lower half: the stage's own ground, below the bars of its row (a bottom row may be cut).
+  const bottom = Math.min(y + height, (page.viewportSize()?.height ?? Infinity) - 2)
+  const at = { x: x + width / 2, y: y + (bottom - y) * 0.75 }
+  await page.mouse.move(at.x - 4, at.y - 4)
+  await page.mouse.move(at.x, at.y)
+  return stage
+}
+
+/**
+ * Ends the scenes' ~2.5 s intro the way a user does, with a press on the calendar: the weekday header
+ * (inside the scroller, it opens nothing). Cheaper than driving the intro's frames (T090).
+ */
+export async function calmScenes(page: Page): Promise<void> {
+  await scroller(page).locator('[role=columnheader]').first().click()
+}
+
+/**
+ * On the paused clock: hovers `festivalId`'s stage until it is the only active one. Re-aims at every
+ * step: a late scroll restore (row height, scroll to today) can move the rows under a resting pointer.
+ */
+export async function hoverUntilActive(page: Page, festivalId: string, segment = 0): Promise<void> {
+  await driveUntil(
+    page,
+    async () => {
+      await hoverStage(page, festivalId, segment)
+      return (await sceneStages(page)).filter((s) => s.active).map((s) => `${s.festivalId}:${s.segment}`)
+    },
+    [`${festivalId}:${segment}`],
+  )
+}
+
+/** The marker of `festivalId`'s stage reads `data-stage-active` (T090). */
+export async function stageActive(page: Page, festivalId: string, segment = 0): Promise<boolean> {
+  return (await sceneStages(page)).some((s) => s.festivalId === festivalId && s.segment === segment && s.active)
+}
+
+/** Call before `page.goto`: WebGL contexts are refused, as on a browser without WebGL. */
+export async function disableWebGL(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    const blocked = new Set(['webgl', 'webgl2', 'experimental-webgl'])
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: Parameters<typeof original>
+    ) {
+      return blocked.has(args[0]) ? null : original.apply(this, args)
+    } as typeof original
+  })
+}
+
+type LoseContextWindow = Window & { __fftLoseContext?: WEBGL_lose_context }
+
+/** Loses the scene canvas context through `WEBGL_lose_context`. */
+export async function loseContext(page: Page): Promise<void> {
+  await page.locator('[data-testid="scene-canvas"]').evaluate((canvas: HTMLCanvasElement) => {
+    // getContext returns the existing context of the same type; three asks for webgl2.
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    const ext = gl?.getExtension('WEBGL_lose_context')
+    if (!ext) throw new Error('scene-canvas has no WEBGL_lose_context')
+    // A lost context returns null from getExtension: keep the handle for restoreContext.
+    ;(window as LoseContextWindow).__fftLoseContext = ext
+    ext.loseContext()
+  })
+}
+
+/** Restores the context lost by `loseContext`. */
+export async function restoreContext(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const ext = (window as LoseContextWindow).__fftLoseContext
+    if (!ext) throw new Error('restoreContext called before loseContext')
+    ext.restoreContext()
+  })
+}
+
+/**
+ * True for a request that loads the scene engine (research R20). Two shapes:
+ * - dev server (`npm run e2e`): the pre-bundled `/node_modules/.vite/deps/three…` or a module
+ *   under `/src/features/scenes/engine/`;
+ * - preview build (`E2E_PREVIEW=1`): the named chunk `/assets/scene-engine-<hash>.js` (the
+ *   engine entry is named, so hashed three chunks are reached only through it).
+ */
+export function isSceneEngineRequest(url: string): boolean {
+  const { pathname } = new URL(url)
+  return (
+    pathname.startsWith('/node_modules/.vite/deps/three') ||
+    pathname.startsWith('/src/features/scenes/engine/') ||
+    /^\/assets\/scene-engine-[^/]*\.js$/.test(pathname)
+  )
+}
+
+export interface SceneEngineRequest {
+  url: string
+  /** Node-side `Date.now()` when the request started; `page.clock` does not fake it. */
+  startedAt: number
+}
+
+/** Call before `page.goto`; the returned array fills as engine requests start. */
+export function trackSceneEngineRequests(page: Page): SceneEngineRequest[] {
+  const requests: SceneEngineRequest[] = []
+  page.on('request', (request) => {
+    if (isSceneEngineRequest(request.url())) requests.push({ url: request.url(), startedAt: Date.now() })
+  })
+  return requests
+}
+
+/**
+ * Advances the paused page clock (`seed(page, { clock: 'install' })`) by 100 ms steps until `read()`
+ * returns `expected`, within `steps` steps of page time. The budget is page time, not wall time: under
+ * six SwiftShader workers one `runFor(100)` that compiles the scene shaders can take seconds, which
+ * used up a wall-clock `expect.poll` after a single step (f3-motion jump flake, 003 T069).
+ */
+export async function driveUntil<T>(page: Page, read: () => Promise<T>, expected: T, steps = 50): Promise<void> {
+  let last: T | undefined
+  for (let i = 0; i < steps; i++) {
+    await page.clock.runFor(100)
+    last = await read()
+    if (isDeepStrictEqual(last, expected)) return
+  }
+  expect<unknown>(last, `still not reached after ${steps * 100} ms of page time`).toEqual(expected)
 }
