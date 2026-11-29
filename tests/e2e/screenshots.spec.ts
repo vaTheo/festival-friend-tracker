@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
 import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { FakeSupabase } from '../support/fake-supabase'
+import { enableSync, GROUP_CODE, mockSupabase } from './supabase-mock'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -622,5 +624,59 @@ test.describe('screenshots 1920×1080 @screenshots', () => {
     await shoot(page, '22-filled-calendar')
     await openHellfest(page)
     await shoot(page, '22b-festival-card')
+  })
+})
+
+// Feature 004 code screen (contracts/ui.md "New screenshot states"): configured build, no token yet.
+test.describe('screenshots code screen @screenshots', () => {
+  /** The code screen over a fake holding `GROUP_CODE`, focus in the field. */
+  async function openCodeScreen(page: Page): Promise<FakeSupabase> {
+    const fake = new FakeSupabase()
+    fake.changeCode(GROUP_CODE)
+    await seed(page)
+    await enableSync(page)
+    await mockSupabase(page, fake)
+    await page.goto('/')
+    await expect(page.getByLabel('Code du groupe')).toBeFocused()
+    return fake
+  }
+
+  async function enter(page: Page, code: string, error: string) {
+    await page.getByLabel('Code du groupe').fill(code)
+    await page.getByRole('button', { name: 'Entrer' }).click()
+    await expect(page.getByTestId('code-error')).toHaveText(error)
+  }
+
+  test('40 code screen', async ({ page }) => {
+    await openCodeScreen(page)
+    await shoot(page, '40-code-screen')
+  })
+
+  test('41 code visible', async ({ page }) => {
+    await openCodeScreen(page)
+    await page.getByLabel('Code du groupe').fill(GROUP_CODE)
+    await page.getByRole('button', { name: 'Afficher le code' }).click()
+    await expect(page.getByLabel('Code du groupe')).toHaveAttribute('type', 'text')
+    await shoot(page, '41-code-visible')
+  })
+
+  test('42 wrong code', async ({ page }) => {
+    await openCodeScreen(page)
+    await enter(page, 'pas-le-bon-code', 'Code incorrect')
+    await shoot(page, '42-code-wrong')
+  })
+
+  test('43 offline', async ({ page }) => {
+    const fake = await openCodeScreen(page)
+    fake.offline = true
+    await enter(page, GROUP_CODE, 'Pas de connexion : impossible de vérifier le code. Réessaie quand le réseau revient.')
+    await shoot(page, '43-code-offline')
+  })
+
+  test('44 locked', async ({ page }) => {
+    const fake = await openCodeScreen(page)
+    fake.lockFor(900)
+    await enter(page, GROUP_CODE, "Trop d'essais, réessaie dans 15 min")
+    await shoot(page, '44-code-locked')
   })
 })

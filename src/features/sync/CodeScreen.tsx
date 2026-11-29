@@ -54,12 +54,12 @@ export function CodeScreen({ onSubmit, pending = false, error = null, notice = n
       <svg
         aria-hidden="true"
         viewBox="-100 -100 200 200"
-        className="pointer-events-none absolute top-[calc(50%-300px)] left-1/2 -z-10 size-[min(560px,140vw)] -translate-x-1/2 fill-none stroke-[0.6] opacity-35 animate-[spin_var(--dur-mandala)_linear_infinite] max-sm:top-[calc(50%-260px)]"
+        className="pointer-events-none absolute top-[calc(50%-300px)] left-1/2 -z-10 size-[min(560px,140vw)] -translate-x-1/2 fill-none stroke-[0.6] opacity-25 animate-[spin_var(--dur-mandala)_linear_infinite] max-sm:top-[calc(50%-260px)]"
       >
         <MandalaWeb />
       </svg>
 
-      <h1 className="text-center font-display text-[clamp(32px,7vw,52px)] leading-tight text-sand [text-shadow:0_3px_0_var(--magenta),0_0_24px_color-mix(in_srgb,var(--tangerine)_40%,transparent)]">
+      <h1 className="text-center font-display text-[clamp(28px,7.4vw,52px)] text-balance leading-tight text-sand [text-shadow:0_3px_0_var(--magenta),0_0_24px_color-mix(in_srgb,var(--tangerine)_40%,transparent)]">
         Festivals entre amis
       </h1>
 
