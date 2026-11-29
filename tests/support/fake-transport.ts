@@ -28,7 +28,7 @@ async function call<T>(
   transport.calls.push(record)
   if (transport.gate) await transport.gate
   let answer: TransportResult<T>
-  if (fake.offline) answer = { status: 'offline' }
+  if (fake.offline || fake.paused) answer = { status: 'offline' }
   else {
     try {
       answer = wire(fake.handle(fn, wire(body))) as T

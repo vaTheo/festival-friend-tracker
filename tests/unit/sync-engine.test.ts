@@ -429,3 +429,136 @@ describe('two devices on one server', () => {
     expect(b.storage.items.has(ME_KEY)).toBe(false)
   })
 })
+
+// Batch 7 carry-overs from the batch 5 review: write amplification, stop(), lock skips, cross-tab.
+describe('quiet cycles, stop and lock skips', () => {
+  /** `navigator.locks` whose availability the test flips. */
+  function switchableLocks(available: boolean) {
+    const locks = fakeLocks(true)
+    const state = { available }
+    return Object.assign(state, {
+      request: ((name, options, callback) => {
+        locks.names.push(`${name}:${options.ifAvailable}`)
+        return callback(state.available ? { name, mode: 'exclusive' } : null)
+      }) satisfies typeof locks.request,
+    })
+  }
+
+  // Given a device that already synced, nothing new on the server and an empty queue
+  // When the next 30 s cycle runs
+  // Then nothing is written and the store does not notify: other tabs get no storage event
+  test('an unchanged ok cycle writes nothing', async () => {
+    const d = joined()
+    await d.engine.syncNow()
+    expect(storedSync(d.storage).lastOutcome).toBe('ok')
+    d.storage.writes = []
+    let notified = 0
+    d.store.subscribe(() => (notified += 1))
+    vi.advanceTimersByTime(30_000)
+    await d.engine.syncNow()
+    expect(callsOf(d.transport, 'fft_pull')).toHaveLength(2)
+    expect(d.storage.writes).toEqual([])
+    expect(notified).toBe(0)
+  })
+
+  // Given a device whose last cycle was offline
+  // When the server is still unreachable on the next cycles
+  // Then fft:sync is written once, not on every cycle
+  test('a repeated offline outcome writes nothing', async () => {
+    const d = joined({ sync: { queue: [pairChange(uuid(), uuid())] } })
+    fake.offline = true
+    await d.engine.syncNow()
+    expect(storedSync(d.storage).lastOutcome).toBe('offline')
+    d.storage.writes = []
+    await d.engine.syncNow()
+    await d.engine.syncNow()
+    expect(d.storage.writes).toEqual([])
+    expect(d.engine.view()).toEqual({ status: 'offline', pending: 1 })
+  })
+
+  // Given a cycle waiting on its pull
+  // When the engine stops (the app unmounts), then the answer arrives
+  // Then nothing is applied and no further cycle runs
+  test('an answer arriving after stop() is not applied', async () => {
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    const d = joined()
+    let release = () => {}
+    d.transport.gate = new Promise<void>((resolve) => (release = resolve))
+    d.engine.start()
+    await flush()
+    d.target.emit('focus')
+    d.engine.stop()
+    d.storage.writes = []
+    d.transport.gate = null
+    release()
+    await flush()
+    expect(d.storage.writes).toEqual([])
+    expect(d.store.getState().data.festivals).toEqual([])
+    expect(callsOf(d.transport, 'fft_pull')).toHaveLength(1)
+  })
+
+  // Given a cycle in flight when React's StrictMode runs start → stop → start
+  // When the first answer arrives
+  // Then it is dropped, but the restarted engine runs its own cycle: the rows still arrive
+  test('stop then start while a cycle runs: the restarted engine still pulls', async () => {
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    const d = joined()
+    let release = () => {}
+    d.transport.gate = new Promise<void>((resolve) => (release = resolve))
+    d.engine.start()
+    await flush()
+    d.engine.stop()
+    d.engine.start()
+    d.transport.gate = null
+    release()
+    await flush()
+    expect(callsOf(d.transport, 'fft_pull')).toHaveLength(2)
+    expect(d.store.getState().data.festivals.map((f) => f.name)).toEqual(['Pulled'])
+  })
+
+  // Given another tab holds the lock when this tab's debounced cycle fires, with an edit waiting here
+  // When the lock is free again
+  // Then this tab retries on its own 2 s later and pushes the edit, well before the 30 s interval
+  test('a cycle skipped for the lock is retried while this tab has waiting changes', async () => {
+    const locks = switchableLocks(true)
+    const d = joined({ locks })
+    d.engine.start()
+    await flush()
+    locks.available = false
+    d.store.update((data) => addFestival(data, uuid()))
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(callsOf(d.transport, 'fft_push')).toHaveLength(0)
+    locks.available = true
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(callsOf(d.transport, 'fft_push')).toHaveLength(1)
+    expect(storedSync(d.storage).queue).toEqual([])
+  })
+
+  // Given another tab holds the lock and this tab has nothing waiting
+  // When this tab's cycle is skipped
+  // Then no retry is armed: the holder's pull reaches this tab through the storage event
+  test('a skipped cycle with an empty queue is not retried', async () => {
+    const locks = switchableLocks(false)
+    const d = joined({ locks })
+    d.engine.start()
+    await flush()
+    locks.available = true
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(d.transport.calls).toEqual([])
+  })
+
+  // Given another tab queued a change (written to the shared fft:sync, read here by reload)
+  // When the 2 s debounce delay passes in this tab
+  // Then this tab runs no cycle: the tab that edited sends its own change
+  test("another tab's queued change does not arm a cycle here", async () => {
+    const d = joined()
+    d.engine.start()
+    await flush()
+    const queued: SyncState = { ...storedSync(d.storage), queue: [pairChange(uuid(), uuid())] }
+    d.storage.items.set(SYNC_KEY, JSON.stringify(queued))
+    d.store.reload()
+    expect(d.store.getState().sync?.queue).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(d.transport.calls).toHaveLength(1)
+  })
+})

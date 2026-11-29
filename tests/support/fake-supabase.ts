@@ -107,6 +107,8 @@ function lockedAnswer(until: number, now: number): CheckResult {
 export class FakeSupabase {
   /** Read by the transports under test: when true they behave as if the network were down. */
   offline = false
+  /** Free-plan pause: the e2e mock answers HTTP 540 and the fake transport `offline` (research R2). */
+  paused = false
   readonly calls: Array<{ fn: FakeFunction; body: Record<string, unknown>; ip: string }> = []
 
   private readonly now: () => number

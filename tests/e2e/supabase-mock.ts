@@ -2,8 +2,9 @@
 // RPC answered by FakeSupabase through `route`, and a guard failing the test on any other host.
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import type { Change } from '../../src/sync/types'
+import type { Change, PullPayload } from '../../src/sync/types'
 import { FakeRaise, LIMITS, type FakeFunction, type FakeSupabase } from '../support/fake-supabase'
+import { seed, type SeedOptions } from './fixtures'
 
 export const SYNC_URL = 'https://fft-e2e.supabase.test'
 export const SYNC_KEY_E2E = 'sb_publishable_e2e'
@@ -33,7 +34,7 @@ function isFakeFunction(name: string): name is FakeFunction {
 
 /**
  * Answers `SYNC_URL/rest/v1/rpc/*` with `fake.handle` (aborted as `internetdisconnected` while
- * `fake.offline`, HTTP 400 where the SQL raises) and fails the test on a request to any other host
+ * `fake.offline`, HTTP 540 while `fake.paused`, HTTP 400 where the SQL raises) and fails the test on a request to any other host
  * than the app's origin and the fake.
  */
 export async function mockSupabase(target: Target, fake: FakeSupabase): Promise<void> {
@@ -50,6 +51,8 @@ export async function mockSupabase(target: Target, fake: FakeSupabase): Promise<
       }
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
       if (fake.offline) return route.abort('internetdisconnected')
+      // Free-plan pause: Supabase answers every request with HTTP 540 until the owner restores it.
+      if (fake.paused) return route.fulfill({ status: 540, headers: CORS, contentType: 'application/json', body: '{}' })
       try {
         const answer = fake.handle(fn, (request.postDataJSON() ?? {}) as Record<string, unknown>)
         return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(answer) })
@@ -115,4 +118,35 @@ export function fillFake(fake: FakeSupabase, data: AppData): void {
     }
   }
   fake.calls.splice(0)
+}
+
+/**
+ * Opens a device that joined earlier (feature 004 US2/US3): `seed` with the clock installed and paused
+ * (cycles run only on `page.clock.runFor` or a page event), `fft:sync` holding a fresh token of `fake`,
+ * sync enabled and mocked; waits for the indicator. Data defaults to `seedData`: give UUID ids.
+ */
+export async function openJoined(page: Page, fake: FakeSupabase, options: SeedOptions = {}): Promise<void> {
+  await seed(page, { clock: 'install', ...options, sync: { joined: true, token: fake.issueToken(), ...options.sync } })
+  await enableSync(page)
+  await mockSupabase(page, fake)
+  await page.goto('/')
+  await expect(page.getByTestId('sync-status')).toBeAttached()
+}
+
+/**
+ * One sync cycle on `page`, started by a `focus` event (R11), awaited until the fake answered its pull:
+ * a cycle pushes before it pulls, so this tab's waiting changes are on the server by then.
+ */
+export async function syncByFocus(page: Page, fake: FakeSupabase): Promise<void> {
+  const before = rpcCalls(fake, 'fft_pull').length
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect.poll(() => rpcCalls(fake, 'fft_pull').length).toBeGreaterThan(before)
+}
+
+/** Everything the fake holds, tombstones included, read as a new device would (not logged). */
+export function fakeRows(fake: FakeSupabase): Extract<PullPayload, { status: 'ok' }> {
+  const answer = fake.handle('fft_pull', { p_token: fake.issueToken(), p_since: null })
+  fake.calls.pop()
+  if (answer.status !== 'ok' || !('festivals' in answer)) throw new Error(`fakeRows: ${JSON.stringify(answer)}`)
+  return answer
 }
