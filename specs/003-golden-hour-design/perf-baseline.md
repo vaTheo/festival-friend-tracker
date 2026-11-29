@@ -478,3 +478,27 @@ scratch copies only (`tests/e2e/perf.spec.ts` is unchanged):
   calm machine, one 1020 ms miss. The steady-state toggle cost (toggles 2–5, click task) is where
   T092 removed the work. SC-004 desktop toggle stays **partially met** under SwiftShader.
 - The drag step is unchanged (noise-dominated, 131–474 ms on both trees), as stated above.
+
+## Feature 004, local-only build (T055, 2026-11-29)
+
+`npm run perf` on the 004 branch at the end of Batch 9 (local-only build: `VITE_SUPABASE_*` empty,
+so no sync engine runs), i9-13900H, load average 4.8 (10.2 over 5 min, other sessions running),
+ports 5183 / 4183. Bundle check OK (no secret key; three and the scene engine only through dynamic
+imports). 3 passed, 1 skipped (drag is desktop only).
+
+| Measure | desktop | phone |
+|---|---|---|
+| Load to first bar, 5 samples (ms) | 748 / 716 / 692 / 674 / 672 | 754 / 756 / 698 / 691 / 699 |
+| **Load to first bar, median (ms)** (budget 694 / 724) | **692** | **699** |
+| Slowest scroll step (ms) | 440 | 148 |
+| Open card (ms) | 358 | 206 |
+| Toggle attendance (ms) | 900 | 108 |
+| Slowest drag step / drop to toast (ms) | 180 / 413 | n/a |
+| Slowest resize step / release to toast (ms) | 185 / 305 | n/a |
+
+- Bundle: entry `index` 852.6 kB / 260.1 kB gzip (819 kB / 249 kB at T079, about +11 kB gzip for
+  the sync layer, code screen and indicator, which a local-only build ships but never runs);
+  `scene-engine` 641.4 kB / 168.0 kB gzip.
+- SC-011 met, desktop with 2 ms of margin (692 against 694 ms, the noise floor noted at T092) and
+  phone 699 against 724 ms. Every other measure is within the ranges of the T092 / T093 runs: no
+  regression found to investigate. SC-004 desktop toggle 900 ms, under 1 s in this run.
