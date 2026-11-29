@@ -502,3 +502,23 @@ imports). 3 passed, 1 skipped (drag is desktop only).
 - SC-011 met, desktop with 2 ms of margin (692 against 694 ms, the noise floor noted at T092) and
   phone 699 against 724 ms. Every other measure is within the ranges of the T092 / T093 runs: no
   regression found to investigate. SC-004 desktop toggle 900 ms, under 1 s in this run.
+
+## Feature 004, final head re-run (T060, 2026-11-29)
+
+`npm run perf` re-run on the final 004 head (after the final review fixes T058-T059: storage write
+order, join backup dedupe; no rendering change), same machine, load average 9.6 at start (other
+sessions running), ports 5183 / 4183. Bundle check OK. 3 passed, 1 skipped (drag is desktop only).
+
+| Measure | desktop | phone |
+|---|---|---|
+| Load to first bar, 5 samples (ms) | 750 / 719 / 679 / 675 / 688 | 753 / 684 / 718 / 691 / 691 |
+| **Load to first bar, median (ms)** (budget 694 / 724) | **688** | **691** |
+| Slowest scroll step (ms) | 248 | 150 |
+| Open card (ms) | 358 | 211 |
+| Toggle attendance (ms) | 874 | 311 |
+| Slowest drag step / drop to toast (ms) | 269 / 398 | n/a |
+| Slowest resize step / release to toast (ms) | 180 / 306 | n/a |
+
+- Bundle: entry `index` 852.8 kB / 260.2 kB gzip, `scene-engine` 641.4 kB / 168.0 kB gzip (same as T055).
+- SC-011 met: desktop 688 against 694 ms (6 ms margin, still thin and within noise), phone 691
+  against 724 ms. Every other measure is within the T055 / T092 ranges; SC-004 desktop toggle 874 ms.

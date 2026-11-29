@@ -169,6 +169,7 @@ Traces FR-004–FR-006, FR-009, FR-013, FR-014, FR-016, FR-018–FR-021, researc
 - [x] T057 Final consistency pass: every task above ticked in its own commit; spec FR-001–FR-033 and SC-001–SC-011 each traced to a passing test or a documented manual check (append the trace table to this file under "Traceability"); update `specs/004-multi-device-sync/checklists/requirements.md` notes if anything changed
 - [x] T058 Final review fixes (store): `applySync` writes `fft:data` before `fft:sync` so the cursor never points past rows the document lacks (rollback restores `fft:data` and drops the backup); the join backup is skipped when identical to the latest `fft:data:backup-*` (ruling in contracts/storage.md); tests in `store-sync.test.ts` and `sync-join.test.ts`
 - [x] T059 Final review fixes (docs, tests): global brake explained in plain French in `004-supabase-setup.md`; `build-scene.test.ts` colour test asserts at least 47 distinct colours
+- [x] T060 Final head verification: typecheck, unit 651, SQL 59, e2e 302 and `npm run perf` re-run (SC-011 688 / 691 ms); perf numbers recorded in `specs/003-golden-hour-design/perf-baseline.md`
 
 ---
 
