@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { festivals, people, seed, seedData } from './fixtures'
+import { festivals, people, seed, seedData, stamp } from './fixtures'
 import { bars, scrollToWeek, storedData } from './helpers'
 
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -106,11 +106,12 @@ test.describe('Story 4: Je viens and attendee dots', () => {
       id: `p-${i}`,
       name: `Ami ${i + 1}`,
       color: '#2563EB',
+      updatedAt: stamp,
     }))
     const data: AppData = {
       ...seedData,
       people: crowd,
-      attendance: crowd.map((p) => ({ festivalId: jazz.id, personId: p.id })),
+      attendance: crowd.map((p) => ({ festivalId: jazz.id, personId: p.id, updatedAt: stamp })),
     }
     await seed(page, { data, me: null })
     await page.goto('/')

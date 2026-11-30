@@ -7,8 +7,8 @@ shape and the guarantees. Sources: [data-model.md](../../../../specs/001-festiva
 ## Entities
 
 - **Festival**: name, `startDate` / `endDate` (`YYYY-MM-DD`, inclusive), optional times (card only), camping, music style, volunteering, event and ticket links, notes, timestamps.
-- **Person**: name (unique, case-insensitive) and one of 12 colours.
-- **Attendance**: a unique (festivalId, personId) pair: a festival has `0..*` attendances, a person has `0..*` attendances, each attendance has exactly one festival and one person.
+- **Person**: name (unique, case-insensitive), one of 12 colours, `updatedAt`.
+- **Attendance**: a unique (festivalId, personId) pair with its `updatedAt`: a festival has `0..*` attendances, a person has `0..*` attendances, each attendance has exactly one festival and one person.
 - **Identity**: the person id chosen in this browser; not part of the shared document.
 
 Vocabulary: `.specify/memory/glossary.md`.
@@ -17,9 +17,11 @@ Vocabulary: `.specify/memory/glossary.md`.
 
 | Key | Content |
 |-----|---------|
-| `fft:data` | `{ version: 1, festivals, people, attendance }`, validated with zod on load |
+| `fft:data` | `{ version: 2, festivals, people, attendance }`, validated with zod on load |
 | `fft:me` | person id of the identity, or absent |
-| `fft:data:backup-<timestamp>` | raw value kept when `fft:data` could not be read |
+| `fft:data:backup-<timestamp>` | raw value kept when `fft:data` could not be read, or before a sync join replaces a non-empty document |
+| `fft:sync` | sync state (feature 004, only in a configured build): token, cursor, waiting queue, last outcome; see [Sync Client](065-sync-client.md) |
+| `fft:sync:backup-<timestamp>` | raw value kept when `fft:sync` could not be read |
 
 ## Guarantees
 
@@ -27,6 +29,9 @@ Vocabulary: `.specify/memory/glossary.md`.
 - Missing key: empty document. Unknown fields are dropped. Attendance rows pointing to a missing festival or person are dropped on load.
 - Unreadable JSON or failed validation: the app opens empty, shows "Données illisibles, le calendrier repart de zéro", and keeps the raw value as a backup.
 - A `version` higher than the app knows: read-only mode with a message, nothing is overwritten.
+- Version 1 (before feature 004) still opens: people and attendance rows get `updatedAt = 1970-01-01T00:00:00.000Z` in memory, older than any real save so any stamped change wins once devices merge; nothing is written on load and the next save stores version 2 (no backup, nothing is lost). The v1 zod schema (`appDataV1Schema`) exists only for this migration.
+- Every action stamps `updatedAt` with its `now` on each festival, person or pair it creates or changes; a pair that `setAttendees` keeps keeps its stamp. These stamps are the "latest save" time of each item for the sync of feature 004 ([ADR-0008](700-adr/ADR-0008-supabase-sync.md)).
+- A save re-reads and re-parses the stored document; `shareUnchanged` gives back the previous objects for every unchanged festival, person and row (T092), so a "Je viens" only renews the attendance array.
 - A failed write (quota or storage blocked): "Impossible d'enregistrer : le stockage du navigateur est indisponible", and the change is rolled back in the UI.
 - `fft:me` pointing to a missing person is cleared on load.
 

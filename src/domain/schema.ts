@@ -142,11 +142,14 @@ const personName = z
   .max(40, messages.personNameTooLong)
 const color = z.string().regex(COLOR, messages.invalidColor)
 
-export const personSchema = z.object({
+/** A person as stored in `fft:data` version 1, read only to migrate it. */
+const personV1Schema = z.object({
   id: z.string().min(1),
   name: personName,
   color,
 })
+
+export const personSchema = personV1Schema.extend({ updatedAt: z.iso.datetime() })
 
 const sameName = (a: string, b: string) =>
   a.trim().localeCompare(b.trim(), 'fr', { sensitivity: 'accent' }) === 0
@@ -168,15 +171,17 @@ export function makePersonFormSchema(people: readonly Person[], editingId?: stri
 
 export type PersonFormValues = z.output<ReturnType<typeof makePersonFormSchema>>
 
-export const attendanceSchema = z.object({
+const attendanceV1Schema = z.object({
   festivalId: z.string().min(1),
   personId: z.string().min(1),
 })
 
+export const attendanceSchema = attendanceV1Schema.extend({ updatedAt: z.iso.datetime() })
+
 /**
- * The stored document. Unknown fields are dropped. The version is checked by
- * the store before parsing; orphan and duplicate attendance rows are cleaned
- * by the store, not rejected here.
+ * The stored document (version 2). Unknown fields are dropped. The version is
+ * checked by the store before parsing; orphan and duplicate attendance rows are
+ * cleaned by the store, not rejected here.
  */
 export const appDataSchema = z.object({
   version: z.number().int(),
@@ -184,3 +189,11 @@ export const appDataSchema = z.object({
   people: z.array(personSchema),
   attendance: z.array(attendanceSchema),
 })
+
+/** A version 1 document, before people and attendance rows carried `updatedAt`; read only to migrate it. */
+export const appDataV1Schema = appDataSchema.extend({
+  people: z.array(personV1Schema),
+  attendance: z.array(attendanceV1Schema),
+})
+
+export type AppDataV1 = z.output<typeof appDataV1Schema>

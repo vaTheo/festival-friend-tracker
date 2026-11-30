@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 // E2E_PREVIEW=1 tests the production build (`npm run perf`); otherwise the dev server.
 const preview = !!process.env.E2E_PREVIEW
-const baseURL = preview ? 'http://localhost:4173' : 'http://localhost:5173'
+// Ports overridable so a second worktree never silently reuses another one's server.
+const port = preview ? (process.env.FFT_PREVIEW_PORT ?? '4173') : (process.env.FFT_DEV_PORT ?? '5173')
+const baseURL = `http://localhost:${port}`
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -43,8 +45,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: preview ? 'npm run preview -- --port 4173 --strictPort' : 'npm run dev -- --port 5173 --strictPort',
+    command: `npm run ${preview ? 'preview' : 'dev'} -- --port ${port} --strictPort`,
     url: baseURL,
+    // Process env wins over .env.local in Vite, so e2e never points at a real project (004 R13).
+    env: { ...process.env, VITE_SUPABASE_URL: '', VITE_SUPABASE_KEY: '' },
     reuseExistingServer: !process.env.CI,
   },
 })

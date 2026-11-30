@@ -8,9 +8,12 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - `src/` contient l'application React (Vite) ; point d'entrée `src/main.tsx`, mise en page `src/App.tsx`.
 - `src/domain/` : types, schémas zod, dates, palette, ids. Aucun import React ni accès au stockage.
 - `src/storage/store.ts` : seul module qui lit et écrit `localStorage` (document versionné, identité, synchro entre onglets).
-- `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`).
+- `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`, `sync`).
+- `src/sync/` : couche de synchronisation pure (diff, file d'attente, fusion, transport) ; aucun import React ni accès au stockage.
+- `src/features/sync/` : UI de la synchronisation (écran du code, indicateur).
+- `supabase/migrations/` : migrations SQL du projet Supabase (seule définition du backend).
 - `src/components/ui/` : composants shadcn/ui générés par la CLI ; ne les modifier qu'en connaissance de cause.
-- `tests/unit/` (Vitest + Testing Library) et `tests/e2e/` (Playwright) ; obligations dans `tests/AGENTS.md`.
+- `tests/unit/` (Vitest + Testing Library), `tests/e2e/` (Playwright), `tests/sql/` (tests SQL sur conteneur jetable) et `tests/support/` (faux serveur et outils partagés) ; obligations dans `tests/AGENTS.md`.
 - `specs/<NNN-feature>/` : artefacts spec-kit par fonctionnalité (spec, plan, research, data-model, contracts, quickstart, tasks).
 - La documentation officielle vit **exclusivement** dans le mdBook `book/` (sources sous `book/src/`, config `book/book.toml`, sommaire `book/src/SUMMARY.md`).
 - **INTERDIT : répertoire `docs/`.** Ne jamais créer de `docs/` ni de notes ad hoc à la racine. Toute page va dans `book/src/specs/` au bon emplacement (`architecture/`, `dev-guide/`, `implementation/`) et doit être déclarée dans `book/src/SUMMARY.md` dans le même lot.
@@ -48,6 +51,7 @@ npm install          # install dependencies
 npm run dev          # Vite dev server on http://localhost:5173
 npm run typecheck    # tsc -b, no errors expected
 npm run test         # Vitest unit tests (tests/unit)
+npm run test:sql     # SQL tests, postgres:17 container on port 54329
 npm run e2e          # Playwright, desktop + phone, without @screenshots and @perf
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
@@ -99,5 +103,8 @@ npm run preview      # serve dist/ on http://localhost:4173
 
 ## Security & Configuration Tips
 
-- Aucune donnée ne quitte le navigateur : pas d'appel réseau, pas d'analytics, pas de secret dans le dépôt.
-- Aucun fichier d'environnement n'est nécessaire aujourd'hui ; si un backend arrive, les secrets vont dans un `.env` non versionné.
+- Le seul point d'accès réseau autorisé est le projet Supabase de l'application, via ses fonctions de base de données, et seulement quand `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY` sont définies au build (constitution I v3.0.0) ; sans elles, aucun appel réseau. Pas d'analytics, pas de télémétrie.
+- Seule la clé publiable entre dans le bundle ; aucune clé secrète dans le dépôt.
+- `.env.local` n'est pas versionné et sert uniquement aux tests manuels (modèle : `.env.example`).
+- Le code du groupe se règle avec `fft_set_code` dans l'éditeur SQL de Supabase et n'est jamais écrit dans le dépôt.
+- Les tests n'appellent jamais un vrai projet : faux transport en unitaire, `page.route` en e2e, conteneur jetable pour le SQL.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { festivals, people, seed, seedData } from './fixtures'
+import { festivals, people, seed, seedData, stamp } from './fixtures'
 import { barDays, bars, scroller, storedData } from './helpers'
 
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -39,7 +39,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     expect(stored).toMatchObject({ endDate: '2027-06-11', createdAt: festivals.nuitsSonores.createdAt })
     expect(stored.updatedAt).not.toBe(festivals.nuitsSonores.updatedAt)
     // Attendance is kept.
-    expect((await storedData(page)).attendance).toContainEqual({ festivalId: id, personId: people.lea.id })
+    expect((await storedData(page)).attendance).toContainEqual({ festivalId: id, personId: people.lea.id, updatedAt: stamp })
 
     await page.reload()
     expect(await barDays(page, id)).toEqual(['2027-06-09', '2027-06-10', '2027-06-11'])

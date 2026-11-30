@@ -14,6 +14,9 @@ import {
 } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const festival = (id: string): Festival => ({
   id,
   name: id,
@@ -32,20 +35,21 @@ const festival = (id: string): Festival => ({
 })
 
 const data: AppData = {
-  version: 1,
+  version: 2,
   festivals: [festival('f1'), festival('f2')],
   people: [
-    { id: 'p1', name: 'Théo', color: '#2563EB' },
-    { id: 'p2', name: 'Léa', color: '#16A34A' },
+    { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+    { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
   ],
   attendance: [
-    { festivalId: 'f1', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p2' },
+    { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p2', updatedAt: OLD },
   ],
 }
 
-const now = () => new Date('2027-06-01T08:00:00.000Z')
+const NOW = '2027-06-01T08:00:00.000Z'
+const now = () => new Date(NOW)
 
 describe('palette', () => {
   test('12 distinct #RRGGBB colours', () => {
@@ -57,33 +61,33 @@ describe('palette', () => {
 
 describe('addPerson (pure)', () => {
   test('appends the person with a trimmed name', () => {
-    const next = addPerson(data, { name: '  Sam ', color: '#DC2626' }, 'p3')
-    expect(next.people.at(-1)).toEqual({ id: 'p3', name: 'Sam', color: '#DC2626' })
+    const next = addPerson(data, { name: '  Sam ', color: '#DC2626' }, { id: 'p3', now: NOW })
+    expect(next.people.at(-1)).toEqual({ id: 'p3', name: 'Sam', color: '#DC2626', updatedAt: NOW })
     expect(data.people).toHaveLength(2)
   })
 
   test('refuses a duplicate name, ignoring case and spaces', () => {
-    expect(() => addPerson(data, { name: ' théo ', color: '#DC2626' }, 'p3')).toThrow('Ce nom existe déjà')
+    expect(() => addPerson(data, { name: ' théo ', color: '#DC2626' }, { id: 'p3', now: NOW })).toThrow('Ce nom existe déjà')
   })
 
   test('refuses a colour outside the palette', () => {
-    expect(() => addPerson(data, { name: 'Sam', color: '#123456' }, 'p3')).toThrow()
+    expect(() => addPerson(data, { name: 'Sam', color: '#123456' }, { id: 'p3', now: NOW })).toThrow()
   })
 })
 
 describe('updatePerson (pure)', () => {
   test('renames and recolours in place', () => {
-    const next = updatePerson(data, 'p1', { name: 'Théodore', color: '#DC2626' })
-    expect(next.people[0]).toEqual({ id: 'p1', name: 'Théodore', color: '#DC2626' })
+    const next = updatePerson(data, 'p1', { name: 'Théodore', color: '#DC2626' }, NOW)
+    expect(next.people[0]).toEqual({ id: 'p1', name: 'Théodore', color: '#DC2626', updatedAt: NOW })
     expect(next.attendance).toEqual(data.attendance)
   })
 
   test('a person may keep their own name', () => {
-    expect(updatePerson(data, 'p1', { name: 'THÉO', color: '#2563EB' }).people[0].name).toBe('THÉO')
+    expect(updatePerson(data, 'p1', { name: 'THÉO', color: '#2563EB' }, NOW).people[0].name).toBe('THÉO')
   })
 
   test("refuses another person's name", () => {
-    expect(() => updatePerson(data, 'p1', { name: 'léa', color: '#2563EB' })).toThrow('Ce nom existe déjà')
+    expect(() => updatePerson(data, 'p1', { name: 'léa', color: '#2563EB' }, NOW)).toThrow('Ce nom existe déjà')
   })
 })
 
@@ -91,7 +95,7 @@ describe('deletePerson (pure)', () => {
   test('removes the person and all their attendance', () => {
     const next = deletePerson(data, 'p1')
     expect(next.people.map((p) => p.id)).toEqual(['p2'])
-    expect(next.attendance).toEqual([{ festivalId: 'f2', personId: 'p2' }])
+    expect(next.attendance).toEqual([{ festivalId: 'f2', personId: 'p2', updatedAt: OLD }])
     expect(next.festivals).toEqual(data.festivals)
   })
 })
@@ -103,7 +107,7 @@ describe('store people actions', () => {
     const id = store.addPerson({ name: 'Sam', color: PERSON_COLORS[0] })
     expect(id).toEqual(expect.any(String))
     expect(id).not.toBe('')
-    expect(loadState(storage, now).data.people.at(-1)).toEqual({ id, name: 'Sam', color: PERSON_COLORS[0] })
+    expect(loadState(storage, now).data.people.at(-1)).toEqual({ id, name: 'Sam', color: PERSON_COLORS[0], updatedAt: NOW })
   })
 
   test('addPerson returns null for a duplicate name and saves nothing', () => {
@@ -117,7 +121,7 @@ describe('store people actions', () => {
     const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(data) })
     const store = createAppStore(storage, now)
     expect(store.updatePerson('p2', { name: 'Léonie', color: '#DC2626' })).toBe(true)
-    expect(store.getState().data.people[1]).toEqual({ id: 'p2', name: 'Léonie', color: '#DC2626' })
+    expect(store.getState().data.people[1]).toEqual({ id: 'p2', name: 'Léonie', color: '#DC2626', updatedAt: NOW })
     expect(store.updatePerson('p2', { name: 'Théo', color: '#DC2626' })).toBe(false)
   })
 
@@ -127,7 +131,7 @@ describe('store people actions', () => {
     expect(store.deletePerson('p1')).toBe(true)
     expect(store.getState().me).toBeNull()
     expect(storage.getItem(ME_KEY)).toBeNull()
-    expect(store.getState().data.attendance).toEqual([{ festivalId: 'f2', personId: 'p2' }])
+    expect(store.getState().data.attendance).toEqual([{ festivalId: 'f2', personId: 'p2', updatedAt: OLD }])
   })
 
   test('deletePerson keeps fft:me when it was someone else', () => {

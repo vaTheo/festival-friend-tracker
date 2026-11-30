@@ -2,8 +2,19 @@
 
 ## Current limits
 
-- Data lives in one browser: friends do not see each other's festivals or dots yet.
-- No accounts: anyone with the browser can act as any person ("Qui es-tu ?").
+- No accounts: anyone with the browser (or, in a configured build, the group code) can act as any person ("Qui es-tu ?").
+- A local-only build keeps data in one browser; sharing needs a build configured for the group's Supabase project (feature 004).
+- Sync (feature 004, [Multi-device Sync](060-multi-device-sync.md)):
+  - Supabase's free plan pauses a project after about a week without activity; the app then shows
+    "Hors ligne" and keeps working on its local copy until the owner resumes the project
+    ([owner guide](../dev-guide/004-supabase-setup.md)).
+  - Latest save wins per item, with device clocks: a skew of up to 5 minutes ahead is accepted (and
+    further ahead is capped), so a device with a wrong clock can win or lose a close race.
+  - Two friends adding the same festival offline get two festivals; duplicates are removed by hand.
+  - No live push: other devices see a change at their next cycle (2 s after an edit there, on
+    focus, on return online, or every 30 s while visible).
+  - A tab that holds the sync lock syncs for the others; a tab that keeps finding it taken retries
+    3 times, then relies on the holder and the 30 s interval.
 - The layout assumes about one festival per day; rare overlaps stack in the day grid with a "+N" hint when they do not fit.
 - Moving or stretching a bar works with a mouse only; on a phone, dates change through "Modifier".
 - FullCalendar re-renders every rendered week (about 105) on each drag state change: on the production build a drag step takes about 150 ms and a drop about 280 ms with 50 festivals (`npm run perf`). Rendering fewer weeks would make it faster but touches the rolling scroll ([ADR-0001](700-adr/ADR-0001-fullcalendar-rolling-day-grid.md)).
@@ -16,7 +27,9 @@
 
 ## Next steps
 
-- A backend feature to share data between friends; it migrates the `fft:data` document using its `version` field and amends constitution principle I.
+- Sync hardening: move the tables and helpers into a private schema not exposed by PostgREST (today
+  they are private by RLS without policy and revoked grants, ADR-0008); a live channel instead of
+  the 30 s interval if the group asks for it.
 - Later design options (feature 003 left them out of scope): simplified scenes on phones (allowed
   without spec change, research R7), CC0 glTF hero characters for the card stage only (research R10,
   R15), a night theme (needs a second token set, ADR-0005).

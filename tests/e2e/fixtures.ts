@@ -1,16 +1,18 @@
 import type { Page } from '@playwright/test'
-import type { AppData, Festival, Person } from '../../src/domain/types'
+import type { AppData, Festival } from '../../src/domain/types'
+import type { SyncState } from '../../src/sync/types'
 
 /** "Today" for every seeded test: Tuesday 1 June 2027, noon local time. */
 export const SEED_NOW = new Date(2027, 5, 1, 12, 0, 0)
 
-export const people = {
-  theo: { id: 'p-theo', name: 'Théo', color: '#2563EB' },
-  lea: { id: 'p-lea', name: 'Léa', color: '#16A34A' },
-  sam: { id: 'p-sam', name: 'Sam', color: '#EA580C' },
-} as const
+/** `createdAt` / `updatedAt` of every seeded festival, person and attendance row. */
+export const stamp = '2027-05-01T10:00:00.000Z'
 
-const stamp = '2027-05-01T10:00:00.000Z'
+export const people = {
+  theo: { id: 'p-theo', name: 'Théo', color: '#2563EB', updatedAt: stamp },
+  lea: { id: 'p-lea', name: 'Léa', color: '#16A34A', updatedAt: stamp },
+  sam: { id: 'p-sam', name: 'Sam', color: '#EA580C', updatedAt: stamp },
+} as const
 
 function festival(fields: Partial<Festival> & Pick<Festival, 'id' | 'name' | 'startDate' | 'endDate'>): Festival {
   return {
@@ -94,20 +96,23 @@ export const festivals = {
   }),
 } as const
 
+/** A stored "coming" pair (version 2 stamps every row). */
+const coming = (festivalId: string, personId: string) => ({ festivalId, personId, updatedAt: stamp })
+
 export const seedData: AppData = {
-  version: 1,
+  version: 2,
   people: [people.theo, people.lea, people.sam],
   festivals: Object.values(festivals),
   attendance: [
-    { festivalId: festivals.nuitsSonores.id, personId: people.lea.id },
-    { festivalId: festivals.hellfest.id, personId: people.theo.id },
-    { festivalId: festivals.hellfest.id, personId: people.sam.id },
-    { festivalId: festivals.download.id, personId: people.sam.id },
-    { festivalId: festivals.eurockeennes.id, personId: people.theo.id },
-    { festivalId: festivals.eurockeennes.id, personId: people.lea.id },
-    { festivalId: festivals.eurockeennes.id, personId: people.sam.id },
-    { festivalId: festivals.hadra.id, personId: people.lea.id },
-    { festivalId: festivals.rockEnSeine.id, personId: people.lea.id },
+    coming(festivals.nuitsSonores.id, people.lea.id),
+    coming(festivals.hellfest.id, people.theo.id),
+    coming(festivals.hellfest.id, people.sam.id),
+    coming(festivals.download.id, people.sam.id),
+    coming(festivals.eurockeennes.id, people.theo.id),
+    coming(festivals.eurockeennes.id, people.lea.id),
+    coming(festivals.eurockeennes.id, people.sam.id),
+    coming(festivals.hadra.id, people.lea.id),
+    coming(festivals.rockEnSeine.id, people.lea.id),
   ],
 }
 
@@ -121,40 +126,9 @@ export const hellfestOnlyData: AppData = {
   attendance: seedData.attendance.filter((a) => a.festivalId === festivals.hellfest.id),
 }
 
-const bigColors =['#DC2626', '#EA580C', '#CA8A04', '#65A30D', '#16A34A', '#0D9488', '#0891B2', '#2563EB', '#7C3AED', '#DB2777']
+export { bigData } from '../support/big-data'
 
-/** SC-004 volume: 50 festivals from mid-May 2027 and 10 people (perf and screenshot 32). */
-export function bigData(): AppData {
-  const people: Person[] = bigColors.map((color, i) => ({ id: `p${i}`, name: `Personne ${i + 1}`, color }))
-  const festivals: Festival[] = []
-  const attendance: AppData['attendance'] = []
-  for (let i = 0; i < 50; i++) {
-    // One festival starting every 5 days from mid-May 2027, 1 to 4 days long.
-    const start = new Date(Date.UTC(2027, 4, 15 + i * 5))
-    const end = new Date(start.getTime() + (i % 4) * 86_400_000)
-    const iso = (d: Date) => d.toISOString().slice(0, 10)
-    festivals.push({
-      id: `f${i}`,
-      name: `Festival numéro ${i + 1}`,
-      startDate: iso(start),
-      endDate: iso(end),
-      startTime: null,
-      endTime: null,
-      camping: i % 2 === 0,
-      musicStyle: 'Rock',
-      volunteering: false,
-      eventUrl: null,
-      ticketUrl: null,
-      notes: '',
-      createdAt: '2027-05-01T10:00:00.000Z',
-      updatedAt: '2027-05-01T10:00:00.000Z',
-    })
-    for (let p = 0; p < (i % 10) + 1; p++) attendance.push({ festivalId: `f${i}`, personId: `p${p}` })
-  }
-  return { version: 1, people, festivals, attendance }
-}
-
-export const emptyData: AppData = { version: 1, festivals: [], people: [], attendance: [] }
+export const emptyData: AppData = { version: 2, festivals: [], people: [], attendance: [] }
 
 export interface SeedOptions {
   /** Document written to `fft:data`; null leaves the key absent. Default: `seedData`. */
@@ -171,15 +145,29 @@ export interface SeedOptions {
    * `performance.now` with `page.clock.runFor` / `fastForward` (003 R12).
    */
   clock?: 'fixed' | 'install'
+  /** Written to `fft:sync` over the defaults (feature 004); absent leaves the key absent. */
+  sync?: Partial<SyncState>
+}
+
+/** `fft:sync` of a device that never joined (004 data-model "Sync state"). */
+export const defaultSync: SyncState = {
+  version: 1,
+  joined: false,
+  token: null,
+  notice: null,
+  cursor: null,
+  queue: [],
+  lastOutcome: null,
+  lastSyncAt: null,
 }
 
 /**
- * Call before `page.goto`. Freezes the date and writes `fft:data` / `fft:me`
+ * Call before `page.goto`. Freezes the date and writes `fft:data` / `fft:me` (and `fft:sync`)
  * into localStorage before the app script runs. The data is written once per
  * tab, so reloading the page keeps whatever the app saved since.
  */
 export async function seed(page: Page, options: SeedOptions = {}): Promise<void> {
-  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed' } = options
+  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed', sync } = options
   if (clock === 'install') {
     await page.clock.install({ time: now })
     await page.clock.pauseAt(now)
@@ -187,13 +175,18 @@ export async function seed(page: Page, options: SeedOptions = {}): Promise<void>
     await page.clock.setFixedTime(now)
   }
   await page.addInitScript(
-    ({ raw, me }) => {
+    ({ raw, me, rawSync }) => {
       if (sessionStorage.getItem('fft:e2e-seeded')) return
       sessionStorage.setItem('fft:e2e-seeded', '1')
       localStorage.clear()
       if (raw !== null) localStorage.setItem('fft:data', raw)
       if (me !== null) localStorage.setItem('fft:me', me)
+      if (rawSync !== null) localStorage.setItem('fft:sync', rawSync)
     },
-    { raw: rawData ?? (data ? JSON.stringify(data) : null), me },
+    {
+      raw: rawData ?? (data ? JSON.stringify(data) : null),
+      me,
+      rawSync: sync ? JSON.stringify({ ...defaultSync, ...sync }) : null,
+    },
   )
 }

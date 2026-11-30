@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test
+      # SQL migration tests on a throwaway postgres:17 container (Docker is on ubuntu-latest).
+      - run: npm run test:sql
 
   build:
     needs: check
@@ -37,7 +39,14 @@ jobs:
           cache: npm
       - run: npm ci
       # Project page lives under /<repo>/, not the domain root.
+      # Repository *variables* (not secrets): the URL and the publishable key are public by design.
+      # Unset, the site builds local-only, without sync (constitution I).
       - run: npm run build -- --base=/festival-friend-tracker/
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+      # Refuses a build carrying a Supabase secret key, and checks the scene bundle split.
+      - run: node scripts/check-bundle.mjs
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

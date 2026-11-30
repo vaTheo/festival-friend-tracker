@@ -14,6 +14,89 @@ npx vitest run tests/unit/store.test.ts   # un fichier
 - Domaine, schémas, store et calendrier sans navigateur ; le stockage est un `FakeStorage` injecté.
 - Configuration : bloc `test` de `vite.config.ts`, setup `tests/unit/setup.ts`.
 
+## Tests SQL (`npm run test:sql`, feature 004)
+
+```bash
+npm run test:sql                                               # tests/sql/**/*.test.ts, Postgres 17 jetable
+npx vitest run --config vitest.sql.config.ts tests/sql/access.test.ts   # un fichier
+```
+
+- Prérequis : Docker démarré et l'image `postgres:17` accessible (tirée au premier run). Le port
+  54329 doit être libre ; sinon le run s'arrête et l'explique.
+- La configuration globale (`tests/sql/global-setup.ts`) lance le conteneur `fft-sql-test` (`postgres:17`, `127.0.0.1:54329`), puis l'arrête en fin de run, même si la création des rôles échoue. Elle ne touche jamais le port 5432 ni un autre conteneur. Docker est requis.
+- Chaque fichier crée sa propre base avec `freshDatabase()` (`tests/sql/db.ts`), qui exécute `bootstrap.sql` puis chaque fichier de `supabase/migrations/` dans l'ordre des noms. Une migration en échec ferme la connexion et supprime la base avant de relancer l'erreur.
+- `bootstrap.sql` reproduit le schéma `extensions` de Supabase et ses droits par défaut à `anon` / `authenticated` sur les tables et fonctions de `public`. Un `revoke` oublié dans la migration fait donc échouer `access.test.ts`.
+- Pour appeler une fonction comme PostgREST : `asAnon(client, ip | headers, fn)` (`set role anon` et `request.headers` en JSON, noms en minuscules), ou les raccourcis de `tests/sql/fft.ts` (`setCode`, `check`, `pull`, `push`, `join`, fabriques de `Change`).
+- `db.connect()` ouvre une seconde connexion, utile pour la concurrence (une transaction `fft_push` ouverte pendant un `fft_pull`).
+- L'expiration d'un verrou se teste en reculant `locked_until` ou `last_failure_at` en superutilisateur, jamais par une attente. Le run complet dure environ 20 s, dont environ 70 ms de bcrypt par code vérifié.
+
+## Faux serveur et scénarios partagés (feature 004)
+
+- `tests/support/fake-supabase.ts` : `FakeSupabase` en mémoire, avec les mêmes règles que la migration et les constantes `LIMITS` (miroir de `public.fft_limits()`). On injecte l'horloge par `new FakeSupabase({ now })`. `handle(fn, body, ip?)` renvoie la réponse jsonb et lève `FakeRaise` là où le SQL lève une erreur. Interrupteurs : `offline`, `paused`, `lockFor(s)`, `changeCode(code)`, `issueToken()`, `ageFailures(ip, heures)` / `failureClients()` (purge des échecs de plus de 24 h, scénario partagé) et le journal `calls`. Le curseur est un compteur croissant à 12 chiffres.
+- `tests/support/sync-scenarios.ts` : la table `SCENARIOS` et `runScenario(server, scenario)`. Elle tourne contre le SQL (`tests/sql/scenarios.test.ts`) et contre le faux (`tests/unit/sync-fake-scenarios.test.ts`). Toute règle ajoutée d'un côté s'ajoute aussi à un scénario, pour que les deux suites la prouvent.
+- `tests/support/fake-transport.ts` : `fakeTransport(fake)`, un `Transport` au-dessus de `FakeSupabase` pour les tests du moteur. Corps et réponses passent par un aller-retour JSON comme sur le réseau ; `fake.offline` et `FakeRaise` (HTTP 400) donnent `offline`. Journal `calls` par appareil (`callsOf(t, 'fft_push')`) avec la réponse reçue, et `gate` : tant qu'il vaut une promesse, chaque appel l'attend (cycle en cours, déclencheurs pendant un cycle).
+- `tests/support/fake-browser.ts` : `FakeTarget` (événements `visibilitychange`, `focus`, `online` et visibilité), `fakeLocks(available)` (`navigator.locks` avec `ifAvailable`), `RecordingStorage` (clés écrites) et `device(fake, options)`, qui assemble stockage, store avec synchro, moteur et faux transport pour un appareil ; plusieurs appareils peuvent partager un faux serveur. Les tests du moteur utilisent les faux minuteurs de Vitest (`vi.useFakeTimers`, `advanceTimersByTimeAsync`).
+- `tests/support/big-data.ts` : `bigData()` (50 festivals, 10 personnes), sans import Playwright, pour que les tests unitaires (chrono SC-009 de `sync-merge`) le partagent avec `perf`, `perf-scenes` et la capture 32 ; `tests/e2e/fixtures.ts` le réexporte.
+
+## Synchro dans Playwright (feature 004)
+
+Une spec e2e n'appelle jamais un vrai projet Supabase : `tests/e2e/supabase-mock.ts` branche le
+navigateur sur un `FakeSupabase` du processus de test.
+
+- `enableSync(page | context)` : script d'init qui pose `window.__FFT_SYNC_CONFIG__ = { url:
+  'https://fft-e2e.supabase.test', key: 'sb_publishable_e2e' }` avant le chargement ; seul le
+  serveur de dev le lit (R13). Une spec sans `enableSync` teste donc un build local seul.
+- `mockSupabase(target, fake)` : répond à `https://fft-e2e.supabase.test/rest/v1/rpc/*` par
+  `fake.handle` (HTTP 400 là où le SQL lève une erreur, requête coupée en
+  `internetdisconnected` tant que `fake.offline`, HTTP 540 tant que `fake.paused` : projet en
+  pause du plan gratuit ; le transport factice des tests unitaires répond `offline` dans les deux
+  cas), et fait échouer le test (`expect.soft`) à toute
+  requête vers un autre hôte que l'origine de l'app. Playwright répond lui-même aux pré-requêtes
+  CORS.
+- `fillFake(fake, data)` remplit le faux comme l'aurait fait un autre appareil, puis vide son
+  journal `calls` ; `withUuids(data)` donne des UUID aux ids des fixtures (le serveur les exige).
+  `rpcCalls(fake, 'fft_pull')` liste les appels reçus pour une fonction. `GROUP_CODE` est le code
+  posé par `fake.changeCode`.
+- `newDevice(browser, testInfo)` : un second appareil, contexte neuf avec viewport, locale, fuseau,
+  mouvement réduit et tactile du projet.
+- `seed(page, { sync })` écrit `fft:sync` (valeurs par défaut `defaultSync` de `fixtures.ts`
+  complétées par `sync`) ; sans `sync`, la clé reste absente.
+- Pour des temps de verrou stables, `new FakeSupabase({ now: () => SEED_NOW.getTime() })`. Pour
+  plusieurs appareils qui avancent leur horloge, placer celle du faux après celle des pages
+  (`SEED_NOW.getTime() + 3_600_000`) : sinon le plafond de 5 min ramène les horodatages et
+  « la dernière sauvegarde gagne » ne se joue plus.
+- `openJoined(page, fake, options)` : appareil déjà rejoint (`seed` avec `clock: 'install'`, jeton
+  neuf du faux dans `fft:sync`, synchro activée et simulée, WebGL coupé dans tout le contexte par
+  `disableWebGL(page.context())`), attend l'indicateur. Sans cette coupure, l'horloge en pause retient
+  le démarrage des scènes (au premier moment libre) jusqu'au premier `runFor` / `fastForward` de la
+  spec ; leur démarrage sous SwiftShader bloque alors l'onglet plusieurs secondes, pile pendant
+  l'attente de l'indicateur (échecs intermittents de `f4-offline` sous charge). Horloge en pause :
+  un cycle ne part que sur `page.clock.runFor` (anti-rebond de 2 s, minuterie de 30 s) ou un
+  évènement de page. Deux sauvegardes du même élément dans la même milliseconde ont le même
+  horodatage : avancer l'horloge entre les deux (`runFor(1_000)`). Sonner monte ses toasts sur une
+  minuterie : `runFor(100)` après le geste qui en ouvre un. `page.clock` vaut pour tout le contexte,
+  donc pour les deux onglets d'un même appareil.
+- `syncByFocus(page, fake)` : un cycle par un évènement `focus`, attendu jusqu'à ce que le faux ait
+  reçu son `fft_pull` (le push du cycle est déjà passé). `fakeRows(fake)` : tout ce que tient le
+  faux, pierres tombales comprises, lu comme un nouvel appareil (non journalisé).
+- Un second onglet d'un appareil : `page.context().newPage()` puis `enableSync` et `mockSupabase`
+  sur cet onglet (ils sont par page) ; ne pas rappeler `seed`, qui viderait le `localStorage` partagé.
+  Pour prouver qu'aucune écriture n'a eu lieu, une clé témoin écrite après coup sert de barrière :
+  les évènements `storage` arrivent dans l'ordre.
+- Specs : `f4-code-screen` (écran du code, messages, rejoindre, rechargement sans code, ordre
+  clavier, ni carte qui bouge ni focus perdu après un refus, œil centré dans le champ au survol et au focus (44×44), 375 px, rejoindre 50 festivals en moins de 5 s mesurés côté Node après Entrée dans le
+  champ), `f4-local-only` (document version 1, aucun écran du code ni `fft:sync` ni requête
+  hors origine sans configuration, même avec un `fft:sync` périmé), `f4-sync` (US2 : deux
+  appareils, ajout / modification / déplacement / suppression, personnes, « Je viens » et « Qui
+  vient », dernière sauvegarde gagnante, festivals différents gardés, identité supprimée ailleurs,
+  carte ouverte d'un festival supprimé, « Impossible d'annuler », deux onglets) et `f4-offline`
+  (US3 : trois modifications hors ligne comptées puis envoyées, chaque story 001–003 hors ligne,
+  deux appareils hors ligne, suppression gagnante, cycle inchangé sans évènement `storage`, projet en
+  pause, lecture seule, mouvement réduit) et `f4-code-changed` (US4 : code changé pendant une
+  absence hors ligne, avis sur l'écran du code sans calendrier, document et file gardés, ancien
+  code refusé, nouveau code : sauvegarde `fft:data:backup-*` puis envoi des deux modifications ;
+  avis et file gardés après un rechargement).
+
 ## Tests de bout en bout (Playwright)
 
 ```bash
@@ -29,7 +112,7 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `hoverStage`, `hoverUntilActive`, `calmScenes`, `stageActive`). L'état se lit sur
   `scene-overlay`, jamais sur le canvas. Seule exception : `cellsShowingPixels` de `f3-robust`
   compare des captures de l'intérieur des cellules d'une semaine sans festival (une scène restée sur
-  le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` s'appelle avant `page.goto` (script
+  le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` (ou `disableWebGL(context)` pour tous ses onglets) s'appelle avant `page.goto` (script
   d'init qui fait renvoyer `null` à `getContext('webgl'|'webgl2')`) ; `loseContext(page)` perd le
   contexte du `scene-canvas` par `WEBGL_lose_context` et garde l'extension pour `restoreContext`.
   Toute capture attend des scènes prêtes : `shoot()` appelle `scenesReady(page)`, `shootDriven()`
@@ -91,7 +174,9 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
 - Locale `fr-FR`, fuseau `Europe/Paris`, et `LANG=fr_FR.UTF-8` pour les champs date et heure.
 - Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Avant un
   run, vérifier que 5173 et 4173 sont libres (`ss -ltnp | grep -E ':5173|:4173'`) : un serveur
-  d'une autre session servirait le run à sa place. Un autre serveur Vite de ce projet bloque aussi
+  d'une autre session servirait le run à sa place. Dans un second worktree, lancer toujours avec
+  `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183` (e2e, captures, perf) : le serveur 5173 d'un autre
+  checkout servirait sinon son propre code, sans erreur visible. Un autre serveur Vite de ce projet bloque aussi
   le démarrage d'un second (« Found another Vite dev process ») ; dans ce cas, lancer Playwright avec
   une config temporaire sur un autre port et `--bypass-lock` plutôt que d'arrêter le serveur d'autrui.
 - `prefers-reduced-motion: reduce` par défaut (`use.reducedMotion` dans `playwright.config.ts`) :
@@ -133,7 +218,7 @@ cours de déplacement ou d'étirement et les toasts « déplacé », « Dates im
 reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
 cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
 14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
-avec scènes animées (32, desktop, `bigData()` de `fixtures.ts`, horloge installée, intro terminée
+avec scènes animées (32, desktop, `bigData()` de `tests/support/big-data.ts` via `fixtures.ts`, horloge installée, intro terminée
 par `calmScenes` puis une scène survolée, T090) et une scène à mi-retour vers son image immobile
 après la sortie du pointeur (34-stage-easing, desktop) ; aucune scène sur phone.
 Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation
@@ -142,6 +227,12 @@ le toast vient d'un glisser). Les animations CSS ignorent `page.clock` : `freeze
 met en pause à un instant fixe par l'API Web Animations, avant chaque capture. 28 et 29 tournent
 horloge installée en pause (`seed({ clock: 'install' })`) et sont capturés par `shootDriven`,
 qui fait avancer les images par `driveUntil` au lieu d'attendre un `requestAnimationFrame`.
+Feature 004 : écran du code vide avec le focus (40), code affiché par l'œil (41), « Code incorrect »
+(42), hors ligne (43), verrou de 15 min (44) et avis « Le code du groupe a changé » (45), par
+`enableSync` + `mockSupabase` ; calendrier d'un appareil rejoint avec l'indicateur synchronisé (46)
+et « Hors ligne · 3 modifications en attente » (47) ; le même état à 768×1024 (47b, desktop
+seulement, `{ large: false }`) où l'en-tête passe sur deux rangées sans recouvrir le calendrier.
+À ouvrir à chaque passe : 40 à 47 dans les trois tailles et 47b.
 Story 5 (feature 003) : scène de la carte (31, toutes tailles ; desktop : le plafond carte du genre, 16 danseurs, 8 artistes ou 9 campeurs, sous la
 pastille des dates, phone : dégradé seul), aussi par `shootDriven` sur horloge installée : le
 gouverneur lit alors le temps de la page, et six workers chargés ne peuvent plus réduire la scène à
@@ -166,7 +257,9 @@ On baisse le parallélisme plutôt que d'augmenter les délais.
 npm run perf         # vite build, puis scripts/check-bundle.mjs, puis @perf sur le build servi en 4173, un worker
 ```
 
-`scripts/check-bundle.mjs` lit `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
+`scripts/check-bundle.mjs` échoue d'abord si un fichier de `dist/` contient une clé secrète
+Supabase (`sb_secret_`, le texte `service_role`, ou un JWT de rôle `service_role`) ; la CI le lance
+après chaque build publié. Il lit ensuite `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
 `three` est atteint depuis l'entrée par des imports statiques, ou, dès qu'il existe, si le moteur
 de scènes n'est pas chargé par un `import()` dynamique. Un argument optionnel désigne un autre
 répertoire de build (`node scripts/check-bundle.mjs /tmp/dist`).

@@ -3,19 +3,31 @@
 // React reads through `useAppData`. Later features add actions as
 // `(data: AppData) => AppData` transforms passed to `store.update`.
 import { useSyncExternalStore } from 'react'
+import { cleanAttendance, shareUnchanged } from '@/domain/document'
 import { newId } from '@/domain/id'
 import {
   appDataSchema,
+  appDataV1Schema,
   festivalSchema,
   makePersonFormSchema,
+  type AppDataV1,
   type FestivalFormValues,
   type PersonFormValues,
 } from '@/domain/schema'
 import { DATA_VERSION, type AppData, type Festival, type IsoDate } from '@/domain/types'
+import { diffChanges } from '@/sync/diff'
+import { enqueue } from '@/sync/queue'
+import { defaultSyncState, syncStateSchema } from '@/sync/schema'
+import type { Change, SyncState } from '@/sync/types'
+
+export { shareUnchanged }
 
 export const DATA_KEY = 'fft:data'
 export const ME_KEY = 'fft:me'
 export const BACKUP_PREFIX = 'fft:data:backup-'
+/** Sync state (feature 004), read and written only by a store created with `{ sync: true }`. */
+export const SYNC_KEY = 'fft:sync'
+export const SYNC_BACKUP_PREFIX = 'fft:sync:backup-'
 
 export const storageMessages = {
   unreadable: 'Données illisibles, le calendrier repart de zéro',
@@ -25,7 +37,7 @@ export const storageMessages = {
 } as const
 
 /** The part of `Storage` the app uses, so tests can inject a fake. */
-export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
 export interface AppState {
   data: AppData
@@ -35,29 +47,33 @@ export interface AppState {
   readOnly: boolean
   /** French message for the error banner, or null. */
   error: string | null
+  /** `fft:sync`, or null when the build is not configured for sync. */
+  sync: SyncState | null
 }
 
 export function emptyData(): AppData {
   return { version: DATA_VERSION, festivals: [], people: [], attendance: [] }
 }
 
-/** Drops attendance rows pointing to a missing festival or person, and duplicate pairs. */
-function cleanAttendance(data: AppData): AppData {
-  const festivalIds = new Set(data.festivals.map((f) => f.id))
-  const personIds = new Set(data.people.map((p) => p.id))
-  const seen = new Set<string>()
-  const attendance = data.attendance.filter((a) => {
-    const key = JSON.stringify([a.festivalId, a.personId])
-    if (seen.has(key) || !festivalIds.has(a.festivalId) || !personIds.has(a.personId)) return false
-    seen.add(key)
-    return true
-  })
-  return { ...data, attendance }
+/**
+ * Stamp given to people and rows read from a version 1 document: older than any real save, so once
+ * devices sync, any stamped change made anywhere wins over these unknown-age rows (research R8).
+ */
+const MIGRATED_AT = '1970-01-01T00:00:00.000Z'
+
+/** Version 1 → 2, in memory only: the next save writes version 2 (contracts/storage.md). */
+function migrateV1(data: AppDataV1): AppData {
+  return {
+    ...data,
+    version: DATA_VERSION,
+    people: data.people.map((p) => ({ ...p, updatedAt: MIGRATED_AT })),
+    attendance: data.attendance.map((a) => ({ ...a, updatedAt: MIGRATED_AT })),
+  }
 }
 
 interface CreateOptions {
   id: string
-  /** ISO timestamp for `createdAt` and `updatedAt`. */
+  /** ISO timestamp for `updatedAt` (and a festival's `createdAt`). */
   now: string
 }
 
@@ -87,10 +103,10 @@ export function deleteFestival(data: AppData, id: string): AppData {
 }
 
 /**
- * Marks or unmarks a person as coming ("Je viens" / "Je ne viens plus").
+ * Marks or unmarks a person as coming ("Je viens" / "Je ne viens plus"); a new pair is stamped `now`.
  * The (festival, person) pair stays unique; unknown ids change nothing.
  */
-export function toggleAttendance(data: AppData, festivalId: string, personId: string): AppData {
+export function toggleAttendance(data: AppData, festivalId: string, personId: string, now: string): AppData {
   if (!data.festivals.some((f) => f.id === festivalId) || !data.people.some((p) => p.id === personId)) {
     return data
   }
@@ -98,29 +114,31 @@ export function toggleAttendance(data: AppData, festivalId: string, personId: st
     a.festivalId === festivalId && a.personId === personId
   const attendance = data.attendance.some(isPair)
     ? data.attendance.filter((a) => !isPair(a))
-    : [...data.attendance, { festivalId, personId }]
+    : [...data.attendance, { festivalId, personId, updatedAt: now }]
   return { ...data, attendance }
 }
 
 /** Marks a person as coming; already coming or unknown ids change nothing. */
-export function markComing(data: AppData, festivalId: string, personId: string): AppData {
+export function markComing(data: AppData, festivalId: string, personId: string, now: string): AppData {
   const coming = data.attendance.some((a) => a.festivalId === festivalId && a.personId === personId)
-  return coming ? data : toggleAttendance(data, festivalId, personId)
+  return coming ? data : toggleAttendance(data, festivalId, personId, now)
 }
 
 /**
  * Sets who is coming to a festival: exactly the given known people, once each.
  * An unknown festival changes nothing; other festivals keep their rows.
+ * A pair that stays keeps its row (and `updatedAt`): only new pairs are stamped `now`.
  */
-export function setAttendees(data: AppData, festivalId: string, personIds: readonly string[]): AppData {
+export function setAttendees(data: AppData, festivalId: string, personIds: readonly string[], now: string): AppData {
   if (!data.festivals.some((f) => f.id === festivalId)) return data
   const known = new Set(data.people.map((p) => p.id))
   const ids = [...new Set(personIds)].filter((id) => known.has(id))
+  const kept = new Map(data.attendance.filter((a) => a.festivalId === festivalId).map((a) => [a.personId, a]))
   return {
     ...data,
     attendance: [
       ...data.attendance.filter((a) => a.festivalId !== festivalId),
-      ...ids.map((personId) => ({ festivalId, personId })),
+      ...ids.map((personId) => kept.get(personId) ?? { festivalId, personId, updatedAt: now }),
     ],
   }
 }
@@ -143,16 +161,16 @@ export function moveFestivalDates(
   return { ...data, festivals: data.festivals.map((f) => (f.id === id ? moved : f)) }
 }
 
-/** Adds a person; throws when the name is taken or the values are invalid. */
-export function addPerson(data: AppData, values: PersonFormValues, id: string): AppData {
+/** Adds a person stamped `now`; throws when the name is taken or the values are invalid. */
+export function addPerson(data: AppData, values: PersonFormValues, { id, now }: CreateOptions): AppData {
   const { name, color } = makePersonFormSchema(data.people).parse(values)
-  return { ...data, people: [...data.people, { id, name, color }] }
+  return { ...data, people: [...data.people, { id, name, color, updatedAt: now }] }
 }
 
-/** Renames or recolours a person; throws when the name is taken or the values are invalid. */
-export function updatePerson(data: AppData, id: string, values: PersonFormValues): AppData {
+/** Renames or recolours a person, stamped `now`; throws when the name is taken or the values are invalid. */
+export function updatePerson(data: AppData, id: string, values: PersonFormValues, now: string): AppData {
   const { name, color } = makePersonFormSchema(data.people, id).parse(values)
-  return { ...data, people: data.people.map((p) => (p.id === id ? { id, name, color } : p)) }
+  return { ...data, people: data.people.map((p) => (p.id === id ? { id, name, color, updatedAt: now } : p)) }
 }
 
 /** Removes a person and all their attendance. */
@@ -162,46 +180,6 @@ export function deletePerson(data: AppData, id: string): AppData {
     people: data.people.filter((p) => p.id !== id),
     attendance: data.attendance.filter((a) => a.personId !== id),
   }
-}
-
-/**
- * Same own keys holding the same values (`===`); key order does not matter (zod rebuilds objects).
- * Records must stay flat: a nested object or array field would never match and silently lose sharing.
- */
-function sameRecord(a: object, b: object): boolean {
-  const x = Object.entries(a)
-  const y = new Map(Object.entries(b))
-  return x.length === y.size && x.every(([k, v]) => y.has(k) && y.get(k) === v)
-}
-
-/** `next` with every item equal to its `previous` counterpart (same key) replaced by that object. */
-function shareList<T extends object>(previous: T[], next: T[], key: (item: T) => string): T[] {
-  const byKey = new Map(previous.map((item) => [key(item), item]))
-  let same = previous.length === next.length
-  const shared = next.map((item, i) => {
-    const old = byKey.get(key(item))
-    const kept = old && sameRecord(old, item) ? old : item
-    if (kept !== previous[i]) same = false
-    return kept
-  })
-  return same ? previous : shared
-}
-
-/**
- * `next` re-using every festival, person, row and array of `previous` it equals (T092): a save
- * re-parses the whole stored document, and new identities everywhere made the calendar and the
- * scenes redo all their work on a single "Je viens".
- */
-export function shareUnchanged(previous: AppData, next: AppData): AppData {
-  const festivals = shareList(previous.festivals, next.festivals, (f) => f.id)
-  const people = shareList(previous.people, next.people, (p) => p.id)
-  const attendance = shareList(previous.attendance, next.attendance, (a) => `${a.festivalId} ${a.personId}`)
-  const same =
-    previous.version === next.version &&
-    festivals === previous.festivals &&
-    people === previous.people &&
-    attendance === previous.attendance
-  return same ? previous : { ...next, festivals, people, attendance }
 }
 
 type ReadResult = Pick<AppState, 'data' | 'readOnly' | 'error'>
@@ -232,6 +210,13 @@ function readData(storage: StorageLike, now: () => Date): ReadResult {
       readOnly: true,
       error: storageMessages.newerVersion,
     }
+  }
+
+  if (version === 1) {
+    const v1 = appDataV1Schema.safeParse(json)
+    if (!v1.success) return backUpUnreadable(storage, raw, now)
+    // Not written back here: loading never writes, the next save stores version 2.
+    return { data: cleanAttendance(migrateV1(v1.data)), readOnly: false, error: null }
   }
 
   const parsed = appDataSchema.safeParse(json)
@@ -278,21 +263,92 @@ function validMe(me: string | null, data: AppData): string | null {
   return me !== null && data.people.some((p) => p.id === me) ? me : null
 }
 
-/** Reads, validates and cleans both keys. */
-export function loadState(storage: StorageLike, now: () => Date = () => new Date()): AppState {
+/**
+ * `fft:sync`, or the defaults when missing; an unreadable value is kept under a backup key first
+ * (004 contracts/storage.md), so a damaged queue is never silently lost.
+ */
+function readSync(storage: StorageLike, now: () => Date): SyncState {
+  let raw: string | null
+  try {
+    raw = storage.getItem(SYNC_KEY)
+  } catch {
+    return defaultSyncState()
+  }
+  if (raw === null) return defaultSyncState()
+  try {
+    const parsed = syncStateSchema.safeParse(JSON.parse(raw))
+    if (parsed.success) return parsed.data
+  } catch {
+    // Not JSON: backed up below like an invalid shape.
+  }
+  try {
+    storage.setItem(`${SYNC_BACKUP_PREFIX}${now().toISOString()}`, raw)
+    storage.removeItem(SYNC_KEY)
+  } catch {
+    // Storage refuses writes: the next save fails too, so the raw value stays in place.
+  }
+  return defaultSyncState()
+}
+
+/** Raw value of the most recent `fft:data:backup-<ISO>` key (ISO suffixes sort by time), or null. */
+function latestBackup(storage: StorageLike): string | null {
+  let latest: string | null = null
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i)
+    if (key?.startsWith(BACKUP_PREFIX) && (latest === null || key > latest)) latest = key
+  }
+  return latest === null ? null : storage.getItem(latest)
+}
+
+const entryId = (change: Change) => `${change.key}@${change.updatedAt}`
+
+/** Adds to `next` the entries queued in `latest` since `before` was read (another tab); settled ones stay dropped. */
+function keepQueuedMeanwhile(next: SyncState, before: SyncState, latest: SyncState): SyncState {
+  const known = new Set(before.queue.map(entryId))
+  const added = latest.queue.filter((change) => !known.has(entryId(change)))
+  return added.length === 0 ? next : { ...next, queue: enqueue(next.queue, added) }
+}
+
+/** Writes back a key's previous raw value (null: the key did not exist). */
+function restore(storage: StorageLike, key: string, raw: string | null): void {
+  try {
+    if (raw === null) storage.removeItem(key)
+    else storage.setItem(key, raw)
+  } catch {
+    // Storage just failed a write; nothing more can be done.
+  }
+}
+
+/** Reads, validates and cleans the stored keys. */
+export function loadState(storage: StorageLike, now: () => Date = () => new Date(), sync = false): AppState {
   const result = readData(storage, now)
-  return { ...result, me: readMe(storage, result.data) }
+  return { ...result, me: readMe(storage, result.data), sync: sync ? readSync(storage, now) : null }
 }
 
 export interface AppStore {
   getState(): AppState
   subscribe(listener: () => void): () => void
+  /** Called after an action of this tab queued changes (sync on); never for reloads or sync results. */
+  subscribeEdits(listener: () => void): () => void
   /**
    * Re-reads the stored document (another tab may have saved since), applies
    * the change to it and saves it whole; rolled back if the write fails.
-   * Returns false when nothing was saved (failed write or read-only).
+   * Returns false when nothing was saved (failed write or read-only). With sync on it also
+   * queues the diff in `fft:sync`, written first and restored if the `fft:data` write fails.
    */
   update(change: (data: AppData) => AppData): boolean
+  /**
+   * Sync results (pull merge, push outcome, join): re-reads both keys, applies `change`, backs up
+   * a non-empty document first when `backup` is set (skipped when identical to the latest backup),
+   * writes `fft:data` only when the document changed, then `fft:sync`; writes nothing when `change` returns the sync state it was given and the
+   * same document. Never queues. False and nothing written when read-only or not syncing; a
+   * failed write shows the 001 "Impossible d'enregistrer" message. An exception thrown by `change`
+   * propagates to the caller, nothing written.
+   */
+  applySync(
+    change: (data: AppData, sync: SyncState) => { data: AppData; sync: SyncState },
+    options?: { backup?: boolean },
+  ): boolean
   /**
    * Saves a new festival and, when given, exactly these people as coming, in one write;
    * returns its id, or null when nothing was saved.
@@ -332,16 +388,19 @@ function browserStorage(): StorageLike {
     const blocked = () => {
       throw new DOMException('Storage unavailable', 'SecurityError')
     }
-    return { getItem: blocked, setItem: blocked, removeItem: blocked }
+    return { getItem: blocked, setItem: blocked, removeItem: blocked, key: blocked, length: 0 }
   }
 }
 
 export function createAppStore(
   storage: StorageLike = browserStorage(),
   now: () => Date = () => new Date(),
+  options: { sync?: boolean } = {},
 ): AppStore {
-  let state = loadState(storage, now)
+  const syncOn = options.sync === true
+  let state = loadState(storage, now, syncOn)
   const listeners = new Set<() => void>()
+  const editListeners = new Set<() => void>()
 
   const set = (next: AppState) => {
     state = next
@@ -365,12 +424,31 @@ export function createAppStore(
     return false
   }
 
+  /** The identity after a save: cleared, in storage too, when its person is gone (FR-013). */
+  const dropMissingMe = (data: AppData): string | null => {
+    const me = state.me
+    if (me === null || data.people.some((p) => p.id === me)) return me
+    writeMe(null)
+    return null
+  }
+
+  /** A failed write: back to what is stored, with the 001 "Impossible d'enregistrer" message. */
+  const failSave = (base: AppData, sync: SyncState | null) => {
+    set({ ...state, data: base, me: validMe(state.me, base), sync, error: storageMessages.unavailable })
+    return false
+  }
+
   const store: AppStore = {
     getState: () => state,
 
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
+    },
+
+    subscribeEdits(listener) {
+      editListeners.add(listener)
+      return () => editListeners.delete(listener)
     },
 
     update(change) {
@@ -392,19 +470,77 @@ export function createAppStore(
         set({ ...state, data: base, me: validMe(state.me, base) })
         return false
       }
+      const freshSync = syncOn ? readSync(storage, now) : null
+      // Diffed against the stored document, so another tab's change is never queued as ours (R9).
+      const changes = freshSync ? diffChanges(base, data, now().toISOString()) : []
+      const sync = freshSync && changes.length > 0 ? { ...freshSync, queue: enqueue(freshSync.queue, changes) } : freshSync
+      let previousSync: string | null = null
+      try {
+        if (sync !== freshSync) {
+          previousSync = storage.getItem(SYNC_KEY)
+          storage.setItem(SYNC_KEY, JSON.stringify(sync))
+        }
+      } catch {
+        return failSave(base, freshSync)
+      }
       try {
         storage.setItem(DATA_KEY, JSON.stringify(data))
       } catch {
-        set({ ...state, data: base, me: validMe(state.me, base), error: storageMessages.unavailable })
-        return false
+        // The queue must never hold a change the document does not have.
+        if (sync !== freshSync) restore(storage, SYNC_KEY, previousSync)
+        return failSave(base, freshSync)
       }
       const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
-      let me = state.me
-      if (me !== null && !data.people.some((p) => p.id === me)) {
-        writeMe(null)
-        me = null
+      set({ ...state, data, me: dropMissingMe(data), sync, error })
+      if (sync !== freshSync) editListeners.forEach((listener) => listener())
+      return true
+    },
+
+    applySync(change, { backup = false } = {}) {
+      if (!syncOn || state.readOnly) return false
+      const fresh = readData(storage, now)
+      if (fresh.readOnly) {
+        readOnlyMessage = fresh.error ?? storageMessages.unavailable
+        set({ ...state, ...fresh, me: validMe(state.me, fresh.data) })
+        return false
       }
-      set({ ...state, data, me, error })
+      const base = shareUnchanged(state.data, fresh.data)
+      const freshSync = readSync(storage, now)
+      // Not caught: a throwing sync transform is a bug, and nothing has been written yet.
+      const result = change(base, freshSync)
+      const data = shareUnchanged(base, result.data)
+      // An unchanged pull or a repeated offline outcome: no write, so no storage event in other tabs.
+      if (result.sync === freshSync && data === base && !backup) return true
+      // First join or rejoin: keep the local document before the group's data replaces it.
+      const backupKey = backup && (base.festivals.length > 0 || base.people.length > 0) ? `${BACKUP_PREFIX}${now().toISOString()}` : null
+      let previousData: string | null = null
+      let dataWritten = false
+      let backedUp = false
+      let sync = result.sync
+      try {
+        previousData = storage.getItem(DATA_KEY)
+        // An identical latest copy is enough: re-entering the code must not pile up backup keys.
+        if (backupKey && previousData !== null && previousData !== latestBackup(storage)) {
+          storage.setItem(backupKey, previousData)
+          backedUp = true
+        }
+        // fft:data before fft:sync: the cursor never points past rows the document lacks (a lost
+        // fft:sync write only means a re-pull). update() does the reverse so no saved edit escapes the queue.
+        if (data !== base) {
+          storage.setItem(DATA_KEY, JSON.stringify(data))
+          dataWritten = true
+        }
+        // Re-read just before writing: an edit another tab queued since `freshSync` must not be lost.
+        sync = keepQueuedMeanwhile(result.sync, freshSync, readSync(storage, now))
+        storage.setItem(SYNC_KEY, JSON.stringify(sync))
+      } catch {
+        // Nothing written on failure: undo the fft:data write and the backup copy.
+        if (dataWritten) restore(storage, DATA_KEY, previousData)
+        if (backedUp && backupKey) restore(storage, backupKey, null)
+        return failSave(base, freshSync)
+      }
+      const error = fresh.error ?? (state.error === storageMessages.unavailable ? null : state.error)
+      set({ ...state, data, me: dropMissingMe(data), sync, error })
       return true
     },
 
@@ -415,7 +551,7 @@ export function createAppStore(
       const options = { id, now: now().toISOString() }
       const change = (data: AppData) => {
         const next = addFestival(data, values, options)
-        return attendeeIds ? setAttendees(next, id, attendeeIds) : next
+        return attendeeIds ? setAttendees(next, id, attendeeIds, options.now) : next
       }
       return store.update(change) ? id : null
     },
@@ -426,7 +562,7 @@ export function createAppStore(
       const stamp = now().toISOString()
       const change = (data: AppData) => {
         const next = updateFestival(data, id, values, stamp)
-        return attendeeIds ? setAttendees(next, id, attendeeIds) : next
+        return attendeeIds ? setAttendees(next, id, attendeeIds, stamp) : next
       }
       // A save that found the festival deleted by another tab changed nothing.
       return store.update(change) && known()
@@ -440,21 +576,24 @@ export function createAppStore(
     toggleAttendance(festivalId) {
       const me = state.me
       if (me === null) return false
-      return store.update((data) => toggleAttendance(data, festivalId, me))
+      const stamp = now().toISOString()
+      return store.update((data) => toggleAttendance(data, festivalId, me, stamp))
     },
 
     markComing(festivalId, personId) {
       const known = (data: AppData) =>
         data.festivals.some((f) => f.id === festivalId) && data.people.some((p) => p.id === personId)
       if (!known(state.data)) return false
-      return store.update((data) => markComing(data, festivalId, personId)) && known(state.data)
+      const stamp = now().toISOString()
+      return store.update((data) => markComing(data, festivalId, personId, stamp)) && known(state.data)
     },
 
     setAttendees(festivalId, personIds) {
       const known = () => state.data.festivals.some((f) => f.id === festivalId)
       if (!known()) return false
       // A save that found the festival deleted by another tab changed nothing.
-      return store.update((data) => setAttendees(data, festivalId, personIds)) && known()
+      const stamp = now().toISOString()
+      return store.update((data) => setAttendees(data, festivalId, personIds, stamp)) && known()
     },
 
     moveFestivalDates(id, startDate, endDate) {
@@ -469,13 +608,14 @@ export function createAppStore(
 
     addPerson(values) {
       if (!makePersonFormSchema(state.data.people).safeParse(values).success) return null
-      const id = newId()
-      return store.update((data) => addPerson(data, values, id)) ? id : null
+      const options = { id: newId(), now: now().toISOString() }
+      return store.update((data) => addPerson(data, values, options)) ? options.id : null
     },
 
     updatePerson(id, values) {
       if (!makePersonFormSchema(state.data.people, id).safeParse(values).success) return false
-      return store.update((data) => updatePerson(data, id, values))
+      const stamp = now().toISOString()
+      return store.update((data) => updatePerson(data, id, values, stamp))
     },
 
     deletePerson(id) {
@@ -499,7 +639,7 @@ export function createAppStore(
     },
 
     reload() {
-      const next = loadState(storage, now)
+      const next = loadState(storage, now, syncOn)
       if (next.readOnly) readOnlyMessage = next.error ?? storageMessages.unavailable
       // Another tab's save: only what it changed gets new objects (T092).
       set({ ...next, data: shareUnchanged(state.data, next.data) })
@@ -508,7 +648,8 @@ export function createAppStore(
   // SC-003: another tab saved; show its data instead of a stale copy.
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {
-      if (event.key === null || event.key === DATA_KEY || event.key === ME_KEY) store.reload()
+      const ours = event.key === null || event.key === DATA_KEY || event.key === ME_KEY
+      if (ours || (syncOn && event.key === SYNC_KEY)) store.reload()
     })
   }
   return store

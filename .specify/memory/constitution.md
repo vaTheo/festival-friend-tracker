@@ -1,56 +1,51 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 -> 2.0.0 -> 2.0.1
-  - 2.0.0 (MAJOR): principle V redefined; its "plain design" rule is replaced by the
-    Golden Hour design system rules
-  - 2.0.1 (PATCH, same change set, review of feature 003 tasks): principle V wording
-    clarified: tokens live in `src/index.css` AND their drift-tested TypeScript mirror
-    `src/domain/golden-hour.ts`; canvas-only colours (scene skies, water, outfits,
-    props) are named constants there; no colour literal in `src/features/**` or
-    `src/App.tsx` except a passed-through `Person.color`
+- Version change: 2.0.1 -> 3.0.0
+  - 3.0.0 (MAJOR): principle I redefined; the app is no longer network-free: it MAY
+    reach exactly one endpoint, its own Supabase project, through its database
+    functions only and only in a configured build (feature 004-multi-device-sync)
 - Modified principles:
-  - IV. Screenshot Review for UI Changes: screenshot widths now 1280x800, 1920x1080
-    and 375x812; scenes captured in still mode after the "scenes ready" signal
-  - V. Plain Design Until the Design PR -> V. Golden Hour Design, Meaningful Colour,
-    Optional Motion (2.0.1: token source clarified, see above)
-- Rationale: feature 003-golden-hour-design is the design PR principle V waited for;
-  the owner chose Direction C "Golden Hour Dancefloor". 2.0.1: bar gradients and WebGL
-  scenes cannot read CSS variables, so the TypeScript mirror is part of the token set.
+  - I. Frontend Only, Browser Storage -> I. Static Frontend, Browser Storage, One Sync
+    Endpoint
+- Rationale: feature 004 shares one calendar between the group's devices through a
+  common group code (design.md D17-D24); the backend step this principle waited for.
+  The local copy stays the source the UI reads, so the app remains fully usable offline.
 - Added sections:
-  - None (Engineering Constraints extended: three bundled and lazy-loaded, fonts via
-    @fontsource, design tokens in `src/index.css` + `src/domain/golden-hour.ts`)
+  - None (Engineering Constraints: Supabase via SQL migrations tested by
+    `npm run test:sql`; Delivery gates: `npm run test:sql` before a commit touching
+    `supabase/` or `tests/sql/`)
 - Removed sections:
   - None
 - Templates requiring updates:
   - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
   - ✅ `.specify/templates/spec-template.md` (no principle-specific section; no change needed)
   - ✅ `.specify/templates/tasks-template.md` (tests-first ordering already compatible)
-  - ✅ `book/src/specs/dev-guide/003-testing.md`, `tests/AGENTS.md`,
-    `.agents/skills/e2e-test-execution/SKILL.md`: 1920x1080 screenshot width added
-    (feature 003, T077)
-  - ✅ `AGENTS.md` (CLAUDE.md symlink): "Style visuel volontairement neutre" rule
-    replaced by the Golden Hour token rule (feature 003, T002)
+  - ✅ `AGENTS.md` (CLAUDE.md symlink): structure, `npm run test:sql`, security tips
+    rewritten for the sync endpoint (feature 004, T002)
 - Follow-up TODOs:
-  - ✅ ADR-0005 (design direction and tokens, records the 2.0.1 token-source choice) and
-    ADR-0006 (WebGL scene overlay) written by feature 003 (T075); principle V points at
-    them. ✅ ADR-0003's "neutral until the design feature" consequence marked superseded
-    by ADR-0005 (T075).
-  - Amend principle I when the backend step is specified.
+  - ✅ ADR-0008 (Supabase sync) written by feature 004 (T004).
+  - ✅ "Amend principle I when the backend step is specified": resolved by this amendment.
 -->
 
 # Festival Friend Tracker Constitution
 
 ## Core Principles
 
-### I. Frontend Only, Browser Storage
+### I. Static Frontend, Browser Storage, One Sync Endpoint
 
-The app MUST run as static files with no server, no account and no network call.
-All data MUST live in the browser's `localStorage`: one versioned JSON document
-under `fft:data` and the chosen identity under `fft:me`
-(`specs/001-festival-calendar-ui/contracts/storage.md`). Every change to the
-stored format MUST bump `version` and keep older documents readable; unreadable
-data MUST be backed up, never overwritten. A backend MAY only be introduced by
-its own specified feature, which amends this principle.
+The app MUST run as static files with no account. The UI MUST read its local
+copy in the browser's `localStorage`: one versioned JSON document under
+`fft:data`, the chosen identity under `fft:me` and the sync state under
+`fft:sync` (`specs/001-festival-calendar-ui/contracts/storage.md`,
+`specs/004-multi-device-sync/contracts/storage.md`). The only network endpoint
+allowed at run time is the app's own Supabase project, reached only through its
+database functions, and only in a build configured with `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_KEY`; without that configuration the app MUST make no network call
+at all. No analytics, telemetry, CDN or any other call. Only the publishable key
+is built in; the group code and any secret key MUST NEVER enter the repository or
+the bundle. The app MUST stay fully usable offline. Every change to the stored
+format MUST bump `version` and keep older documents readable; unreadable data
+MUST be backed up, never overwritten.
 
 ### II. French User Interface
 
@@ -126,6 +121,8 @@ code. Every task MUST trace to a story or requirement.
 - Domain logic and storage MUST stay free of React (`src/domain/`, `src/storage/`).
 - Performance: with 50 festivals and 10 people, scrolling and opening a card MUST
   respond in under 1 s (SC-004, `npm run perf`), with 3D scenes on.
+- Backend: Supabase (Postgres 17) defined only by SQL migrations in
+  `supabase/migrations/`, tested by `npm run test:sql` on a throwaway container.
 - Official documentation lives only in the mdBook `book/`; no `docs/` folder.
 
 ## Delivery Workflow & Quality Gates
@@ -134,6 +131,7 @@ code. Every task MUST trace to a story or requirement.
   with its id (`T0NN: ...`) and ticked in `tasks.md`.
 - Before a commit touching `src/` or `tests/`: `npm run typecheck`, `npm run test`,
   `npm run e2e` MUST pass; `npm run build` MUST pass before a feature is closed.
+- Before a commit touching `supabase/` or `tests/sql/`: `npm run test:sql` MUST pass.
 - UI changes add the screenshot review (principle IV).
 
 ## Governance
@@ -152,4 +150,4 @@ Amendment policy:
   - PATCH: clarifications and wording.
 - Compliance is checked in the plan's "Constitution Check" gate and in PR review.
 
-**Version**: 2.0.1 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 3.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-29

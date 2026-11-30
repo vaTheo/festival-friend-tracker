@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { festivals, seed, seedData } from './fixtures'
+import { festivals, seed, seedData, stamp } from './fixtures'
 import { bars, sceneStages, scenesReady, scrollToWeek, storedData } from './helpers'
 
 // SC-003: two tabs of the app never overwrite each other's data.
@@ -23,14 +23,14 @@ test.describe('cross-tab', () => {
     await bars(page, festivals.hellfest.id).first().click()
     await expect(dialog(page)).toBeVisible()
 
-    const zoe = { id: 'p-zoe', name: 'Zoé', color: '#DB2777' }
+    const zoe = { id: 'p-zoe', name: 'Zoé', color: '#DB2777', updatedAt: stamp }
     await writeFromOtherTab(page, { ...seedData, people: [...seedData.people, zoe] })
 
     await dialog(page).getByRole('button', { name: 'Je ne viens plus' }).click()
     await expect(dialog(page).getByRole('button', { name: 'Je viens' })).toBeVisible()
     const saved = await storedData(page)
     expect(saved.people.map((p) => p.name)).toContain('Zoé')
-    expect(saved.attendance).not.toContainEqual({ festivalId: festivals.hellfest.id, personId: 'p-theo' })
+    expect(saved.attendance.some((a) => a.festivalId === festivals.hellfest.id && a.personId === 'p-theo')).toBe(false)
   })
 
   test('a festival deleted in another tab disappears and its open panel closes', async ({ page }) => {

@@ -27,14 +27,18 @@ export interface Person {
   name: string
   /** `#RRGGBB`. */
   color: string
+  /** ISO timestamp of the last local change (version 2), the item's "latest save" time for sync. */
+  updatedAt: string
 }
 
 export interface Attendance {
   festivalId: string
   personId: string
+  /** ISO timestamp of when the pair was created (version 2). */
+  updatedAt: string
 }
 
-export const DATA_VERSION = 1
+export const DATA_VERSION = 2
 
 export interface AppData {
   version: number

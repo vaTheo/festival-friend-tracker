@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { festivals, people, seed, seedData } from './fixtures'
+import { festivals, people, seed, seedData, stamp } from './fixtures'
 import { bars, storedData } from './helpers'
 
 // Feature 002, Story 2: several participants per festival (FR-004 to FR-007).
@@ -65,7 +65,7 @@ test.describe('Story 2 (002): several participants', () => {
     expect(await storedAttendees(page, hellfest.id)).toEqual([people.lea.id, people.theo.id].sort())
     expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
     // Other festivals keep their rows.
-    expect((await storedData(page)).attendance).toContainEqual({ festivalId: festivals.download.id, personId: people.sam.id })
+    expect((await storedData(page)).attendance).toContainEqual({ festivalId: festivals.download.id, personId: people.sam.id, updatedAt: stamp })
 
     await page.reload()
     expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
@@ -155,7 +155,7 @@ test.describe('Story 2 (002): several participants', () => {
   // When the user opens "Choisir" on a card, then the add form
   // Then both invite to "Gérer les personnes", which opens the People screen
   test('with no people, the picker invites to add some', async ({ page }) => {
-    const noPeople: AppData = { version: 1, people: [], festivals: [hellfest], attendance: [] }
+    const noPeople: AppData = { version: 2, people: [], festivals: [hellfest], attendance: [] }
     await seed(page, { data: noPeople, me: null })
     await page.goto('/')
     await page.getByRole('button', { name: 'Ajouter un festival' }).click()

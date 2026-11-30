@@ -6,6 +6,9 @@ import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, shareUnchanged } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 const festival = (id: string, name = id): Festival => ({
   id,
   name,
@@ -24,15 +27,15 @@ const festival = (id: string, name = id): Festival => ({
 })
 
 const data: AppData = {
-  version: 1,
+  version: 2,
   festivals: [festival('f1'), festival('f2'), festival('f3')],
   people: [
-    { id: 'p1', name: 'Théo', color: '#2563EB' },
-    { id: 'p2', name: 'Léa', color: '#16A34A' },
+    { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+    { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
   ],
   attendance: [
-    { festivalId: 'f1', personId: 'p1' },
-    { festivalId: 'f2', personId: 'p2' },
+    { festivalId: 'f1', personId: 'p1', updatedAt: OLD },
+    { festivalId: 'f2', personId: 'p2', updatedAt: OLD },
   ],
 }
 
@@ -57,14 +60,14 @@ describe('shareUnchanged', () => {
   test('only the changed parts get new objects', () => {
     const next: AppData = JSON.parse(JSON.stringify(data))
     next.festivals[1].name = 'Hellfest'
-    next.attendance.push({ festivalId: 'f3', personId: 'p1' })
+    next.attendance.push({ festivalId: 'f3', personId: 'p1', updatedAt: OLD })
     const shared = shareUnchanged(data, next)
     expect(shared.people).toBe(data.people)
     expect(shared.festivals).not.toBe(data.festivals)
     expect(shared.festivals[0]).toBe(data.festivals[0])
     expect(shared.festivals[1]).toEqual(festival('f2', 'Hellfest'))
     expect(shared.festivals[2]).toBe(data.festivals[2])
-    expect(shared.attendance).toEqual([...data.attendance, { festivalId: 'f3', personId: 'p1' }])
+    expect(shared.attendance).toEqual([...data.attendance, { festivalId: 'f3', personId: 'p1', updatedAt: OLD }])
     expect(shared.attendance[0]).toBe(data.attendance[0])
   })
 

@@ -7,6 +7,12 @@ export class FakeStorage implements StorageLike {
   constructor(initial: Record<string, string> = {}) {
     for (const [k, v] of Object.entries(initial)) this.items.set(k, v)
   }
+  get length() {
+    return this.items.size
+  }
+  key(index: number) {
+    return [...this.items.keys()][index] ?? null
+  }
   getItem(key: string) {
     return this.items.get(key) ?? null
   }

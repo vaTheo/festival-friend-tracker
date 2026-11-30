@@ -1,6 +1,7 @@
 # Data Model: Festival Calendar UI
 
-All data lives in one versioned document in localStorage ([contracts/storage.md](./contracts/storage.md)).
+All data lives in one versioned document in localStorage ([contracts/storage.md](./contracts/storage.md)), version 2 since feature 004
+([004 data-model.md](../004-multi-device-sync/data-model.md)), which added `updatedAt` to people and attendance rows.
 
 ## Festival
 
@@ -19,7 +20,7 @@ All data lives in one versioned document in localStorage ([contracts/storage.md]
 | ticketUrl | string or null | optional, valid `http(s)` URL |
 | notes | string | optional free text, up to 5,000 characters |
 | createdAt | ISO timestamp | set on create |
-| updatedAt | ISO timestamp | set on every change |
+| updatedAt | ISO timestamp | set to the action's `now` on every change (add, edit, move); the festival's "latest save" time for sync |
 
 ## Person
 
@@ -28,6 +29,7 @@ All data lives in one versioned document in localStorage ([contracts/storage.md]
 | id | string (UUID) | generated on create |
 | name | string | required, trimmed, 1–40 characters, unique (case-insensitive) |
 | color | string `#RRGGBB` | required; picked from a preset palette of 12 distinct colours |
+| updatedAt | ISO timestamp | set to `now` by `addPerson` and `updatePerson`; `1970-01-01T00:00:00.000Z` when migrated from version 1 |
 
 ## Attendance
 
@@ -35,8 +37,13 @@ All data lives in one versioned document in localStorage ([contracts/storage.md]
 |-------|------|-------|
 | festivalId | string | refers to an existing festival |
 | personId | string | refers to an existing person |
+| updatedAt | ISO timestamp | set to `now` for every pair created by `toggleAttendance`, `markComing`, `setAttendees` (a pair kept by `setAttendees` keeps its old value); `1970-01-01T00:00:00.000Z` when migrated from version 1 |
 
 The pair (festivalId, personId) is unique.
+
+## Migration 1 → 2
+
+On read, a valid version 1 document gets `updatedAt = '1970-01-01T00:00:00.000Z'` on every person and attendance row and `version = 2`, in memory only; the next successful save writes version 2. Validation, the orphan-row cleaning and the unreadable-backup rule are unchanged. `version > 2` stays read-only.
 
 ## Identity ("who am I")
 

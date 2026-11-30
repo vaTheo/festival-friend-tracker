@@ -13,7 +13,12 @@ import { IdentityPicker } from '@/features/people/IdentityPicker'
 import { PeopleScreen } from '@/features/people/PeopleScreen'
 import { Mandala } from '@/features/shell/Mandala'
 import { PageLoader, usePageLoader } from '@/features/shell/PageLoader'
-import { useAppData, type AppStore } from '@/storage/store'
+import { CodeScreen } from '@/features/sync/CodeScreen'
+import { SyncStatus } from '@/features/sync/SyncStatus'
+import { useSync } from '@/features/sync/useSync'
+import { getAppStore, useAppData, type AppStore } from '@/storage/store'
+import type { SyncView } from '@/sync/engine'
+import type { SyncConfig } from '@/sync/types'
 
 /** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */
 type Panel =
@@ -43,9 +48,21 @@ function whenDialogsGone(run: () => void): () => void {
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
   store?: AppStore
+  /** Set by a configured build (004): the store must then be created with `{ sync: true }`. */
+  syncConfig?: SyncConfig | null
 }
 
-export default function App({ store }: AppProps) {
+/** FR-001: without a device token only the code screen renders, never the calendar or its data. */
+export default function App({ store = getAppStore(), syncConfig = null }: AppProps) {
+  const sync = useSync(store, syncConfig)
+  if (sync.needsCode) {
+    return <CodeScreen onSubmit={sync.submit} pending={sync.pending} error={sync.error} notice={sync.notice} />
+  }
+  return <CalendarApp store={store} syncView={sync.view} />
+}
+
+/** `syncView` is null in a local-only build: no indicator at all (FR-007). */
+function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView | null }) {
   const {
     data,
     me,
@@ -238,6 +255,8 @@ export default function App({ store }: AppProps) {
             onChoose={setMe}
             onManagePeople={openPeople}
           />
+          {/* Next to who I am; on a phone the offline sentence takes its own line under the buttons. */}
+          {syncView && <SyncStatus {...syncView} className={syncView.status === 'offline' ? 'max-sm:order-last max-sm:w-full' : undefined} />}
           {/* On a phone the three actions share one row under the title. */}
           <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
             <Button variant="outline" className="text-foreground max-sm:px-2 max-sm:text-[13px]" onClick={() => calendar.current?.scrollToToday()}>

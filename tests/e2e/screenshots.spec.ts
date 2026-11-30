@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
-import { bigData, emptyData, festivals, seed, seedData } from './fixtures'
+import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
 import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { FakeSupabase } from '../support/fake-supabase'
+import type { Change } from '../../src/sync/types'
+import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
 // T046 screenshot loop (quickstart.md): seeded data, date frozen at 2027-06-01,
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
@@ -339,8 +342,8 @@ test.describe('screenshots @screenshots', () => {
     const colors = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#DC2626', '#4F46E5', '#059669']
     const many: AppData = {
       ...seedData,
-      people: names.map((name, i) => ({ id: `p-${i}`, name, color: colors[i] })),
-      attendance: ['p-0', 'p-3', 'p-9'].map((personId) => ({ festivalId: festivals.hellfest.id, personId })),
+      people: names.map((name, i) => ({ id: `p-${i}`, name, color: colors[i], updatedAt: stamp })),
+      attendance: ['p-0', 'p-3', 'p-9'].map((personId) => ({ festivalId: festivals.hellfest.id, personId, updatedAt: stamp })),
     }
     await openApp(page, { data: many, me: 'p-0' })
     await openHellfest(page)
@@ -622,5 +625,127 @@ test.describe('screenshots 1920×1080 @screenshots', () => {
     await shoot(page, '22-filled-calendar')
     await openHellfest(page)
     await shoot(page, '22b-festival-card')
+  })
+})
+
+// Feature 004 code screen (contracts/ui.md "New screenshot states"): configured build, no token yet.
+test.describe('screenshots code screen @screenshots', () => {
+  /** The code screen over a fake holding `GROUP_CODE`, focus in the field. */
+  async function openCodeScreen(page: Page): Promise<FakeSupabase> {
+    const fake = new FakeSupabase()
+    fake.changeCode(GROUP_CODE)
+    await seed(page)
+    await enableSync(page)
+    await mockSupabase(page, fake)
+    await page.goto('/')
+    await expect(page.getByLabel('Code du groupe')).toBeFocused()
+    return fake
+  }
+
+  async function enter(page: Page, code: string, error: string) {
+    await page.getByLabel('Code du groupe').fill(code)
+    await page.getByRole('button', { name: 'Entrer' }).click()
+    await expect(page.getByTestId('code-error')).toHaveText(error)
+  }
+
+  test('40 code screen', async ({ page }) => {
+    await openCodeScreen(page)
+    await shoot(page, '40-code-screen')
+  })
+
+  test('41 code visible', async ({ page }) => {
+    await openCodeScreen(page)
+    await page.getByLabel('Code du groupe').fill(GROUP_CODE)
+    await page.getByRole('button', { name: 'Afficher le code' }).click()
+    await expect(page.getByLabel('Code du groupe')).toHaveAttribute('type', 'text')
+    await shoot(page, '41-code-visible')
+  })
+
+  test('42 wrong code', async ({ page }) => {
+    await openCodeScreen(page)
+    await enter(page, 'pas-le-bon-code', 'Code incorrect')
+    await shoot(page, '42-code-wrong')
+  })
+
+  test('43 offline', async ({ page }) => {
+    const fake = await openCodeScreen(page)
+    fake.offline = true
+    await enter(page, GROUP_CODE, 'Pas de connexion : impossible de vérifier le code. Réessaie quand le réseau revient.')
+    await shoot(page, '43-code-offline')
+  })
+
+  test('44 locked', async ({ page }) => {
+    const fake = await openCodeScreen(page)
+    fake.lockFor(900)
+    await enter(page, GROUP_CODE, "Trop d'essais, réessaie dans 15 min")
+    await shoot(page, '44-code-locked')
+  })
+
+  test('45 code changed', async ({ page }) => {
+    // A joined device whose token the owner revoked by changing the code: the start-up pull is refused.
+    const fake = new FakeSupabase()
+    fake.changeCode(GROUP_CODE)
+    const token = fake.issueToken()
+    fake.changeCode('nouveau-code-123')
+    await seed(page, { sync: { joined: true, token } })
+    await enableSync(page)
+    await mockSupabase(page, fake)
+    await page.goto('/')
+    await expect(page.getByTestId('code-notice')).toHaveText('Le code du groupe a changé : entre le nouveau code.')
+    await expect(page.getByLabel('Code du groupe')).toBeFocused()
+    await shoot(page, '45-code-changed')
+  })
+})
+
+test.describe('screenshots sync indicator @screenshots', () => {
+  const shared = withUuids(seedData)
+  const sam = shared.people.find((p) => p.name === 'Sam')!
+  const hellfest = shared.festivals.find((f) => f.name === 'Hellfest')!
+  const nuits = shared.festivals.find((f) => f.name === 'Nuits sonores')!
+  const theo = shared.people.find((p) => p.name === 'Théo')!
+  /** Three waiting changes: a person, a festival and a « Je viens ». */
+  const queue: Change[] = [
+    { kind: 'person', key: `person:${sam.id}`, id: sam.id, updatedAt: stamp, deleted: false, data: { name: sam.name, color: sam.color } },
+    (({ id, updatedAt, ...data }) => ({ kind: 'festival', key: `festival:${id}`, id, updatedAt, deleted: false, data }) as const)(hellfest),
+    { kind: 'attendance', key: `attendance:${nuits.id}:${theo.id}`, festivalId: nuits.id, personId: theo.id, updatedAt: stamp, coming: true },
+  ]
+
+  /** The seeded calendar on a joined device; `offline` makes the start-up cycle fail. */
+  async function openJoinedCalendar(page: Page, { offline = false } = {}) {
+    const fake = new FakeSupabase({ now: () => Date.now() + 3_600_000 })
+    fake.changeCode(GROUP_CODE)
+    fillFake(fake, shared)
+    fake.offline = offline
+    await seed(page, { data: shared, me: theo.id, sync: { joined: true, token: fake.issueToken(), queue: offline ? queue : [] } })
+    await enableSync(page)
+    await mockSupabase(page, fake)
+    await page.goto('/')
+    await expect(page.getByTestId('sync-status')).toHaveAttribute('data-sync-state', offline ? 'offline' : 'synced')
+  }
+
+  test('46 sync synced', async ({ page }) => {
+    await openJoinedCalendar(page)
+    await shoot(page, '46-sync-synced')
+  })
+
+  test('47 sync offline pending', async ({ page }) => {
+    await openJoinedCalendar(page, { offline: true })
+    await expect(page.getByTestId('sync-status')).toHaveText('Hors ligne · 3 modifications en attente')
+    await shoot(page, '47-sync-offline-pending')
+  })
+
+  // Batch 9: between the phone and desktop layouts the header wraps; it must grow, not overlap the calendar.
+  test('47b sync offline pending at 768×1024', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'a tablet width, set on the desktop project')
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await openJoinedCalendar(page, { offline: true })
+    const status = page.getByTestId('sync-status')
+    await expect(status).toHaveText('Hors ligne · 3 modifications en attente')
+    const header = (await page.locator('header').boundingBox())!
+    const main = (await page.locator('main').boundingBox())!
+    const sentence = (await status.boundingBox())!
+    expect(header.y + header.height).toBeLessThanOrEqual(main.y + 0.5)
+    expect(sentence.y + sentence.height).toBeLessThanOrEqual(header.y + header.height)
+    await shoot(page, '47b-sync-offline-pending-768', { large: false })
   })
 })

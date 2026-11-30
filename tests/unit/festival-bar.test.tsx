@@ -5,14 +5,17 @@ import type { Person } from '@/domain/types'
 import { visibleDotCount } from '@/features/calendar/dots'
 import { FestivalBar } from '@/features/calendar/FestivalBar'
 
+/** Stamp of every person and row already stored (`fft:data` version 2). */
+const OLD = '2027-05-01T10:00:00.000Z'
+
 // Feature 003 wristband (contracts/ui-delta.md "Festival bar", research R19 "Bar"): colours come
 // from barColors(festival.id), attendee dots keep the exact Person.color.
 
 const people: Person[] = [
-  { id: 'p1', name: 'Théo', color: '#2563EB' },
-  { id: 'p2', name: 'Léa', color: '#16A34A' },
-  { id: 'p3', name: 'Sam', color: '#DC2626' },
-  { id: 'p4', name: 'Inès', color: '#9333EA' },
+  { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
+  { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD },
+  { id: 'p3', name: 'Sam', color: '#DC2626', updatedAt: OLD },
+  { id: 'p4', name: 'Inès', color: '#9333EA', updatedAt: OLD },
 ]
 
 /** How jsdom serialises `value` for `prop` (it turns hex into rgb), so both sides compare alike. */

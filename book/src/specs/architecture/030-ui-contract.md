@@ -5,7 +5,9 @@ French labels are part of the contract: tests select by role and label, and by
 [contracts/ui.md](../../../../specs/001-festival-calendar-ui/contracts/ui.md); change it together with the code and the tests.
 Feature 003 (Golden Hour, [ui-delta.md](../../../../specs/003-golden-hour-design/contracts/ui-delta.md))
 changed no label, role, accessible name or existing test id: it adds decorative elements and test
-attributes only (see "Golden Hour additions" below).
+attributes only (see "Golden Hour additions" below). Feature 004 (multi-device sync,
+[ui.md](../../../../specs/004-multi-device-sync/contracts/ui.md)) changed nothing existing either: it
+adds the code screen and the sync indicator, only in a configured build (see "Sync additions" below).
 
 ## Layout
 
@@ -17,6 +19,20 @@ attributes only (see "Golden Hour additions" below).
 - **Qui vient**: the card lists the people coming with a "Choisir" button; it opens the attendee picker (`attendee-picker`, one tick box per person named after them) with "Enregistrer" and "Annuler". The form has the same picker; on add the chosen identity is pre-ticked. No people yet: "Aucune personne pour l’instant" and "Gérer les personnes".
 - **People screen**: Sheet with the list of people and a 12-swatch colour palette.
 - **Messages**: storage errors in a banner at the top (`role="alert"`).
+
+## Sync additions (feature 004, configured build only)
+
+A local-only build has neither element.
+
+- **Code screen** (`<main data-testid="code-screen">`), shown instead of the whole app while the
+  device has no token: heading "Festivals entre amis", field "Code du groupe" (password, eye toggle
+  "Afficher le code" / "Masquer le code"), button "Entrer", error `code-error` (`role="alert"`),
+  notice `code-notice` (`role="status"`) "Le code du groupe a changé : entre le nouveau code.".
+- **Sync indicator** (`sync-status`, `role="status"`, `data-sync-state`, `data-pending`) right after
+  the identity picker: icon only when `synced` or `syncing`, "Hors ligne · N modifications en
+  attente" when offline (its own line on a phone; at tablet widths the header wraps onto two rows).
+- Details and exact texts: [Sync Client](065-sync-client.md) and the 001 contract sections
+  "Code screen (feature 004)" and "Sync indicator (feature 004)".
 
 ## Golden Hour additions (feature 003)
 

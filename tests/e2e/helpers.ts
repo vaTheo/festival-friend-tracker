@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 
 export const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
@@ -192,9 +192,9 @@ export async function stageActive(page: Page, festivalId: string, segment = 0): 
   return (await sceneStages(page)).some((s) => s.festivalId === festivalId && s.segment === segment && s.active)
 }
 
-/** Call before `page.goto`: WebGL contexts are refused, as on a browser without WebGL. */
-export async function disableWebGL(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+/** Call before `page.goto`: WebGL contexts are refused, as on a browser without WebGL (a context: in every tab). */
+export async function disableWebGL(target: Page | BrowserContext): Promise<void> {
+  await target.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     const blocked = new Set(['webgl', 'webgl2', 'experimental-webgl'])
     HTMLCanvasElement.prototype.getContext = function (

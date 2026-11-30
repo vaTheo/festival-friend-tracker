@@ -1,7 +1,9 @@
-// Bundle split check (003 R17): three must stay out of the entry's static graph and the scene
-// engine must be reached only through a dynamic import. Reads the Vite manifest, not minified text.
-// Fails on: missing manifest, three (src or __THREE__/REVISION marker) in the static graph, engine not lazy.
-import { existsSync, readFileSync } from 'node:fs'
+// Bundle checks. Secret scan (004 FR-028, SC-010): no file of the build may carry a Supabase secret
+// key (`sb_secret_…`, or a legacy `service_role` key, plain or as a JWT). Split check (003 R17): three
+// must stay out of the entry's static graph and the scene engine must be reached only through a dynamic
+// import. Reads the Vite manifest, not minified text.
+// Fails on: a secret key, missing manifest, three (src or __THREE__/REVISION marker) in the static graph, engine not lazy.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '..')
@@ -13,6 +15,33 @@ const ENGINE = 'src/features/scenes/engine/scene-engine.ts'
 function fail(message) {
   console.error(`check-bundle: FAIL - ${message}`)
   process.exit(1)
+}
+
+const JWT = /eyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g
+
+/** Why `text` holds a secret key, or null. Legacy keys are JWTs: their role is in the base64 payload. */
+function secretIn(text) {
+  if (text.includes('sb_secret_')) return 'a Supabase secret key (sb_secret_)'
+  if (text.includes('service_role')) return 'the text service_role'
+  for (const [, payload] of text.matchAll(JWT)) {
+    try {
+      if (JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')).role === 'service_role') return 'a service_role JWT'
+    } catch {
+      // Not a JWT after all.
+    }
+  }
+  return null
+}
+
+function scanSecrets() {
+  for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const file = path.join(entry.parentPath, entry.name)
+    const found = secretIn(readFileSync(file, 'latin1'))
+    if (found) {
+      fail(`${path.relative(root, file)} contains ${found}: only the publishable key (sb_publishable_…) may be built in; set VITE_SUPABASE_KEY to it`)
+    }
+  }
 }
 
 function threeRevision() {
@@ -33,6 +62,8 @@ function containsThree(code, revision) {
   return code.includes('__THREE__') || new RegExp(`REVISION\\W{0,4}["']${revision}["']`).test(code)
 }
 
+if (!existsSync(dist)) fail(`${path.relative(root, dist)} missing: build first`)
+scanSecrets()
 if (!existsSync(manifestPath)) fail(`${path.relative(root, manifestPath)} missing: run vite build with build.manifest: true`)
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const entries = Object.keys(manifest).filter((key) => manifest[key].isEntry)
@@ -53,7 +84,7 @@ for (const key of closure) {
 }
 
 if (!existsSync(path.join(root, ENGINE))) {
-  console.log('check-bundle: engine not built yet; three is out of the entry chunk')
+  console.log('check-bundle: no secret key; engine not built yet; three is out of the entry chunk')
   process.exit(0)
 }
 
@@ -64,4 +95,4 @@ if (staticImporters.length > 0) fail(`${ENGINE} is imported statically by ${stat
 if (!Object.values(manifest).some((chunk) => chunk.dynamicImports?.includes(ENGINE))) {
   fail(`${ENGINE} is never listed under dynamicImports`)
 }
-console.log('check-bundle: OK - three and the scene engine are reached only through dynamic imports')
+console.log('check-bundle: OK - no secret key; three and the scene engine are reached only through dynamic imports')
