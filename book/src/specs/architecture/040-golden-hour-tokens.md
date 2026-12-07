@@ -75,7 +75,7 @@ the `:root` value. The pattern is the one T015 set for `--ease-spring` and `--ra
 
 ## App shell and month label
 
-`src/App.tsx`: the header is `bg-dusk` with sand text; the sunset gradient is its own `aria-hidden`
+`src/features/shell/CalendarApp.tsx`: the header is `bg-dusk` with sand text; the sunset gradient is its own `aria-hidden`
 6 px strip at the bottom edge, so the header's computed background stays dusk. The mandala sits in
 an `aria-hidden` absolute `-z-10` layer clipped by the header (`relative isolate overflow-hidden`).
 "Ajouter un festival" is a 38 px pill with the sun → tangerine → coral gradient, ink text and

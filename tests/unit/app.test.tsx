@@ -1,7 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import type { ReactElement } from 'react'
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import App from '@/App'
+import { loadCalendar } from '@/features/shell/calendar-loader'
 import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, storageMessages, SYNC_KEY } from '@/storage/store'
 import { defaultSyncState } from '@/sync/schema'
@@ -16,10 +18,23 @@ const data: AppData = {
   attendance: [],
 }
 
+// App fetches the calendar screen once the gate is open (005); loaded once here as main.tsx does, so each
+// render starts with it instead of compiling a large module inside the test's wait window.
+beforeAll(async () => {
+  await loadCalendar()
+})
+
+/** Renders and lets React settle, lazy calendar included: waits for React itself, not for a clock. */
+async function renderApp(ui: ReactElement) {
+  await act(async () => {
+    render(ui)
+  })
+}
+
 describe('App shell', () => {
-  test('header shows the title and the main controls', () => {
-    render(<App store={createAppStore()} />)
-    const header = screen.getByRole('banner')
+  test('header shows the title and the main controls', async () => {
+    await renderApp(<App store={createAppStore()} />)
+    const header = await screen.findByRole('banner')
     expect(within(header).getByRole('heading', { name: 'Festivals entre amis' })).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: 'Qui es-tu ?' })).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: "Aujourd'hui" })).toBeInTheDocument()
@@ -28,17 +43,17 @@ describe('App shell', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  test('identity button names the chosen person', () => {
+  test('identity button names the chosen person', async () => {
     localStorage.setItem(DATA_KEY, JSON.stringify(data))
     localStorage.setItem(ME_KEY, 'p1')
-    render(<App store={createAppStore()} />)
-    expect(screen.getByRole('button', { name: /Je suis : Théo/ })).toBeInTheDocument()
+    await renderApp(<App store={createAppStore()} />)
+    expect(await screen.findByRole('button', { name: /Je suis : Théo/ })).toBeInTheDocument()
   })
 
   test('storage errors appear in an alert banner that can be closed', async () => {
     localStorage.setItem(DATA_KEY, '{broken')
-    render(<App store={createAppStore()} />)
-    const alert = screen.getByRole('alert')
+    await renderApp(<App store={createAppStore()} />)
+    const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(storageMessages.unreadable)
     await userEvent.click(within(alert).getByRole('button', { name: 'Fermer' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -49,8 +64,8 @@ describe('read-only mode (FR-013)', () => {
   test('the read-only message cannot be dismissed and a refused delete keeps its dialog open', async () => {
     localStorage.setItem(DATA_KEY, JSON.stringify({ ...data, version: 3 }))
     const store = createAppStore()
-    render(<App store={store} />)
-    const alert = screen.getByRole('alert')
+    await renderApp(<App store={store} />)
+    const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(storageMessages.newerVersion)
     expect(within(alert).queryByRole('button', { name: 'Fermer' })).not.toBeInTheDocument()
     act(() => store.dismissError())
@@ -77,9 +92,9 @@ describe('sync gate (feature 004, FR-001, FR-007)', () => {
   // Given a configured build and a device without a token, local festivals stored
   // When the app renders
   // Then only the code screen is there: no header, no calendar
-  test('a configured build without a token renders only the code screen', () => {
+  test('a configured build without a token renders only the code screen', async () => {
     localStorage.setItem(DATA_KEY, JSON.stringify(data))
-    render(<App store={createAppStore(undefined, undefined, { sync: true })} syncConfig={config} />)
+    await renderApp(<App store={createAppStore(undefined, undefined, { sync: true })} syncConfig={config} />)
     expect(screen.getByTestId('code-screen')).toBeInTheDocument()
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(screen.queryByTestId('calendar')).not.toBeInTheDocument()
@@ -89,20 +104,20 @@ describe('sync gate (feature 004, FR-001, FR-007)', () => {
   // Given a configured build and a device that already holds a token
   // When the app renders
   // Then the calendar shows directly
-  test('a device holding a token goes straight to the calendar', () => {
+  test('a device holding a token goes straight to the calendar', async () => {
     localStorage.setItem(SYNC_KEY, JSON.stringify({ ...defaultSyncState(), joined: true, token: 'a'.repeat(64) }))
-    render(<App store={createAppStore(undefined, undefined, { sync: true })} syncConfig={config} />)
+    await renderApp(<App store={createAppStore(undefined, undefined, { sync: true })} syncConfig={config} />)
     expect(screen.queryByTestId('code-screen')).not.toBeInTheDocument()
-    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(await screen.findByRole('banner')).toBeInTheDocument()
   })
 
   // Given a build without sync configuration and a stale fft:sync without token
   // When the app renders
   // Then the calendar shows as before, with no code screen
-  test('a local-only build ignores fft:sync', () => {
+  test('a local-only build ignores fft:sync', async () => {
     localStorage.setItem(SYNC_KEY, JSON.stringify({ ...defaultSyncState(), joined: true, notice: 'code-changed' }))
-    render(<App store={createAppStore()} />)
+    await renderApp(<App store={createAppStore()} />)
     expect(screen.queryByTestId('code-screen')).not.toBeInTheDocument()
-    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(await screen.findByRole('banner')).toBeInTheDocument()
   })
 })

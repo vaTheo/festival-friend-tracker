@@ -46,5 +46,5 @@ export function useSync(store: AppStore, config: SyncConfig | null) {
   // The code screen stays, busy, until the first pull is merged: the calendar then mounts once with
   // the group's data, instead of empty first with the pull waiting behind that render (SC-005).
   const needsCode = engine !== null && (token === null || pending)
-  return { configured: engine !== null, needsCode, notice, submit, error, pending, view }
+  return { configured: engine !== null, joined: token !== null, needsCode, notice, submit, error, pending, view }
 }

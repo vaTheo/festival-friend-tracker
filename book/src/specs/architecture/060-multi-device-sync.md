@@ -23,7 +23,7 @@ indicator), all applied to the 001 contracts. Data model: `specs/004-multi-devic
 ## Layers
 
 ```text
-React       src/App.tsx ── useSync ── CodeScreen | header SyncStatus + calendar
+React       src/App.tsx ── useSync ── CodeScreen | CalendarApp chunk, fetched after the gate (header SyncStatus + calendar)
               │  (reads the store with useSyncExternalStore; no sync rule here)
 Engine      src/sync/engine.ts   triggers, one cycle per tab, one syncing tab (navigator.locks)
               │  pure helpers: diff.ts, queue.ts, merge.ts, join.ts, schema.ts, config.ts
