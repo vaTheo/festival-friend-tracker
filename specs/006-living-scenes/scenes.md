@@ -57,6 +57,9 @@ together. The scenes are also too small and cost too much power.
 - Two or three small parts move in front of the still picture (water, a flag, smoke, a
   light beam). They make the whole scene feel alive.
 - Moving water is a strip whose pattern slides. It is never recomputed for every pixel.
+- Every scene has colourful flowers: patches of them in the still picture, at the edges
+  and in front, in bright colours that stand out from the ground. They cost nothing
+  there. One flower may sway as a moving part.
 - Small animals are welcome in the decor (a bird, a dog, a duck).
 - What a character moves or bends is never part of the still picture. Example: a hammock
   drawn in the still picture cannot sag.
