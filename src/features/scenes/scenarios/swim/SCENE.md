@@ -1,6 +1,6 @@
 # La baignade (the swim)
 
-Status: prototype not finished · Written 2026-12-10 · Part of the [scene book](../scenes.md),
+Status: prototype not finished · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea

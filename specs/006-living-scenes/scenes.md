@@ -2,12 +2,15 @@
 
 Status: brainstorm, prototypes in progress · Started 2026-12-10 · Owner: Theo
 
-This book describes every festival scene in plain words: the decor, what moves, what the
-characters do, what a click does, and the ideas not used yet. It is the place to rework a
-scene. One file per scene lives in `scenes/`. This page holds what all scenes share.
+This page holds what all scenes share: the rules, the pool of ideas, the open points.
 
-How to keep it current: a change to a scene is written in its file first, then built. Each
-scene file ends with an "As built" part (what the code really does today) and a change log.
+Each scene has its own folder next to the code, `src/features/scenes/scenarios/<scene>/`,
+with a `SCENE.md` that describes it in plain words: the decor, what moves, what the
+characters do at each group size, what a click does, the props, the staging notes and
+the ideas not used yet. That file is the place to rework a scene.
+
+Rule: every change to a scene updates its `SCENE.md` in the same commit, including the
+"As built" part and the change log. A change to a shared rule updates this page.
 
 ## Why
 
@@ -93,13 +96,13 @@ together. The scenes are also too small and cost too much power.
 
 | # | File | Idea in one line | Prototype |
 |---|---|---|---|
-| 1 | [Le cercle](scenes/dance-circle.md) | A dancefloor where friends mirror, orbit and form a circle | in progress |
-| 2 | [Le spin jam](scenes/spin-jam.md) | Juggling, club passing, acro lifts and a wobbly pyramid | in progress |
-| 3 | [Le camp](scenes/camp.md) | Camp life: lost tent, chai, drum circle, group hug | in progress |
-| 4 | [La récré](scenes/games.md) | Playground games: bubbles, frisbee, tag, "1, 2, 3, soleil" | in progress |
-| 5 | [Le festival vivant](scenes/living-festival.md) | A day that rotates through short acts, walked from spot to spot | in progress |
-| 6 | [La baignade](scenes/swim.md) | Cannonballs, splash fights and synchronised swimming | waiting to start |
-| 7 | [La parade](scenes/parade.md) | A fabric dragon with one pole per friend | waiting to start |
+| 1 | [Le cercle](../../src/features/scenes/scenarios/dance-circle/SCENE.md) | A dancefloor where friends mirror, orbit and form a circle | in progress |
+| 2 | [Le spin jam](../../src/features/scenes/scenarios/spin-jam/SCENE.md) | Juggling, club passing, acro lifts and a wobbly pyramid | in progress |
+| 3 | [Le camp](../../src/features/scenes/scenarios/camp/SCENE.md) | Camp life: lost tent, chai, drum circle, group hug | in progress |
+| 4 | [La récré](../../src/features/scenes/scenarios/games/SCENE.md) | Playground games: bubbles, frisbee, tag, "1, 2, 3, soleil" | in progress |
+| 5 | [Le festival vivant](../../src/features/scenes/scenarios/living-festival/SCENE.md) | A day that rotates through short acts, walked from spot to spot | in progress |
+| 6 | [La baignade](../../src/features/scenes/scenarios/swim/SCENE.md) | Cannonballs, splash fights and synchronised swimming | waiting to start |
+| 7 | [La parade](../../src/features/scenes/scenarios/parade/SCENE.md) | A fabric dragon with one pole per friend | waiting to start |
 
 ## Pool of ideas not placed in a scene yet
 
