@@ -1,0 +1,136 @@
+# Living scenes: the scene book (feature 006)
+
+Status: brainstorm, prototypes in progress · Started 2026-12-10 · Owner: Theo
+
+This book describes every festival scene in plain words: the decor, what moves, what the
+characters do, what a click does, and the ideas not used yet. It is the place to rework a
+scene. One file per scene lives in `scenes/`. This page holds what all scenes share.
+
+How to keep it current: a change to a scene is written in its file first, then built. Each
+scene file ends with an "As built" part (what the code really does today) and a change log.
+
+## Why
+
+The owner likes the look of the characters and of the scenes of feature 003, but finds them
+boring: the characters all face the same way, stay on one spot and never do anything
+together. The scenes are also too small and cost too much power.
+
+## Rules shared by every scene
+
+**People and characters**
+- Nobody comes: no character at all. The festival shows its decor only, fully still.
+- One person who comes = exactly one character, with the shirt in that person's colour.
+- No extra characters: no DJ, no guests, no crowd.
+- The characters are anonymous little creatures. They need not look like the real person.
+- A name bubble appears when a character is hovered or clicked.
+
+**Playing together**
+- Alone, a character does something funny by itself.
+- Two characters face each other and do something as a pair.
+- A group plays together: the moves of one are timed on the moves of the others (one
+  throws, the other catches; one lifts, the other is lifted).
+- Characters turn, walk across the stage, pass in front of and behind each other.
+- Poses are big and clear. A viewer must understand the act at a glance at real size.
+- Humour is kind: small failures and the reactions of the others. Nothing about drugs,
+  nothing mocking.
+
+**Arriving and leaving**
+- A person who joins: the new character walks in from the nearest side, the others turn
+  and wave.
+- A person who cancels: the character waves goodbye and walks off. For those two seconds
+  there is one more character than people; the owner accepts this.
+- Nothing ever teleports. Every change is walked or blended.
+
+**Click**
+- Clicking a character always does something visible and funny, at every group size,
+  alone included.
+- A second click during a reaction must not break the scene; the latest click wins.
+- On a phone, a tap is the click.
+
+**Decor**
+- The background is a dense still picture, drawn once: many simple objects, at the back
+  and at the edges. The middle stays clear so the characters are easy to see.
+- Simple means: each object is a few plain shapes in flat colours, each act is one idea.
+- Two or three small parts move in front of the still picture (water, a flag, smoke, a
+  light beam). They make the whole scene feel alive.
+- Moving water is a strip whose pattern slides. It is never recomputed for every pixel.
+- Small animals are welcome in the decor (a bird, a dog, a duck).
+- What a character moves or bends is never part of the still picture. Example: a hammock
+  drawn in the still picture cannot sag.
+- When nobody comes, the moving parts are frozen too. The river is still there; it just
+  does not flow.
+
+**Size and screen**
+- The calendar shows four week rows per page, so a row is about 150 px tall on a laptop.
+- The festival bars cover the top 55 px of a row. Heads, lifts, throws and the moving
+  parts that matter stay below that line, in the remaining 95 px.
+- The camera is almost level, so depth is squashed about four times. Acts are staged
+  left to right and in height. A "circle" of dancers is a wide flat oval.
+- A one-day festival is narrow (about 170 px): the formation is simplified there.
+- A seven-day festival is wide (about 1190 px): the group stays together and may travel.
+- Phones get scenes too.
+
+**Power**
+- All visible scenes move slowly. The scene under the mouse gets the full show.
+- This choice depends on a measurement on a real laptop, not done yet.
+- Density belongs in the still picture, where it is free. Each moving part costs.
+- The same inputs always give the same picture: time, the festival, the people, the
+  clicks. This keeps screenshots and tests stable.
+
+**The scene follows the calendar**
+- Before the festival: the characters arrive with backpacks and pitch tents.
+- During the festival: they play (the acts described in each scene file).
+- After the festival: they sleep in a pile.
+- Proposal, not confirmed: "before" and "after" are the same for every scene; only
+  "during" differs.
+
+**Which festival gets which scene**
+- The app picks the scene from the festival's details.
+- The person who creates the festival can change it in the form.
+- The picking rule proposed in each scene file is a proposal, not confirmed.
+
+## The scenes
+
+| # | File | Idea in one line | Prototype |
+|---|---|---|---|
+| 1 | [Le cercle](scenes/dance-circle.md) | A dancefloor where friends mirror, orbit and form a circle | in progress |
+| 2 | [Le spin jam](scenes/spin-jam.md) | Juggling, club passing, acro lifts and a wobbly pyramid | in progress |
+| 3 | [Le camp](scenes/camp.md) | Camp life: lost tent, chai, drum circle, group hug | in progress |
+| 4 | [La récré](scenes/games.md) | Playground games: bubbles, frisbee, tag, "1, 2, 3, soleil" | in progress |
+| 5 | [Le festival vivant](scenes/living-festival.md) | A day that rotates through short acts, walked from spot to spot | in progress |
+| 6 | [La baignade](scenes/swim.md) | Cannonballs, splash fights and synchronised swimming | waiting to start |
+| 7 | [La parade](scenes/parade.md) | A fabric dragon with one pole per friend | waiting to start |
+
+## Pool of ideas not placed in a scene yet
+
+From the research on psytrance festivals (sources in the research notes of 2026-12-10;
+items marked * come from general knowledge, not from a source):
+
+- Solo: hand waves "snakes" in front of the face*, closed-eye slow spin*, levitation
+  wand*, diabolo*, unicycle in wobbly circles*, yoga tree pose, painting a mandala,
+  watching the sunrise with arms up, dipping a toe in the lake, dancing next to a pile
+  of shoes.
+- Pair: mirror dance*, partner poi*, hand-clap game*, sharing a hammock*.
+- Group: wave of arms around a circle*, passing a hoop over a hand-holding chain*,
+  bubble party where one blows and all chase*, pottery or basket workshop, mud bath.
+- Click ideas*: confetti burst, a random trick for three seconds, a heart or teapot
+  bubble, a photo pose with a flash, blowing bubbles, pointing at a friend to start a
+  pair act.
+- Kind running jokes: finding the tent at 5 am, the friend who paces and the one who
+  crashes on day four, the pile of shoes on the dancefloor, the one still dancing alone
+  at 9 am*, the friend asleep in a hammock.
+- Owner's own: a private joke or ritual of the group. Asked on 2026-12-10, no answer yet.
+
+## Open points
+
+- A real-laptop measurement of power, needed before "all scenes move slowly" is final.
+- A real-phone test, needed before phone scenes are final.
+- Whether "before" and "after" the festival are shared by all scenes or differ.
+- The exact rule that picks a scene from a festival's details.
+- What the big scene in the festival card shows.
+
+## Where the prototypes are
+
+Throwaway code, never merged: worktree `../festival-friend-tracker-spike`, branch
+`spike/scene-scenarios`, one file per scene under `spike/scenarios/`. Screenshots under
+`/tmp/ratatouille/bootstrap-fft-t/spike/<scene>/`.
