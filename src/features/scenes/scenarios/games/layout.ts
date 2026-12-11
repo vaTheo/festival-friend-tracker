@@ -80,7 +80,7 @@ export function layout(b: Bounds): Layout {
   }
 }
 
-export type Game = 'none' | 'bubbles' | 'frisbee' | 'tag' | 'soleil' | 'limbo'
+type Game = 'none' | 'bubbles' | 'frisbee' | 'tag' | 'soleil' | 'limbo'
 
 /** The game of `n` friends: soleil (then limbo) needs a roomy play area. */
 export function gameOf(L: Layout, n: number): Game {

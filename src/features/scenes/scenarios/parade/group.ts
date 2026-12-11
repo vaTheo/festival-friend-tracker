@@ -19,7 +19,7 @@ const WALK_IN_SPEED = 2.8
 const OFFSTAGE = 0.7
 
 /** Place of person i among n at time t with these clicks (no change walk). */
-export function actPlace(b: Bounds, n: number, i: number, t: number, clicks: readonly IndexedClick[]): Place {
+function actPlace(b: Bounds, n: number, i: number, t: number, clicks: readonly IndexedClick[]): Place {
   const act = actOf(n)
   if (act === 'solo') return soloState(b, t, clicks).place
   if (act === 'duo') return duoState(b, t, clicks, b.characterScale).places[i]

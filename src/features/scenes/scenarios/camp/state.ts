@@ -5,12 +5,12 @@ import { clamp, mixSpot, yawTo, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Side } from '@/features/scenes/engine/scenario'
 
-export type Mode = 'stand' | 'walk' | 'sit' | 'lie' | 'sleep'
+type Mode = 'stand' | 'walk' | 'sit' | 'lie' | 'sleep'
 export type MarkKind = 'z' | '!' | '?' | 'heart'
 /** Hand props and the headtorch, hidden unless a state shows them. */
 export type Held = 'cup' | 'cupR' | 'pot' | 'stickL' | 'stickR' | 'torch'
 
-export interface MarkReq {
+interface MarkReq {
   kind: MarkKind
   /** Extra height over the head, and x offset (world units). */
   lift: number

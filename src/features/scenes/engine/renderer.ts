@@ -49,7 +49,7 @@ export interface DrawItem {
 }
 
 /** Scene time of an item in this frame; null: its frozen picture. */
-export type TimeOf = (item: DrawItem) => number | null
+type TimeOf = (item: DrawItem) => number | null
 
 export interface StageRenderer {
   /**
@@ -88,7 +88,7 @@ export interface StageRendererOptions {
   info?: PickHooks
 }
 
-export interface FrameLoop {
+interface FrameLoop {
   start(): void
   stop(): void
   /**

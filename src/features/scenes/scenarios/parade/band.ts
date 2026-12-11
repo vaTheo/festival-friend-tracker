@@ -12,7 +12,7 @@ import { centreX, halfUsable, handPoint, isNarrow, marchFace, turnTo, type Index
 // ---------------------------------------------------------------- solo ----------
 
 export const SOLO_CRASH = [2.7, 0.35, 0.75] as const
-export const SOLO_D = 3.7
+const SOLO_D = 3.7
 const DRUM_R = 0.22
 export const MARCH_CADENCE = TAU * 1.6
 
@@ -28,12 +28,12 @@ export function soloBase(b: Bounds, t: number): Place & { v: number } {
 }
 
 /** World point of the belly drum's centre for a character at `p`. */
-export function bellyPoint(out: THREE.Vector3, p: Place): THREE.Vector3 {
+function bellyPoint(out: THREE.Vector3, p: Place): THREE.Vector3 {
   return out.set(p.x + Math.sin(p.face) * 0.28, 0.5, p.z + Math.cos(p.face) * 0.28)
 }
 
-export type SoloPhase = 'march' | 'startle' | 'run' | 'pick' | 'back'
-export interface SoloState {
+type SoloPhase = 'march' | 'startle' | 'run' | 'pick' | 'back'
+interface SoloState {
   place: Place
   phase: SoloPhase
   tau: number
@@ -123,7 +123,7 @@ function duoPath(b: Bounds) {
 }
 
 /** March clock: seconds marched after `L` seconds of loop (marching only in step 0). */
-export function marchClock(L: number): number {
+function marchClock(L: number): number {
   const loops = Math.floor(L / DUO_LOOP)
   return loops * DUO[0] + Math.min(L - loops * DUO_LOOP, DUO[0])
 }
@@ -135,7 +135,7 @@ function pair(b: Bounds, m: number) {
   return { drummer: { x: X - SPREAD, z: 0.15 }, thrower: { x: X + SPREAD, z: -0.15 }, v: Math.cos(th) }
 }
 
-export interface DuoState {
+interface DuoState {
   places: [Place, Place]
   /** Loop step (0..6) or -1 during a click reaction. */
   step: number

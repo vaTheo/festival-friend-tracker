@@ -297,7 +297,7 @@ export function pole(height: number, radius = 0.025, colour: string = WOOD): THR
 }
 
 /** Downward triangle, unit width, top edge at y = 0, facing the camera. */
-export const PENNANT = new THREE.ShapeGeometry(pennantShape())
+const PENNANT = new THREE.ShapeGeometry(pennantShape())
 
 function pennantShape(): THREE.Shape {
   const shape = new THREE.Shape()

@@ -13,7 +13,7 @@ export interface Farewell {
   leavers: Character[]
 }
 
-export interface Chained {
+interface Chained {
   /** The earlier change, its own chain dropped (it is built alone). */
   change: PeopleChange
   /** Person ids right after it: the newer change's `previous`. */

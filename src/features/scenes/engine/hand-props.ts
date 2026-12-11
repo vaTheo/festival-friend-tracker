@@ -42,7 +42,7 @@ export const HAND = {
   backpack: merged([part(G.box, 0, 0, -0.05, 0.16, 0.2, 0.1), part(G.box, 0, 0.07, -0.1, 0.15, 0.07, 0.04), part(G.box, 0, -0.06, -0.11, 0.12, 0.06, 0.03)]),
 } as const
 
-export type HandProp = keyof typeof HAND
+type HandProp = keyof typeof HAND
 
 /** One-draw prop of `kind` in one toon colour (a mesh of a shared geometry). */
 export function handProp(kind: HandProp, colour: string): THREE.Mesh {

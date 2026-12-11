@@ -9,7 +9,7 @@ import { place } from './scenery'
 
 /** Head shapes: daisy (flat disc and a heart, faces the camera), tulip (cup), pompom (ball), bell (hanging cone). */
 export type FlowerKind = 'daisy' | 'tulip' | 'pompom' | 'bell'
-export const FLOWER_KINDS: readonly FlowerKind[] = ['daisy', 'tulip', 'pompom', 'bell']
+const FLOWER_KINDS: readonly FlowerKind[] = ['daisy', 'tulip', 'pompom', 'bell']
 
 /** Radius of G.ball: sized parts divide by it. */
 const R_BALL = 0.055

@@ -45,7 +45,7 @@ const WATER_FAR = -0.3
 /** What a stage needs from the renderer to compile its programs (a stand-in in unit tests). */
 export type StageCompiler = Pick<THREE.WebGLRenderer, 'compileAsync' | 'getRenderTarget' | 'setRenderTarget'>
 
-export interface LivingStageInput {
+interface LivingStageInput {
   scenario: Scenario
   /** Stage seed: the festival id. */
   seed: string

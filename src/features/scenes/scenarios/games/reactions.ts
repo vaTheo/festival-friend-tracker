@@ -19,7 +19,7 @@ import { tagPlan } from './tag'
  * Seconds of the change walk and of a walk-in: the farewell's, so a second change during a walk
  * always finds the first one still chained to it (the cast change drops it after FAREWELL_S).
  */
-export const CHANGE_S = FAREWELL_S
+const CHANGE_S = FAREWELL_S
 /** Depth of the walk off stage: in front of the side decor, behind the bank flowers. */
 export const EXIT_Z = 0.78
 /** Leaver walking speed off stage (world units per second), as the kit's goodbye. */

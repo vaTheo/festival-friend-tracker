@@ -9,7 +9,7 @@ import { along, flop, idle, kick, travel, type Act, type End, type Frame, type P
 import type { Layout } from './layout'
 
 /** Seconds of one bubbles-and-ribbon loop. */
-export const BUBBLES_CYCLE = 9.4
+const BUBBLES_CYCLE = 9.4
 /** Times the five bubbles are popped (the fourth gets away). */
 const POPS = [1.9, 2.55, 3.2, 3.85, 4.5]
 const MISS = 3
@@ -150,7 +150,7 @@ const LEGS: readonly { t: 0 | 1; kind: Throw; dur: number }[] = [
 ]
 const FRISBEE_S = LEGS.reduce((a, l) => a + l.dur, 0)
 const RPS_S = 6.2
-export const FRISBEE_CYCLE = FRISBEE_S + RPS_S
+const FRISBEE_CYCLE = FRISBEE_S + RPS_S
 /** Rock-paper-scissors draws per stage, replayed in turn loop after loop. */
 const RPS_DRAWS = 8
 

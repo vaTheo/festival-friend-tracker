@@ -107,7 +107,7 @@ function walkPose(C: ChangePlan, i: number, u: number): Pose {
   return C.seat[i] && u > 0.7 ? { k: 'crouch', u: (u - 0.7) / 0.3 } : { k: 'walk' }
 }
 
-export function baseActors(P: Plan, C: ChangePlan | null, t: number): Actor[] {
+function baseActors(P: Plan, C: ChangePlan | null, t: number): Actor[] {
   if (!C || t >= C.end) return groupActors(P, t)
   if (t < C.time) {
     // Before the change (start of a kept click): the old group, in the new order; newcomers still off stage.

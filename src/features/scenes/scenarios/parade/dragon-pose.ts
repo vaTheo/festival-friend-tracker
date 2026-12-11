@@ -59,7 +59,7 @@ function snackOf(loop: Loop, time: number) {
   return { dip: smoothstep(0.25, 0.7, tau) * (1 - smoothstep(0.9, 1.3, tau)), tau }
 }
 
-export interface DragonPose {
+interface DragonPose {
   places: Place[]
   ss: number[]
   snack: { dip: number; tau: number }

@@ -10,8 +10,8 @@ import { ell, type Marks } from './layout'
 import { bump, camSide, HALF, partly, stand, walking, yawAt, type Pose } from './pose'
 
 /** Click reactions: twirl of a pair, cartwheel alone. */
-export const PAIR_S = 4.2
-export const SOLO_S = 3.9
+const PAIR_S = 4.2
+const SOLO_S = 3.9
 /** A friend cut out of a reaction by a newer click walks back in this time. */
 const BACK_S = 1.3
 /** Half-width of the twirl's ellipse (world). */

@@ -6,7 +6,7 @@ import { CHARACTER_SCALE } from '@/features/scenes/engine/characters'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Character, Side } from '@/features/scenes/engine/scenario'
 
-export type Item = 'club' | 'ball'
+type Item = 'club' | 'ball'
 /** Where a prop is: in a hand, just over a head (the bonk), or at a world point. */
 export type End = { i: number; side: Side } | { head: number } | { x: number; y: number; z: number }
 
@@ -40,7 +40,7 @@ export function clearGear(g: Gear): void {
   g.trail = undefined
 }
 
-export type PoseFn = (c: Character, gear: Gear) => void
+type PoseFn = (c: Character, gear: Gear) => void
 
 export interface Actor {
   x: number

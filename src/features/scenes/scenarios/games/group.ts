@@ -14,7 +14,7 @@ const ROUNDS = 4
 const CALL = 2.0
 const ROUND = 4.1
 const FINAL = 2.6
-export const SOLEIL_S = ROUNDS * ROUND + FINAL
+const SOLEIL_S = ROUNDS * ROUND + FINAL
 /** Limbo: seconds between two passes, one pass, the pass of the one who falls. */
 const SL = 1.05
 const PD = 2.9

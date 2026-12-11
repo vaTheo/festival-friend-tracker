@@ -19,7 +19,7 @@ const BALL_MAX = 24
 const TRAIL_ARC = 2.4
 
 /** The held props of one character. */
-export interface HeldGear {
+interface HeldGear {
   poiR: THREE.Mesh
   poiL: THREE.Mesh
   trailR: THREE.Mesh

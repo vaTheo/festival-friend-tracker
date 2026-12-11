@@ -100,7 +100,7 @@ const MAX_STEP_S = 0.1
 const MAX_HOLD_S = 0.1
 
 /** Cross-fade of a scene or ambiance change (FR-026a). */
-export const FADE_S = 0.3
+const FADE_S = 0.3
 
 const smooth = (x: number) => x * x * (3 - 2 * x)
 

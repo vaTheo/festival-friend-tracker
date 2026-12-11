@@ -12,7 +12,7 @@ export const STRIDE = (Math.PI * 2) / 0.7
 /** Default seconds a leaver waves on the spot before walking off. */
 export const GOODBYE_WAVE_S = 0.7
 /** Walking speed off stage (world units per second) before the farewell cap speeds it up. */
-export const GOODBYE_SPEED = 3.2
+const GOODBYE_SPEED = 3.2
 /** Off-stage margin past the visible edge (world units). */
 export const EXIT_MARGIN = 0.6
 
@@ -52,7 +52,7 @@ function cameraArm(yaw: number): Side {
   return yaw > 0 ? 'L' : 'R'
 }
 
-export interface GoodbyeOptions {
+interface GoodbyeOptions {
   /** Seconds of waving on the spot before walking (default GOODBYE_WAVE_S). */
   waveS?: number
   /** Seconds from the change to off stage (default: by distance); capped under FAREWELL_S. */

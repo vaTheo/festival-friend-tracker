@@ -21,7 +21,7 @@ export interface Drawer {
 }
 
 /** The 003 instancing (fallback and the 003 scenes): no camera needed. */
-export interface CharacterInstances extends Drawer {
+interface CharacterInstances extends Drawer {
   sync(): void
 }
 

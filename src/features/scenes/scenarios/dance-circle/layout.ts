@@ -64,7 +64,7 @@ export const smooth = (u: number) => clamp(u) - Math.sin(TAU * clamp(u)) / TAU
 
 // ---------------------------------------------------------------- the ring
 
-export const ringRx = (L: Marks, n: number) => Math.min(1.2 + 0.28 * (n - 3), L.span - 0.15)
+const ringRx = (L: Marks, n: number) => Math.min(1.2 + 0.28 * (n - 3), L.span - 0.15)
 export const ringRz = (n: number) => (n <= 4 ? 0.7 : 0.8)
 
 /** True when a ring of `n` keeps hands apart enough to read as a circle (else: rows on a narrow stage). */
@@ -130,7 +130,7 @@ export const congaGap = (p: Path, n: number) => Math.min(CONGA_GAP, (0.85 * p.le
 
 // ---------------------------------------------------------------- the narrow group photo
 
-export interface Seat extends Spot {
+interface Seat extends Spot {
   seated: boolean
 }
 

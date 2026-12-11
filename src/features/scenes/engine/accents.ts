@@ -36,7 +36,7 @@ function paint(width: number, height: number, texel: (x: number, y: number) => s
   return texture
 }
 
-export interface RiverOptions {
+interface RiverOptions {
   /** World x range and ground z range of the strip (z0 < z1). */
   x0: number
   x1: number
@@ -88,7 +88,7 @@ export function riverStrip(options: RiverOptions): Accent {
   }
 }
 
-export interface WaterfallOptions {
+interface WaterfallOptions {
   /** Centre x, ground z of the falling sheet (it faces the camera), its width and top / bottom heights. */
   x: number
   z: number
@@ -155,7 +155,7 @@ function vertexFlat(): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({ color: WHITE, vertexColors: true, side: THREE.DoubleSide })
 }
 
-export interface FlagOptions {
+interface FlagOptions {
   /** Ground spot of the pole, pole height, cloth width and height (world units). */
   x: number
   z: number
@@ -235,7 +235,7 @@ export function flag(options: FlagOptions): Accent {
   }
 }
 
-export interface BuntingOptions {
+interface BuntingOptions {
   /** Rope from (x0, y) to (x1, y) at depth z, sagging by `sag`; a pennant every `step`. */
   x0: number
   x1: number
@@ -312,7 +312,7 @@ export function swayingBunting(options: BuntingOptions): Accent {
   }
 }
 
-export interface SmokeOptions {
+interface SmokeOptions {
   /** Base of the column (top of a fire, a chimney, a chai pot). */
   x: number
   y: number
@@ -384,7 +384,7 @@ function flameGeometry(): THREE.BufferGeometry {
   return geometry
 }
 
-export interface FlameOptions {
+interface FlameOptions {
   x: number
   z: number
   /** Base height (top of the logs) and flame size (world units). */
@@ -415,7 +415,7 @@ export function flame(options: FlameOptions): Accent {
   }
 }
 
-export interface BeamOptions {
+interface BeamOptions {
   /** Source point, beam length and width at its far end (world units). */
   x: number
   y: number
@@ -462,7 +462,7 @@ function oneDraw(group: THREE.Object3D, name: string): THREE.Mesh {
   return object
 }
 
-export interface SwayingFlowerOptions {
+interface SwayingFlowerOptions {
   /** Ground spot of the stem's foot (world units). */
   x: number
   z: number
@@ -505,9 +505,9 @@ export function swayingFlower(options: SwayingFlowerOptions): Accent {
 }
 
 /** Whole-body moves an animal accent may make (several at once is fine). */
-export type AnimalMotion = 'slide' | 'bob' | 'rock' | 'turn'
+type AnimalMotion = 'slide' | 'bob' | 'rock' | 'turn'
 
-export interface AnimalAccentOptions {
+interface AnimalAccentOptions {
   kind: AnimalKind
   /** Ground spot (world units); `y` lifts it (a bird on a fence top, a duck on the water at 0.02). */
   x: number

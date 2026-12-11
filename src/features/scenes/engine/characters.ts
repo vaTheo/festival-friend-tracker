@@ -28,7 +28,7 @@ import type { Character, CharacterOptions, Side } from './scenario'
 export type Accessory = 'none' | 'crown' | 'bandana' | 'hat' | 'fringe'
 
 /** What a chibi wears: the shirt colour (a person's exact colour, FR-002) and its accessory. */
-export interface ChibiLooks {
+interface ChibiLooks {
   outfit: string
   accessory: Accessory
 }

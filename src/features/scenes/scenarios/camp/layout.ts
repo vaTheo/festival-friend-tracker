@@ -23,7 +23,7 @@ const SEAT_OFFSETS = [
 /** Which cushions n people (3..5) use: three sit as a triangle, four leave the back one free. */
 const SEAT_ORDER: Record<number, readonly number[]> = { 3: [0, 1, 4], 4: [0, 1, 2, 3], 5: [0, 1, 2, 3, 4] }
 
-export interface Hammock extends Spot {
+interface Hammock extends Spot {
   len: number
 }
 

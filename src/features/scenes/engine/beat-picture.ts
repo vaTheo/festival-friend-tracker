@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 
 /** What a beat picture needs from the renderer (a recording stand-in in unit tests). */
-export type BeatRenderer = Pick<THREE.WebGLRenderer, 'copyFramebufferToTexture' | 'render'>
+type BeatRenderer = Pick<THREE.WebGLRenderer, 'copyFramebufferToTexture' | 'render'>
 
 /** Device rectangle of the stage's visible part on the canvas (from the bottom-left, as WebGL counts). */
 export interface DeviceRect {

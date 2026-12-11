@@ -9,7 +9,7 @@ import { perchAct, type Act, type Frame, type Plan } from './acts'
 import { shroomFoot, Z_BACK, Z_FRONT, type Layout } from './layout'
 
 /** Seconds of one leg of the chase. */
-export const TAG_LEG = 2.7
+const TAG_LEG = 2.7
 /** How far a friend keeps from "it" at the tag. */
 const TAG_GAP = 0.62
 
@@ -87,7 +87,7 @@ export function tagPlan(L: Layout, n: number, rng: Rng): Plan {
 }
 
 /** Nearest mushroom to x not in `used`, within `reach` (-1: none). */
-export function nearestFree(L: Layout, x: number, used: ReadonlySet<number>, reach: number): number {
+function nearestFree(L: Layout, x: number, used: ReadonlySet<number>, reach: number): number {
   let best = -1
   let bestD = reach
   L.shrooms.forEach((sx, m) => {

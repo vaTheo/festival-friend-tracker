@@ -19,7 +19,7 @@ const PLUM = SCENE_PANTS[4]
 // Mock-up literals without a token: hot pink, lime and violet are decorative outfits (R19 note i).
 export const PINK = SCENE_OUTFITS[0]
 export const VIOLET = SCENE_OUTFITS[1]
-export const LIME = SCENE_OUTFITS[3]
+const LIME = SCENE_OUTFITS[3]
 export const GOLD = SCENE_OUTFITS[7]
 
 const flatCache = new Map<string, THREE.MeshBasicMaterial>()
@@ -67,7 +67,7 @@ const mappedCache = new Map<string, THREE.MeshToonMaterial>()
 // Big-top fabrics are keyed by a shuffled palette (thousands of orders): the least recently used
 // ones are freed past this many (P17). Well above the big-tops one screen can show (~10 stages),
 // so a fabric still drawn is never evicted and uploaded again mid-scroll.
-export const RAINBOW_CAP = 64
+const RAINBOW_CAP = 64
 
 function mappedToon(key: string, texture: () => THREE.Texture, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
   const cached = mappedCache.get(key)
@@ -92,7 +92,7 @@ function mappedToon(key: string, texture: () => THREE.Texture, side: THREE.Side 
 }
 
 /** Toon with `n` alternating stripes of `a` and `b`, around a torus or cylinder (`vertical`) or along it. */
-export function stripedToon(a: string, b: string, n: number, vertical: boolean): THREE.MeshToonMaterial {
+function stripedToon(a: string, b: string, n: number, vertical: boolean): THREE.MeshToonMaterial {
   return mappedToon(`stripes:${a}:${b}:${n}:${vertical}`, () =>
     vertical ? paint(n, 1, (x) => (x % 2 ? b : a)) : paint(1, n, (_, y) => (y % 2 ? b : a)),
   )

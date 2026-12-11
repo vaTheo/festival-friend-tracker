@@ -21,7 +21,7 @@ const CHASE_V = [SPEED, 1.5, 0, 0.35] as const
 /** Zigzag (1 day, 6+) timeline: sway, bunch up, bunched, spread out. */
 const ZIG = [8.5, 1.6, 1.6, 2.0] as const
 /** Snack stop of the 3-5 loop: seconds stopped (with SLOW to brake and to start again). */
-export const SNACK = 3.0
+const SNACK = 3.0
 const SLOW = 0.5
 const EASE_V = 0.4
 
@@ -132,14 +132,14 @@ export function headAt(loop: Loop, t: number): { s: number; knot: number; squeez
 }
 
 /** Gap of the back half after a click, tau seconds ago: stops dead, then runs to close it. */
-export function gapAt(tau: number): number {
+function gapAt(tau: number): number {
   if (tau <= 0 || tau >= CLICK_D) return 0
   if (tau < GAP_STOP) return SPEED * tau
   return SPEED * GAP_STOP * (1 - easeInOut((tau - GAP_STOP) / GAP_BACK))
 }
 
 /** Arc-length place on the stadium (front straight first, moving right). */
-export function pathPoint(loop: Loop, s: number, t: number): { x: number; z: number } {
+function pathPoint(loop: Loop, s: number, t: number): { x: number; z: number } {
   const { a, r, zc, perim } = loop
   const f = ((s % perim) + perim) % perim
   let x: number
