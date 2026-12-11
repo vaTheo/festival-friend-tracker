@@ -39,6 +39,11 @@ export interface DrawItem {
   view: StageView
   /** Scene time of its frozen picture. */
   stillTime: number
+  /**
+   * A cross-fade in flight (FR-026a): `from` is still drawn live under `view`'s frozen picture, which
+   * comes in at opacity `mix` (0 to 1, set by the engine each frame).
+   */
+  fade?: { from: StageView; mix: number }
 }
 
 /** Scene time of an item in this frame; null: its frozen picture. */
@@ -248,12 +253,38 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const prune = (items: readonly DrawItem[]) => {
     if (items === pruned) return
     pruned = items
-    const kept = new Set(items.map(({ view }) => view))
+    const kept = new Set(items.flatMap(({ view, fade }) => (fade ? [view, fade.from] : [view])))
     for (const [view, entry] of painted) {
       if (kept.has(view)) continue
       entry.still.dispose()
       painted.delete(view)
     }
+  }
+
+  /** The picture slot of `view`, created on first use. */
+  const entryOf = (view: StageView): Painted => {
+    let entry = painted.get(view)
+    if (!entry) {
+      entry = { still: createStillPicture(samples), width: 0, height: 0, frozen: false, stillTime: NaN }
+      painted.set(view, entry)
+    }
+    return entry
+  }
+
+  const isStale = (view: StageView, entry: Painted, frozen: boolean, stillTime: number) =>
+    view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && entry.stillTime !== stillTime)
+
+  /** Blends the frozen picture of the item's view over what the viewport holds, at `opacity` (FR-026a). */
+  const blitFrozen = ({ view, stillTime }: DrawItem, opacity: number) => {
+    renderer.getCurrentViewport(viewport)
+    origin.set(viewport.x, viewport.y)
+    const entry = entryOf(view)
+    if (isStale(view, entry, true, stillTime)) {
+      entry.width = viewport.z
+      entry.height = viewport.w
+      paint(view, entry, true, stillTime)
+    }
+    entry.still.blit(renderer, origin, opacity)
   }
 
   let paintsLeft = 0
@@ -263,15 +294,10 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     const frozen = time === null
     renderer.getCurrentViewport(viewport)
     origin.set(viewport.x, viewport.y)
-    let entry = painted.get(view)
-    if (!entry) {
-      entry = { still: createStillPicture(samples), width: 0, height: 0, frozen: false, stillTime: NaN }
-      painted.set(view, entry)
-    }
+    const entry = entryOf(view)
     // A stage moving with nothing still has its whole picture live.
     const withStill = frozen || view.still.children.length > 0
-    const stale =
-      view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && entry.stillTime !== stillTime)
+    const stale = isStale(view, entry, frozen, stillTime)
     if (withStill && stale && paintsLeft > 0) {
       paintsLeft--
       entry.width = viewport.z
@@ -320,7 +346,17 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
       renderer.setViewport(box.left, height - box.bottom, size.width, size.height)
       renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
-      if (drawStage(item, time)) live++
+      if (item.fade && time !== null) {
+        // The outgoing picture plays on, the incoming one comes in over it, frozen for the fade.
+        try {
+          item.fade.from.layout(size)
+        } catch (error) {
+          console.error(error)
+        }
+        drawStage({ ...item, view: item.fade.from, fade: undefined }, time)
+        blitFrozen(item, item.fade.mix)
+        live++
+      } else if (drawStage(item, time)) live++
       drawn++
     }
     return { drawn, live }

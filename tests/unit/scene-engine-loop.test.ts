@@ -19,6 +19,8 @@ interface Draw {
   items: readonly DrawItem[]
   /** Per item, its scene time (null: frozen). */
   times: (number | null)[]
+  /** Per item, its cross-fade mix when the draw happened (null: none). */
+  fades: (number | null)[]
   periodMs: number | undefined
   gapMs: number | undefined
 }
@@ -38,7 +40,8 @@ vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
     return {
       draw(items, _viewTop, timeOf, periodMs, gapMs) {
         const still = fake.detail?.still === true
-        fake.draws.push({ items, times: items.map((item) => (timeOf && !still ? timeOf(item) : null)), periodMs, gapMs })
+        const times = items.map((item) => (timeOf && !still ? timeOf(item) : null))
+        fake.draws.push({ items, times, fades: items.map((item) => item.fade?.mix ?? null), periodMs, gapMs })
         return items.length
       },
       compile(stages) {
@@ -221,9 +224,9 @@ describe('scene engine draws', () => {
   })
 
   // Given a stage with Anna
-  // When Ben comes (a new cast array), then the ambiance changes
-  // Then the same stage plays the change (walking in), then takes the new ambiance; nothing is rebuilt
-  test('a cast or ambiance change goes to the same stage; it is ready again after a draw', () => {
+  // When Ben comes (a new cast array)
+  // Then the same stage plays the change (walking in); nothing is rebuilt
+  test('a cast change goes to the same stage; it is ready again after a draw', () => {
     const { engine: e, states, statuses } = engine()
     e.setStages([stage({ cast: [ANNA] })], 40)
     const view = fake.draws[0].items[0].view
@@ -233,9 +236,97 @@ describe('scene engine draws', () => {
     expect(fake.draws.at(-1)?.items[0].view).toBe(view)
     expect(states).toEqual(['running:false', 'running:true'])
     expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: true, leavers: 0, walking: 'in', reaction: null })
-    e.setStages([stage({ cast: [ANNA, BEN], ambiance: 'after' })], 40)
-    expect(createLivingStage).toHaveBeenCalledTimes(1)
     e.dispose()
+  })
+
+  // Given a stage showing "during"
+  // When its ambiance becomes "after", and 0.3 s pass on 60 Hz frames
+  // Then a new living stage fades in over the old one (mix 0 to 1, rising), then the old one is disposed
+  test('an ambiance change cross-fades from the old picture in about 0.3 s', () => {
+    const { engine: e } = engine()
+    e.setStages([stage()], 40)
+    const old = fake.draws.at(-1)!.items[0].view as LivingStage
+    const dispose = vi.spyOn(old, 'dispose')
+    e.setStages([stage({ ambiance: 'after' })], 40)
+    expect(createLivingStage).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(createLivingStage).mock.calls[1][0].ambiance).toBe('after')
+    const first = fake.draws.at(-1)!.items[0]
+    expect(first.view).not.toBe(old)
+    expect(first.fade?.from).toBe(old)
+    expect(dispose).not.toHaveBeenCalled()
+    runTo(now + 400)
+    const mixes = fake.draws.flatMap((d) => d.fades).filter((m): m is number => m !== null)
+    expect(mixes.length).toBeGreaterThan(3)
+    expect(mixes[0]).toBe(0)
+    expect(mixes).toEqual([...mixes].sort((a, b) => a - b))
+    expect(mixes.every((m) => m >= 0 && m <= 1)).toBe(true)
+    expect(fake.draws.at(-1)!.fades).toEqual([null])
+    expect(fake.draws.at(-1)!.items[0].fade).toBeUndefined()
+    expect(dispose).toHaveBeenCalledTimes(1)
+    e.dispose()
+  })
+
+  // Given a stage fading from "during" to "after"
+  // When the fade is cut short by a third ambiance
+  // Then the picture the viewer sees fades out, the one before it goes at once, and the stage never keeps two fades
+  test('a second ambiance change mid-fade drops the oldest picture', () => {
+    const { engine: e } = engine()
+    e.setStages([stage()], 40)
+    const first = fake.draws.at(-1)!.items[0].view as LivingStage
+    const disposeFirst = vi.spyOn(first, 'dispose')
+    e.setStages([stage({ ambiance: 'after' })], 40)
+    const second = fake.draws.at(-1)!.items[0].view
+    runTo(now + 100)
+    e.setStages([stage({ ambiance: 'before' })], 40)
+    const item = fake.draws.at(-1)!.items[0]
+    expect(item.fade?.from).toBe(second)
+    expect(disposeFirst).toHaveBeenCalledTimes(1)
+    e.dispose()
+  })
+
+  // Given a decor-only stage (nobody coming) and a scene change
+  // When the scene changes
+  // Then the loop runs for the fade, then stops again: the engine is running, then still
+  test('a scene change on an empty stage still fades, then the loop stops', () => {
+    const { engine: e } = engine()
+    e.setStages([stage({ cast: [] })], 40)
+    expect(fake.draws.at(-1)!.fades).toEqual([null])
+    e.setStages([{ ...stage({ cast: [] }), scene: 'swim' }], 40)
+    expect(fake.draws.at(-1)!.items[0].fade).toBeDefined()
+    expect(fake.draws.at(-1)!.fades[0]).toBe(0)
+    runTo(now + 400)
+    expect(fake.draws.at(-1)!.items[0].fade).toBeUndefined()
+    const count = fake.draws.length
+    runTo(now + 1000)
+    expect(fake.draws.length).toBe(count)
+    e.dispose()
+  })
+
+  // Given still mode (reduced motion)
+  // When the ambiance changes
+  // Then the picture is swapped at once: no fade, the old stage is disposed
+  test('still mode and reduced motion swap without a fade', () => {
+    const { engine: e } = engine('still')
+    e.setStages([stage()], 40)
+    const old = fake.draws.at(-1)!.items[0].view as LivingStage
+    const dispose = vi.spyOn(old, 'dispose')
+    e.setStages([stage({ ambiance: 'after' })], 40)
+    expect(fake.draws.at(-1)!.items[0].fade).toBeUndefined()
+    expect(dispose).toHaveBeenCalledTimes(1)
+    e.dispose()
+  })
+
+  // Given a fade in flight
+  // When the engine is disposed
+  // Then the outgoing picture is released too
+  test('dispose releases the outgoing picture of a fade', () => {
+    const { engine: e } = engine()
+    e.setStages([stage()], 40)
+    const old = fake.draws.at(-1)!.items[0].view as LivingStage
+    const dispose = vi.spyOn(old, 'dispose')
+    e.setStages([stage({ ambiance: 'after' })], 40)
+    e.dispose()
+    expect(dispose).toHaveBeenCalledTimes(1)
   })
 
   // Given a stage with Anna, at 1050 ms (between two 12 fps beats)

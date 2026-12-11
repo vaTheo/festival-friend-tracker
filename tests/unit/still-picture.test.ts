@@ -63,6 +63,12 @@ describe('blitMaterial', () => {
     expect(material.depthWrite).toBe(true)
   })
 
+  test('scales the alpha by uOpacity, for the cross-fade', () => {
+    const material = blitMaterial()
+    expect(material.fragmentShader).toContain('gl_FragColor.a *= uOpacity')
+    expect(material.uniforms.uOpacity.value).toBe(1)
+  })
+
   test('is one material for every still (one program)', () => {
     expect(blitMaterial()).toBe(blitMaterial())
   })
@@ -151,6 +157,22 @@ describe('createStillPicture', () => {
     expect(calls[0].depth).toBe(still.target?.depthTexture)
     expect(calls[0].origin).toEqual([160, 72])
     expect(calls[0].blending).toBe(THREE.NormalBlending)
+  })
+
+  test('blits at the given opacity, then restores 1 for the next blit', () => {
+    const seen: number[] = []
+    const { renderer } = recorder()
+    const render = renderer.render
+    renderer.render = (...args) => {
+      seen.push(blitMaterial().uniforms.uOpacity.value as number)
+      render(...args)
+    }
+    const still = createStillPicture(0)
+    still.paint(renderer, 80, 40, () => undefined)
+    still.blit(renderer, new THREE.Vector2(0, 0), 0.35)
+    still.blit(renderer, new THREE.Vector2(0, 0))
+    expect(seen).toEqual([0.35, 1])
+    expect(blitMaterial().uniforms.uOpacity.value).toBe(1)
   })
 
   test('dispose frees the kept colour and depth', () => {

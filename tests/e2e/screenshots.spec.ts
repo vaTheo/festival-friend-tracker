@@ -571,6 +571,20 @@ test.describe('screenshots @screenshots', () => {
       await expect(page.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
       await shootDriven(page, '36-scene-hover-name', () => page.clock.runFor(300))
     })
+
+    // 006 T124: Hellfest's card under a date before the festival, the switch on "Avant"; then "Après" pressed
+    // and captured 150 ms into the 0.3 s cross-fade, and once it has settled (phone: the gradient stage only).
+    test('37 ambiance switch', async ({ page }) => {
+      await seed(page, { webgl: true, clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      const stage = dialog(page).getByTestId('card-stage')
+      await shootDriven(page, '37-ambiance-before', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
+      await dialog(page).getByRole('radio', { name: 'Après' }).click()
+      await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150))
+      await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600))
+    })
   })
 
   // T082: the festive page loader, sun most of the way up over the mandala. Desktop only: the phone

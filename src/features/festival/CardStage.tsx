@@ -3,12 +3,11 @@
 // between cards (card-engine.ts), draws the festival's living stage there, with its whole cast, once
 // the card has painted; phone or no WebGL keep the gradient.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ambianceFor } from '@/domain/ambiance'
-import { toIsoDate } from '@/domain/dates'
 import type { CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
+import { useAmbiance } from '@/features/scenes/ambiance-store'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { acquireCardEngine, type CardLease } from './card-engine'
 
@@ -55,8 +54,8 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the people, not the array identity
     [castKey],
   )
-  const { id, startDate, endDate } = festival
-  const ambiance = ambianceFor({ startDate, endDate }, toIsoDate(new Date()))
+  const { id, startDate } = festival
+  const ambiance = useAmbiance(festival)
   const scene = effectiveScene(festival)
 
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
@@ -139,6 +138,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
       aria-hidden="true"
       data-scenes-ready={String(ready)}
       data-scene={scene}
+      data-ambiance={ambiance}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"
     />

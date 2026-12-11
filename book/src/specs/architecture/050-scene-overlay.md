@@ -53,7 +53,7 @@ the overlay is wired today; the decisions behind it are in
    members are unchanged (an unrelated edit re-derives the lookups but reuses the published
    array); `castHere` is true on the one segment `castSegment(spans, today)` picks among the
    festival's measured segments (R12: at least `MIN_CAST_WIDTH` 90 px, the one holding today, else
-   the widest); `ambiance` is `ambianceFor(festival, today)`; `scene` is `dance-circle` for every
+   the widest); `ambiance` is `ambianceOf(festival, today)` (the viewer's card override from `ambiance-store.ts`, else `ambianceFor`; the store notifies `useStages`, which re-measures); `scene` is `dance-circle` for every
    festival until the seven scenes are wired (T118). `today` is read on every pass, and a timer
    re-measures at each local midnight, so a calendar left open overnight takes the new day's
    ambiance and cast segment without any edit.
@@ -224,12 +224,16 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 - `setStages` draws synchronously, so the canvas matches the DOM measured in the same frame. Each
   stage key (`festivalId:segment`) keeps one `LivingStage` (scenario from `scene`, seed = festival
   id, `multiDraw` from the renderer), laid out at its real box size when created, so the renderer's
-  first layout is a no-op. A new `scene` or `castHere` builds a new living stage; a new cast array
-  goes to the same one with `setCast(cast, performance.now() / 1000, !allowed())` (a walk-in or a
-  farewell on the shared clock, an instant swap under reduced motion or still mode); a new ambiance
-  goes through `setAmbiance`. Any of these flips readiness to `false`, then `true` after the draw of
-  every visible stage; boxes moving on scroll only redraw. Scenario errors thrown by `layout`,
-  `setCast` or `setAmbiance` are logged and the stage keeps its decor: the engine never stops.
+  first layout is a no-op. A new `castHere` builds a new living stage; a new `scene` or `ambiance`
+  builds one too and cross-fades (FR-026a, T124): the old stage stays as `DrawItem.fade.from`, drawn
+  live, while the new one's frozen picture is blitted over it at `mix` 0 to 1 (`FADE_S` 0.3 s,
+  eased, the loop at 30 fps while it lasts); then the old stage is disposed. A second change
+  mid-fade drops the oldest picture; reduced motion and still mode swap at once. A new cast array
+  goes to the same stage with `setCast(cast, performance.now() / 1000, !allowed())` (a walk-in or a
+  farewell on the shared clock, an instant swap under reduced motion or still mode). Any of these
+  flips readiness to `false`, then `true` after the draw of every visible stage; boxes moving on
+  scroll only redraw. Scenario errors thrown by `layout` or `setCast` are logged and the stage
+  keeps its decor: the engine never stops.
 - A frame drawn by `setStages` counts for the beat of the latest rAF frame (`FrameLoop.touch`, in
   rAF time), so a scroll frame is never drawn twice; a `setStages` that changes nothing (same items,
   `viewTop`) within an already drawn beat leaves the draw to the loop. Layout draws report no gap to the governor: its

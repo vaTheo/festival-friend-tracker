@@ -5,6 +5,7 @@
 // the shared 12 fps beat, the hovered one eases up to 30 and back down, frozen stages are one blit, a
 // hidden tab or no visible stage stops the loop. Graphics losses are capped (R6). Each stage is a
 // living stage (006 R3): a new cast is played as a walk-in or a farewell, never a rebuild.
+import type { Ambiance } from '@/domain/ambiance'
 import { PERSON_COLORS } from '@/domain/palette'
 import type { CastMember } from '@/domain/scene-people'
 import type { SceneKey } from '@/domain/scene-pick'
@@ -96,6 +97,9 @@ const MAX_STEP_S = 0.1
 // A rate easing down may put the beat a little behind the last time drawn: held there, never back.
 const MAX_HOLD_S = 0.1
 
+/** Cross-fade of a scene or ambiance change (FR-026a). */
+export const FADE_S = 0.3
+
 const smooth = (x: number) => x * x * (3 - 2 * x)
 
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
@@ -115,15 +119,19 @@ const CARD_SEGMENT = -1
 interface Built {
   view: LivingStage
   scene: SceneKey
+  ambiance: Ambiance
   castHere: boolean
   cast: readonly CastMember[]
+  /** The picture this one fades in over, with the clock of the fade (shared with its draw item). */
+  fade?: { from: LivingStage; mix: number; start: number }
 }
 
 /** The previous item of a stage, when it would draw exactly the same (kept so `items` keeps its identity). */
-const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, view: LivingStage): item is DrawItem =>
+const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, view: LivingStage, fade: Built['fade']): item is DrawItem =>
   item !== undefined &&
   item.key === key &&
   item.view === view &&
+  item.fade === fade &&
   item.freeHeight === stage.freeHeight &&
   item.box.left === stage.box.left &&
   item.box.top === stage.box.top &&
@@ -239,7 +247,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   /** Animation allowed at all: reduced motion and governor still mode keep everything frozen. */
   const allowed = () => mode === 'running' && !renderer.detail.still
   /** Drawn live at `atMs` (performance.now ms): friends on stage or a farewell running. */
-  const moving = (item: DrawItem, atMs: number) => allowed() && (stages.get(item.key)?.view.animated(atMs / 1000) ?? false)
+  const moving = (item: DrawItem, atMs: number) => allowed() && (item.fade !== undefined || (stages.get(item.key)?.view.animated(atMs / 1000) ?? false))
   const animating = () => {
     const at = performance.now()
     return items.some((item) => moving(item, at) && renderer.visible(item.box, viewTop))
@@ -250,7 +258,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return animating() ? 'running' : 'still'
   }
   /** The canvas runs at 30 while a stage is hovered or easing, else on the ambient beat. */
-  const loopFps = () => (mixes.size > 0 ? HOVER_FPS : AMBIENT_FPS)
+  const loopFps = () => (mixes.size > 0 || items.some((item) => item.fade) ? HOVER_FPS : AMBIENT_FPS)
   const reportMarks = (now: EngineState) => {
     if (!opts.onStatus) return
     const at = performance.now()
@@ -299,6 +307,27 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return time
   }
 
+  /** Moves each cross-fade to `atMs` (performance.now ms); a finished one, or none allowed any more, ends. */
+  const advanceFades = (atMs: number) => {
+    let ended = false
+    for (const built of stages.values()) {
+      const { fade } = built
+      if (!fade) continue
+      const progress = (atMs - fade.start) / (FADE_S * 1000)
+      if (progress < 1 && allowed()) {
+        fade.mix = smooth(Math.max(0, progress))
+        continue
+      }
+      built.fade = undefined
+      guarded(() => fade.from.dispose())
+      const item = items.find(({ view }) => view === built.view)
+      if (item) item.fade = undefined
+      ended = true
+    }
+    // A new list lets the renderer free the outgoing picture's still.
+    if (ended) items = items.slice()
+  }
+
   // What the last still draw showed (items keep their identity while nothing moved): a measure pass
   // after an unrelated DOM mutation (toast, dialog) would otherwise draw every stage again.
   let stillItems: DrawItem[] | null = null
@@ -308,6 +337,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   /** False when nothing was drawn (lost, hidden, warming, or the same frozen picture). */
   const draw = (nowMs: number | null, gapMs?: number): boolean => {
     if (lost || hidden() || warming) return false
+    advanceFades(performance.now())
     if (nowMs === null) {
       const same = stillItems === items && stillTop === viewTop && stillWidth === renderer.width && stillHeight === renderer.height
       if (same && drawn) return false
@@ -377,7 +407,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     const { box, freeHeight, scene, castHere, cast, ambiance } = stage
     const view = createLivingStage({ scenario: SCENARIOS[scene], seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })
     guarded(() => view.layout({ width: box.right - box.left, height: box.bottom - box.top, freeHeight }))
-    return { view, scene, castHere, cast }
+    return { view, scene, ambiance, castHere, cast }
   }
 
   /** Rebuilds or updates what changed; true when the set of stages or what one of them shows changed. */
@@ -387,11 +417,15 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     const keep = new Map<string, Built>()
     const list = next.map((stage, i) => {
       const key = stageKey(stage)
-      let built = stages.get(key)
-      if (built && (built.scene !== stage.scene || built.castHere !== stage.castHere)) built = undefined
+      const old = stages.get(key)
+      let built = old
+      // A new scene or ambiance is a new picture that fades in over the old one (FR-026a).
+      const retheme = old !== undefined && (old.scene !== stage.scene || old.ambiance !== stage.ambiance)
+      if (old && (retheme || old.castHere !== stage.castHere)) built = undefined
       if (!built) {
         changed = true
         built = build(stage)
+        if (old && retheme && allowed()) built.fade = { from: old.view, mix: 0, start: performance.now() }
       } else if (built.cast !== stage.cast) {
         changed = true
         // A new cast walks in or says goodbye on the shared clock; reduced motion swaps at once (R9).
@@ -400,15 +434,21 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
         built.cast = stage.cast
       }
       const { view } = built
-      guarded(() => view.setAmbiance(stage.ambiance))
       keep.set(key, built)
-      const old = items[i]
-      if (sameItem(old, key, stage, view)) return old
+      const { fade } = built
+      const before = items[i]
+      if (sameItem(before, key, stage, view, fade)) return before
       same = false
-      return { key, box: stage.box, freeHeight: stage.freeHeight, view, stillTime: STILL_TIME }
+      return { key, box: stage.box, freeHeight: stage.freeHeight, view, stillTime: STILL_TIME, fade }
     })
     if (!same) items = list
-    for (const [key, old] of stages) if (keep.get(key) !== old) old.view.dispose()
+    for (const [key, old] of stages) {
+      const now = keep.get(key)
+      if (now === old) continue
+      // The replaced picture lives on as the outgoing one of its successor; an older outgoing one is done.
+      if (now?.fade?.from !== old.view) old.view.dispose()
+      if (old.fade) old.fade.from.dispose()
+    }
     for (const key of [...mixes.keys(), ...held.keys()]) {
       if (keep.has(key)) continue
       mixes.delete(key)
@@ -418,7 +458,10 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return changed
   }
   const rebuildAll = () => {
-    for (const { view } of stages.values()) view.dispose()
+    for (const { view, fade } of stages.values()) {
+      view.dispose()
+      fade?.from.dispose()
+    }
     stages.clear()
   }
 

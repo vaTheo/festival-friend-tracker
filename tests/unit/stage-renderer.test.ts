@@ -312,6 +312,53 @@ describe('stage renderer draws (still + live)', () => {
     renderer.dispose()
   })
 
+  // Given a stage fading in over another (an ambiance change)
+  // When it is drawn moving
+  // Then the outgoing view is laid out, posed and drawn live, then the incoming one's frozen picture is blitted over it
+  test('a cross-fade draws the outgoing view live, then blits the incoming still on top', () => {
+    const renderer = createStageRenderer(attached())
+    const from = fakeView('old')
+    const view = fakeView('new')
+    renderer.draw([{ ...item(view), fade: { from, mix: 0.4 } }], 0, live(5))
+    expect(from.layouts[0]).toEqual({ width: 600, height: 160, freeHeight: 104 })
+    expect(from.poses).toEqual([[5, undefined]])
+    // The incoming picture is posed frozen at its still time, never live.
+    expect(view.poses).toEqual([[2, true]])
+    expect(gl.renders.at(-1)).toEqual({ what: 'blit', target: null })
+    const onCanvas = gl.renders.filter((r) => r.target === null).map((r) => r.what)
+    expect(onCanvas).toContain('old:live')
+    expect(onCanvas).not.toContain('new:live')
+    renderer.dispose()
+  })
+
+  // Given the fade ended and the item list changed
+  // When the next frame is drawn
+  // Then only the incoming view draws, live on the canvas: the outgoing one is not drawn any more
+  test('after the fade only the incoming view draws', () => {
+    const renderer = createStageRenderer(attached())
+    const from = fakeView('old')
+    const view = fakeView('new')
+    renderer.draw([{ ...item(view), fade: { from, mix: 0.5 } }], 0, live(5))
+    const before = gl.renders.length
+    renderer.draw([item(view)], 0, live(5.1))
+    const after = gl.renders.slice(before).filter((r) => r.target === null).map((r) => r.what)
+    expect(after).toEqual(['blit', 'new:live'])
+    renderer.dispose()
+  })
+
+  // Given the governor in still mode (no time given) and a fade in the item
+  // When it is drawn
+  // Then the fade is ignored: one frozen picture of the incoming view
+  test('a frozen draw ignores a fade', () => {
+    const renderer = createStageRenderer(attached())
+    const from = fakeView('old')
+    const view = fakeView('new')
+    renderer.draw([{ ...item(view), fade: { from, mix: 0.5 } }], 0, null)
+    expect(from.poses).toEqual([])
+    expect(gl.renders.map((r) => r.what)).not.toContain('old:live')
+    renderer.dispose()
+  })
+
   // Given a frozen stage (still mode, reduced motion, nothing moves)
   // When it is drawn, then drawn again (a scroll)
   // Then its live part is posed at its still time and painted into the still with it; later frames are one blit

@@ -11,6 +11,7 @@ import {
 import { formatDateRange } from '@/domain/dates'
 import { effectiveScene, SCENE_NAMES } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
+import { AmbianceSwitch } from '@/features/festival/AmbianceSwitch'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
 import { CardStage } from '@/features/festival/CardStage'
 import { PersonChoices } from '@/features/people/IdentityPicker'
@@ -99,6 +100,8 @@ export function FestivalCard({
           {formatDateRange(festival)}
         </p>
       </div>
+
+      <AmbianceSwitch festival={festival} />
 
       <dl className={`${SECTION} divide-y divide-border py-1`}>
         <Row label="Camping">{yesNo(festival.camping)}</Row>

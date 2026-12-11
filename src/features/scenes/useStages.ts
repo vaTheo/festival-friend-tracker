@@ -3,13 +3,14 @@
 // ambiance and cast flag (006 R12). A pass that changes nothing publishes nothing; a new layout
 // reaches the engine in that same frame, and the engine turns a new cast into a walk-in or a farewell.
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ambianceFor, type Ambiance } from '@/domain/ambiance'
+import type { Ambiance } from '@/domain/ambiance'
 import { startOfWeek, toIsoDate } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
 import { effectiveScene, type SceneKey } from '@/domain/scene-pick'
 import { castSegment, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { afterPaint } from './after-paint'
+import { ambianceOf, subscribeAmbiance } from './ambiance-store'
 import { measureGrid } from './measure'
 
 export interface SceneStage {
@@ -150,7 +151,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
       scene: effectiveScene(festival),
       cast: castFor(input, derived, shown, festival.id),
       castHere: castBoxes.has(box),
-      ambiance: ambianceFor(festival, today),
+      ambiance: ambianceOf(festival, today),
     }
   })
   return { stages, viewTop }
@@ -197,6 +198,8 @@ export function useStages(
       dirty()
     })
     markDirty.current = dirty
+    // A card switch changes a festival's ambiance with no box moving (FR-025).
+    const unsubscribe = subscribeAmbiance(dirty)
     scroller.addEventListener('scroll', dirty, { passive: true })
     scroller.addEventListener(STAGES_DIRTY, dirty)
     resize?.observe(scroller)
@@ -215,6 +218,7 @@ export function useStages(
     dirty()
     return () => {
       markDirty.current = () => {}
+      unsubscribe()
       cancelAnimationFrame(frame)
       clearTimeout(midnight)
       scroller.removeEventListener('scroll', dirty)

@@ -18,15 +18,17 @@ let material: THREE.ShaderMaterial | null = null
  */
 export function blitMaterial(): THREE.ShaderMaterial {
   material ??= new THREE.ShaderMaterial({
-    uniforms: { tColor: { value: null }, tDepth: { value: null }, uOrigin: { value: new THREE.Vector2() } },
+    uniforms: { tColor: { value: null }, tDepth: { value: null }, uOrigin: { value: new THREE.Vector2() }, uOpacity: { value: 1 } },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: /* glsl */ `
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform vec2 uOrigin;
+uniform float uOpacity;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy - uOrigin);
   gl_FragColor = texelFetch(tColor, p, 0);
+  gl_FragColor.a *= uOpacity;
   gl_FragDepth = texelFetch(tDepth, p, 0).r;
   #include <colorspace_fragment>
 }`,
@@ -68,14 +70,16 @@ function freeTarget(target: THREE.WebGLRenderTarget) {
 }
 
 /** Draws `color` and `depth` into the current viewport whose device origin is (x, y). */
-function copy(renderer: StillRenderer, color: THREE.Texture, depth: THREE.Texture | null, x: number, y: number, blending: THREE.Blending) {
+function copy(renderer: StillRenderer, color: THREE.Texture, depth: THREE.Texture | null, x: number, y: number, blending: THREE.Blending, opacity = 1) {
   const blit = blitMaterial()
   blit.uniforms.tColor.value = color
   blit.uniforms.tDepth.value = depth
   ;(blit.uniforms.uOrigin.value as THREE.Vector2).set(x, y)
+  blit.uniforms.uOpacity.value = opacity
   blit.blending = blending
   renderer.render(blitScene(), blitCamera)
   blit.blending = THREE.NormalBlending
+  blit.uniforms.uOpacity.value = 1
 }
 
 export interface StillPicture {
@@ -88,8 +92,8 @@ export interface StillPicture {
    * size of the stage's viewport; the renderer's target is restored afterwards.
    */
   paint(renderer: StillRenderer, width: number, height: number, draw: () => void): void
-  /** Copies the kept picture into the current viewport at device `origin`; false when none is painted. */
-  blit(renderer: StillRenderer, origin: THREE.Vector2): boolean
+  /** Copies the kept picture into the current viewport at device `origin`, at `opacity` (cross-fade); false when none is painted. */
+  blit(renderer: StillRenderer, origin: THREE.Vector2, opacity?: number): boolean
   dispose(): void
 }
 
@@ -121,9 +125,9 @@ export function createStillPicture(samples: number = STILL_SAMPLES): StillPictur
       }
       renderer.setRenderTarget(previous)
     },
-    blit(renderer, origin) {
+    blit(renderer, origin, opacity = 1) {
       if (!kept) return false
-      copy(renderer, kept.texture, kept.depthTexture, origin.x, origin.y, THREE.NormalBlending)
+      copy(renderer, kept.texture, kept.depthTexture, origin.x, origin.y, THREE.NormalBlending, opacity)
       return true
     },
     dispose() {
