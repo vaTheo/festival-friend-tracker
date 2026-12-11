@@ -86,8 +86,7 @@ The latest click wins, and a second click never breaks the scene.
 
 ## Before and after the festival
 
-Shared proposal for all scenes: before, the characters arrive with backpacks and pitch
-tents; after, they sleep in a pile. Nothing specific to this scene yet.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand in the alley, in front of the tent row. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -187,3 +186,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: follow-up: flower beds at the back, sides and front; the cat moved onto an awning; the dragon snacks at the stalls (three to five) and bites its own tail (six and more, replacing the knot); the one-person band marches faster; leavers wave and walk off, from the middle of the dragon by the front lane and the last one too; clicks carry on across joins and leaves in the dragon; old props fold away when the act changes.
 - 2026-12-11: verified by someone who did not build it: from five to six people and back the dragon no longer vanishes and grows again, it reshapes; a baton caught from high in the air after a click no longer touches the bars band; a carrier leaving on a seven-day festival is gone in about three seconds instead of four; the leaving carrier hops as it lets go; the drummer's click crash shows (the cymbals swell); the tents and flag lines behind the stalls are described as mostly hidden, as they are.
 - 2026-12-11: ported into the app (T117): As built lists the app files and what changed from the prototype.
+- 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.

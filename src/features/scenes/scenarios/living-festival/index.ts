@@ -16,7 +16,7 @@ import { S } from '@/features/scenes/engine/scenery'
 import { CLUB_ACT, PASS_S, PASSES_END } from './acts-small'
 import { accents, backdrop } from './decor'
 import { backpackSpot, LEAVE_UP_S, LEAVE_WAVE_S, makeDirector, WALK_V, type Director } from './director'
-import { landmarks, pathLength, wayOut, type Marks } from './layout'
+import { ambianceSpots, landmarks, pathLength, wayOut, type Marks } from './layout'
 import { applyPose, camSide, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
 import { activeReaction, reactionPose, reactions, type ClickWorld, type Reaction } from './reactions'
 
@@ -326,4 +326,5 @@ export const livingFestival: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

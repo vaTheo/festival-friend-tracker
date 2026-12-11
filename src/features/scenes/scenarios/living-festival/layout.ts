@@ -2,7 +2,7 @@
 // landmarks read from the stage bounds, and the ways in and out (a stage side, or the path behind
 // the cliff). Pure numbers, no three.js: the decor, the acts and the director place themselves here.
 import { clamp, type Spot } from '@/domain/motion'
-import type { Bounds } from '@/features/scenes/engine/scenario'
+import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /** Half-width (world) of the spike's one-day stage: a narrower stage squeezes the narrow layout. */
 const NARROW_HALF = 2.68
@@ -82,4 +82,11 @@ export function wayOut(L: Marks, from: Spot): Spot[] {
   const bySide = [from, { x: side, z: from.z }]
   const byCliff = [from, L.gate, L.hide]
   return pathLength(byCliff) < pathLength(bySide) ? byCliff : bySide
+}
+
+/** Before / after (engine/ambiances.ts): tents on the front strip of the village, the pile on the lawn. */
+export function ambianceSpots(b: Bounds): AmbianceSpots {
+  const L = landmarks(b)
+  const hw = L.narrow ? L.half : L.h + 0.6
+  return onStage(b, { x0: -hw, x1: hw, back: 0.25, front: 0.8 }, { x: L.lawn.x, z: 0.5 })
 }

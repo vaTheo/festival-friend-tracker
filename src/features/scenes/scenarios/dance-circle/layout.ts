@@ -2,7 +2,7 @@
 // from the stage bounds, the hand-holding ring, the conga's figure of eight and the narrow group
 // photo rows. Pure numbers, no three.js: every act and the decor place themselves from here.
 import { angleTo, clamp, TAU, wrap, type Spot } from '@/domain/motion'
-import type { Bounds } from '@/features/scenes/engine/scenario'
+import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /**
  * World width under which the booth layout cannot fit (speakers and booth take 2.4 on the left):
@@ -152,4 +152,11 @@ export function rowSpots(L: Marks, n: number): Seat[] {
 
 function row(count: number, z: number, mid: number, step: number, seated: boolean): Seat[] {
   return Array.from({ length: count }, (_, k) => ({ x: mid + (k - (count - 1) / 2) * step, z, seated }))
+}
+
+/** Before / after (engine/ambiances.ts): tents and the sleep pile on the dance floor, in front of the booth. */
+export function ambianceSpots(b: Bounds): AmbianceSpots {
+  const L = landmarks(b)
+  const hw = Math.min(L.span + 0.3, 4.5)
+  return onStage(b, { x0: L.cx - hw, x1: L.cx + hw, back: -0.85, front: 0.6 }, { x: L.cx, z: L.cz })
 }

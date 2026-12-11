@@ -96,8 +96,7 @@ The act loops. Times below are from the start of the act.
 
 ## Before and after the festival
 
-Shared proposal for all scenes: before, the characters arrive with backpacks and pitch
-tents; after, they sleep in a pile. Nothing specific to this scene yet.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand in the middle ground, clear of the slackline and the caravan. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -217,3 +216,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: checked against the code and the frames. A fumble and a cartwheel now happen where the character stood at the click, so it no longer glides while its act walks on, and it walks back during the shrug or the dizzy spell. A click on someone up high, lying or sitting (pyramid top late in the wobble, the pile, the acro base, the slackliner, the bonked one) used to stand it on the ground at once; it now wriggles in place. Description corrected: prop box place, what one day leaves out, the slackline on one day, the thrower's clap, the fumble's balls, and new weak points.
 - 2026-12-11: ported to the app (T112): split in eleven files, accessory by person id, width classes, feet kept on the smallest stages, packing beyond twelve, chained changes walked, no snap between acts, longer walks between stations on seven days, a click on a second friend no longer cuts the first one's reaction; checked by the scene's unit test (cast and accessories, inside the stage and under the bars, same inputs same picture, the acts' key moments, the five reactions, arrivals, goodbyes and a chained change, a 60 Hz sampler). Not yet shown in the calendar (T118 wires the seven scenes).
 - 2026-12-11: review fixes (T112). The clicks and the people changes are now checked frame by frame on every stage size, and fifteen friends too. Fixed what that found: past twelve, a spotter dashed across the stage to its place in the bow line (the line now follows the ground order); an early collapse popped the spotters (they glide now); the cartwheel left the 90 px stage; the front walking lane went past the front edge, and a tiny step jumped.
+- 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.

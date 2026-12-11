@@ -2,7 +2,7 @@
 // front, the mushroom stools of chat perché on its back edge, the soleil caller's tree and the kite,
 // all read from the stage bounds; plus the small pure helpers every game shares. No three.js.
 import { clamp, lerp, type Spot } from '@/domain/motion'
-import type { Bounds } from '@/features/scenes/engine/scenario'
+import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /** Back and front rows of the play area (the lake starts just in front of it). */
 export const Z_BACK = -0.85
@@ -108,3 +108,9 @@ export function spreadX(xs: readonly number[], lo: number, hi: number, gap: numb
 
 /** Ground spot just in front of mushroom m (where one jumps up from). */
 export const shroomFoot = (L: Layout, m: number): Spot => ({ x: L.shrooms[m], z: L.shroomZ + 0.24 })
+
+/** Before / after (engine/ambiances.ts): tents and the sleep pile on the play area, between the mushrooms and the lake. */
+export function ambianceSpots(b: Bounds): AmbianceSpots {
+  const L = layout(b)
+  return onStage(b, { x0: L.x0, x1: L.x1, back: Z_BACK + 0.1, front: Z_FRONT - 0.08 }, { x: L.mid, z: -0.1 })
+}

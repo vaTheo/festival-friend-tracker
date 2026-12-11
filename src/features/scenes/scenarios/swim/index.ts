@@ -12,7 +12,7 @@ import { applyPose } from './body'
 import { group, leaverPose, type Group } from './change'
 import { accents, backdrop } from './decor'
 import { effects, type Effects } from './effects'
-import { layout } from './layout'
+import { ambianceSpots, layout } from './layout'
 import { poseAt, reactionsAt } from './reactions'
 
 interface SwimState {
@@ -69,4 +69,5 @@ export const swim: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

@@ -97,8 +97,7 @@ Three. Frozen when nobody comes.
 
 ## Before and after the festival
 
-Shared proposal for all scenes: before, the characters arrive with backpacks and pitch
-tents; after, they sleep in a pile. Nothing specific to this scene yet.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand on the dance floor in front of the booth, the pile in its middle. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -192,3 +191,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: checked by a second pair of eyes. The circle turn now stops with each dancer on a friend's starting spot, so with three or five friends nobody hides behind another at the stop. The conga starts stretched across the middle instead of bunched in a turn. Back-row dancers jump a little lower and the light beams are shorter, so nothing reaches under the festival bars. A seated copycat in the one-day photo bounces up from its seat instead of standing up at once. Weak points and best moments brought up to date.
 - 2026-12-11: ported to the app (T107): split in six files, people known by id, width classes, rows on the smallest stages, packing beyond twelve, a slower walk back after a click; checked by the scene's unit test (cast, inside the stage and under the bars, same inputs same picture, acts timing, clicks, arrivals and goodbyes, a 60 Hz sampler).
 - 2026-12-11: shown by the overlay on the calendar and in the card (T108): every festival shows Le cercle until the seven scenes are wired; the friends stand on one segment of the festival, the other rows show the decor alone.
+- 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.

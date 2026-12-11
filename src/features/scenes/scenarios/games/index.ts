@@ -9,7 +9,7 @@ import type { Accessory } from '@/features/scenes/engine/characters'
 import { goodbye } from '@/features/scenes/engine/kit'
 import type { Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { accents, backdrop } from './decor'
-import { layout } from './layout'
+import { ambianceSpots, layout } from './layout'
 import { createProps, disposeProps, drawProps, type Props } from './props'
 import { EXIT_Z, groupFrame, leaveSpec, leaverFrom, makeGroup, type Group, type World } from './reactions'
 
@@ -75,4 +75,5 @@ export const games: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

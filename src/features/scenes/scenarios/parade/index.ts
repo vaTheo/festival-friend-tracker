@@ -18,6 +18,7 @@ import { cameraSide, centreX, family, isBand, noteMark, turnSoft, type Place } f
 import { accents, backdrop } from './decor'
 import { dragonLoop } from './dragon'
 import { dragonHeight, drawDragon, foldOld, poseCarriers } from './dragon-pose'
+import { ambianceSpots } from './layout'
 import { actClicks, basePlace, clicksBefore, makeGroup, placeAt, WALK_S } from './group'
 import { baton, bellyDrum, dragonHead, dragonTail, fabricMesh, rollingDrum } from './props'
 import type { BandProps, Dragon, LiveDragon, Marks, ParadeState } from './state'
@@ -270,4 +271,5 @@ export const parade: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

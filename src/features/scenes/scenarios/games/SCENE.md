@@ -134,8 +134,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
 
 ## Before and after the festival
 
-Shared proposal for all scenes: before, the characters arrive with backpacks and pitch
-tents; after, they sleep in a pile. Nothing specific to this scene yet.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand on the play area, between the mushrooms and the lake. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -298,3 +297,4 @@ outline).
   the weak point on a second change narrowed to the click-reaction delay; the rock-paper-scissors
   draws come from the stage seed (eight draws replayed in turn); the test now covers clicks, walk-ins
   and goodbyes at every width, bounds on every frame of a reaction, nobody, and fifteen people.
+- 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.

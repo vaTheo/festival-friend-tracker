@@ -5,7 +5,7 @@
 // farewell of the last leaver and clicks kept across cast changes are the stage's own behaviour.
 import type * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
-import type { TimedClick } from '@/domain/motion'
+import { clamp, type Spot, type TimedClick } from '@/domain/motion'
 import type { CastMember, PeopleChange } from '@/domain/scene-people'
 import type { SceneKey } from '@/domain/scene-pick'
 import type { Rng } from '@/domain/seed'
@@ -194,6 +194,24 @@ export interface Stage {
   dispose?(): void
 }
 
+/** Where the shared before/after acts (engine/ambiances.ts) stand in a scene's decor, world units. */
+export interface AmbianceSpots {
+  /** Clear ground for the small tents and the sleep pile: feet x from x0 to x1, z from back to front. */
+  ground: { x0: number; x1: number; back: number; front: number }
+  /** Middle of the sleep pile, on that ground. */
+  pile: Spot
+}
+
+/** A scene's spot list kept on the stage: the ground inside the feet range, the pile on that ground. */
+export function onStage(b: Bounds, ground: AmbianceSpots['ground'], pile: Spot): AmbianceSpots {
+  const x0 = clamp(ground.x0, b.left, b.right)
+  const x1 = clamp(ground.x1, b.left, b.right)
+  const kept = x1 > x0 ? { x0, x1 } : { x0: b.left, x1: b.right }
+  const back = clamp(ground.back, b.back, b.front)
+  const front = clamp(ground.front, back, b.front)
+  return { ground: { ...kept, back, front }, pile: { x: clamp(pile.x, kept.x0, kept.x1), z: clamp(pile.z, back, front) } }
+}
+
 export interface Scenario {
   key: SceneKey
   /** Engine background frozen in the still picture (camera framing per kind); `water` adds the lagoon. */
@@ -204,4 +222,6 @@ export interface Scenario {
   accents?(ctx: DecorContext): readonly Accent[]
   /** Called on the cast stage with at least one person, or with none during the last leaver's farewell. */
   build(ctx: ScenarioContext): Stage
+  /** The scene's spot list for the shared before/after acts (FR-024): built instead of `build` then. */
+  ambianceSpots(bounds: Bounds): AmbianceSpots
 }

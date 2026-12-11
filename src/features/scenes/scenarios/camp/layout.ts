@@ -2,7 +2,7 @@
 // from the stage bounds, and the spots every act walks to (tent doors, fire seats, the chat rows, the
 // search and the group hug). Pure numbers, no three.js: the acts and the decor place themselves here.
 import { clamp, lerp, type Spot } from '@/domain/motion'
-import type { Bounds } from '@/features/scenes/engine/scenario'
+import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /**
  * World width under which the wide camp cannot fit (hammock 5 units left of the middle, the hiding
@@ -209,4 +209,11 @@ export function hugSpot(L: Marks, n: number, i: number): Spot {
   const side = i % 2 ? 1 : -1
   const rank = Math.floor(i / 2) + 1
   return clampSpot(L, { x: C.x + side * rank * 0.44, z: C.z + (rank % 2 ? -0.3 : 0.2) })
+}
+
+/** Before / after (engine/ambiances.ts): tents on the strip between the fire and the river, the pile by the fire. */
+export function ambianceSpots(b: Bounds): AmbianceSpots {
+  const L = landmarks(b)
+  const hw = L.narrow ? L.half : 4.5
+  return onStage(b, { x0: L.cx - hw, x1: L.cx + hw, back: 0.3, front: 0.85 }, { x: L.fire.x, z: 0.6 })
 }

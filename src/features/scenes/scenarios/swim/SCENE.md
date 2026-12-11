@@ -87,8 +87,7 @@ A person who cancels, from any place in the group, the last one too:
 
 ## Before and after the festival
 
-Shared proposal for all scenes: before, the characters arrive with backpacks and pitch
-tents; after, they sleep in a pile. Nothing specific to this scene yet.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand on the bank behind the lagoon, right of the jetty's foot. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -201,3 +200,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: flowers everywhere (bank, cliff, corner islands, water lilies); grey cliff; bigger duck and a bright frog; the waterfall moved near the friends, with a shower for one and for two; anyone leaving, the last one too, waves and walks, wades or slips behind the waterfall; clicks carry on across a join or a leave.
 - 2026-12-11: checked by someone who did not build it. A swimmer leaving by the waterfall now ducks under the foam with a splash (it used to show in front of the falling water and vanish). The dolphin wave is spread out more, so it runs visibly along the row and at most about half are under water at once (four of six were hidden together). Decor, click and goodbye sentences made true to the prototype.
 - 2026-12-11: ported to the app (T116): split in ten files, people known by id, the lake follows the width class (squeezed on the smallest stages), a change during a running one walked to its end, at most six clicks count; checked by the scene's unit test (cast, on the stage and under the bars, same inputs same picture, acts, clicks, arrivals and goodbyes, chained changes, a 60 Hz sampler).
+- 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.

@@ -12,7 +12,7 @@ import { starGeometry } from '@/features/scenes/engine/props'
 import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { plan, type Actor, type Plan } from './acts'
 import { accents, backdrop } from './decor'
-import { landmarks, toward } from './layout'
+import { ambianceSpots, landmarks, toward } from './layout'
 import { aimArm, applyPose } from './pose'
 import { changePlan, indexClicks, scene, type ChangePlan } from './reactions'
 
@@ -151,4 +151,5 @@ export const danceCircle: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

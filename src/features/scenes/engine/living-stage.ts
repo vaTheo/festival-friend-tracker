@@ -10,6 +10,7 @@ import { STAGE_SKIES } from '@/domain/golden-hour'
 import { farewellRunning, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, dust, riverWater, type Background, type Dust, type RiverWater, type StageSize } from './background'
+import { ambianceStage } from './ambiances'
 import { makeBounds } from './bounds'
 import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
@@ -399,7 +400,7 @@ class Living implements LivingStage {
     if (this.cast.length === 0 && (change?.left.length ?? 0) === 0 && earlier.length === 0) return
     try {
       const target: BuildTarget = { cast: this.cast, change, root: this.castRoot, leavers: this.leavers, leaversOnly: false }
-      const stage = this.scenario.build(this.castContext(bounds, target))
+      const stage = this.act(this.castContext(bounds, target))
       this.stage = stage
       if (stage.characters.length !== this.cast.length) {
         throw new Error(`stage.characters has ${stage.characters.length} entries for ${this.cast.length} people`)
@@ -409,7 +410,7 @@ class Living implements LivingStage {
         this.castRoot.add(root)
         const cast = after.flatMap((id) => this.members.get(id) ?? [])
         const target: BuildTarget = { cast, change: older, root, leavers: [], leaversOnly: true }
-        const built = this.scenario.build(this.castContext(bounds, target))
+        const built = this.act(this.castContext(bounds, target))
         this.farewells.push({ change: older, root, stage: built, leavers: target.leavers })
       }
     } catch (error) {
@@ -418,6 +419,11 @@ class Living implements LivingStage {
     }
     this.live.updateMatrixWorld()
     this.syncInstances()
+  }
+
+  /** The scene's own acts during the festival; the shared arrival or sleep pile before and after it (FR-024). */
+  private act(ctx: ScenarioContext): Stage {
+    return this.ambiance === 'during' ? this.scenario.build(ctx) : ambianceStage(ctx, this.scenario.ambianceSpots(ctx.bounds))
   }
 
   /** What `build` gets for `target`. */

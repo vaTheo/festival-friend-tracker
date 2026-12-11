@@ -13,7 +13,7 @@ import { mark } from '@/features/scenes/engine/marks'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Bounds, Character, Click, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { accents, backdrop } from './decor'
-import { landmarks, type Marks } from './layout'
+import { ambianceSpots, landmarks, type Marks } from './layout'
 import { applyState, HAMMOCK_Y, lieAmount } from './pose'
 import { BYE_WAVE_S, castPlan, clicksFor, leaverIn, stateAt, type Leaver, type Plan } from './reactions'
 import type { Held, MarkKind, St } from './state'
@@ -216,4 +216,5 @@ export const camp: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

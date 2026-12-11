@@ -16,6 +16,7 @@ import { clearGear, emptyFrame, type Gear, type MarkKind } from './act-kit'
 import { frameAt, liftOf, motionOf, poseActor, settle, SETTLE_S, type Lift, type Motion } from './change'
 import { accents, backdrop } from './decor'
 import { applyGear, drawFlyers, makeProps, type Props } from './gear'
+import { ambianceSpots } from './layout'
 import { easeWarp, poseReaction, resolve, type Cast, type Posed } from './reactions'
 
 /** No top hats here: stacked in a pyramid they hid the faces. Drawn per person id, never per place. */
@@ -130,4 +131,5 @@ export const spinJam: Scenario = {
   backdrop,
   accents,
   build,
+  ambianceSpots,
 }

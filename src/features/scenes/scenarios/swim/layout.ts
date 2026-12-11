@@ -2,7 +2,7 @@
 // bounds shared by the backdrop, the accents and the characters (jetty, ladder, landing spot,
 // waterfall, duck lane, synchro ring). No three.js.
 import type { Spot } from '@/domain/motion'
-import type { Bounds } from '@/features/scenes/engine/scenario'
+import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /** Deck top of the jetty, chest-deep root height, floating-on-the-back root height (world y). */
 export const DECK = 0.22
@@ -72,4 +72,11 @@ export function layout(b: Bounds): Layout {
   const duckEnd = Math.min(b.right - 1.4, fall.x + 4)
   const duck = one ? { x0: -0.5 * squeeze, x1: 1.0 * squeeze, z: 2.25 } : { x0: Math.min(fall.x + 0.7, duckEnd - 1.5), x1: duckEnd, z: 2.15 }
   return { one, k, squeeze, length, dir, normal, root, tip, ladderDeck, ladderWater, land, fall, shower: { x: fall.x, z: fall.z + 0.4 }, ring, duck }
+}
+
+/** Before / after (engine/ambiances.ts): tents and the pile on the bank behind the lagoon, right of the jetty's foot. */
+export function ambianceSpots(b: Bounds): AmbianceSpots {
+  const L = layout(b)
+  const x0 = Math.min(L.root.x + (L.one ? 0.6 : 1), b.right - 1.5)
+  return onStage(b, { x0, x1: Math.min(x0 + 9, b.right), back: -1, front: -0.5 }, { x: x0 + 2, z: -0.75 })
 }

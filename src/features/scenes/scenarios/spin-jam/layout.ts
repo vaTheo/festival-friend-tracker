@@ -2,7 +2,7 @@
 // the stage bounds shared by the backdrop, the accents and the acts. Density at the back and the
 // edges, the middle ground clear for the act. Pure numbers, no three.js.
 import { clamp } from '@/domain/motion'
-import type { Bounds } from '@/features/scenes/engine/scenario'
+import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /**
  * World width under which the full meadow (caravan at -5, slackline to 4.95, big top at 5.8) cannot
@@ -63,4 +63,11 @@ export function landmarks(b: Bounds): Landmarks {
 /** Group centre for loop k: still on one and three days, travelling between stations on seven. */
 export function centre(L: Landmarks, k: number): number {
   return L.wide ? STATIONS[((k % 4) + 4) % 4] : 0
+}
+
+/** Before / after (engine/ambiances.ts): tents and the pile in the middle ground, clear of the slackline and the caravan. */
+export function ambianceSpots(b: Bounds): AmbianceSpots {
+  const L = landmarks(b)
+  const hw = L.narrow ? L.half : 2.6
+  return onStage(b, { x0: -hw, x1: hw, back: -0.7, front: 0.6 }, { x: 0, z: -0.05 })
 }

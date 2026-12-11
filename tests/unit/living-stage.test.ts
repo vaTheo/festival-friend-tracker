@@ -53,6 +53,7 @@ function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus'
         }
       })
     },
+    ambianceSpots: (b) => ({ ground: { x0: b.left, x1: b.right, back: -0.8, front: 0.6 }, pile: { x: 0, z: 0 } }),
     build(ctx): Stage {
       log.builds.push(ctx)
       const characters = ctx.cast.map((person, i) => ctx.makeCharacter(person).place(i, 0))
@@ -199,12 +200,16 @@ describe('layout', () => {
     expect(() => stage([ANNA, BEN], { wrongCount: true })).toThrow(/characters/)
   })
 
+  // T123: before and after the festival the shared act (engine/ambiances.ts) replaces the scene's build.
   test('the ambiance rebuilds the decor and the cast with the new value', () => {
     const { living, log } = stage([ANNA])
     living.setAmbiance('after')
     expect(log.backdrops.at(-1)?.ambiance).toBe('after')
-    expect(log.builds.at(-1)?.ambiance).toBe('after')
+    expect(log.builds).toHaveLength(1)
+    expect(living.characters.map((c) => c.id)).toEqual(['p-anna'])
     expect(living.stillDirty).toBe(true)
+    living.setAmbiance('during')
+    expect(log.builds.at(-1)?.ambiance).toBe('during')
   })
 })
 
