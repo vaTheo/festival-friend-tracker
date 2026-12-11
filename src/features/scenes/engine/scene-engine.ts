@@ -88,8 +88,8 @@ const smooth = (x: number) => x * x * (3 - 2 * x)
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
 const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
 
-// The scenes written so far; a key without its scenario yet shows Le cercle (US2 ports the six others).
-const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, swim, 'spin-jam': spinJam }
+// The seven scenes; the fallback only guards a key outside the union.
+const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim }
 
 const scenarioOf = (key: SceneKey): Scenario => SCENARIOS[key] ?? danceCircle
 

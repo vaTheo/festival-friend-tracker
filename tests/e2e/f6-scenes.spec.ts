@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { SCENE_KEYS } from '../../src/domain/scene-pick'
 import { festivals, hellfestOnlyData, seed, seedData, type SeedOptions } from './fixtures'
 import {
   barEdge,
@@ -20,11 +21,21 @@ import {
 
 // 006 T108 (rewrites 003 f3-scenes and f3-hover): the living scenes on the calendar, read from the
 // overlay root and its `scene-stage` markers (contracts/ui.md "Calendar"), never from canvas pixels.
-// Every festival shows Le cercle until US2 wires the seven scenes (T118). Hellfest (Fri 18 → Mon 21
+// Each stage shows `festival.scene ?? pickScene(festival)` (T118). Hellfest (Fri 18 → Mon 21
 // June, Théo and Sam) crosses a week boundary; Jazz à Vienne (Sat 10 July) has nobody coming.
 
 const overlay = (page: Page) => page.getByTestId('scene-overlay')
+// The seeded festivals have no stored scene: Automatique picks by length (4+ days = Le festival vivant), else Le cercle.
 const SCENE = 'dance-circle'
+const AUTO_SCENE: Record<string, string> = {
+  [festivals.nuitsSonores.id]: 'living-festival',
+  [festivals.hellfest.id]: 'living-festival',
+  [festivals.download.id]: SCENE,
+  [festivals.eurockeennes.id]: 'living-festival',
+  [festivals.jazzAVienne.id]: SCENE,
+  [festivals.hadra.id]: 'living-festival',
+  [festivals.rockEnSeine.id]: SCENE,
+}
 const REMOVED = ['data-scene-kind', 'data-gag-at', 'data-gag', 'data-jump']
 
 async function openApp(page: Page, options: SeedOptions = {}) {
@@ -164,12 +175,12 @@ function desktopScenarios() {
 
   // Given the seeded festivals, all after "today" (1 June 2027)
   // When their weeks are shown
-  // Then every top-bar area has its stage, Le cercle, "before", with none of the 003 markers
-  test('stages follow the top bars, one scene, before ambiance, no 003 marker', async ({ page }) => {
+  // Then every top-bar area has its stage with its automatic scene, "before", with none of the 003 markers
+  test('stages follow the top bars, automatic scene, before ambiance, no 003 marker', async ({ page }) => {
     await showWeek(page, '2027-06-14')
     let stages = await sceneStages(page)
     expect(stages.length).toBeGreaterThan(1)
-    for (const s of stages) expect([s.scene, s.ambiance], s.festivalId).toEqual([SCENE, 'before'])
+    for (const s of stages) expect([s.scene, s.ambiance], s.festivalId).toEqual([AUTO_SCENE[s.festivalId], 'before'])
     const hellfest = stagesOf(stages, festivals.hellfest.id)
     // Crosses the week boundary: one stage per week row, segments counted from the start week.
     expect(hellfest.map((s) => s.segment)).toEqual([0, 1])
@@ -178,7 +189,7 @@ function desktopScenarios() {
 
     await showWeek(page, '2027-07-12')
     stages = await sceneStages(page)
-    expect(stagesOf(stages, festivals.hadra.id).map((s) => [s.segment, s.scene])).toEqual([[0, SCENE]])
+    expect(stagesOf(stages, festivals.hadra.id).map((s) => [s.segment, s.scene])).toEqual([[0, AUTO_SCENE[festivals.hadra.id]]])
     expect(await removedAttributes(page)).toEqual([])
   })
 
@@ -432,7 +443,7 @@ test.describe('scenes follow edits', () => {
 
     await expect.poll(() => stageProblems(page)).toEqual([])
     const [stretched] = stagesOf(await sceneStages(page), id)
-    expect(stretched.scene).toBe(SCENE)
+    expect(stretched.scene).toBe('living-festival')
     const first = (await dayCell(page, '2027-08-25').boundingBox())!
     expect(Math.abs(stretched.box.x - first.x)).toBeLessThanOrEqual(1.5)
   })
@@ -495,4 +506,21 @@ test('phone: scenes stay off and the engine is never requested', async ({ page }
   await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
   await expect(page.getByTestId('scene-stage')).toHaveCount(0)
   expect(requests.map((r) => r.url)).toEqual([])
+})
+
+// Given Hellfest alone, stored with each of the seven scene keys in turn
+// When the calendar shows its week
+// Then its stages carry exactly that key (the stored choice wins over Automatique)
+test.describe('stored scene choice', () => {
+  for (const scene of SCENE_KEYS) {
+    test(`${scene} on every stage of the festival`, async ({ page }, testInfo) => {
+      skipUnlessDesktop(testInfo.project.name)
+      const data = { ...hellfestOnlyData, version: 3, festivals: hellfestOnlyData.festivals.map((f) => ({ ...f, scene })) }
+      await openApp(page, { data })
+      await showWeek(page, '2027-06-14')
+      const stages = stagesOf(await sceneStages(page), festivals.hellfest.id)
+      expect(stages.length).toBeGreaterThan(0)
+      expect(stages.map((s) => s.scene)).toEqual(stages.map(() => scene))
+    })
+  }
 })

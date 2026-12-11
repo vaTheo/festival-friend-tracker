@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ambianceFor, type Ambiance } from '@/domain/ambiance'
 import { startOfWeek, toIsoDate } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
-import type { SceneKey } from '@/domain/scene-pick'
+import { pickScene, type SceneKey } from '@/domain/scene-pick'
 import { castSegment, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { afterPaint } from './after-paint'
@@ -24,9 +24,6 @@ export interface SceneStage {
   castHere: boolean
   ambiance: Ambiance
 }
-
-// Every festival shows Le cercle until the seven scenes are wired (T118).
-const SCENE: SceneKey = 'dance-circle'
 
 export interface StagesLayout {
   stages: SceneStage[]
@@ -150,7 +147,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
     return {
       box,
       freeHeight: box.bottom - Math.max(box.top, barBottom),
-      scene: SCENE,
+      scene: festival.scene ?? pickScene(festival),
       cast: castFor(input, derived, shown, festival.id),
       castHere: castBoxes.has(box),
       ambiance: ambianceFor(festival, today),

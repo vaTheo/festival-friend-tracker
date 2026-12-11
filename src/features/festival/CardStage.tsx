@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ambianceFor } from '@/domain/ambiance'
 import { toIsoDate } from '@/domain/dates'
 import type { CastMember } from '@/domain/scene-people'
+import { pickScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
@@ -56,6 +57,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   )
   const { id, startDate, endDate } = festival
   const ambiance = ambianceFor({ startDate, endDate }, toIsoDate(new Date()))
+  const scene = festival.scene ?? pickScene(festival)
 
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
   useEffect(() => {
@@ -119,13 +121,13 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   useLayoutEffect(() => {
     if (!lease || width === 0) return
     const box = { left: 0, top: 0, right: width, bottom: STAGE_HEIGHT, festivalId: id, segment: CARD_SEGMENT, days: CARD_DAYS, firstDate: startDate }
-    const stages = [{ box, freeHeight: FREE_HEIGHT, scene: 'dance-circle' as const, cast, castHere: true, ambiance }]
+    const stages = [{ box, freeHeight: FREE_HEIGHT, scene, cast, castHere: true, ambiance }]
     const toggled = placed.current?.lease === lease && placed.current.width === width
     placed.current = { lease, width }
     // T083: the toggled label paints first; the walk-in or farewell starts in the next task.
     if (toggled) return afterPaint(() => lease.setStages(stages))
     lease.setStages(stages)
-  }, [lease, width, cast, ambiance, id, startDate])
+  }, [lease, width, cast, ambiance, id, startDate, scene])
 
   const withCanvas = scenesOn && engineModule !== null && !unsupported
   const ready = withCanvas ? drawn : !scenesOn || unsupported

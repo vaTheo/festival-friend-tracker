@@ -163,7 +163,7 @@ describe('useStages publishing', () => {
 
   // Given two people coming in attendance order (Léa first) and a third person not coming
   // When the stage is measured
-  // Then its cast lists them by person id in attendance order, Le cercle (until T118), before the festival
+  // Then its cast lists them by person id in attendance order, the automatic scene (no style = La récré), before the festival
   test('a stage carries the cast in attendance order, the scene and the ambiance', async () => {
     const onLayout = vi.fn()
     const people: Person[] = [
@@ -179,8 +179,23 @@ describe('useStages publishing', () => {
     await frame()
     const [{ stages }] = onLayout.mock.calls[0] as [StagesLayout]
     expect(stages.map(({ scene, castHere, ambiance, cast }) => ({ scene, castHere, ambiance, ids: cast.map((m) => m.personId) }))).toEqual([
-      { scene: 'dance-circle', castHere: true, ambiance: 'before', ids: ['p2', 'p1'] },
+      { scene: 'games', castHere: true, ambiance: 'before', ids: ['p2', 'p1'] },
     ])
+  })
+
+  // Given the same festival, once with a stored scene and once with a long run (Automatique)
+  // When the stages are measured
+  // Then the stored choice wins, and Automatique follows the pick rules (T118, FR-028)
+  test('the stored scene wins over the automatic pick', async () => {
+    const stored = vi.fn()
+    const auto = vi.fn()
+    const long = { ...festival, endDate: '2027-06-19' }
+    const input = { people: [], attendance: [] }
+    renderHook(() => useStages({ current: scroller }, { ...input, festivals: [{ ...festival, scene: 'swim' }], onLayout: stored }, true))
+    renderHook(() => useStages({ current: scroller }, { ...input, festivals: [long], onLayout: auto }, true))
+    await frame()
+    expect((stored.mock.calls[0][0] as StagesLayout).stages.map((x) => x.scene)).toEqual(['swim'])
+    expect((auto.mock.calls[0][0] as StagesLayout).stages.map((x) => x.scene)).toEqual(['living-festival'])
   })
 
   // Given a festival on two rows: a 3-day run and a 1-day run 40 px wide (under MIN_CAST_WIDTH)

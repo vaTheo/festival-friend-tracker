@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { SCENE_KEYS } from '../../src/domain/scene-pick'
 import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
 import { bars, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
@@ -14,6 +15,7 @@ import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './sup
 const dialog = (page: Page) => page.getByRole('dialog')
 
 const LARGE = { width: 1920, height: 1080 }
+const PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777']
 
 /** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
 async function settled(page: Page) {
@@ -433,7 +435,7 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page)
     await showSceneWeek(page, '2027-06-07', 'juin 2027', [
       [festivals.nuitsSonores.id, null],
-      [festivals.hellfest.id, 'dance-circle'],
+      [festivals.hellfest.id, 'living-festival'],
     ])
     await shoot(page, '24-scenes-june')
   })
@@ -441,28 +443,31 @@ test.describe('screenshots @screenshots', () => {
   test('25 scenes across a week boundary', async ({ page }) => {
     await openApp(page)
     // Hellfest (Fri 18 → Mon 21) has one stage per week row; Download under it on 20–21 June.
-    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'dance-circle']])
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'living-festival']])
     await shoot(page, '25-scenes-crossing-week')
   })
 
   test('26 dancefloor scene', async ({ page }) => {
     await openApp(page)
-    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'dance-circle']])
+    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'living-festival']])
     await shoot(page, '26-scene-dancefloor')
   })
 
-  // 26, 26b, 26c: one festival per former 003 kind, all Le cercle until the seven scenes are wired (T118).
-  test('26b circus scene', async ({ page }) => {
-    await openApp(page)
-    await showSceneWeek(page, '2027-08-23', 'août 2027', [[festivals.rockEnSeine.id, 'dance-circle']])
-    await shoot(page, '26b-scene-circus')
-  })
-
-  test('26c river scene', async ({ page }) => {
-    await openApp(page)
-    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'dance-circle']])
-    await shoot(page, '26c-scene-river')
-  })
+  // 006 T118: one capture per scene, Hellfest stored with that scene and five friends coming.
+  for (const scene of SCENE_KEYS) {
+    test(`26-${scene} scene with five people`, async ({ page }) => {
+      const people = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo'].map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
+      const data: AppData = {
+        version: 3,
+        people,
+        festivals: [{ ...festivals.hellfest, scene }],
+        attendance: people.map((p) => ({ festivalId: festivals.hellfest.id, personId: p.id, updatedAt: stamp })),
+      }
+      await openApp(page, { data, me: 'p-0' })
+      await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, scene]])
+      await shoot(page, `26-scene-${scene}`)
+    })
+  }
 
   // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
   test('27 scenes without WebGL', async ({ page }) => {
