@@ -2,6 +2,8 @@
 
 Status: optimisation study done on the prototypes, nothing in the real app yet · 2026-12-11 · Owner: Theo
 
+The decision drawn from this study is ADR-0009 (`book/src/specs/architecture/700-adr/ADR-0009-scene-quality-and-power.md`).
+
 This page sums up the optimisation study of the scene prototypes, in plain words.
 Every number says which file it comes from. "Not measured" means nobody measured it.
 
@@ -21,7 +23,7 @@ All timings were taken on the owner's laptop, with its real graphics card
 
 - Most of the cost is the 3D library (three.js) keeping every small object up to date
   on every picture: about 50 % of the busy time. The scenes' own animation code is
-  only about 8 %. Source: `/tmp/claude-1000/s/502067865927/scratchpad/wf4/baseline.md`,
+  only about 8 %. Source: `specs/006-living-scenes/measurements/reports/00-baseline.md`,
   "Where time goes on the wall".
 - The graphics card itself is not the limit on this laptop.
 - So the cost grows with: how many scenes draw, how often they draw, and how many
@@ -30,7 +32,7 @@ All timings were taken on the owner's laptop, with its real graphics card
 
 ## The starting point (baseline)
 
-Source: `/tmp/claude-1000/s/502067865927/scratchpad/wf4/baseline.md` (real graphics card, 2 repeats).
+Source: `specs/006-living-scenes/measurements/reports/00-baseline.md` (real graphics card, 2 repeats).
 
 | Case (16 scenes) | Pictures a second | Main thread | Graphics process |
 |---|---|---|---|
@@ -64,9 +66,9 @@ Every technique is behind a switch that is off by default.
 - **What it is:** draw ambient scenes less often, stop scenes that are off screen,
   ease the hovered scene from 30 back down, freeze scenes under "reduced motion".
 - **Gain:** pausing off-screen scenes cut scrolling cost by about a third
-  (40-scene scroll: main thread 15.0 % → 10.0 %, combined `hw-rest-*.json`).
+  (40-scene scroll: main thread 15.0 % → 10.0 %, `specs/006-living-scenes/measurements/combined/hw-rest-*.md`).
   Ambient rate 8 instead of 12: about −13 %; 6 instead of 12: about −27 %
-  (`combined/bench/hw-wall-dpr2-turn2.md`).
+  (`specs/006-living-scenes/measurements/combined/hw-wall-dpr2-turn2.md`).
 - **Picture:** identical (0 of 86 reference pictures differ). Only the motion has fewer steps.
 - **Verdict:** keep off-screen pause, hover at 30 with a soft slow-down, and the ambient rate.
 - **Effort in the app:** very small. The app already pauses hidden scenes and
@@ -77,7 +79,7 @@ Every technique is behind a switch that is off by default.
   shadows and cheek blush in one go (switches `batchall` + `fxinst`).
 - **Gain:** draw calls per scene 35 → 9 (camp, 8 people). On the wall, about 3 times
   fewer draw calls a second (4,905 → 1,436) and main thread 12.4 % → 11.1 %
-  (`combined/bench/hw-wall-dpr2-turn2.md`).
+  (`specs/006-living-scenes/measurements/combined/hw-wall-dpr2-turn2.md`).
 - **Picture:** identical (0 of 86 differ).
 - **Verdict:** keep.
 - **Effort in the app:** medium. It needs a browser feature (WEBGL_multi_draw).
@@ -89,7 +91,7 @@ Every technique is behind a switch that is off by default.
   (`alignticks`), plus shared lights.
 - **Gain:** the shared surface alone cost *more* in the prototype. `alignticks` gave every
   scene its full 12 pictures a second (wall 165 → 186 pictures a second) for no extra
-  processor cost (combined summary).
+  processor cost (`specs/006-living-scenes/measurements/reports/zz-combined.md`).
 - **Picture:** invisible difference (half-pixel placement).
 - **Verdict:** keep `alignticks`. The shared surface is not needed: the app already has it.
 - **Effort in the app:** small for `alignticks`.
@@ -130,27 +132,27 @@ Every technique is behind a switch that is off by default.
 | Technique | Why it was dropped | Source |
 |---|---|---|
 | Lower resolution (`dpr1`, `dpr125`) | Owner saw pixelation on a 2x screen | owner's eye check |
-| Flip-book (`flip`) | The scene visibly jumps back every 2 s; 143 MB of recorded pictures | `opt/radical` judge |
-| Cross-fade (`xfade`) | Slower (main thread 15.9 % → 57.4 %) and characters show double | `opt/radical/bench/hw-wall-xfade.md` |
-| Background worker (`worker`) | Main thread freed, but total cost and start-up worse (1.3 s → 3.1 s) | `opt/radical` judge |
-| Shared timer loop with sleeps (`sched` + `nap`) | Costs more: 10.5 % against 6.5 % | `combined/bench/hw-wall-dpr2.md` |
+| Flip-book (`flip`) | The scene visibly jumps back every 2 s; 143 MB of recorded pictures | `specs/006-living-scenes/measurements/reports/radical-judge.md` |
+| Cross-fade (`xfade`) | Slower (main thread 15.9 % → 57.4 %) and characters show double | `specs/006-living-scenes/measurements/radical/hw-wall-xfade.md` |
+| Background worker (`worker`) | Main thread freed, but total cost and start-up worse (1.3 s → 3.1 s) | `specs/006-living-scenes/measurements/reports/radical-judge.md` |
+| Shared timer loop with sleeps (`sched` + `nap`) | Costs more: 10.5 % against 6.5 % | `specs/006-living-scenes/measurements/combined/hw-wall-dpr2.md` |
 | Turn-taking with a time budget (`rr`) | Costs more: 8.4 % | same |
 | Redraw only what moves (`scissor`) | No gain on the real card | same |
 | One surface in the prototype, shared lights | No gain (8.2 %, 7.2 %); the app already has one surface | same |
 | Lean draw loop (`lean`) | No gain over the noise (6.54 % vs 6.51 %) | same |
 | Lighter shapes (`lod`) | 26 % fewer triangles but no time gain; hovered scene never gets full shapes back | same |
-| Lighting table (`ramp`), one colour encoding (`onecs`) | Visible colour change, no gain | `opt/materials` judge |
-| Smaller depth memory (`depth16`) | Tiny memory saving, no time gain, flicker risk | `opt/pixels` judge |
-| Matrix tricks (`mwonce`, `statics`, `mwvisible`) | No gain; `statics` caused a bug | `opt/runtime` judge |
-| Self-adjusting rate (`gov`) | Steps down too eagerly; must be reworked first | `opt/scheduling` judge |
-| Load all scene code at once (`prefetch`) | The app loads one file for all scenes anyway | `opt/runtime` judge |
-| Free far still pictures (`farfree`) | Never measured on a long calendar | `opt/runtime` judge |
+| Lighting table (`ramp`), one colour encoding (`onecs`) | Visible colour change, no gain | `specs/006-living-scenes/measurements/reports/materials-judge.md` |
+| Smaller depth memory (`depth16`) | Tiny memory saving, no time gain, flicker risk | `specs/006-living-scenes/measurements/reports/pixels-judge.md` |
+| Matrix tricks (`mwonce`, `statics`, `mwvisible`) | No gain; `statics` caused a bug | `specs/006-living-scenes/measurements/reports/runtime-judge.md` |
+| Self-adjusting rate (`gov`) | Steps down too eagerly; must be reworked first | `specs/006-living-scenes/measurements/reports/scheduling-judge.md` |
+| Load all scene code at once (`prefetch`) | The app loads one file for all scenes anyway | `specs/006-living-scenes/measurements/reports/runtime-judge.md` |
+| Free far still pictures (`farfree`) | Never measured on a long calendar | `specs/006-living-scenes/measurements/reports/runtime-judge.md` |
 
 ## Combined result, before and after
 
 16 scenes, one hovered at 30, 2x screen, real graphics card. Two turns; the machine's
 level changed between turns, so compare only within a turn.
-Source: `/tmp/ratatouille/bootstrap-fft-t/opt/combined/bench/hw-wall-dpr2.md` and `hw-wall-dpr2-turn2.md`.
+Source: `specs/006-living-scenes/measurements/combined/hw-wall-dpr2.md` and `hw-wall-dpr2-turn2.md`.
 
 | Measure | Before | After | Change |
 |---|---|---|---|
@@ -163,7 +165,7 @@ In plain words: the same power as today, but 12 % more pictures, 3 times fewer d
 calls, and smooth edges. Most of the saving comes from pausing off-screen scenes and
 the slower ambient rate.
 
-Other results (`combined/bench/hw-rest-*.json`):
+Other results (`specs/006-living-scenes/measurements/combined/hw-rest-*.md`):
 - Scrolling 40 scenes: main thread 15.0 % → 10.0 %, a third less.
 - One scene alone: draw calls per picture 35 → 9.
 - Start-up: first full picture about 2.2 s → 2.3 s (no change); still pictures painted
@@ -193,7 +195,7 @@ effects caused by smoothing, then given an allowance (`combined/suite-on.log`).
 | All ambient scenes | Draw on the same tick (`alignticks`) |
 | Hovered scene | 30 pictures a second, with a soft slow-down when the mouse leaves |
 | Off-screen scenes | Paused, nothing drawn (the app already does this) |
-| Phones | Not tested. Keep the app's current rule (no 3D below 768 px wide) until a real phone is checked. |
+| Phones | The owner decided phones get scenes too, tap = click (decision D49). Not measured yet: check on the owner's real phone first, and keep the old rule (no 3D below 768 px) until then. |
 | Reduced motion | One still picture, nothing moves (the app already does this) |
 | Resolution | Full screen density (2x), never lower |
 | Edges | Smoothed; owner to accept the memory cost |
@@ -216,5 +218,46 @@ effects caused by smoothing, then given an allowance (`combined/suite-on.log`).
   `preset=on`, `hover`, `ambient`, `off`. Not merged into the prototype branch yet.
 - Measurements and pictures: `/tmp/ratatouille/bootstrap-fft-t/opt/` (`baseline/`,
   `golden/baseline/`, one folder per family with its `judge/` check, and `combined/`).
-- Baseline report: `/tmp/claude-1000/s/502067865927/scratchpad/wf4/baseline.md`.
-- Note: `/tmp` folders can be wiped by a reboot. Copy what must be kept.
+- Baseline report: `specs/006-living-scenes/measurements/reports/00-baseline.md`.
+- Every measurement report and every agent report (text only) is copied in this repo under
+  `specs/006-living-scenes/measurements/`: one folder per family with its benchmark tables, and `reports/` with the baseline,
+  each family's wrap-up and judge verdict, and the combined result (`zz-combined.md`).
+- Pictures, videos and raw JSON stay in `/tmp/ratatouille/bootstrap-fft-t/opt/`, which a reboot
+  can wipe. The branches above are local only: nothing is pushed yet.
+
+## How to measure again
+
+The tools live on the prototype branches, in `spike/bench/` (read `spike/bench/README.md` first).
+
+1. Start the prototype page: in the prototype worktree, `VITE_SUPABASE_URL= VITE_SUPABASE_KEY= npx vite --port 5410 --strictPort`.
+2. Cost, real graphics card, the 16-scene wall:
+   `node spike/bench/bench.mjs --port 5410 --label mine --out <folder> --gpu hw --set quick --opt <switches> --no-lock`
+   - `--gpu hw` opens a visible Chromium on the laptop screen with the real card. It needs flags
+     that stop the browser from slowing a hidden window down; the tool adds them.
+   - `--gpu sw` (no screen) draws in software: the graphics cost lands on the processor, so its
+     numbers are not the laptop's.
+   - Run each case twice, interleaved with the case without the switch, same day, same load.
+3. Pictures: `node spike/bench/golden.mjs --port 5410 --out <folder> --param opt=<switches>`, then
+   `node spike/bench/compare.mjs <baseline folder> <folder> --out <diff folder>`. Open the worst ones.
+4. Scene tests: the Playwright suite in `spike/tests/` (16 tests per scene).
+5. Noise rule: under 10 % on the main thread or 20 % on the graphics process is noise.
+   Never compare numbers from two different runs or two different days.
+6. Run only one timed benchmark at a time on the machine; tests and pictures can run in parallel.
+
+## If more optimisation is needed later
+
+Ordered by expected gain for the effort:
+
+1. **Ambient rate**: 8 instead of 12 saves about 13 %, 6 about 27 %. One constant.
+2. **Cheaper edge smoothing (FXAA)** on the live layer instead of multisampling: would save
+   most of the ~91 MB of graphics memory. Not built.
+3. **Lighter shapes for calm scenes (`lod`)**: 26 % fewer triangles; needs the hovered scene to
+   get its full shapes back, then a new measurement on a weaker machine.
+4. **Self-adjusting rate (`gov`)**: lower the rate only when frames come late. Must be
+   reworked: it steps down after one late frame.
+5. **Free far still pictures (`farfree`)**: memory on a long calendar; never measured there.
+6. **Phones**: measure on a real phone before deciding anything; the browser limit on drawing
+   surfaces is probably lower there (about 8).
+
+Do not retry what is in "Rejected or useless" without a new reason.
+
