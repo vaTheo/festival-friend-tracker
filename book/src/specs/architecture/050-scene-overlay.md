@@ -130,6 +130,13 @@ sunrise play and no jump play any more (006 R2): a stage with friends is always 
   stops the press's `pointerdown`, `mousedown`, `touchstart` and pointer `click` (never
   `preventDefault`, so native scroll stays); the claim ends on that click, `pointercancel` or the
   next press. A miss reaches the calendar untouched (FR-021).
+- **Name bubble (006 T121, research R11).** `NameBubbles.tsx` is a sibling layer of the overlay root,
+  at z-20 in the calendar's isolate wrapper (above the bars), `aria-hidden`, `pointer-events: none`,
+  hidden in print. The overlay holds two targets, the hovered character (fine pointer, picked on
+  `pointermove`, re-picked when a scroll moves the stages) and the clicked one (3 s, or until the next
+  press); hover wins. The bubble's position is written to the element every animation frame from
+  `engine.head(key, personId)` (top of the head, scroller px; null when not drawn or under `viewTop`),
+  never through React state.
 - **Rates (006 T105, research R8).** A moving stage draws on the shared 12 fps beat (its scene time
   is `beatTime(now, 12)`, the start of the beat `floor(now / 83.33 ms)`); the hovered one eases its
   rate up to 30 over 0.3 s (wake) and back down over 0.5 s (settle), with `smoothstep` of a per-key

@@ -164,12 +164,84 @@ test.describe('click on a character (desktop)', () => {
 
   // Given Léa alone on the stage
   // When the user clicks her
-  // Then a bubble with her name shows (T121 adds the bubble layer and turns this on)
-  test.fixme('clicking a character shows its name bubble', async ({ page }) => {
+  // Then a bubble with her name shows, over her head, readable and out of the accessibility tree
+  test('clicking a character shows its name bubble above its head', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.click(lea.x, lea.y)
+    const bubble = page.getByTestId('scene-name-bubble')
+    await expect(bubble).toHaveText(people.lea.name)
+    await expect(bubble).toBeVisible()
+    const box = (await bubble.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(lea.y)
+    expect(Math.abs(box.x + box.width / 2 - lea.x)).toBeLessThan(2)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(await page.getByText(people.lea.name, { exact: true }).evaluateAll((els) => els.every((el) => el.closest('[aria-hidden=true]')))).toBe(true)
+  })
+
+  // Given Léa on the stage with the mouse away
+  // When the mouse hovers her head, then leaves the calendar
+  // Then the bubble shows while hovering and is gone after, with no reaction and nothing opened
+  test('hovering a character shows its name until the mouse leaves', async ({ page }) => {
+    await openStage(page, [people.lea, people.sam])
+    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+    const sam = await headOf(page, people.sam.id)
+    await page.mouse.move(sam.x - 3, sam.y)
+    await page.mouse.move(sam.x, sam.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.sam.name)
+    expect(await reaction(page)).toBeNull()
+    await page.mouse.move(2, 2)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+  })
+
+  // Given Léa's bubble shown by a click
+  // When the user presses a spot of the stage no character covers
+  // Then the bubble leaves and the calendar gets the press as before
+  test('a press elsewhere clears the bubble', async ({ page }) => {
     await openStage(page, [people.lea])
     const lea = await headOf(page, people.lea.id)
     await page.mouse.click(lea.x, lea.y)
     await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+    const miss = await missOnStage(page)
+    await page.mouse.click(miss.x, miss.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+    await expect(dialog(page)).toBeVisible()
+  })
+
+  // Given Léa on the stage
+  // When the page scrolls and she moves with the stage
+  // Then the bubble stays over her head
+  test('the bubble follows the head when the calendar scrolls', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.click(lea.x, lea.y)
+    await expect(page.getByTestId('scene-name-bubble')).toBeVisible()
+    await page.mouse.move(2, 2)
+    await page.locator('[data-calendar-scroller]').evaluate((el) => el.scrollBy(0, 30))
+    // The click bubble lasts 3 s of page time: wait for the scroll to reach the pose in at most 1.5 s.
+    await driveUntil(page, async () => (await headOf(page, people.lea.id)).y < lea.y - 10, true, 15)
+    const moved = await headOf(page, people.lea.id)
+    expect(moved.y).toBeLessThan(lea.y)
+    const box = (await page.getByTestId('scene-name-bubble').boundingBox())!
+    expect(Math.abs(box.x + box.width / 2 - moved.x)).toBeLessThan(2)
+    expect(box.y + box.height).toBeLessThanOrEqual(moved.y)
+  })
+
+  // Given reduced motion
+  // When the user clicks a character
+  // Then only the name bubble shows: no reaction plays (FR-037)
+  test.describe('reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+    test('a click shows the name bubble and plays no reaction', async ({ page }) => {
+      await seed(page, { clock: 'install', webgl: true, data: clickData([people.lea]) })
+      await page.goto('/')
+      await driveUntil(page, async () => (await sceneHeads(page)).length, 1)
+      const lea = await headOf(page, people.lea.id)
+      await page.mouse.click(lea.x, lea.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+      expect(await reaction(page)).toBeNull()
+      await expect(dialog(page)).toHaveCount(0)
+    })
   })
 })
 

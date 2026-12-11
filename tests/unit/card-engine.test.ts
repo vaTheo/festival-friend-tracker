@@ -31,6 +31,7 @@ function fakeModule(fail = false): EngineModule {
       redraw() {},
       setMode() {},
       pick: () => null,
+      head: () => null,
       click: () => false,
       dispose() {
         engine.disposed = true

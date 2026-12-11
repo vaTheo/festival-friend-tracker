@@ -179,3 +179,29 @@ describe('test hook', () => {
     engine.dispose()
   })
 })
+
+describe('engine head (T121, name bubble anchor)', () => {
+  // Given Anna's head and a stage key
+  // When head() is read, then read for an unknown person or stage
+  // Then it gives the head's x and a y above the head centre; unknown ones give null
+  test('the top of a drawn head, null for anyone not drawn', () => {
+    const { engine, head } = setup()
+    const at = head()
+    const top = engine.head('hadra:0', ANNA.personId)
+    expect(top?.x).toBeCloseTo(at.x)
+    expect(top!.y).toBeLessThan(at.y)
+    expect(engine.head('hadra:0', 'p-ghost')).toBeNull()
+    expect(engine.head('other:0', ANNA.personId)).toBeNull()
+    engine.dispose()
+  })
+
+  // Given Anna's head top above the weekday header (viewTop lower than it)
+  // When head() is read
+  // Then it is null: the bubble would sit over the header
+  test('hidden under the weekday header', () => {
+    const { engine, head } = setup()
+    engine.setStages([stage()], head().y + 5)
+    expect(engine.head('hadra:0', ANNA.personId)).toBeNull()
+    engine.dispose()
+  })
+})

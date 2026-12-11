@@ -541,7 +541,7 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
     })
 
-    // 006 T120: Sam clicked on Hellfest's stage, his reaction 0.4 s in (the bubble comes with T121).
+    // 006 T120-T121: Sam clicked on Hellfest's stage, his reaction 0.4 s in, his name bubble above his head.
     test('35 scene click reaction', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
       await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
@@ -554,6 +554,22 @@ test.describe('screenshots @screenshots', () => {
       await page.mouse.click(head.x, head.y)
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.reaction === sam), true)
       await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300))
+    })
+
+    // 006 T121: the mouse over Sam's head, no click: only the name bubble, over the bars' row.
+    test('36 scene hover name', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
+      await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await scrollToWeek(page, '2027-06-14')
+      const sam = seedPeople.sam.id
+      await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
+      const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
+      await page.mouse.move(head.x - 3, head.y)
+      await page.mouse.move(head.x, head.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
+      await shootDriven(page, '36-scene-hover-name', () => page.clock.runFor(300))
     })
   })
 

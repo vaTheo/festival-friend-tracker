@@ -27,7 +27,7 @@ markers; the rows, phone, name bubble and `pick`/`heads` lines are merged by the
   - `data-walking` = `in` | `out` while a join or leave plays, absent otherwise;
   - removed: `data-scene-kind`, `data-gag-at`, `data-gag`, `data-jump`.
 - Name bubble: `<div data-testid="scene-name-bubble" aria-hidden="true">` with the person's name,
-  shown on hover (fine pointer) or after a click/tap on a character; `pointer-events: none`; hidden in print.
+  shown on hover (fine pointer) or after a click/tap on a character; `pointer-events: none`; hidden in print. Merged into the base contract by T121 (one bubble at a time, 3 s after a click, hover replaces it).
 - Click/tap on a character: consumed (no festival opened, no day selected, no drag started);
   anywhere else the calendar behaves exactly as in the base contract.
 - The calendar canvas's `__fftSceneInfo` hook (webdriver only) gains `pick(x, y)` returning

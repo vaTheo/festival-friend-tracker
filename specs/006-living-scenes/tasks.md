@@ -102,7 +102,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Independent Test**: quickstart row "3 Click".
 
 - [x] T120 [US3] {opus} e2e first in `tests/e2e/f6-click.spec.ts` (desktop and phone): clicking a point from `__fftSceneInfo.heads()` sets `data-reaction` and shows `scene-name-bubble` with the person's name and opens nothing; a click elsewhere on the stage opens the festival / selects days / starts a drag exactly as before; second click on another character wins; then implement `engine/picking.ts` (`pick`, head+torso box, card radius 34 px), `__fftSceneInfo.pick/heads`, and the capture-phase claim on `[data-calendar-scroller]` in `SceneOverlay.tsx` per research R10.
-- [ ] T121 [US3] {sonnet} Add `src/features/scenes/NameBubbles.tsx` (aria-hidden, pointer-events none, z-20 in the isolate wrapper, print-hidden in `src/index.css`), shown on fine-pointer hover and after a click/tap; unit test with Testing Library; contract line in `specs/001-festival-calendar-ui/contracts/ui.md`.
+- [x] T121 [US3] {sonnet} Add `src/features/scenes/NameBubbles.tsx` (aria-hidden, pointer-events none, z-20 in the isolate wrapper, print-hidden in `src/index.css`), shown on fine-pointer hover and after a click/tap; unit test with Testing Library; contract line in `specs/001-festival-calendar-ui/contracts/ui.md`.
 - [ ] T122 [US3] {sonnet} Review T120-T121 (FR-019..FR-022, accessibility tree unchanged, keyboard focus untouched), gates and screenshots.
 
 ---

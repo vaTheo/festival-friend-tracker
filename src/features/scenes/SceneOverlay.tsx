@@ -10,6 +10,7 @@ import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-med
 import { whenIdle } from '@/lib/when-idle'
 import { createLossHistory, type DetailLevel, type LossStep } from './governor'
 import type { EngineState, HoverEngine, StageMarks, StageStatuses } from './engine/scene-engine'
+import { NameBubbles, type BubbleTarget, type HeadPoint } from './NameBubbles'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
@@ -39,6 +40,10 @@ const OWN_PRESS = '[data-testid="festival-bar"], button, a, [role="button"]'
 // What the calendar listens to after a press: FullCalendar (mousedown, touchstart, click) and React.
 const CLAIMED_EVENTS = ['mousedown', 'touchstart', 'click'] as const
 const CAPTURE = { capture: true, passive: true } as const
+// A click bubble leaves after this long if no other press or hover replaces it (touch has no hover to clear it).
+const CLICK_BUBBLE_MS = 3000
+
+const sameTarget = (a: BubbleTarget | null, b: BubbleTarget | null) => a?.key === b?.key && a?.personId === b?.personId
 
 /** Key of the stage whose day cells contain the scroller point (x, y), below the weekday header. */
 function stageAt(layout: StagesLayout | null, x: number, y: number): string | null {
@@ -118,6 +123,16 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   // Scroller box origin, read once per pointer entry or window resize: never during a scroll.
   const origin = useRef<DOMRect | null>(null)
   const hovered = useRef<string | null>(null)
+  // Bubble of the character under a fine pointer, and of the last one clicked or tapped (R11).
+  const [hoverBubble, setHoverBubble] = useState<BubbleTarget | null>(null)
+  const [clickBubble, setClickBubble] = useState<BubbleTarget | null>(null)
+  const hoverRef = useRef<BubbleTarget | null>(null)
+  const setHover = useCallback((next: BubbleTarget | null) => {
+    if (sameTarget(hoverRef.current, next)) return
+    hoverRef.current = next
+    setHoverBubble(next)
+  }, [])
+  const headOf = useCallback((key: string, personId: string): HeadPoint | null => engine.current?.head(key, personId) ?? null, [])
   /** Re-finds the hovered stage from the last pointer position: box math only, no layout read. */
   const resolveHover = useCallback(() => {
     const at = pointer.current
@@ -127,14 +142,22 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     hovered.current = key
     engine.current?.hover(key)
   }, [])
+  /** Character under the last pointer position, bars and controls excluded by the caller; null when none. */
+  const characterAtPointer = useCallback((): BubbleTarget | null => {
+    const at = pointer.current
+    const box = origin.current
+    const hit = at && box ? engine.current?.pick(at.x - box.left, at.y - box.top) : null
+    return hit ? { key: hit.key, personId: hit.personId } : null
+  }, [])
   const onLayout = useCallback(
     (next: StagesLayout) => {
       latest.current = next
       engine.current?.setStages(next.stages, next.viewTop)
       // A scroll moves the stages under a still pointer.
       resolveHover()
+      if (hoverRef.current) setHover(characterAtPointer())
     },
-    [resolveHover],
+    [resolveHover, setHover, characterAtPointer],
   )
   const layout = useStages(scrollerRef, { festivals, people, attendance, onLayout }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -209,11 +232,13 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       pointer.current = { x: event.clientX, y: event.clientY }
       origin.current ??= scroller.getBoundingClientRect()
       resolveHover()
+      setHover((event.target as Element).closest(OWN_PRESS) ? null : characterAtPointer())
     }
     const onLeave = () => {
       pointer.current = null
       origin.current = null
       resolveHover()
+      setHover(null)
     }
     const onResize = () => {
       origin.current = null
@@ -227,7 +252,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       window.removeEventListener('resize', onResize)
       onLeave()
     }
-  }, [scenesOn, scrollerRef, resolveHover])
+  }, [scenesOn, scrollerRef, resolveHover, setHover, characterAtPointer])
 
   // R10 claim: capture listeners on the scroller run before FullCalendar's and React's. A press on a
   // character plays its reaction and stops this press's events (never preventDefault: native scroll
@@ -236,13 +261,21 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     const scroller = scrollerRef.current
     if (!scenesOn || !scroller) return
     let claimed = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const showClicked = (next: BubbleTarget | null) => {
+      clearTimeout(timer)
+      setClickBubble(next)
+      if (next) timer = setTimeout(() => setClickBubble(null), CLICK_BUBBLE_MS)
+    }
     const onDown = (event: PointerEvent) => {
       claimed = false
+      if (!event.isPrimary) return
       const live = engine.current
-      if (!live || !event.isPrimary || (event.target as Element).closest(OWN_PRESS)) return
       const box = scroller.getBoundingClientRect()
-      const hit = live.pick(event.clientX - box.left, event.clientY - box.top)
-      if (!hit) return
+      const hit = live && !(event.target as Element).closest(OWN_PRESS) ? live.pick(event.clientX - box.left, event.clientY - box.top) : null
+      // The next press replaces the bubble, or clears it when it is not on a character (R10).
+      showClicked(hit && { key: hit.key, personId: hit.personId })
+      if (!live || !hit) return
       claimed = true
       event.stopPropagation()
       live.click(hit)
@@ -255,6 +288,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     }
     const release = () => {
       claimed = false
+      showClicked(null)
     }
     scroller.addEventListener('pointerdown', onDown, CAPTURE)
     scroller.addEventListener('pointercancel', release, CAPTURE)
@@ -263,6 +297,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       scroller.removeEventListener('pointerdown', onDown, CAPTURE)
       scroller.removeEventListener('pointercancel', release, CAPTURE)
       for (const type of CLAIMED_EVENTS) scroller.removeEventListener(type, swallow, CAPTURE)
+      clearTimeout(timer)
     }
   }, [scenesOn, scrollerRef])
 
@@ -276,34 +311,37 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   }, [shown.ready, shown.state])
 
   return (
-    <div
-      data-testid="scene-overlay"
-      aria-hidden="true"
-      {...mirror}
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-    >
-      {withCanvas && (
-        // A restart without antialiasing needs a new context, so a new canvas element.
-        <canvas
-          key={antialias ? 'smooth' : 'plain'}
-          ref={canvasRef}
-          data-testid="scene-canvas"
-          aria-hidden="true"
-          role="presentation"
-          data-scene-detail={detail}
-          {...mirror}
-          className="pointer-events-none absolute inset-0 size-full"
-        />
-      )}
-      {/* Partly scrolled-under top rows keep their drawing (clipped) but get no marker:
-          a marker box is the whole stage and must stay below the weekday header. */}
-      {engineOn &&
-        layout?.stages
-          .filter(({ box }) => box.top >= layout.viewTop - 1)
-          .map((stage) => {
-            const key = stageKeyOf(stage.box)
-            return <StageMarker key={key} {...stage} marks={statuses.get(key)} />
-          })}
-    </div>
+    <>
+      <div
+        data-testid="scene-overlay"
+        aria-hidden="true"
+        {...mirror}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        {withCanvas && (
+          // A restart without antialiasing needs a new context, so a new canvas element.
+          <canvas
+            key={antialias ? 'smooth' : 'plain'}
+            ref={canvasRef}
+            data-testid="scene-canvas"
+            aria-hidden="true"
+            role="presentation"
+            data-scene-detail={detail}
+            {...mirror}
+            className="pointer-events-none absolute inset-0 size-full"
+          />
+        )}
+        {/* Partly scrolled-under top rows keep their drawing (clipped) but get no marker:
+            a marker box is the whole stage and must stay below the weekday header. */}
+        {engineOn &&
+          layout?.stages
+            .filter(({ box }) => box.top >= layout.viewTop - 1)
+            .map((stage) => {
+              const key = stageKeyOf(stage.box)
+              return <StageMarker key={key} {...stage} marks={statuses.get(key)} />
+            })}
+      </div>
+      <NameBubbles target={hoverBubble ?? clickBubble} people={people} headOf={headOf} />
+    </>
   )
 }

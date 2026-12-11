@@ -73,6 +73,8 @@ export interface SceneEngine {
   setStages(stages: SceneStage[], viewTop: number): void
   /** The character drawn under scroller point (x, y), as last posed; null in a bar band or above `viewTop`. */
   pick(x: number, y: number): SceneHit | null
+  /** Top of the head of `personId` on stage `key`, scroller coordinates; null when not drawn or under the weekday header. */
+  head(key: string, personId: string): { x: number; y: number } | null
   /** Plays the click reaction of `hit`; false (nothing plays) under reduced motion or still mode (FR-037). */
   click(hit: SceneHit): boolean
   redraw(): void
@@ -464,6 +466,13 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       refresh()
     },
     pick: pickAt,
+    head(key, personId) {
+      const item = items.find((candidate) => candidate.key === key)
+      const target = stages.get(key)?.view.targets().find((t) => t.personId === personId)
+      if (!item || !target || lost) return null
+      const y = item.box.top + target.box.top
+      return y < viewTop ? null : { x: item.box.left + target.head.x, y }
+    },
     click(hit) {
       const view = stages.get(hit.key)?.view
       if (!view || !allowed() || !view.click(hit.personId, sceneNow())) return false
