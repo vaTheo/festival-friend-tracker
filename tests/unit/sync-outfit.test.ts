@@ -50,10 +50,13 @@ describe('outfit in the diff, the queue schema and the wire schema', () => {
 
   // Given a wire outfit that is not an object
   // When it is parsed
-  // Then the person row is still accepted (an outfit never invalidates a person)
+  // Then the person row is still accepted (an outfit never invalidates a person) and carries no `outfit` key
   test('a junk outfit does not reject the wire row', () => {
     const pulled = { id: 'p1', updatedAt: NEW, deleted: false, data: { name: 'A', color: '#2563EB', outfit: 7 } }
-    expect(pulledPersonSchema.safeParse(pulled).success).toBe(true)
+    const parsed = pulledPersonSchema.safeParse(pulled)
+    expect(parsed.success).toBe(true)
+    expect(parsed.data?.data).toEqual({ name: 'A', color: '#2563EB' })
+    expect('outfit' in (parsed.data?.data ?? {})).toBe(false)
   })
 })
 

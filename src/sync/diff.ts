@@ -11,8 +11,11 @@ function festivalChange(f: Festival): Change {
   return { kind: 'festival', key: `festival:${id}`, id, updatedAt, deleted: false, data }
 }
 
+// No `outfit` key for a person without one, so old devices see the payload they always did.
+const personData = (p: Person) => ({ name: p.name, color: p.color, ...(p.outfit && { outfit: p.outfit }) })
+
 function personChange(p: Person): Change {
-  return { kind: 'person', key: `person:${p.id}`, id: p.id, updatedAt: p.updatedAt, deleted: false, data: { name: p.name, color: p.color, ...(p.outfit && { outfit: p.outfit }) } }
+  return { kind: 'person', key: `person:${p.id}`, id: p.id, updatedAt: p.updatedAt, deleted: false, data: personData(p) }
 }
 
 function pairChange(a: Pick<Attendance, 'festivalId' | 'personId'>, updatedAt: string, coming: boolean): Change {

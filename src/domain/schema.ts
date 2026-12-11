@@ -187,7 +187,7 @@ export const outfitSchema = z
   .transform(keepOutfitExtras)
 
 /** Drops an explicit `outfit: undefined` left by `.catch` (zod 4 keeps the key), like `withoutAutoScene`. */
-function withoutAbsentOutfit<T extends { outfit?: Outfit }>(person: T): T {
+export function withoutAbsentOutfit<T extends { outfit?: Outfit }>(person: T): T {
   if (person.outfit !== undefined || !('outfit' in person)) return person
   const { outfit: _absent, ...rest } = person
   return rest as T
