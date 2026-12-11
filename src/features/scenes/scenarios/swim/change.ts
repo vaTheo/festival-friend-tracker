@@ -4,6 +4,7 @@
 // running one (`change.chained`) is a group whose "before" is itself still changing: nothing is cut.
 import { clamp, lerp, lerpAngle, smoothstep, yawTo, type Spot } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange, type PeopleDiff } from '@/domain/scene-people'
+import { SIDE_MARGIN } from '@/features/scenes/engine/bounds'
 import type { Bounds } from '@/features/scenes/engine/scenario'
 import { actOf, base } from './acts'
 import { CHEST, DECK, deckAt, type Layout } from './layout'
@@ -20,6 +21,11 @@ const DUCK_Y = -1.75
 const OFFSTAGE = 0.6
 /** Leavers walk or wade to this far past the side edge. */
 const EXIT = 0.8
+
+/** `pad` past the visible side edge nearer to `x`; middle and edges both from the bounds (off-centre safe). */
+function offEdge(b: Bounds, x: number, pad: number): number {
+  return x < (b.left + b.right) / 2 ? b.left - SIDE_MARGIN - pad : b.right + SIDE_MARGIN + pad
+}
 
 /** A swimmer waving bobs up out of the water (else the hand stays inside the big head's outline); 0 on land. */
 const waveLift = (y: number) => 0.24 * clamp((-0.2 - y) / 0.3)
@@ -54,7 +60,7 @@ export function group(L: Layout, bounds: Bounds, ids: readonly string[], change:
 /** Newcomer: from off stage on the nearest side, on the bank or in the water, to its base place. */
 function arrival(g: Group, i: number, at: number): Arrival {
   const probe = base(g.L, g.n, i, at + 2.4)
-  const x = (probe.x < 0 ? -1 : 1) * (g.bounds.width / 2 + OFFSTAGE)
+  const x = offEdge(g.bounds, probe.x, OFFSTAGE)
   const start = probe.wet || probe.air ? P(x, clamp(probe.z, 0.1, 1.4), CHEST, 0, 'wade') : P(x, -0.7, 0, 0, 'walk')
   return { start, dur: clamp(Math.abs(probe.x - start.x) / 2.6, 1.6, 6) }
 }
@@ -113,7 +119,10 @@ function blend(old: Pose, target: Pose, w: number, since: number): Pose {
   return p
 }
 
-/** The person who left `h`'s cast as `id` (any change of the chain), or hidden when none. */
+/**
+ * The person who left `h`'s cast as `id` (any change of the chain), or hidden when none. Not posed
+ * before `change.at`: the stage only makes and draws leavers from the change on.
+ */
 export function leaverPose(g: Group, id: string, t: number): Pose {
   for (let h: Group | null = g; h?.change; h = h.old) {
     if (h.change.left.includes(id)) return ghostPose(h, h.change.previous.indexOf(id), t)
@@ -136,7 +145,7 @@ function ghostPose(g: Group, j: number, t: number): Pose {
   const wet = y0 < -0.25
   const onDeck = !wet && y0 > 0.1
   const mid = (bounds.left + bounds.right) / 2
-  const edge = (s.x < mid ? -1 : 1) * (bounds.width / 2 + EXIT)
+  const edge = offEdge(bounds, s.x, EXIT)
   const behindFall = wet && !L.one && Math.abs(s.x - L.fall.x) + 0.6 < Math.abs(edge - s.x)
   const sink = behindFall ? DUCK_S : 0
   const path: Spot[] = behindFall

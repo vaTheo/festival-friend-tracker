@@ -26,7 +26,6 @@ const ONE_DAY_SPAN = 4.12
 export interface Layout {
   /** One-day lake (narrow stages and the phone card): a short jetty, every along-x distance × `k`. */
   one: boolean
-  half: number
   k: number
   /** Below 1 on stages narrower than the prototype's one day: the one-day lake's x are scaled by it. */
   squeeze: number
@@ -55,7 +54,6 @@ export function deckAt(L: Pick<Layout, 'root' | 'dir' | 'length'>, s: number): S
 
 export function layout(b: Bounds): Layout {
   const one = b.widthClass === 'narrow' || b.width < WEEK_LAYOUT_MIN_WIDTH
-  const half = b.width / 2
   const squeeze = one ? Math.min(1, (b.right - b.left) / ONE_DAY_SPAN) : 1
   // k scales every along-x distance of the acts (1 day is ~4 units wide).
   const k = one ? 0.6 * squeeze : 1
@@ -73,5 +71,5 @@ export function layout(b: Bounds): Layout {
   // Week: right of the waterfall, at least 1.5 long (a 2-day stage has little room there).
   const duckEnd = Math.min(b.right - 1.4, fall.x + 4)
   const duck = one ? { x0: -0.5 * squeeze, x1: 1.0 * squeeze, z: 2.25 } : { x0: Math.min(fall.x + 0.7, duckEnd - 1.5), x1: duckEnd, z: 2.15 }
-  return { one, half, k, squeeze, length, dir, normal, root, tip, ladderDeck, ladderWater, land, fall, shower: { x: fall.x, z: fall.z + 0.4 }, ring, duck }
+  return { one, k, squeeze, length, dir, normal, root, tip, ladderDeck, ladderWater, land, fall, shower: { x: fall.x, z: fall.z + 0.4 }, ring, duck }
 }

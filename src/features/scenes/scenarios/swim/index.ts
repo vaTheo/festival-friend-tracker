@@ -17,7 +17,8 @@ import { poseAt, reactionsAt } from './reactions'
 
 interface SwimState {
   group: Group
-  ids: string[]
+  /** Cast index by person id, built once: clicks are mapped every frame. */
+  index: ReadonlyMap<string, number>
   characters: Character[]
   leavers: Character[]
   /** The judges' white cards, one per character, in its right hand. */
@@ -27,6 +28,7 @@ interface SwimState {
 
 function build(ctx: ScenarioContext): Stage {
   const ids = ctx.cast.map((m) => m.personId)
+  const index = new Map(ids.map((id, i) => [id, i]))
   const characters = ctx.cast.map((person) => ctx.makeCharacter(person))
   // Who left (any person, the last one too, of this change or of one it chains): never pickable.
   const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true }))
@@ -38,7 +40,7 @@ function build(ctx: ScenarioContext): Stage {
   })
   const fx = effects(ctx)
   ctx.root.add(...fx.objects)
-  const state: SwimState = { group: group(layout(ctx.bounds), ctx.bounds, ids, ctx.change), ids, characters, leavers, cards, fx }
+  const state: SwimState = { group: group(layout(ctx.bounds), ctx.bounds, ids, ctx.change), index, characters, leavers, cards, fx }
   return {
     characters,
     update: (time, clicks) => update(state, time, clicks),
@@ -53,7 +55,7 @@ function update(state: SwimState, time: number, clicks: readonly TimedClick[]) {
   gone.forEach((p, k) => applyPose(state.leavers[k], p, time, null))
   const list = reactionsAt(
     g,
-    clicks.map((c) => ({ index: state.ids.indexOf(c.id), time: c.time })),
+    clicks.map((c) => ({ index: state.index.get(c.id) ?? -1, time: c.time })),
     time,
   )
   const poses = characters.map((_, i) => poseAt(g, i, time, list, list.length))
