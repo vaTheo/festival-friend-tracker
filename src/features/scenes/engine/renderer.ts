@@ -8,6 +8,7 @@ import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { StageBox } from '@/domain/stage-layout'
 import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
 import { reportGag } from '@/features/scenes/gag-mirror'
+import { SCENE_CLEAR } from '@/domain/golden-hour'
 import { whenIdle } from '@/lib/when-idle'
 import { gagPlayerOf, playingGag, type GagPlayer } from './activities/gags'
 import type { BuiltScene } from './build-scene'
@@ -158,7 +159,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   // the stepped edges only show when zoomed (T049 screenshot review, research R19 note f).
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
-  renderer.setClearColor(0x000000, 0)
+  renderer.setClearColor(SCENE_CLEAR, 0)
   renderer.autoClear = false
   // One drawAll is one frame for the perf bench, whatever number of render calls it makes.
   renderer.info.autoReset = false

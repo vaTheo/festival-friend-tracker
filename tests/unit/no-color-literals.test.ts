@@ -10,7 +10,7 @@ const sources: Record<string, string> = {
   ...import.meta.glob<string>('/src/App.tsx', { query: '?raw', import: 'default', eager: true }),
 }
 
-const COLOR_LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|\b(?:rgba?|hsla?)\(/gi
+const COLOR_LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|\b0x[0-9a-f]{6}\b|\b(?:rgba?|hsla?)\(/gi
 
 function colorLiterals(file: string, source: string): string[] {
   return source
@@ -23,7 +23,7 @@ describe('no colour literal in src/features and src/App.tsx', () => {
   // When le détecteur la lit
   // Then il signale chacune avec le fichier et la ligne
   test('the detector catches every literal form', () => {
-    const sample = "a\nstyle={{ color: '#abc', b: '#A1B2C3', c: '#a1b2c3d4', d: 'rgb(1,2,3)', e: 'rgba(0,0,0,.1)', f: 'hsl(1 2% 3%)' }}"
+    const sample = "a\nstyle={{ color: '#abc', b: '#A1B2C3', c: '#a1b2c3d4', d: 'rgb(1,2,3)', e: 'rgba(0,0,0,.1)', f: 'hsl(1 2% 3%)', g: 0xFF5A1F }}"
     expect(colorLiterals('x.tsx', sample)).toEqual([
       'x.tsx:2: #abc',
       'x.tsx:2: #A1B2C3',
@@ -31,6 +31,7 @@ describe('no colour literal in src/features and src/App.tsx', () => {
       'x.tsx:2: rgb(',
       'x.tsx:2: rgba(',
       'x.tsx:2: hsl(',
+      'x.tsx:2: 0xFF5A1F',
     ])
   })
 

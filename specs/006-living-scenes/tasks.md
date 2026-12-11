@@ -51,7 +51,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 
 ### Colours (FR-002, FR-042, research R5)
 
-- [ ] T101 {sonnet} Add the scene decor constants (flowers, stem, hearts, animals, beak, eye, stones, wood… every hex in spike `shared/scenery.ts`, `shared/stage.ts` clear colour and the seven scenarios' decor files) as named constants in `src/domain/golden-hour.ts` (mirror in `src/index.css` only where a token is used by CSS); first add tests: `tests/unit/no-color-literals.test.ts` also rejects numeric `0x` colours, and a new `tests/unit/scene-colors.test.ts` fails when any decor constant is within the 60 RGB person-colour distance of a `PERSON_COLORS` entry; shift the failing decor colours until green.
+- [x] T101 {sonnet} Add the scene decor constants (flowers, stem, hearts, animals, beak, eye, stones, wood… every hex in spike `shared/scenery.ts`, `shared/stage.ts` clear colour and the seven scenarios' decor files) as named constants in `src/domain/golden-hour.ts` (mirror in `src/index.css` only where a token is used by CSS); first add tests: `tests/unit/no-color-literals.test.ts` also rejects numeric `0x` colours, and a new `tests/unit/scene-colors.test.ts` fails when any decor constant is within the 60 RGB person-colour distance of a `PERSON_COLORS` entry; shift the failing decor colours until green.
 
 ### Building blocks and engine core (research R1, R2, R3, R6, R7, R8, R9)
 
