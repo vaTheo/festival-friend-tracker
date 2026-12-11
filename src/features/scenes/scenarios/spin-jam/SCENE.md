@@ -1,6 +1,6 @@
 # Le spin jam (circus and flow arts)
 
-Status: prototype not finished · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: prototype in progress · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -13,44 +13,84 @@ Festivals with circus, flow arts or workshops in their details. A good second ch
 
 ## Still decor
 
-Drawn once, never moves, the same whoever comes.
+Drawn once, never moves, the same whoever comes. From back to front:
 
-- A circus meadow at the foot of a cliff.
-- A canopy, bunting, boxes of props, a painted caravan.
-- A slackline between two posts. It is part of the still picture, so it cannot bend.
-- Trees and rocks.
-- A small still pool at the foot of the waterfall.
+- Low hills and a thick line of pines and round trees along the whole horizon.
+- At the back left, a cliff of dark rock blocks with grass on top. A small still pool sits at its foot, with a few rocks round it.
+- At the back right, a windmill: a tower with a red cap and a small door. Its sails are part of the picture and do not turn.
+- A striped circus big top behind the right side. It is drawn smaller than before, so its stripes do not shout louder than the shirts.
+- A painted caravan on the left: berry body, yellow band, round roof, wheels, a door and a lit window. Nobody inside.
+- A shade canopy with a striped roof, with three prop crates under it.
+- Two bunting poles across the back. The bunting itself moves (see below).
+- A green parrot sits on top of the left bunting pole, turned towards the jugglers.
+- A slackline on the right: two wooden posts, a straight line and two guy ropes. It is part of the picture, so it never bends.
+- The prop box in the middle of the back: an open terracotta box with a yellow band, three balls peeking out and a hoop leaning on it. The lone juggler fetches its poi and hoop here.
+- More crates with balls or hoops on them, three lantern posts and a short fence at the back.
+- Bushes and pines at both sides, rocks and tufts of grass at the front corners.
+- A pale sawdust stage in the middle, so the shirts stand out.
+- Flowers, bright on purpose, in pink, blue, violet, white and a little yellow (no orange: it would vanish on the orange ground). Drawn half again as big as usual, so each head is a clear dot of colour at real size:
+  - a deep bed up each side of the stage, and a second bed in front of it;
+  - low beds along the front edge, at the corners and across the front, with the middle left open. They are kept low so they never hide feet;
+  - beds at the foot of the caravan, the canopy, both slackline posts, the pool and a lantern post;
+  - on a seven-day festival, beds all along the back between the landmarks, so no stretch looks bare.
+- On one day: no caravan, canopy, big top or slackline; the cliff, pool, windmill, prop box, bunting, parrot and flower beds stay.
+- On seven days: extra caravans, canopies, crates and bushes along the back.
 
 ## Moving parts
 
-At most three. Frozen when nobody comes.
+Three. Frozen in the picture when nobody comes.
 
-- A waterfall down the cliff, at one side of the back, not behind the middle where the clubs fly.
-- The bunting swaying.
-- A small windmill.
+- The waterfall down the cliff, at the far left of the back, away from where the clubs fly.
+- The bunting swaying between its two poles.
+- A small brown dog trotting back and forth along the back of the stage, with a little bounce in its step. It turns round at each end. It goes behind the friends, never in front. On seven days it crosses the whole width.
 
-## Animals (ideas, not in the first prototype)
+The windmill used to turn; the dog took its place because it brings more life.
 
-- A monkey sitting on the caravan.
-- A parrot on a post.
+## Animals
+
+- The green parrot on the bunting pole (still).
+- The trotting dog (moving part).
 
 ## What the characters do
 
-- **Nobody.** The empty meadow, fully still.
-- **Alone.** Juggles three balls, drops one, runs after it, picks it up, starts again. Sometimes swaps to poi or a hula hoop.
-- **Two.** They face each other and pass juggling clubs back and forth. Then synchronised partner poi. When one drops, the other laughs.
-- **Three to five.** A passing triangle or circle of clubs. Then acro-yoga: one base lies down and lifts a flyer while a third spots, then applauds. They swap roles.
-- **Six and more.** They try a human pyramid on all fours, three levels at most (3, 2, 1). It wobbles and softly collapses into a pile; they stand up and bow. With eight or twelve people, the others spot, cheer and catch. Optional: a hoop passed along a hand-holding line without breaking the chain.
+The act loops. Times below are from the start of the act.
+
+- **Nobody.** The empty meadow, fully still: the waterfall, bunting and dog are frozen.
+- **Alone.**
+  1. Walks to the middle and juggles three balls in a cascade.
+  2. One ball goes too far. It bounces, rolls and gets kicked further while the juggler chases it ("!" then "?"), picks it up and walks back with a shrug.
+  3. Juggles again.
+  4. Walks to the prop box at the back, digs in it with its back to us ("!" when it finds something), and walks back with the poi hanging from its hands, or wearing the hoop.
+  5. Spins the poi (pale trails behind the heads show the spin even in a still picture), then gets them tangled ("?"). Every other loop it is the hula hoop instead, which slips down to its feet ("?").
+  On seven days, when the group's spot is far from the prop box, it keeps juggling instead of fetching.
+- **Two.**
+  1. They face each other and pass two clubs back and forth. The last pass goes sky high; the catcher spins round under it and catches it (a heart).
+  2. They stand side by side and spin poi in mirror, with trails. One gets tangled ("?"); the other stops and laughs, holding its belly ("!"). Who drops it changes each loop.
+- **Three to five.**
+  1. A ring of club passing: each throws to the next on every beat. On the fifth beat a club bonks someone on the head ("!"). The club bounces off high and lands on the ground. The bonked one sits down dazed, head rolling ("?"), then stands and rubs its head while the others laugh.
+  2. Acro-yoga: one lies down and lifts another on its feet ("bird" pose) while a third spots, then claps (a heart). With four, the fourth walks the slackline, wobbles harder and harder ("!") and jumps off. With five, the fifth juggles at the side. Then all bow. Roles swap each loop.
+- **Six and more.**
+  1. A 3-2-1 shoulder-stand pyramid: the bottom three hold their arms out, the middle two climb and balance, the top one climbs and does a ta-da. It wobbles, then collapses softly into a pile ("!"). With seven or more, one of the others runs in and catches the top one (a heart); the rest cheer, reach in and laugh. Everyone stands up and bows.
+  2. A hoop passed down a hand-holding line without breaking the chain. Each one ducks through it in turn; the last one throws it up, spins it and gets a heart. On narrow stages the line folds into rows.
+  The extra people (seven to twelve) spot from both sides, in two ranks.
+- **On seven days** the group travels between stations, one per loop: middle, left, middle, right.
 
 ## Click on a character
 
-- The character throws its prop high to the nearest friend, who catches it.
-- Alone, or holding nothing: it fumbles, drops everything and looks embarrassed.
-- On a base, a flyer or someone in the pyramid: the structure wobbles and comes down early and softly, then they start again.
+- Holding a prop, with a friend near: throws it high to the nearest friend ("!" over the catcher), who catches it, hops, and the thrower gets a heart.
+- Holding a prop, alone: fumbles everything. Balls and a club scatter on the ground, it hides its face, then shrugs ("!" then "?").
+- Empty hands (spotters, the slackliner, the bow line, the hoop chain): a cartwheel out to the side, a ta-da with a heart, a cartwheel back, then dizzy, swaying with its head rolling ("?").
+- In a structure (acro base or flyer, anyone in the pyramid): it flails as if tickled, a "!" appears over the whole structure, and the structure comes down early and softly. The act then carries on.
+- Two quick clicks: the latest one wins. Clicking the same character twice is fine.
+- A click is not cut by someone arriving or leaving: the reaction carries on while the others walk to their new places.
 
 ## Arriving and leaving
 
-A newcomer walks in from the nearest side; the others turn and wave. A person who cancels waves goodbye and walks off.
+- **Someone arrives.** The newcomer walks in from the nearest side to its spot. The others turn to it and wave, then everyone walks to the start of the act for the new group size.
+- **Someone leaves, from anywhere in the group.** It waves goodbye from where it stood for a moment, then walks off the nearest side, still waving. If it was up in the pyramid or lying in a lift, it first comes down. The others wave back while it waves, then close the gap by walking to their new places.
+- **The last one leaves.** It waves and walks off the same way; about two and a half seconds later the meadow is empty and fully still again.
+- **Walking to new places.** Those who walk right pass slightly in front, those who walk left slightly behind, so they never walk through each other. Anyone who was up in the air comes down first. Nothing pops or teleports.
+- Each person keeps its own look (bandana, crown or nothing) whoever arrives or leaves.
 
 ## Before and after the festival
 
@@ -59,19 +99,27 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## What the characters hold or play with
 
-- Balls, clubs, poi, a hula hoop. Drawn about twice their true size so they can be seen.
+- Juggling balls (yellow, blue, white, mango, coral, sand: no magenta, it vanished against the pink sky).
+- Clubs in six colours, about a third of a character's height, held leaning outwards so they never cover a face.
+- Yellow poi, with a pale trail arc behind each head while they spin.
+- A blue hula hoop round the waist, and a bigger blue hoop for the hand-holding chain.
 - At most three objects in the air per pair.
 
 ## Staging notes
 
 - Each throw lasts long enough to be seen at a low frame rate.
-- A high throw peaks under the festival bars.
-- The pyramid stands at the front, where there is the most height.
-- A character may balance on the slackline: the character wobbles, the line does not.
+- Every throw, the high pass and the bonk peak under the festival bars, counting the length of a spinning club.
+- The pyramid stands at the front, where there is the most height. Its top stays under the bars.
+- Front flowers are low so they frame the act without hiding feet or props.
+- The dog stays behind the play zone.
 - The collapse is a fixed sequence, not a physics simulation.
+- Marks ("!", "?", hearts) stay under the bars.
 
 ## Ideas not used yet
 
+- A monkey sitting on the caravan (there is no monkey shape yet; the parrot is on the pole instead).
+- The dog chasing the ball that the lone juggler loses.
+- One flower swaying (all three moving slots are used).
 - Stilts walker above the others.
 - Unicycle in wobbly circles.
 - Diabolo thrown from one to the other.
@@ -80,9 +128,42 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
-Nothing recorded yet. Filled from the prototype code once it is reviewed: what each group
-size really does, what was dropped, the best moments to look at, the cost.
+**Prototype files** (throwaway spike, worktree `festival-friend-tracker-spike`, branch
+`spike/scene-scenarios`): `spike/scenarios/spin-jam.ts` (people, clicks, arriving and leaving),
+`spike/scenarios/spin-jam/acts.ts` (the acts for each group size), `spike/scenarios/spin-jam/decor.ts`
+(landmarks, still decor, flowers, animals, moving parts).
+
+**Dropped, and why**
+- The turning windmill sails: the dog is livelier, and only three parts may move.
+- The pyramid on all fours: it read as a heap of heads. It is a standing shoulder stand now.
+- Magenta poi and balls: they vanished against the pink sky.
+- Accessories given by place in the group: they changed when someone in front left. They now follow the person.
+- The plain "fumble" for people holding nothing: there was nothing to drop. They do a cartwheel now.
+
+**Best moments to look at** (three days, 150 px row; time in seconds):
+- Nobody: any time.
+- Alone: cascade at 2.0; ball chase at 6.5 and 7.6; digging in the prop box at 13.9; poi with trails at 16.3; hula hoop at 36.
+- Two: club pass at 2.25; sky-high throw and spin at 6.1; partner poi at 9.5; poi drop and laugh at 11.6.
+- Three to five: club ring at 3.4 with four; bonk at 5.8, sitting dazed at 6.0 to 6.5; acro bird with spotter and slackline at 12.5.
+- Six and more: ta-da on top at 5.0; shoulder stand at 5.5; wobble at 7.0; collapse and catch at 9.5; bow at 11.5; hoop chain at 17.2 (twelve people, seven days).
+- Click: two people, click on the first at 2.3, look at 2.9 and 3.4 (throw and catch). Eight people, click on the eighth at 3.0, look at 3.5 to 5.3 (cartwheel, upside down at 4.8, dizzy at 5.3). Eight people, click on the second at 5.0, look at 5.15 and 6.4 (flail, early collapse).
+- Arriving: four people, the fourth arrived at 4.0; look at 4.3 to 5.8.
+- Click during an arrival: click at 4.0, the fourth arrives at 4.4; look at 4.8 and 5.4.
+- Leaving from the middle: the second of four leaves at 4.0; look at 4.3 (waves), 4.9, 5.6 (walks off left), 6.6 (gone, the three regrouped).
+- The last one leaving: look at 4.3, 4.9, 5.8; empty and still from 6.5.
+
+**Known weak points**
+- Poi trails show one at a time: the other arc often passes behind the body.
+- The collapse pile is still a jumble of bodies.
+- The acro lift still reads as one person lying on another; the base's stretched legs carry it.
+- Twelve people on one day is crowded: the spotters stand close beside the pyramid.
+- The "!" of a pyramid click is small, high above the structure.
+- The leaver and the others start from where the old act had them at the moment of the change; the props they held vanish at that moment.
+- When people change, the act restarts from its beginning for the new group size.
+
+**Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
 
 ## Change log
 
 - 2026-12-10: first version, from the brainstorm with the owner.
+- 2026-12-11: follow-up on the prototype. Added the flower beds, the parrot and the trotting dog (the windmill sails stopped turning to make room). People who leave now wave and walk off, from anywhere in the group, and the last one too. Clicks carry on when someone arrives or leaves. New click for empty hands (cartwheel) and a flail on structure clicks. Poi show trails. The lone juggler fetches its poi and hoop from the prop box. The bonk is bigger: the bonked one sits down dazed. People walking to new places use two lanes and come down from the pyramid first. The big top is smaller. "As built" filled in.
