@@ -89,7 +89,7 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
 
 - **Seeded `sceneSpec` superseded.** `src/domain/scene-spec.ts` is deleted. A stage now carries its
   festival's cast (by person id, attendance order), its scene key, its ambiance and whether it is
-  the festival's cast segment (`useStages`, `castSegment`); the engine keeps one living stage per
+  the festival's cast segment (`useStages`, `castSegmentOf`); the engine keeps one living stage per
   stage key, seeded by the festival id (`mulberry32(fnv1a(scene:festival:label))` per decor stream,
   looks by person id). Nothing is stored beyond the optional `Festival.scene`; a moved festival
   keeps its scene.

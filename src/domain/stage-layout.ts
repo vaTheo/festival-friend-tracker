@@ -121,15 +121,22 @@ export function widthClass(width: number): WidthClass {
 }
 
 /**
- * The one segment of a festival that carries the cast (R12): among those at least MIN_CAST_WIDTH
- * wide, the one holding `today`, else the widest (first on a tie); null means card stage only.
+ * Week row (segment number, as `StageBox.segment`) of the festival that carries the cast (R12): among
+ * the rows at least MIN_CAST_WIDTH wide, the one holding `today`, else the one with the most days
+ * (first on a tie); null means card stage only. Computed from the dates, never from the rows in view,
+ * so scrolling never moves the cast (FR-005, FR-008); all day cells share `dayWidth`.
  */
-export function castSegment(spans: StageBox[], today: IsoDate): StageBox | null {
-  let widest: StageBox | null = null
-  for (const span of spans) {
-    if (span.right - span.left < MIN_CAST_WIDTH) continue
-    if (today >= span.firstDate && today <= addDays(span.firstDate, span.days - 1)) return span
-    if (!widest || span.right - span.left > widest.right - widest.left) widest = span
+export function castSegmentOf(festival: Pick<Festival, 'startDate' | 'endDate'>, dayWidth: number, today: IsoDate): number | null {
+  let widest: { segment: number; days: number } | null = null
+  const firstMonday = startOfWeek(festival.startDate)
+  for (let segment = 0, monday = firstMonday; monday <= festival.endDate; segment++, monday = addDays(monday, 7)) {
+    const first = monday < festival.startDate ? festival.startDate : monday
+    const sunday = addDays(monday, 6)
+    const last = sunday > festival.endDate ? festival.endDate : sunday
+    const days = dayCount(first, last)
+    if (days * dayWidth < MIN_CAST_WIDTH) continue
+    if (today >= first && today <= last) return segment
+    if (!widest || days > widest.days) widest = { segment, days }
   }
-  return widest
+  return widest?.segment ?? null
 }

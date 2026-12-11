@@ -221,6 +221,30 @@ describe('useStages publishing', () => {
     expect(stages.map((s) => [s.box.segment, s.castHere])).toEqual([[0, true], [1, false]])
   })
 
+  // Given a festival Fri 18 → Mon 21 June on two rows (3 days, then 1 day), the 3-day row scrolled
+  // out of view (only Monday's row is measured)
+  // When the stages are measured
+  // Then the visible Monday keeps its decor only: the cast stays with the wider row, so scrolling
+  // never makes characters pop in or out (FR-005, FR-008; T136)
+  test('the cast segment does not follow the scroll', async () => {
+    const onLayout = vi.fn()
+    const monday = Array.from({ length: 7 }, (_, col) => ({
+      left: col * 160, right: (col + 1) * 160, top: 100, bottom: 230,
+      date: `2027-06-${String(21 + col).padStart(2, '0')}`, rowMonday: '2027-06-21',
+    }))
+    measure.next = {
+      cells: monday,
+      segments: [{ festivalId: 'f-a', left: 2, right: 158, top: 124, bottom: 152 }],
+      barBottoms: new Map([['2027-06-21', 152]]),
+      viewTop: 40,
+    }
+    const long = { ...festival, startDate: '2027-06-18', endDate: '2027-06-21' }
+    renderHook(() => useStages({ current: scroller }, { festivals: [long], people: [], attendance: [], onLayout }))
+    await frame()
+    const [{ stages }] = onLayout.mock.calls[0] as [StagesLayout]
+    expect(stages.map((s) => [s.box.segment, s.castHere])).toEqual([[1, false]])
+  })
+
   // Given a measured stage, then an edit of another festival (new festivals array, same attendance)
   // When the stage is measured again
   // Then its cast keeps its identity: the engine sees no cast change

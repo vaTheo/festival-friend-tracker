@@ -162,6 +162,9 @@ says what was chosen, why, and what else was weighed. Paths are relative to the 
   replaces `MIN_STAGE_WIDTH` 72 for decor-only stages. Width classes for scenes: narrow (< 260 px),
   medium (< 700 px), wide.
 - **Rationale**: A phone one-day cell is about 49 px; today's 72 px minimum drops it.
+- **Amended (T136)**: chosen from the festival's dates over all its week rows (`castSegmentOf(festival,
+  dayWidth, today)`), not among the rows in view: otherwise scrolling the wide row away made the
+  cast pop in on the narrow one (FR-008).
 
 ## R13. Ambiance (FR-023 to FR-026a)
 

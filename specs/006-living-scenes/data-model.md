@@ -45,9 +45,10 @@ One per festival per visible week row, measured from the DOM (`stageSpans`):
 `{ festivalId, segment, box, freeHeight, widthClass, castHere }`.
 - `widthClass`: `narrow` (< 260 px), `medium` (< 700 px), `wide`.
 - Stages under `MIN_DECOR_WIDTH` (40 px) are not drawn.
-- `castHere`: true on exactly one segment per festival, `castSegment(spans, today)` (R12): among
-  segments ≥ `MIN_CAST_WIDTH` (90 px), the one holding today during the festival, else the widest,
-  first on a tie; if none, no segment (cast only in the card stage).
+- `castHere`: true on exactly one segment per festival, `castSegmentOf(festival, dayWidth, today)` (R12):
+  among all its week rows (in view or not) ≥ `MIN_CAST_WIDTH` (90 px), the one holding today during
+  the festival, else the one with the most days, first on a tie; if none, no segment (cast only in
+  the card stage). A row in view that is not that one shows decor only.
 - The card stage is one more stage: `segment = -1`, the whole cast, larger pick radius.
 
 ### Scenario input (pure)

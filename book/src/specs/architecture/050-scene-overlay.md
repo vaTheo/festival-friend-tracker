@@ -33,7 +33,7 @@ the overlay is wired today; the decisions behind it are in
    scroll (passive), a `ResizeObserver` on the scroller and the FullCalendar root, a
    `MutationObserver` on the scroller subtree (children, `style` and `class`, which catches
    `--row-height`) and data changes. One `requestAnimationFrame` then runs `measureGrid` →
-   `stageSpans` → `castSegment` per festival.
+   `stageSpans` → `castSegmentOf` per festival.
    `RollingCalendar.tsx` adds explicit signals through the scroller element (a DOM event and a
    data attribute, not React state, so no FullCalendar option changes identity, ADR-0004):
    `markStagesDirty(scroller)` dispatches `fft:stages-dirty`, which the hook treats like a scroll;
@@ -50,9 +50,10 @@ the overlay is wired today; the decisions behind it are in
    `freeHeight` = stage bottom − lowest bar bottom of the row. `cast` is the festival's whole cast
    (`castOf`, attendance order, `{ personId, colour, name }`), the same array object while its
    members are unchanged (an unrelated edit re-derives the lookups but reuses the published
-   array); `castHere` is true on the one segment `castSegment(spans, today)` picks among the
-   festival's measured segments (R12: at least `MIN_CAST_WIDTH` 90 px, the one holding today, else
-   the widest); `ambiance` is `ambianceOf(festival, today)` (the viewer's card override from `ambiance-store.ts`, else `ambianceFor`; the store notifies `useStages`, which re-measures); `scene` is `dance-circle` for every
+   array); `castHere` is true on the one segment `castSegmentOf(festival, dayWidth, today)` picks among
+   all the festival's week rows, in view or not (R12: at least `MIN_CAST_WIDTH` 90 px, the one
+   holding today, else the one with the most days; from the dates, so scrolling a row out of view
+   never moves the cast, T136); `ambiance` is `ambianceOf(festival, today)` (the viewer's card override from `ambiance-store.ts`, else `ambianceFor`; the store notifies `useStages`, which re-measures); `scene` is `dance-circle` for every
    festival until the seven scenes are wired (T118). `today` is read on every pass, and a timer
    re-measures at each local midnight, so a calendar left open overnight takes the new day's
    ambiance and cast segment without any edit.

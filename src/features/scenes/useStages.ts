@@ -7,7 +7,7 @@ import type { Ambiance } from '@/domain/ambiance'
 import { startOfWeek } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
 import { effectiveScene, type SceneKey } from '@/domain/scene-pick'
-import { castSegment, stageSpans, type StageBox } from '@/domain/stage-layout'
+import { castSegmentOf, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { afterPaint } from './after-paint'
 import { ambianceOf, currentDay, subscribeAmbiance } from './ambiance-store'
@@ -134,9 +134,9 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
   // The moving festival's preview still owns its cells (no other scene slides under it), unstaged.
   const hidden = scroller.dataset.stagesHidden
   const spans = stageSpans(cells, segments, startDates).filter((box) => byId.has(box.festivalId) && box.festivalId !== hidden)
-  const byFestival = new Map<string, StageBox[]>()
-  for (const box of spans) byFestival.set(box.festivalId, [...(byFestival.get(box.festivalId) ?? []), box])
-  const castBoxes = new Set([...byFestival.values()].map((boxes) => castSegment(boxes, today)))
+  // Every day cell has the same width; the cast row comes from the dates, not from the rows in view.
+  const dayWidth = cells.length > 0 ? cells[0].right - cells[0].left : 0
+  const castRows = new Map(spans.map(({ festivalId }) => [festivalId, castSegmentOf(byId.get(festivalId)!, dayWidth, today)]))
   const stages = spans.map((box): SceneStage => {
     const festival = byId.get(box.festivalId)!
     const barBottom = barBottoms.get(startOfWeek(box.firstDate)) ?? box.top
@@ -145,7 +145,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
       freeHeight: box.bottom - Math.max(box.top, barBottom),
       scene: effectiveScene(festival),
       cast: castFor(input, derived, shown, festival.id),
-      castHere: castBoxes.has(box),
+      castHere: castRows.get(box.festivalId) === box.segment,
       ambiance: ambianceOf(festival, today),
     }
   })
