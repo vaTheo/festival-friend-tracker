@@ -9,9 +9,9 @@ import { CORAL, DUSK, INK, LAGOON, MANGO, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, S
 import type { Activity, CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import { riverWater, type StageFrame } from '../background'
 import { G, mesh, stretch, toon, type Chibi } from '../characters'
-import { arc, bakeStatic, bush, campfire, flat, guestChibi, jetty, LIME, PINK, stripedToon, tipi, VIOLET, WOOD, type KindStage, type Piece, type StageFrame } from '../props'
-import { waterMaterial } from '../shaders'
+import { arc, bakeStatic, bush, campfire, flat, guestChibi, jetty, LIME, PINK, stripedToon, tipi, VIOLET, WOOD, type KindStage, type Piece } from '../props'
 import { GAG_S, registerGags, type GagNow } from './gags'
 
 // Ground z of the bank edge: water from here to the stage bottom. In-water acts (depth 0–0.2) float
@@ -516,9 +516,7 @@ function freeX(rng: Rng, taken: number[], half: number): number {
  */
 export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed: number, scale: number): KindStage {
   const shared = sharedProps(spec)
-  const water = new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial())
-  water.rotation.x = -Math.PI / 2
-  water.position.y = 0.015
+  const water = riverWater()
   let pieces: Piece[] = []
   // Baked rigid parts of the prop groups (G3): this stage owns them until the next layout.
   let baked: THREE.BufferGeometry[] = []
@@ -553,14 +551,10 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
       }
 
       const inner = width - 2 * frame.inset
-      water.geometry.dispose()
-      water.geometry = frame.ground(BANK_Z)
-      water.material.uniforms.uNear.value = frame.near
-      water.material.uniforms.uFar.value = BANK_Z
-      water.material.uniforms.uSunX.value = (spec.sunX - 0.5) * width
+      water.layout(frame, BANK_Z, (spec.sunX - 0.5) * width)
       const edge = mesh(G.box, toon(BANK), 0, 0.02, BANK_Z)
       edge.scale.set(inner, 0.05, 0.06)
-      groups.get('water')?.add(water, edge, splash.group)
+      groups.get('water')?.add(water.mesh, edge, splash.group)
       splash.layout(inner / 2, frame.near)
 
       xs.clear()
@@ -611,14 +605,13 @@ export function riverStage(spec: SceneSpec, groups: Map<Prop, THREE.Group>, seed
     },
     characterX: (character) => xs.get(character) ?? 0,
     update(t) {
-      water.material.uniforms.uTime.value = t
+      water.update(t)
       for (const piece of pieces) piece.update(t)
       splash.update(gag)
     },
     dispose() {
       for (const geometry of baked) geometry.dispose()
-      water.geometry.dispose()
-      water.material.dispose()
+      water.dispose()
     },
   }
 }

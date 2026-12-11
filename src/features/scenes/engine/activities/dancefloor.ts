@@ -5,10 +5,11 @@
 // `CharacterSpec`, every other draw from the stream the builder hands in, so a stage looks the same
 // on every reload (FR-014).
 import * as THREE from 'three'
-import { INK, SAND, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, WHITE } from '@/domain/golden-hour'
+import { INK, SAND, SCENE_OUTFITS, SCENE_PANTS, SUN, TANGERINE, WHITE } from '@/domain/golden-hour'
 import type { CharacterSpec, Prop, SceneSpec } from '@/domain/scene-spec'
 import { mulberry32, pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import { dust } from '../background'
 import { G, mesh, toon, type Chibi } from '../characters'
 import { bakeStatic, flagBanner, flat, LIME, lycraFlower, lycraSail, mandala, PINK, speaker, starGeometry, stripedToon, VIOLET, WOOD, type KindStage, type Piece } from '../props'
 import { GAG_S, registerGags, type GagNow } from './gags'
@@ -312,37 +313,6 @@ const CROWD_REACH = 5.4
 const CROWD_STEP = 0.36
 // On a wide stage (1920 px, a long week) the party also fills at least this share of each side.
 const CROWD_ROOM = 0.72
-const DUST = 40
-
-const dustMat = new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
-
-/** Sparkles drifting up over the floor: the one geometry a dancefloor stage owns. */
-function dust(): { points: THREE.Points; seeds: Float64Array; update(t: number): void } {
-  const geometry = new THREE.BufferGeometry()
-  const positions = new THREE.BufferAttribute(new Float32Array(DUST * 3), 3)
-  const colors = new THREE.BufferAttribute(new Float32Array(DUST * 3), 3)
-  const color = new THREE.Color()
-  for (let i = 0; i < DUST; i++) {
-    color.set(i % 2 ? SAND : SUN_GLOW)
-    colors.setXYZ(i, color.r, color.g, color.b)
-  }
-  geometry.setAttribute('position', positions).setAttribute('color', colors)
-  const points = new THREE.Points(geometry, dustMat)
-  points.frustumCulled = false
-  // x, y, z, phase per sparkle, filled by the layout; typed (64-bit, same maths as before) so the frame loop reads it without iterators.
-  const seeds = new Float64Array(DUST * 4)
-  return {
-    points,
-    seeds,
-    update(t) {
-      for (let i = 0; i < DUST; i++) {
-        const k = i * 4
-        positions.setXYZ(i, seeds[k] + Math.sin(t * 0.3 + seeds[k + 3]) * 0.2, (seeds[k + 1] + t * 0.08) % 2.4, seeds[k + 2])
-      }
-      positions.needsUpdate = true
-    },
-  }
-}
 
 const CONFETTI = 120
 const CONFETTI_COLORS = [PINK, CYAN, LIME, SUN, TANGERINE, VIOLET, SAND] as const
@@ -561,13 +531,7 @@ export function dancefloorStage(
       web.obj.position.set(THREE.MathUtils.clamp(djX + side * 2.5 * scale, -edge + radius, edge - radius), 0, -1.55)
       add('mandala', web)
 
-      // Same draw order as the seeds' former [x, y, z, phase] tuples.
-      for (let i = 0; i < DUST * 4; i += 4) {
-        air.seeds[i] = range(rng, -width / 2, width / 2)
-        air.seeds[i + 1] = range(rng, 0, 2.4)
-        air.seeds[i + 2] = range(rng, -1, 0.6)
-        air.seeds[i + 3] = rng() * 6
-      }
+      air.seed(rng, width)
       baked = [...groups.values()].flatMap(bakeStatic)
     },
     characterX(character, usable) {
@@ -589,7 +553,7 @@ export function dancefloorStage(
     },
     dispose() {
       for (const geometry of baked) geometry.dispose()
-      air.points.geometry.dispose()
+      air.dispose()
       confetti.dispose()
     },
   }

@@ -9,6 +9,7 @@ import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, OLIVE, OLIVE_DEEP, SAND, SCEN
 import type { Accessory, Activity, CharacterSpec } from '@/domain/scene-spec'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import type { StageFrame } from './background'
 import { bakeParts, chibi, G, mesh, toon, toonVertexColors, type Chibi } from './characters'
 
 /** A built prop or activity: the object to place, and its motion (also posed at the still time). */
@@ -19,16 +20,6 @@ export interface Piece {
   scale?: number
   /** World z replacing the one from `CharacterSpec.depth` (river acts sit on the bank or in the water). */
   z?: number
-}
-
-/** The stage's window on the ground plane, in world units, for props that must follow its shape. */
-export interface StageFrame {
-  /** Width of the window's side insets. */
-  inset: number
-  /** Ground z of the window bottom. */
-  near: number
-  /** Ground shape from z `far` to the window bottom with its rounded corners; the caller owns it. */
-  ground(far: number): THREE.BufferGeometry
 }
 
 /** What one scene kind adds to the generic builder: prop layout, crowd placement and motion. */

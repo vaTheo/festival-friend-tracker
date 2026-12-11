@@ -44,7 +44,8 @@ React so unit tests run fast; the UI is grouped by feature.
   - `engine/`: the lazy chunk, the only code importing `three` (see [Scene Overlay](050-scene-overlay.md#renderer)).
     - `scene-engine.ts`: `createSceneEngine(canvas, opts)`, the `running` / `still` / `paused` / `lost` state machine and readiness, scene cache, context restore.
     - `renderer.ts`: one `WebGLRenderer`, per-stage viewport and scissor below the weekday header, 30 fps rAF loop.
-    - `build-scene.ts`: `buildScene(spec, size?)`, a stage's scene and tilted orthographic camera, sky, ground, prop groups and characters (no renderer, unit-testable).
+    - `background.ts`: a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera over the free height), `stageFrame` (the ground window), `createBackground` (sky with its sun, ground), `riverWater` and the dancefloor `dust` (no renderer, unit-testable).
+    - `build-scene.ts`: `buildScene(spec, size?)`, a stage's scene on its background, prop groups and characters (no renderer, unit-testable).
     - `characters.ts`: procedural chibis, shared geometries and cached toon materials.
     - `props.ts`: `Piece` / `KindStage` interfaces and shared background props (lycra canopy and sails, speaker, flags, string-art mandala).
     - `activities/dancefloor.ts`: dancefloor moves (stomper, arms up, spinner, totem, DJ), the DJ `booth`, prop layout and crowd placement, the `confetti` gag.

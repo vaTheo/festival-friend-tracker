@@ -143,10 +143,11 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
 | `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the frame loop and the governor fed by its draws |
-| `build-scene.ts` | `buildScene(spec, size?)`: the stage root (a `Group` named `stage`) and tilted orthographic camera of one stage (research R19 scaling rule), sky, ground, one group per prop, one chibi per `CharacterSpec`, its character instances and `retint`; the kind's layout comes from a `KindStage` |
+| `background.ts` | a stage's background, shared by the 003 builder and the 006 stages (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground` (sky quad then ground, `fit(size)`, `setSunX`), `riverWater` and the dancefloor `dust` |
+| `build-scene.ts` | `buildScene(spec, size?)`: the stage root (a `Group` named `stage`) of one stage on its `createBackground`, one group per prop, one chibi per `CharacterSpec`, its character instances and `retint`; the kind's layout comes from a `KindStage` |
 | `instancing.ts` | `createCharacterInstances(root)`: the opaque chibi parts drawn as `InstancedMesh` batches (see "Drawing cost") |
 | `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
-| `props.ts` | the `Piece`, `StageFrame` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
+| `props.ts` | the `Piece` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
 | `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, T081's `waver` / `clapper` / `shuffler`, the DJ `booth`, prop layout, crowd placement, dust, the shared drop and the `confetti` gag |
 | `activities/circus.ts`, `activities/river.ts` | the circus and river kinds, with the `jugglerDrop` / `slacklineFall` and `cannonballSplash` gags |
 | `activities/gags.ts` | gag schedule (`playingGag`, `GAG_S`), the `GagPlayer` registry and the per-performer gag state (no runtime `three` import) |
@@ -368,10 +369,10 @@ geometry table (research R19, implementation note T049).
 
 ## Props and kinds
 
-`build-scene.ts` stays generic (camera, sky, ground, prop groups, characters). Each kind adds a
+`build-scene.ts` stays generic (background, prop groups, characters). Each kind adds a
 `KindStage` (`props.ts`): `sunX`, `layout(width, usable, frame)` which refills the prop groups,
 `characterX`, `update(time)` and `dispose()`. Props and activities are `Piece { obj, update }`.
-`frame` is a `StageFrame` (built by `stageFrame()` in `build-scene.ts`, which also draws the
+`frame` is a `StageFrame` (built by `stageFrame()` in `background.ts`, which also draws the
 ground): the side inset, the ground z of the window bottom (`near`) and `ground(far)`, the
 window-shaped ground geometry from z `far` to the bottom with its rounded corners (the caller
 owns it); dancefloor and circus ignore it. Pieces are scaled `CHARACTER_SCALE × (piece.scale ?? 1)`:
@@ -412,7 +413,7 @@ water). A stage's `dispose()` frees what it owns beyond the shared caches.
 - **River.** `activities/river.ts`, camera aimed lower than the mock-up (`LOOK_OFFSET.river` 0.3
   against 0.2) so the lagoon stays about 20 px tall at our 40–70 px free heights. From back to
   front: tipis (0.6–0.8 × scale) on a meadow, bushes, the sand bank whose edge sits at ground
-  z `BANK_Z = −0.3`, then the `water` prop: `waterMaterial()` (`shaders.ts`, port of `waterFS`:
+  z `BANK_Z = −0.3`, then the `water` prop: `riverWater()` (`background.ts`) with `waterMaterial()` (`shaders.ts`, port of `waterFS`:
   `WATER_A` / `WATER_B` / `WATER_SUN`, ripples, foam at the bank, the sun's glint at the stage's
   `sunX`) on `frame.ground(BANK_Z)`, so the lagoon never paints over the window's rounded corners
   or its 4 px inset. Campers (`guitar`, `hammock` with its trees, `tent`) stand on the bank at
