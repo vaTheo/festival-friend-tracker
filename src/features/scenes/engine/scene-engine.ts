@@ -11,6 +11,7 @@ import type { SceneKey } from '@/domain/scene-pick'
 import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from '@/features/scenes/governor'
 import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
 import { livingFestival } from '@/features/scenes/scenarios/living-festival'
+import { parade } from '@/features/scenes/scenarios/parade'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { createLivingStage, type LivingStage, type StageStatus } from './living-stage'
 import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
@@ -84,7 +85,7 @@ const smooth = (x: number) => x * x * (3 - 2 * x)
 const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
 
 // The scenes written so far; a key without its scenario yet shows Le cercle (US2 ports the six others).
-const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCircle, 'living-festival': livingFestival }
+const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCircle, 'living-festival': livingFestival, parade }
 
 const scenarioOf = (key: SceneKey): Scenario => SCENARIOS[key] ?? danceCircle
 

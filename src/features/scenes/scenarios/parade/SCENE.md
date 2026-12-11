@@ -1,6 +1,6 @@
 # La parade (the dragon)
 
-Status: prototype built, reviewed, follow-up done and verified (spike) · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T117), not yet shown in the calendar (T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -79,8 +79,8 @@ The latest click wins, and a second click never breaks the scene.
 - **Arriving.** The newcomer walks in from the side nearest its place. With one or two people, the others turn to it and wave. Dragon carriers have both hands on their pole, so they only turn their heads to look. In the dragon, a new fabric link grows from the old tail to the newcomer, and the tail slides onto the new last pole.
 - **Everyone else walks.** At every change, the others walk from where they stood a moment before (a click reaction under way included) to their new places.
 - **Leaving, one or two people.** The one who leaves stands and waves at the friend who stays for half a second, then walks off to the nearest side, waving over its shoulder. A leaving drummer takes its drum and cymbals along, a leaving baton thrower its baton. The one who stays looks at it and waves back.
-- **Leaving the dragon.** The carrier lets go of its pole with a little hop and waves at the group, then steps out to the front of the alley and walks off along the front, so it never walks through the dragon. It is gone after about two and a half seconds (about three on a seven-day festival, where it jogs). The others turn their heads to watch it go. If it was the last carrier, the old tail link shrinks away and the tail slides onto the new last carrier. If it walked in the middle or at the head, its pole is pulled up into the fabric, and the link now joins its two neighbours, who close the gap by walking.
-- **The last person leaving.** The one-person band waves at the viewer, then walks off to the nearest side with its drum. About two and a half seconds later the alley is empty and fully still again.
+- **Leaving the dragon.** The carrier lets go of its pole with a little hop and waves at the group, then steps out to the front of the alley and walks off along the front, so it never walks through the dragon. It is gone after about two seconds (it jogs when it is far from the side). The others turn their heads to watch it go. If it was the last carrier, the old tail link shrinks away and the tail slides onto the new last carrier. If it walked in the middle or at the head, its pole is pulled up into the fabric, and the link now joins its two neighbours, who close the gap by walking.
+- **The last person leaving.** The one-person band waves at the viewer, then walks off to the nearest side with its drum. About two seconds later the alley is empty and fully still again.
 - **From five to six people and back** the dragon stays: it is the same dragon, it only reshapes from the long loop to the chase (or back), while the new link grows or the old pole is pulled in.
 - **When the size of the group changes the act** (one to two, two to three, and back), nothing vanishes. The new props grow in. The old ones fold away: a drum, cymbals or a baton left on someone shrinks away in about a second; a dragon that is no longer carried drops to the ground, its poles shrink and the fabric folds away.
 
@@ -124,6 +124,28 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
+- **App files** (feature 006, T117), in this folder: `index.ts` (build, leavers, overlays, update),
+  `group.ts` (where everyone stands and the walk of a people change), `band.ts` and `band-pose.ts`
+  (one-person band and baton duo), `dragon.ts` and `dragon-pose.ts` (the dragon's path and its
+  poles, links, head and tail), `props.ts`, `decor.ts` (still picture and the three moving parts),
+  `common.ts`, `state.ts`. Test: `tests/unit/scenes/parade.test.ts`. Not yet shown in the calendar
+  (T118 wires the scenes).
+- **What changed from the prototype.**
+  - Stage sizes are width classes: the prototype's one-day stage is a narrow stage, its seven-day
+    stage a wide one.
+  - People are known by person id, not by colour; a click on anyone outside the cast is ignored.
+  - A change during a running change (someone joins while another still walks in) goes on from where
+    everyone really was: the group before a change is worked out with its own running change.
+  - A carrier leaving the dragon is gone in about two seconds on every width (the app stops drawing a
+    leaver after two seconds): it jogs along the front lane when it is far from the side.
+  - On the smallest phone cell (90 px), the dragon of three to five walks a small ring instead of a
+    long loop, its carriers a little closer.
+  - Beyond twelve people the big loop grows with the group while the stage has room, so the carriers
+    keep the same distance as at twelve; on a small stage they close up evenly. On a narrow stage the
+    zigzag's sway shrinks with the group, so a long zigzag never folds over itself.
+
+### Prototype (spike)
+
 - **Prototype files** (spike branch `spike/scene-scenarios`): `spike/scenarios/parade.ts`, with
   helpers in `spike/scenarios/parade/` (`common.ts`, `decor.ts`, `band.ts`, `dragon.ts`, and
   `sheet.mjs` for the contact sheet). This file is the only description of the scene.
@@ -162,3 +184,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: rewritten to match the reviewed prototype: decor object by object, goose and sleeping cat, every group size, clicks, arriving and leaving, staging, As built.
 - 2026-12-11: follow-up: flower beds at the back, sides and front; the cat moved onto an awning; the dragon snacks at the stalls (three to five) and bites its own tail (six and more, replacing the knot); the one-person band marches faster; leavers wave and walk off, from the middle of the dragon by the front lane and the last one too; clicks carry on across joins and leaves in the dragon; old props fold away when the act changes.
 - 2026-12-11: verified by someone who did not build it: from five to six people and back the dragon no longer vanishes and grows again, it reshapes; a baton caught from high in the air after a click no longer touches the bars band; a carrier leaving on a seven-day festival is gone in about three seconds instead of four; the leaving carrier hops as it lets go; the drummer's click crash shows (the cymbals swell); the tents and flag lines behind the stalls are described as mostly hidden, as they are.
+- 2026-12-11: ported into the app (T117): As built lists the app files and what changed from the prototype.
