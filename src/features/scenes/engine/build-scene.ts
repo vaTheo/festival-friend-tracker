@@ -13,7 +13,7 @@ import { createJumps } from './activities/jump'
 import { riverPiece, riverStage } from './activities/river'
 import { createBackground, type StageSize } from './background'
 import { CHARACTER_SCALE, chibi, toon, type Chibi } from './characters'
-import { createCharacterInstances, type CharacterInstances } from './instancing'
+import { createCharacterInstances, type CharacterInstances } from './batching'
 import type { Piece } from './props'
 
 export interface BuiltScene {

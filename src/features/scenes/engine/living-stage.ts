@@ -10,8 +10,8 @@ import { farewellRunning, peopleChange, type CastMember, type PeopleChange } fro
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, dust, riverWater, type Background, type BackgroundKind, type Dust, type RiverWater, type StageSize } from './background'
 import { makeBounds } from './bounds'
+import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
-import { createCharacterInstances, type CharacterInstances } from './instancing'
 import { flat } from './props'
 import {
   MAX_ACCENTS,
@@ -52,13 +52,15 @@ export interface LivingStageInput {
   /** The one segment of the festival that carries the cast (R12); false: decor only. */
   castHere: boolean
   cast: readonly CastMember[]
+  /** The renderer has WEBGL_multi_draw (`hasMultiDraw`): the cast is one batch; otherwise 003 instancing. */
+  multiDraw?: boolean
 }
 
 export interface LivingStage {
   readonly camera: THREE.OrthographicCamera
   /** Background, backdrop and frozen accents: rendered into the still picture only. */
   readonly still: THREE.Group
-  /** Cast, its instances and the moving accents: rendered over the still every live frame. */
+  /** Cast, its batch or instances and the moving accents: rendered over the still every live frame. */
   readonly live: THREE.Group
   /** Null before the first layout. */
   readonly bounds: Bounds | null
@@ -98,7 +100,7 @@ function meshCount(root: THREE.Object3D): number {
   return n
 }
 
-/** Puts the parts of every `character` back on layer 0, so a new instancing pass collects them again. */
+/** Puts the parts of every `character` back on layer 0, so a new drawing pass collects them again. */
 function restoreSources(node: THREE.Object3D, inside: boolean) {
   if (inside) node.layers.set(0)
   for (const child of node.children) restoreSources(child, inside || node.name === 'character')
@@ -136,6 +138,7 @@ class Living implements LivingStage {
   private readonly seed: string
   private ambiance: Ambiance
   private readonly castHere: boolean
+  private readonly multiDraw: boolean
   private cast: CastMember[]
   /** The cast before the last change: leavers are built from it. */
   private previous = new Map<string, CastMember>()
@@ -155,8 +158,8 @@ class Living implements LivingStage {
   private stage: Stage | null = null
   private made: Character[] = []
   private leavers: Character[] = []
-  private instances: CharacterInstances | null = null
-  private instancedMeshes = -1
+  private drawer: Drawer | null = null
+  private drawnMeshes = -1
   private change: PeopleChange | null = null
   private clicks: Click[] = []
 
@@ -165,6 +168,7 @@ class Living implements LivingStage {
     this.seed = input.seed
     this.ambiance = input.ambiance
     this.castHere = input.castHere
+    this.multiDraw = input.multiDraw === true
     this.cast = input.cast.slice()
     const { kind, water } = input.scenario.background
     this.background = createBackground(this.backgroundRoot, kind, SKIES[kind], SUN_X)
@@ -400,26 +404,26 @@ class Living implements LivingStage {
     }
   }
 
-  /** Collects the cast's opaque chibi parts into instances again when the cast graph gained or lost meshes. */
+  /** Collects the cast's parts into its batch (or instances) again when the cast graph gained or lost meshes. */
   private syncInstances() {
     if (!this.stage) return
     const count = meshCount(this.castRoot)
-    if (count !== this.instancedMeshes) {
+    if (count !== this.drawnMeshes) {
       this.dropInstances()
       restoreSources(this.castRoot, false)
-      this.instances = createCharacterInstances(this.castRoot)
-      this.live.add(this.instances.group)
+      this.drawer = createCastDraw(this.castRoot, this.multiDraw)
+      this.live.add(this.drawer.group)
       if (this.accentRoot.parent === this.live) this.live.add(this.accentRoot)
-      this.instancedMeshes = count
+      this.drawnMeshes = count
     }
-    this.instances?.sync()
+    this.drawer?.sync(this.camera)
   }
 
   private dropInstances() {
-    if (!this.instances) return
-    this.instances.dispose()
-    this.live.remove(this.instances.group)
-    this.instances = null
+    if (!this.drawer) return
+    this.drawer.dispose()
+    this.live.remove(this.drawer.group)
+    this.drawer = null
   }
 
   private disposeCast() {
@@ -429,7 +433,7 @@ class Living implements LivingStage {
     this.castRoot.clear()
     this.made = []
     this.leavers = []
-    this.instancedMeshes = -1
+    this.drawnMeshes = -1
   }
 
   private disposeDecor() {

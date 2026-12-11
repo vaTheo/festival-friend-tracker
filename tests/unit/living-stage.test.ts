@@ -67,9 +67,9 @@ function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus'
   return { scenario, log }
 }
 
-function stage(cast: readonly CastMember[] = [ANNA, BEN], extra: Parameters<typeof fakeScenario>[0] = {}, castHere = true) {
+function stage(cast: readonly CastMember[] = [ANNA, BEN], extra: Parameters<typeof fakeScenario>[0] = {}, castHere = true, multiDraw?: boolean) {
   const { scenario, log } = fakeScenario(extra)
-  const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere, cast })
+  const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere, cast, multiDraw })
   living.layout(SIZE)
   return { living, log }
 }
@@ -115,7 +115,7 @@ describe('layout', () => {
 
   test('live part: the cast, one character per person, in cast order, ids kept', () => {
     const { living, log } = stage([ANNA, BEN, CHLOE])
-    expect(names(living.live)).toEqual(['cast', 'character-instances', 'accents'])
+    expect(names(living.live)).toEqual(['cast', 'cast-draw', 'accents'])
     expect(living.characters.map((c) => c.id)).toEqual(['p-anna', 'p-ben', 'p-chloe'])
     expect(living.characters.map((c) => c.index)).toEqual([0, 1, 2])
     // Same shirt colour, two people: two characters (R4).
@@ -371,11 +371,67 @@ describe('still picture (freedecor) and compile (asyncbuild)', () => {
     const { living } = stage([ANNA])
     const sky = living.still.children[0].children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.Material>
     const merged = living.still.children[1].children.find((c) => c.name === 'merged-toon') as THREE.Mesh
-    const instances = living.live.children.find((c) => c.name === 'character-instances')?.children[0] as THREE.InstancedMesh
+    const instances = living.live.getObjectByName('character-instances')?.children[0] as THREE.InstancedMesh
     const freed = [onDispose(sky.material), onDispose(merged.geometry), onDispose(instances)]
     living.dispose()
     expect(freed.map((f) => f())).toEqual([true, true, true])
     expect(living.still.children).toHaveLength(0)
     expect(living.live.children).toHaveLength(0)
+  })
+})
+
+describe('cast drawing (T106, research R7)', () => {
+  function batched(living: ReturnType<typeof createLivingStage>): THREE.BatchedMesh | undefined {
+    let found: THREE.BatchedMesh | undefined
+    living.live.traverse((o) => {
+      if ((o as THREE.BatchedMesh).isBatchedMesh) found = o as THREE.BatchedMesh
+    })
+    return found
+  }
+
+  test('without multi-draw (the default): the 003 instancing of the opaque character parts', () => {
+    const { living } = stage([ANNA, BEN])
+    expect(names(living.live.getObjectByName('cast-draw')!)).toEqual(['character-instances'])
+    expect(batched(living)).toBeUndefined()
+  })
+
+  test('with multi-draw: one batch for the cast, the transparent parts instanced', () => {
+    const { living } = stage([ANNA, BEN], {}, true, true)
+    living.pose(1)
+    expect(names(living.live.getObjectByName('cast-draw')!)).toEqual(['cast-batch', 'character-fx-instances'])
+    const batch = batched(living)!
+    let parts = 0
+    living.live.getObjectByName('cast')!.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(1) && !(o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.transparent) parts++
+    })
+    expect(batch.instanceCount).toBe(parts)
+    expect(parts).toBeGreaterThan(2 * 8)
+  })
+
+  test('with multi-draw: a cast change rebuilds only the cast batch; a leaver leaves the batch after the farewell', () => {
+    const { living, log } = stage([ANNA, BEN], {}, true, true)
+    living.pose(1)
+    const first = batched(living)!
+    const freed = onDispose(first)
+    living.setCast([ANNA], 2)
+    living.pose(2.5)
+    expect(freed()).toBe(true)
+    expect(log.backdrops).toHaveLength(1)
+    const second = batched(living)!
+    expect(second).not.toBe(first)
+    const visible = () => {
+      let n = 0
+      for (let id = 0; id < second.instanceCount; id++) if (second.getVisibleAt(id)) n++
+      return n
+    }
+    const during = visible()
+    living.pose(2 + FAREWELL_S + 0.1)
+    // Ben's opaque parts are no longer drawn: only the parts still shown (Anna's) are.
+    let shownParts = 0
+    living.live.getObjectByName('cast')!.traverseVisible((o) => {
+      if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(1) && !(o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.transparent) shownParts++
+    })
+    expect(visible()).toBeLessThan(during)
+    expect(visible()).toBe(shownParts)
   })
 })
