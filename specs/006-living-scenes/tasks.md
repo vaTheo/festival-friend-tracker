@@ -152,7 +152,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 ## Phase 10: Polish and cross-cutting
 
 - [x] T133 [P] {sonnet} Docs: finish `book/src/specs/architecture/050-scene-overlay.md`, `040-golden-hour-tokens.md`, `800-limits-roadmap.md`, set ADR-0009 to Accepted (index and `SUMMARY.md`), check every `SCENE.md` "As built" and change log, `AGENTS.md` scene rules; no `docs/` folder.
-- [ ] T134 [P] {sonnet} Gallery: `@gallery` screenshot tag in `tests/e2e/screenshots.spec.ts` (7 scenes × 1, 2, 5, 8 people × before/during/after), copy the captures to `/tmp/ratatouille/bootstrap-fft-t/006/gallery/` and open a sample of each scene.
+- [x] T134 [P] {sonnet} Gallery: `@gallery` screenshot tag in `tests/e2e/screenshots.spec.ts` (7 scenes × 1, 2, 5, 8 people × before/during/after), copy the captures to `/tmp/ratatouille/bootstrap-fft-t/006/gallery/` and open a sample of each scene.
 - [ ] T135 {sonnet} Dead code and size sweep: no import of deleted modules, no unused exports in `src/features/scenes/**`, no colour literal, no `any`, `scripts/check-bundle.mjs` still green, `npm run build` passes; list the `scene-engine` chunk size before/after in Notes.
 - [ ] T136 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, contracts and the constitution, with fresh eyes; findings fixed, then final gates: typecheck, test, e2e, screenshots, perf, build.
 

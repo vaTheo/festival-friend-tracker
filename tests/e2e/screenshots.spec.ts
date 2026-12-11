@@ -15,7 +15,8 @@ import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './sup
 const dialog = (page: Page) => page.getByRole('dialog')
 
 const LARGE = { width: 1920, height: 1080 }
-const PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777']
+const PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#4F46E5']
+const NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max', 'Nina']
 
 /** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
 async function settled(page: Page) {
@@ -132,9 +133,9 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
   await page.setViewportSize(size)
 }
 
-/** Hellfest alone, stored with `scene`, five friends coming (006 T118, T125). */
-function fiveFriendsAt(scene: SceneKey): AppData {
-  const people = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo'].map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
+/** Hellfest alone, stored with `scene`, `count` friends coming (006 T118, T125, T134). */
+function friendsAt(scene: SceneKey, count: number): AppData {
+  const people = NAMES.slice(0, count).map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
   return {
     version: 3,
     people,
@@ -142,6 +143,8 @@ function fiveFriendsAt(scene: SceneKey): AppData {
     attendance: people.map((p) => ({ festivalId: festivals.hellfest.id, personId: p.id, updatedAt: stamp })),
   }
 }
+
+const fiveFriendsAt = (scene: SceneKey) => friendsAt(scene, 5)
 
 const AMBIANCE_RADIOS = [['Avant', 'before'], ['Pendant', 'during'], ['Après', 'after']] as const
 
@@ -864,4 +867,32 @@ test.describe('screenshots sync indicator @screenshots', () => {
     expect(sentence.y + sentence.height).toBeLessThanOrEqual(header.y + header.height)
     await shoot(page, '47b-sync-offline-pending-768', { large: false })
   })
+})
+
+// T134 (SC-002): the owner's gallery, 7 scenes x 1, 2, 5, 8 people x before/during/after, one cut-out
+// of the 220 px card stage each, both projects. One page load per scene and size: the three acts are
+// switched with the card's radios. Not part of `npm run screenshots`; run with
+// `npm run screenshots -- --grep @gallery`, captures land in test-results/screenshots/gallery/.
+test.describe('gallery @gallery', () => {
+  test.use({ reducedMotion: 'no-preference' })
+
+  for (const scene of SCENE_KEYS) {
+    for (const count of [1, 2, 5, 8]) {
+      test(`gallery ${scene} ${count}`, async ({ page }) => {
+        await seed(page, { webgl: true, clock: 'install', data: friendsAt(scene, count), me: 'p-0' })
+        await page.goto('/')
+        await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+        await openHellfest(page)
+        const stage = dialog(page).getByTestId('card-stage')
+        for (const [button, ambiance] of AMBIANCE_RADIOS) {
+          await dialog(page).getByRole('radio', { name: button }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+          await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+          // 0.6 s: the cross-fade is over; "before" waits for the settled camp like test 40.
+          await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
+          await stage.screenshot({ path: shotPath(page, `gallery/${scene}-${count}-${ambiance}`) })
+        }
+      })
+    }
+  }
 })
