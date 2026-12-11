@@ -1,6 +1,6 @@
 # Le festival vivant (a day that rotates)
 
-Status: prototype reviewed, follow-up done · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: prototype reviewed, follow-up done, verified · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -16,7 +16,8 @@ festival can always choose another scene.
 ## Still decor
 
 Drawn once, never moves, the same whoever comes. The village stays compact in the middle, even on a
-seven-day festival. A one-day festival keeps two spots (the lawn and the fire).
+seven-day festival. A one-day festival squeezes the spots into two places: the speakers and the lawn
+on the left, the fire and the chai stall on the right.
 
 - **Back:** low hills and a dense line of round trees and pines over the whole width.
 - **The cliff:** a pile of rounded rocks in two quiet grey-violet tones, with a lower rock on each
@@ -24,8 +25,9 @@ seven-day festival. A one-day festival keeps two spots (the lawn and the fire).
 - **Tents:** dome and ridge tents in quiet cloth colours, in the band between the trees and the play
   zone. None stands in front of the waterfall.
 - **Speakers:** a stack of four dark speakers at the left of the village, a yellow mandala frame
-  beside it, and a flower patch at its foot.
-- **Flag line:** two wooden poles with a line of small still flags in quiet colours between them.
+  beside it, and a flower patch at its foot (not on a one-day festival).
+- **Flag line:** two wooden poles with a line of small still flags in quiet colours between them. A
+  little blue bird sits on top of the right pole.
 - **Chai stall:** a counter with a kettle, two cushions in front, a lantern post, and a flower patch
   beside it.
 - **Campfire:** a still fire inside a ring of seven stones, with a log seat behind it.
@@ -53,8 +55,10 @@ Exactly three. Frozen when nobody comes.
 
 ## Animals
 
+Two, as the shared rules ask:
+
 - The dog above (one of the three moving parts).
-- Two little blue birds, still, one on top of each flag-line pole, facing each other over the village.
+- One little blue bird, still, on top of the right flag-line pole, looking over the village.
 
 ## What the characters do
 
@@ -76,8 +80,8 @@ Acts come in an order picked from the festival and the group size. The group wal
   - Face to face by the speakers: they stomp facing each other, then orbit each other once on a flat
     oval with arms out. A high five misses (one jumps, the other ducks, "?"). The second try works:
     both jump and a heart pops up. Then they clap.
-  - Club passing on the lawn: an orange club flies from hand to hand five times. The fifth goes too
-    high and lands on the first one's head. It sits down hard ("!", then "?"). The other covers its
+  - Club passing on the lawn: an orange club flies from hand to hand five times. The next throw goes
+    too high and lands on the first one's head. It sits down hard ("!", then "?"). The other covers its
     mouth, runs over to help, and claps when its friend gets up with arms high.
   - Chai and a hug at the stall: they face the stall, take a cup each, turn to each other and sip.
     One burns its tongue, hops and fans its mouth ("!"); the other laughs. They put the cups down,
@@ -88,10 +92,11 @@ Acts come in an order picked from the festival and the group size. The group wal
     squashes ("!").
   - Acro lift: one squats as the base, one climbs onto its shoulders, "ta-da". The flyer wobbles
     ("!"), falls into the third one's arms (the spotter), is set down and shows a heart. Four and
-    five stand at the sides: they clap, gasp at the wobble and cheer at the catch. Then all bow.
+    five stand at the sides: they clap, gasp at the wobble and cheer at the catch. Then the three of
+    the lift bow while the others cheer.
   - Drum circle at the fire: they sit in two staggered rows on each side of the fire (never behind
-    it) with small drums at their knees. One plays a wild fast solo; the others stop and stare ("?");
-    the soloist ends with a "!" and a tilt; all bounce.
+    it) with small drums at their knees. One plays a wild fast solo; the others stop and stare (one
+    of them shows a "?"); the soloist ends with a "!" and a tilt; all bounce.
 - **Six and more.**
   - Conga line: a long line on a wide flat oval, the leader waving, kicks on the beat. The last one
     falls behind, leans and reaches, then catches up ("!"). At the end they bump into each other like
@@ -100,16 +105,18 @@ Acts come in an order picked from the festival and the group size. The group wal
     sipping a cup and misses its turn ("!"); the others look at it, the first one shows a "?". It then
     jumps up alone, and everyone claps.
   - Group photo: two rows facing the viewer, the front row seated. The late one is still at the chai
-    stall with a cup ("!"). It runs and dives head first in front of the group just as the flash
-    goes off, lies there on its side, then gets up and waves.
+    stall with a cup ("!"); the first one points at it ("!") and all turn to look. It runs and dives
+    head first in front of the group just as the flash goes off, lies there on its side, then gets
+    up and waves with the others.
 
 ## Click on a character
 
-- **Alone:** a cartwheel towards the side with room, a "ta-da" with a heart, a dizzy wobble ("?"),
-  then it walks back to what it was doing.
+- **Alone:** a cartwheel towards the middle of the stage, a "ta-da" with a heart, a dizzy wobble
+  ("?"), then it walks back to what it was doing.
 - **Two and more:** the clicked one points at its nearest free friend ("!"); the friend tilts its
   head. They meet, twirl one and a half turns holding hands under a heart, then walk back. The others
-  turn their heads to watch the pair.
+  turn their heads to watch the pair. In the club passing, the club is not shown while one of the two
+  is in a click reaction.
 - **While sitting, lying or lifted:** the pose blends out in about half a second before the twirl,
   and blends back in at the end. Nothing snaps.
 - **A second click:** the latest click wins. The new reaction starts from where the characters are.
@@ -125,10 +132,11 @@ Acts come in an order picked from the festival and the group size. The group wal
 - **Someone leaves (any of them, from the middle too):** the leaver gets up from what it was doing,
   turns to the group and waves, then walks off by the nearest way, waving over its shoulder: off the
   stage side, or through the back of the village and behind the cliff, where the rock hides it. The
-  others wave at it for about a second, then walk to close the gap. For two to three seconds there
-  is one more character than people.
-- **The last one leaves:** the same goodbye, waving at the viewer. It must be gone within two and a
-  half seconds, so it hurries (it runs when the way is long). Then the village is fully still again.
+  others wave at it for about a second, then walk to close the gap. Every leaver is gone within
+  about two and a half seconds (half a second to get up, half a second of waving, the walk), so it
+  runs when its way out is long. For that time there is one more character than people.
+- **The last one leaves:** the same goodbye, waving at the viewer. Then the village is fully still
+  again.
 - Nothing teleports and nobody appears in the middle of the stage.
 
 ## Before and after the festival
@@ -142,7 +150,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Three yellow juggling balls, one orange club, cups at the chai stall and in the ola and the photo,
   small drums at the knees in the drum circle.
 - Comic marks over heads: "!", "?", "z" and hearts.
-- The photo flash: a short white blink over the whole scene.
+- The photo flash: a short white blink over the whole scene below the festival bars (the bars zone
+  stays as it is).
 
 ## Staging notes
 
@@ -174,6 +183,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - The river in front: the lift does not fit under the bars with that ground. Smoke instead.
   - The waving flag: it barely moved at real size. The dog took its place.
   - The striped tipis: louder than the shirts. Only quiet tents are left.
+  - The second bird: with the dog that made three animals, one more than the shared rules ask.
 - **Best moments to look at** (three days, 150 px row; "click 1 at 24" means a click on person 1 at
   second 24):
   - Nobody: any time.
@@ -185,16 +195,21 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - Twelve on seven days: the whole group in the village at 6.5 and 14.
   - Join (three then four at 4): newcomer walking in at 5.2.
   - Click across a join (click 1 at 3.6, join at 4): twirl still going at 5.
-  - Middle goodbye (Hugo of four leaves at 4): waves at 4.2, walks at 5.6, at the cliff at 7.0, gone
-    at 7.5.
-  - Last goodbye (one to nobody at 4): waves at 4.2, walks at 4.9 and 5.8, fully still at 6.6.
+  - Middle goodbye (Hugo of four leaves at 4): waves at 4.3, walks off at 5.3, at the cliff at 6.2,
+    gone at 6.4.
+  - Last goodbye (one to nobody at 4): waves at 4.3, walks at 4.9 and 5.4, behind the cliff at 6.0,
+    fully still at 6.6.
+  - Name bubbles (four, all names shown): 6.5.
 - **Known weak points:**
   - Everything is small at real size and the background is busy; the twirl and the ronde's step-in
     still read as "a bunch moving".
   - The first two shirt colours are both orange, so a duo is hard to tell apart (shared palette).
-  - A flyer who leaves during the lift waves behind the base for about half a second.
-  - The last one to leave runs when its way out is long (it has two and a half seconds).
+  - A flyer who leaves during the lift waves behind the base for about half a second. A flyer who is
+    clicked during the lift comes down behind the base too, hidden for a moment.
+  - Any leaver runs when its way out is long. On a seven-day festival that is a sprint, and a tall
+    hat can peek over the cliff for a moment before the leaver is gone.
   - While a club passer is in a click reaction, the club is hidden.
+  - In the conga, a click twirl is hard to pick out of the moving line at real size.
   - A kept click whose partner has left gets a new partner, which can make a small jump.
   - The leaver's starting spot is worked out as if the old group had always been there. If a
     second change comes while the group is still settling from the first, it can start a little
@@ -212,3 +227,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   edges and in front, two birds and a trotting dog (the flag dropped), quiet tents only; any person who
   leaves waves and walks off by the side or behind the cliff, the last one too; newcomers come in the
   same way; clicks carry on across a join or a leave and the latest click wins; "As built" filled.
+- 2026-12-11: checked against the prototype by a second reviewer. Every leaver, not only the last
+  one, is now gone within about two and a half seconds (a leaver from the middle used to stay three
+  and a half). One bird instead of two, so the scene has two animals. The photo flash no longer
+  lights the bars zone. Sentences corrected: the one-day spots, the club throw that goes too high,
+  the bow after the lift, the photo pointing, the cartwheel direction, the hidden club on a click.
