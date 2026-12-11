@@ -239,3 +239,31 @@ test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3)
   // rendered week (~105) on each drag state change, so only a shorter range would get there.
   for (const ms of [dragStep, resizeStep, drop, resize]) expect(ms).toBeLessThan(1000)
 })
+
+/** Offset (px) of the week row of `monday` from the bottom of the weekday header: 0 when it is the top row. */
+const topRowOffset = (page: Page, monday: string) =>
+  scroller(page).evaluate((el, date) => {
+    const cell = el.querySelector(`[role=cell][data-date="${date}"]`)
+    const header = el.querySelector('[role=columnheader]')
+    return cell && header ? Math.round(cell.getBoundingClientRect().top - header.getBoundingClientRect().bottom) : null
+  }, monday)
+
+// 006 T136 bugfix: where rows hit their height cap, the first row-fit's deferred restore ran after the
+// scroll to today and put the first rendered week back on top, which then widened the range: the
+// production build opened six months early (StrictMode hid it on the dev server, so this runs @perf).
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`production build opens on today's week at ${viewport.width}×${viewport.height} @perf`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'desktop sizes; the phone opens on today in the SC-004 test')
+    await page.setViewportSize(viewport)
+    await seed(page, { webgl: true, data: bigData(), me: 'p0' })
+    await page.goto('/')
+    await scenesReady(page)
+    // The pending row-fit frame and the widen it triggered are long done once the scenes are ready.
+    await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
+    // SEED_NOW is Tuesday 1 June 2027: its week starts on Monday 31 May.
+    await expect.poll(() => topRowOffset(page, '2027-05-31')).toBe(0)
+  })
+}

@@ -173,6 +173,9 @@ export function RollingCalendar({
   const widening = useRef(false)
   // Where the last scroll left the view: a layout change alone (font swap) is not a move to keep.
   const lastPosition = useRef<CalendarPosition | null>(null)
+  // The row the pending row-fit restore keeps; a scroll to today replaces it, else that restore,
+  // a frame later, undoes the scroll (rows at their height cap, production build: 006 T136).
+  const kept = useRef<CalendarPosition | null>(null)
 
   const scrollToToday = useCallback(
     (behavior: ScrollBehavior) => {
@@ -181,7 +184,8 @@ export function RollingCalendar({
       // The grid can paint a frame after mount; retry briefly.
       let tries = 0
       const attempt = () => {
-        if (!scrollToWeek(scroller, today, behavior) && ++tries < 10) requestAnimationFrame(attempt)
+        if (scrollToWeek(scroller, today, behavior)) kept.current = { date: startOfWeek(today), offset: 0 }
+        else if (++tries < 10) requestAnimationFrame(attempt)
       }
       attempt()
     },
@@ -290,8 +294,8 @@ export function RollingCalendar({
       const available = scroller.clientHeight - (visibleTop(scroller) - scroller.getBoundingClientRect().top)
       const height = `${computeRowHeight(available, !(wideList?.matches ?? true))}px`
       if (scroller.style.getPropertyValue('--row-height') === height) return
-      const saved = lastPosition.current ?? position(scroller)
-      const restore = () => saved && restorePosition(scroller, saved)
+      kept.current = lastPosition.current ?? position(scroller)
+      const restore = () => kept.current && restorePosition(scroller, kept.current)
       scroller.style.setProperty('--row-height', height)
       restore()
       // FullCalendar re-lays out its rows a frame later.
