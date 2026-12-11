@@ -1,6 +1,6 @@
 # Le camp (camp life and chill)
 
-Status: prototype reviewed, follow-up done · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: prototype reviewed, follow-up done, verified 2026-12-11 · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -21,13 +21,17 @@ Drawn once, never moves, the same whoever comes. From back to front:
 - A string of coloured festival lights between two tall poles over the back of the camp.
 - Two big dome tents in the play zone: a purple one (the wrong tent) and a green one (the right
   tent). Both are empty: nobody answers from inside.
-- A hammock between two posts on the left, as a thick striped band. It is still, so it never sags.
+- A hammock between two posts on the left, as a thick striped band hanging from two ropes. It is
+  still, so it never sags.
 - The camp cat, orange, sitting under the hammock, turned a little to the viewer.
 - A campfire ring of stones and crossed logs, right of the middle. Five cushions with a small drum
   each: two at the sides, three at the back, none straight behind the flame. A teapot beside it.
+- A ring of stones and three crossed logs under the flame.
 - A shepherd's hook on a post holding a still lantern.
-- On wide festivals: a van, a woodpile by the fire, a big low tree at the right edge (where the
-  lost friend hides), a laundry line with cloths.
+- A laundry line with coloured cloths on two poles (at the back left on a one-day festival, at the
+  right on wider ones).
+- On wide festivals (three and seven days): a van, a woodpile by the fire and a big low tree at the
+  right edge, where the lost friend hides.
 - On a seven-day festival: more vans, stalls and tents in the outer camp, with shrubs and rocks.
 - At both edges: pines, shrubs and rocks.
 - The bank: a mud line, then rocks, grass tufts and reeds all along. Still water from the bank to
@@ -38,7 +42,8 @@ Drawn once, never moves, the same whoever comes. From back to front:
   - A clump further back on each side, near the tents (wide festivals).
   - Low patches with big heads along the bank, in front of the whole camp. They are short so
     the feet of the friends behind them stay visible.
-  - Small patches beside both play tents (never at their doors) and at the feet of the hammock posts.
+  - Small patches beside both play tents (never at their doors) and at the feet of the hammock posts
+    (only the left post on a one-day festival).
   - On wide festivals also in front of the van, at the foot of the hiding tree and by the laundry line.
   - On a seven-day festival, eight more patches in the outer camp.
 
@@ -61,7 +66,8 @@ Three. Frozen when nobody comes.
 - **Alone** (one loop of about 23 seconds). With a headtorch on, it walks to the purple tent and
   leans deep into it, back to the viewer. It jumps back out with "!", then shakes its head under a
   "?". It walks to the green tent, leans in, and hops twice under a heart: found it. It walks to
-  the hammock, crouches and strokes the cat three times under a heart. It climbs into the hammock
+  the hammock, crouches beside the cat (to its right, so the cat stays in view) and strokes it three
+  times under a heart. It climbs into the hammock
   and sleeps, with "z" marks floating up. It gets out, stretches with both arms up, and walks back.
 - **Two** (about 21 seconds). Both sit at the fire. One fetches the teapot, walks round and pours
   chai from high up; a pale stream goes from the spout to the other's cup. Too much: the one with
@@ -73,7 +79,7 @@ Three. Frozen when nobody comes.
   laughs. Both get up and go back to the fire.
 - **Three to five** (about 18 seconds). They sit on the cushions round the fire. A drum circle: the
   beat goes round, one drummer at a time. The drummer half stands, hands high, and slams down; the
-  next one leans in, hands ready, and the others watch. Then everyone drums together, faster. Then
+  next one leans in, hands ready, and the others watch. Then everyone drums together, faster, swaying and nodding as one. Then
   one friend (a different one each loop) gets up, walks round with a stick and pokes the fire.
   Sparks burst up; it jumps back with "!" and lands on its bottom. The others lean back, then
   laugh and clap. It goes back to its seat. Then everyone sips chai, then raises their cups
@@ -81,8 +87,8 @@ Three. Frozen when nobody comes.
 - **Six and more** (about 20 seconds). They stand in two rows beside the fire, chatting with
   cups. One friend slips away and hides behind the big tree at the edge (behind the green tent on a
   one-day festival), peeking out now and then. The others notice: heads turn, a "?". They split
-  into three groups and search, hands over their eyes. One spots the friend with "!", everyone
-  runs over, and they all close into a wobbly group hug under a heart. The hug topples, they land
+  into three groups and search, hands over their eyes. One spots the friend with "!" and points; the lost friend waves back from its hiding place.
+  Everyone runs over, and they all close into a wobbly group hug under a heart. The hug topples, they land
   sitting and laugh, then get up and go back to the chat.
 
 ## Click on a character
@@ -92,6 +98,8 @@ Three. Frozen when nobody comes.
 - **Awake, with friends:** it hops a step forward, waves both arms wildly under "!", looking at the
   nearest friend. Up to three of the nearest friends run over and close into a hug round it,
   swaying, under a heart. Then all walk back to what they were doing. Nobody hugs inside the fire.
+  A friend lying in the hammock is never called: it stays where it is.
+- **Awake, and the only friend near is in the hammock:** the same as alone (nobody comes).
 - **Alone and awake:** it waves both arms and calls; nobody comes. It looks left and right under a
   "?", shrugs, then hugs itself, swaying happily under a heart.
 - A second click wins over the first. A reaction carries on through a join or a leave: the hug
@@ -101,11 +109,12 @@ Three. Frozen when nobody comes.
 
 - **Arriving:** the newcomer walks in from the nearest side to its place. The others walk from
   their old places to their new ones; those already in place turn to the newcomer and wave.
-  A walk-in takes about two to four seconds.
+  A walk-in takes one to five seconds, by the distance (about three seconds from the edge on a
+  three-day festival).
 - **Leaving (anyone, from any place):** the one who leaves turns to the camp and waves for almost
   a second, then walks off by the nearest side, still waving over its shoulder. If it was lying in
   the hammock it first gets out; if it was sitting it first hops up. The others walk to close the
-  gap and wave at it while it goes. The whole goodbye lasts about two seconds.
+  gap and wave at it while it goes. The whole goodbye lasts two to two and a half seconds.
 - **The last one leaving:** the same goodbye, alone, then the camp is empty and fully still.
 
 ## Before and after the festival
@@ -116,7 +125,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 ## What the characters hold or play with
 
 - A headtorch (a soft cone of light) for the lone friend while it looks for its tent.
-- A teapot and cups for the chai, and a pale stream while pouring.
+- A teapot and cups for the chai, and a pale stream while pouring. A second cup for the pourer
+  after the pour.
 - A stick to poke the fire; a burst of white sparks.
 - Marks over the heads: "z", "!", "?", a heart. Always below the festival bars.
 
@@ -157,23 +167,24 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 **Best moments to look at** (three-day festival unless said):
 - Nobody: any time.
-- Alone: 3.5 (jumps out of the wrong tent), 4.3 ("?"), 8.3 (found it), 11.6 (pets the cat),
+- Alone: 3.5 (jumps out of the wrong tent), 4 ("?"), 8.3 (found it), 11.6 (pets the cat),
   15 (asleep with "z").
 - Two: 4.2 (the pour), 5.6 (burnt hand "!"), 9 (clink and hug), 13.8 (sits on the feet),
   15.0 (kicked off), 16.2 (dazed "?").
-- Three to five: 2.2 (drum beat passed round), 6 (all drum), 10.6 (sparks, jump back), 16.5 (cheers).
+- Three to five: 2.2 (drum beat passed round), 5.5 (all drum), 10.6 (sparks, jump back), 16.5 (cheers).
 - Group of eight: 1 (chat), 8 (search), 9 (found "!"), 12.5 (group hug), 14.5 (topple).
 - Big group: twelve people on seven days at 12.5 (hug), six people on one day at 12.5.
-- Click: two people, click on person 0 at 14, look at 14.4 (falls out of the hammock); four people,
+- Click: two people, click on person 0 at 14, look at 14.3 (startled "!") and 15.5 (dazed "?"); four people,
   click on person 2 at 2, look at 4 (friends run in and hug); one person, click at 3, look at 6.8
   (self-hug).
 - Join: three people, the third joined at 4; look at 5.6.
 - Click across a join: click on person 0 at 3.8, the third joined at 4; look at 4.8.
 - Goodbye from the middle: three people, the second of four left at 4; look at 4.3, 4.9, 5.6.
-- Last goodbye: the only person left at 4; look at 4.3, 5.0, 5.8; empty and still at 6.6.
+- Last goodbye: the only person left at 4; look at 4.4, 5.4, 5.9; empty and still at 6.6.
+- Name bubble: four people at 5 with every bubble shown.
 
 **Cost** (three days): 34 to 35 draw calls at 8 people (picture 1, characters 29 to 30, moving parts
-4: river 1, fire 2, duck 1). 18 to 19 at 1 person, 24 to 26 at 4, 42 to 43 at 12. The still picture
+4: river 1, fire 2, duck 1). 18 to 20 at 1 person, 24 to 26 at 4, 42 to 43 at 12. The still picture
 takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), drawn once per change.
 
 **Known weak points:**
@@ -184,6 +195,12 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
 - A friend who leaves during a click hug starts its goodbye from its usual place, not from the hug.
 - Props in hand (cup, pot, headtorch) vanish when their holder leaves.
 - The friends who walk to new places after a change do not wave while walking.
+- The teapot by the fire stays in the still picture while the pourer carries its own: two pots
+  for a few seconds.
+- A friend who leaves while flying off the hammock (the kick) starts its goodbye from the ground,
+  a small drop.
+- If the sleeper is clicked out of the hammock, the sitter on its feet still flies off on cue.
+- The cat and the duck are small at real size (a few pixels); they read, but only on a second look.
 
 ## Change log
 
@@ -193,3 +210,8 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   swaying lantern; anyone who leaves now waves and walks off, the last one too; a click hug goes on
   through a join or a leave; the second friend now sits on the sleeper's feet and gets kicked off;
   a clearer drum beat; lighter smoke; quicker walk-ins. "As built" filled in.
+- 2026-12-11: verification. The lone friend now pets the cat from its side, so the cat shows. The
+  drum-together beat never rests: hands keep moving and the circle sways and nods as one (at four
+  people it used to freeze for a beat). A click no longer pulls a friend out of the hammock into a
+  hug. Description checked line by line: laundry line on every width, the stones and logs, the
+  lost friend waving back, walk-in and goodbye lengths, best moments and weak points corrected.
