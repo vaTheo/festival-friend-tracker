@@ -1,8 +1,8 @@
 // Festive full-page loader (003 T082, owner decision 2026-11-28): a sun rising over the mandala
-// covers the first load until the desktop scenes are ready, 5 s at most. It never takes the pointer,
-// and never shows on phone, under reduced motion or without WebGL (contracts/ui-delta.md).
+// covers the first load until the scenes are ready, 5 s at most, on every width since 006 T129. It
+// never takes the pointer, and never shows under reduced motion or without WebGL (contracts/ui.md).
 import { useCallback, useEffect, useId, useState, type TransitionEvent } from 'react'
-import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { MandalaWeb } from './Mandala'
 import { onScenesReady } from './page-ready'
 
@@ -16,20 +16,15 @@ const RAYS = Array.from({ length: 12 }, (_, i) => (i * 360) / 12)
 
 function wanted(): boolean {
   if (typeof window.matchMedia !== 'function' || typeof window.WebGL2RenderingContext === 'undefined') return false
-  return (
-    window.matchMedia(SCENES_QUERY).matches &&
-    !window.matchMedia(REDUCED_MOTION_QUERY).matches &&
-    performance.now() < LOADER_MAX_MS
-  )
+  return !window.matchMedia(REDUCED_MOTION_QUERY).matches && performance.now() < LOADER_MAX_MS
 }
 
 /** The loader's phase and the callback ending its fade. */
 export function usePageLoader(): [LoaderPhase, () => void] {
-  const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const [phase, setPhase] = useState<LoaderPhase>(() => (wanted() ? 'shown' : 'gone'))
-  // A live switch to reduced motion or a phone width drops it at once, fade included.
-  if (phase !== 'gone' && (!scenesOn || still)) setPhase('gone')
+  // A live switch to reduced motion drops it at once, fade included.
+  if (phase !== 'gone' && still) setPhase('gone')
   const gone = useCallback(() => setPhase('gone'), [])
 
   useEffect(() => {

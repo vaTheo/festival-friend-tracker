@@ -53,10 +53,12 @@ async function cellsShowingPixels(page: Page): Promise<string[]> {
     const header = sc.querySelector('[role=columnheader]')
     const top = header?.getBoundingClientRect().bottom ?? sc.getBoundingClientRect().top
     const bottom = sc.getBoundingClientRect().bottom
-    return [...sc.querySelectorAll<HTMLElement>('[role=cell][data-date]')]
+    const all = [...sc.querySelectorAll<HTMLElement>('[role=cell][data-date]')]
       .map((el, i) => ({ date: el.dataset.date ?? '', weekend: i % 7 >= 5, r: el.getBoundingClientRect() }))
       .filter(({ r }) => r.top >= top - 1 && r.bottom <= bottom + 1)
-      .map(({ date, weekend, r }) => ({ date, weekend, clip: { x: r.left + 16, y: r.bottom - 48, width: 96, height: 32 } }))
+    // One clip size for every cell, inside the narrowest one (a phone day is about 53 px, T129).
+    const width = Math.min(96, Math.floor(Math.min(...all.map(({ r }) => r.width))) - 16)
+    return all.map(({ date, weekend, r }) => ({ date, weekend, clip: { x: Math.ceil(r.left) + 8, y: Math.round(r.bottom) - 48, width, height: 32 } }))
   })
   const reference = new Map<boolean, Buffer>()
   const different: string[] = []
@@ -157,10 +159,8 @@ async function addFestivalSaves(page: Page) {
   expect((await storedData(page)).festivals.map((f) => f.name)).toContain('Garorock')
 }
 
-test.describe('robust scenes on desktop (reduced motion)', () => {
-  test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px; the phone project is checked below')
-  })
+// Both projects since T129 (FR-032): scenes run at every width.
+test.describe('robust scenes (reduced motion)', () => {
 
   // Given the browser asks for reduced motion (config default)
   // When the calendar shows Hellfest's week
@@ -322,11 +322,13 @@ test.describe('robust scenes on desktop (reduced motion)', () => {
   // Given scenes and the header mandala on screen
   // When the page is printed
   // Then neither the scene overlay nor the mandala is shown
-  test('print hides the scenes and the mandala', async ({ page }) => {
+  test('print hides the scenes and the mandala', async ({ page }, testInfo) => {
     await openApp(page)
     await scenesReady(page)
     await expect(overlay(page)).toBeVisible()
-    await expect(page.getByTestId('header-mandala')).toBeVisible()
+    // The header mandala is hidden under 700 px (f3-identity): the phone checks the overlay only.
+    const mandala = testInfo.project.name === 'desktop'
+    if (mandala) await expect(page.getByTestId('header-mandala')).toBeVisible()
     await page.emulateMedia({ media: 'print' })
     await expect(overlay(page)).toBeHidden()
     await expect(page.getByTestId('header-mandala')).toBeHidden()
@@ -348,11 +350,8 @@ test.describe('robust scenes on desktop (reduced motion)', () => {
   })
 })
 
-test.describe('robust scenes on desktop (motion allowed)', () => {
+test.describe('robust scenes (motion allowed)', () => {
   test.use({ reducedMotion: 'no-preference' })
-  test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
-  })
 
   // Given Hellfest's stage running under the pointer
   // When the tab is hidden, then shown again
@@ -472,16 +471,15 @@ test.describe('robust calendar on phone', () => {
 
   // Given a phone browser without WebGL
   // When the calendar is used
-  // Then scenes read off (engine never imported), the card opens, a festival saves, no side scroll
-  test('without WebGL everything works and the engine is never requested', async ({ page }) => {
-    const requests = trackSceneEngineRequests(page)
+  // Then scenes read unsupported and ready without a canvas, the card opens, a festival saves, no side scroll
+  test('without WebGL everything works', async ({ page }) => {
     await disableWebGL(page)
     await openApp(page)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'off')
+    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'unsupported')
     await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
+    await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
     await cardOpensFromBar(page)
     await addFestivalSaves(page)
-    expect(requests).toEqual([])
     const { scrollWidth, clientWidth } = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -491,8 +489,8 @@ test.describe('robust calendar on phone', () => {
 })
 
 // T082 (owner decision 2026-11-28, SC-011 note): a festive full-page loader covers the first load
-// until the scenes are ready, 5 s at most. It never takes the pointer and never shows on phone,
-// under reduced motion or once WebGL is known missing.
+// until the scenes are ready, 5 s at most. It never takes the pointer and never shows under reduced
+// motion or once WebGL is known missing; phones get it too since T129.
 const pageLoader = (page: Page) => page.getByTestId('page-loader')
 
 /** Call before `page.goto`: records on `window` whether the page loader was ever in the DOM. */
@@ -530,13 +528,10 @@ async function openWithEngineHeld(page: Page): Promise<() => Promise<void>> {
 const loaderSeen = (page: Page) =>
   page.evaluate(() => (window as Window & { __fftLoaderSeen?: boolean }).__fftLoaderSeen)
 
-test.describe('festive page loader on desktop (motion allowed)', () => {
+test.describe('festive page loader (motion allowed)', () => {
   test.use({ reducedMotion: 'no-preference' })
-  test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
-  })
 
-  // Given motion allowed on desktop, with the page clock paused so the scenes cannot draw yet
+  // Given motion allowed, with the page clock paused so the scenes cannot draw yet
   // When the calendar has mounted, then the scenes get ready
   // Then the busy sunrise loader covers the page without taking the pointer, then leaves
   test('the loader covers the first load, then leaves once the scenes are ready', async ({ page }) => {
@@ -600,32 +595,14 @@ test.describe('festive page loader on desktop (motion allowed)', () => {
 })
 
 test.describe('festive page loader stays away', () => {
-  // Given reduced motion (config default) on desktop, or a phone
+  // Given reduced motion (config default), desktop or phone
   // When the app opens and the scenes are ready
   // Then the loader never entered the DOM and nothing is busy
-  test('reduced motion and phone never show the loader', async ({ page }) => {
+  test('reduced motion never shows the loader', async ({ page }) => {
     await watchLoader(page)
     await openApp(page)
     await scenesReady(page)
     expect(await loaderSeen(page)).toBe(false)
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
-  })
-
-  test.describe('motion allowed', () => {
-    test.use({ reducedMotion: 'no-preference' })
-    test.beforeEach(({}, testInfo) => {
-      test.skip(testInfo.project.name !== 'phone', 'desktop with motion shows the loader (above)')
-    })
-
-    // Given a phone with motion allowed (scenes are off below 768 px)
-    // When the app opens
-    // Then the loader never entered the DOM and a bar opens its card
-    test('a phone never shows the loader, even with motion allowed', async ({ page }) => {
-      await watchLoader(page)
-      await openApp(page)
-      await scenesReady(page)
-      expect(await loaderSeen(page)).toBe(false)
-      await cardOpensFromBar(page)
-    })
   })
 })

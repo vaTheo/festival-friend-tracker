@@ -4,7 +4,8 @@ import { festivals, hellfestOnlyData, seed } from './fixtures'
 import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T070 (003 Story 5): the festival card stage (FR-032, R15, contracts/ui-delta "Festival card
-// stage"). The 003 rare gags were removed by 006 T108 (research R2).
+// stage"). The 003 rare gags were removed by 006 T108 (research R2). Since 006 T129 the card stage is
+// 220 px with the whole cast on both projects (FR-032, FR-033, R18).
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
@@ -69,11 +70,11 @@ async function expectGradientOnlyCard(page: Page) {
 }
 
 test.describe('Story 5 (003): festival card stage', () => {
-  // Given the desktop calendar with WebGL
+  // Given the calendar with WebGL, desktop or phone
   // When Théo opens Hellfest's card
-  // Then the heading and « Qui vient » are shown before the card stage reads ready, with its own canvas
-  test('desktop: the card information comes before the stage scene', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'the stage scene is desktop only')
+  // Then the heading and « Qui vient » are shown before the 220 px card stage reads ready, with its own
+  // canvas and both attendees (Théo and Sam)
+  test('the card information comes before the stage scene', async ({ page }) => {
     await seed(page, { webgl: true })
     await page.goto('/')
     await watchCardOrder(page)
@@ -88,36 +89,25 @@ test.describe('Story 5 (003): festival card stage', () => {
     await expect(cardStage(page).locator('canvas')).toHaveCount(1)
     // Two WebGL contexts at most: the calendar overlay and the card stage.
     expect(await page.locator('canvas').count()).toBeLessThanOrEqual(2)
-    expect((await cardStage(page).boundingBox())?.height).toBeCloseTo(160, 0)
+    expect((await cardStage(page).boundingBox())?.height).toBeCloseTo(220, 0)
+    await expect(cardStage(page)).toHaveAttribute('data-characters', '2')
   })
 
-  // Given the desktop calendar on a browser without WebGL
+  // Given a browser without WebGL, desktop or phone
   // When Théo opens Hellfest's card
   // Then the card stage is a ready gradient with no canvas, and nothing else is missing
-  test('desktop without WebGL: gradient card stage, ready at once', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'the phone project is checked below')
+  test('without WebGL: gradient card stage, ready at once', async ({ page }) => {
     await disableWebGL(page)
     await seed(page)
     await page.goto('/')
     await expectGradientOnlyCard(page)
   })
 
-  // Given the phone calendar
-  // When Théo opens Hellfest's card
-  // Then the card stage is a ready gradient with no canvas, and nothing else is missing
-  test('phone: gradient card stage, ready at once', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'phone', 'phone-only contract')
-    await seed(page)
-    await page.goto('/')
-    await expectGradientOnlyCard(page)
-  })
-
   // Given Hellfest stored with La baignade, then Hellfest on Automatique (FR-028: 4 days = Le festival vivant)
-  // When Théo opens its card on the desktop calendar
+  // When Théo opens its card from the calendar
   // Then the card stage shows the same effective scene as Hellfest's calendar stage (T118 review)
   for (const scene of ['swim', undefined] as const) {
-    test(`desktop: the card stage shows the calendar's scene (${scene ?? 'automatic'})`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'the calendar stages are desktop only')
+    test(`the card stage shows the calendar's scene (${scene ?? 'automatic'})`, async ({ page }) => {
       const stored = { ...hellfest, scene }
       await seed(page, { webgl: true, data: { ...hellfestOnlyData, festivals: [stored] } })
       await page.goto('/')

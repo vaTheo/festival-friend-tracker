@@ -152,14 +152,10 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
   return { stages, viewTop }
 }
 
-/**
- * Null until the first measure; afterwards the stages of the visible rows. `enabled` false
- * (below SCENES_QUERY) observes nothing and measures nothing.
- */
+/** Null until the first measure; afterwards the stages of the visible rows, at every width (006 T129). */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
   { festivals, people, attendance, onLayout }: StagesInput,
-  enabled: boolean,
 ): StagesLayout | null {
   const [layout, setLayout] = useState<StagesLayout | null>(null)
   const input = useRef<StagesInput>({ festivals, people, attendance, onLayout })
@@ -168,7 +164,7 @@ export function useStages(
 
   useEffect(() => {
     const scroller = scrollerRef.current
-    if (!enabled || !scroller) return
+    if (!scroller) return
     let frame = 0
     let shown: StagesLayout | null = null
     // A resized canvas must be redrawn even when every box stayed put (still mode has no loop).
@@ -214,7 +210,7 @@ export function useStages(
       mutations.disconnect()
       setLayout(null)
     }
-  }, [scrollerRef, enabled])
+  }, [scrollerRef])
 
   // Festival or people edits change casts, colours and ambiances even when no box moves.
   useEffect(() => {
@@ -228,14 +224,10 @@ export function useStages(
     const now = input.current
     // T083: a "Je viens" click reaches the scenes only once its label has painted; until then every
     // pass (the bar's new dot mutates the grid) still uses the previous attendance.
-    const attendanceOnly =
-      enabled &&
-      now.attendance !== attendance &&
-      now.festivals === festivals &&
-      now.people === people
+    const attendanceOnly = now.attendance !== attendance && now.festivals === festivals && now.people === people
     if (attendanceOnly) return afterPaint(apply)
     apply()
-  }, [festivals, people, attendance, onLayout, enabled])
+  }, [festivals, people, attendance, onLayout])
 
   return layout
 }

@@ -103,7 +103,7 @@ FullCalendar hashes its class names, so the look goes through its theme variable
   the cell backgrounds of `dayCellClass`, the weekday type scale in `dayHeaderInnerClass` (the theme
   sizes the inner element) and the popover surface.
 - `dayCellClass`: sand cells (`bg-background!`), `blush/20` on weekend days that no festival
-  covers, `scene-cell bg-transparent!` on covered days while scenes are on (desktop, `SCENES_QUERY`,
+  covers, `scene-cell bg-transparent!` on covered days (every width since 006 T129,
   research R8) so the scene shows through, and still `range-start` for the phone two-tap start, checked
   first. Covered days come from `coveredDays` in `src/domain/stage-layout.ts`; the callback is
   memoised on the range start, the covered days (memoised on the festivals) and `scenesOn`.

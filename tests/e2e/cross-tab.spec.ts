@@ -55,8 +55,7 @@ test.describe('cross-tab', () => {
   // T053, 006 T108: Given Hadra's stage shown in this tab (tab B), Léa coming
   // When tab A adds Théo to Hadra
   // Then the cast `scene-stage` of Hadra here draws two characters, without a reload
-  test('after a "Je viens" in tab A, the cast stage of that festival in tab B gains a character', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
+  test('after a "Je viens" in tab A, the cast stage of that festival in tab B gains a character', async ({ page }) => {
     await seed(page, { webgl: true })
     await page.goto('/')
     await expect(bars(page, festivals.hadra.id).first()).toBeAttached()

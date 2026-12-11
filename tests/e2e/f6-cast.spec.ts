@@ -66,12 +66,7 @@ async function toggle(page: Page, from: string, to: string) {
   await expect(dialog(page).getByRole('button', { name: to, exact: true })).toBeVisible()
 }
 
-function skipUnlessDesktop(projectName: string) {
-  test.skip(projectName !== 'desktop', 'scenes run from 768 px until US6 (T129 lifts this skip)')
-}
-
 test.describe('cast at rest (reduced motion)', () => {
-  test.beforeEach(({}, testInfo) => skipUnlessDesktop(testInfo.project.name))
 
   // Given festivals with 0, 1, 3, 12 and 15 attendees, each on one week row
   // When the scenes are ready
@@ -107,7 +102,6 @@ test.describe('cast at rest (reduced motion)', () => {
 // Motion allowed on the paused clock: frames and scene time advance only with `runFor` / `fastForward`.
 test.describe('cast changes (motion allowed)', () => {
   test.use({ reducedMotion: 'no-preference' })
-  test.beforeEach(({}, testInfo) => skipUnlessDesktop(testInfo.project.name))
 
   // Given a festival nobody comes to, alone on the calendar, motion allowed
   // When its stage is drawn, then hovered
@@ -235,20 +229,4 @@ test.describe('cast changes (motion allowed)', () => {
     expect(await castOf(page, one.id)).toEqual({ walking: null, characters: 0, attendees: 0, active: false })
     expect(await sceneState(page)).toBe('still')
   })
-})
-
-// Given the phone project (375 px), scenes off until US6 (T129)
-// When Théo presses « Je viens » then « Je ne viens plus » on a festival
-// Then the attendance toggles and no stage, canvas nor engine work appears
-test('phone: « Je viens » toggles with the scenes off', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'phone-only until T129')
-  const one = sized[1]
-  await seed(page, { webgl: true, data: castData([one], [0]) })
-  await page.goto('/')
-  await openCard(page, one.name)
-  await toggle(page, 'Je viens', 'Je ne viens plus')
-  await toggle(page, 'Je ne viens plus', 'Je viens')
-  await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'off')
-  await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
-  await expect(page.getByTestId('scene-stage')).toHaveCount(0)
 })

@@ -23,7 +23,7 @@ import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { SceneOverlay } from '@/features/scenes/SceneOverlay'
 import { hideStagesOf, markStagesDirty } from '@/features/scenes/useStages'
-import { SCENES_QUERY, TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
+import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { AttendeeBoardContext, createAttendeeBoard, useFestivalAttendees } from './attendee-board'
 import { FestivalBar, type FestivalBarProps } from './FestivalBar'
@@ -264,18 +264,17 @@ export function RollingCalendar({
   }, [])
 
   const covered = useMemo(() => coveredDays(festivals), [festivals])
-  const scenesOn = useMediaQuery(SCENES_QUERY)
   // Sand cells, blush weekends without festival; the phone's first tapped day keeps `range-start`.
-  // With scenes on, festival days are see-through so the scene behind shows (R8).
+  // Festival days are see-through at every width so the scene behind shows (R8, 006 T129).
   const dayCellClass = useCallback(
     (info: DayCellInfo) => {
       const date = toIsoDate(info.date)
       // `!`: the theme's unlayered today rule would otherwise repaint today's cell.
       if (date === rangeStart) return 'range-start bg-primary/15!'
       if (!covered.has(date)) return isWeekend(info.dow) ? 'bg-blush/20!' : 'bg-background!'
-      return scenesOn ? 'scene-cell bg-transparent!' : 'bg-background!'
+      return 'scene-cell bg-transparent!'
     },
-    [rangeStart, covered, scenesOn],
+    [rangeStart, covered],
   )
 
   const monthStartFormat = useMemo(() => ({ day: 'numeric', month: wide ? 'long' : 'short' }) as const, [wide])

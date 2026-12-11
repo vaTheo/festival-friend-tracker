@@ -44,9 +44,9 @@ test('Golden Hour fonts come from the bundle', async ({ page }) => {
 })
 
 // Given the seeded app served by the dev server
-// When the page loads until the scenes are ready (engine chunk loaded on desktop, scenes off on phone)
+// When the page loads until the scenes are ready (engine chunk loaded, desktop and phone since T129)
 // Then every request went to the same origin as baseURL (no CDN, no font service, no remote asset)
-test('every request from goto to scenes ready is same-origin', async ({ page, baseURL }, testInfo) => {
+test('every request from goto to scenes ready is same-origin', async ({ page, baseURL }) => {
   const origin = new URL(baseURL ?? '').origin
   await seed(page, { webgl: true })
   const urls = recordRequests(page)
@@ -54,7 +54,7 @@ test('every request from goto to scenes ready is same-origin', async ({ page, ba
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await scenesReady(page)
   expect(urls.length).toBeGreaterThan(0)
-  // Guard: on desktop the window must include the engine chunk, or the check proves nothing about it.
-  if (testInfo.project.name === 'desktop') expect(urls.some(isSceneEngineRequest)).toBe(true)
+  // Guard: the window must include the engine chunk, or the check proves nothing about it.
+  expect(urls.some(isSceneEngineRequest)).toBe(true)
   expect(urls.filter((url) => new URL(url).origin !== origin)).toEqual([])
 })

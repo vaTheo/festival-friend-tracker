@@ -184,18 +184,12 @@ async function pickLea(page: Page) {
 }
 
 /**
- * Puts `monday`'s week on the top row. Desktop: waits until each festival of `stages` has a stage
- * of that scene (any scene when null), so the capture is not taken on the previous scroll position's
- * markers. Phone: scenes stay off below 768 px, the same week is captured without any stage.
+ * Puts `monday`'s week on the top row and waits until each festival of `stages` has a stage of that
+ * scene (any scene when null), so the capture is not taken on the previous scroll position's markers.
  */
 async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
   await scrollToWeek(page, monday)
   await expect(page.getByTestId('calendar-month-label')).toHaveText(month)
-  if (test.info().project.name !== 'desktop') {
-    await scenesReady(page)
-    await expect(page.getByTestId('scene-stage')).toHaveCount(0)
-    return
-  }
   await expect
     .poll(async () => {
       const shown = await sceneStages(page)
@@ -476,7 +470,7 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // 003 Story 2 (T047): sky windows must sit inside their days, under bars and day chips, never
-  // over the weekday header. The phone captures the same weeks with scenes off.
+  // over the weekday header. The phone captures the same weeks with its narrower stages (T129).
   test('24 scenes in June', async ({ page }) => {
     await openApp(page)
     await showSceneWeek(page, '2027-06-07', 'juin 2027', [
@@ -500,10 +494,9 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // 006 T118: one capture per scene, Hellfest stored with that scene and five friends coming.
-  // Desktop only: the phone has no scene yet, its seven captures would be the same blank calendar.
+  // Both projects since T129: the phone shows the narrow width class of each scene.
   for (const scene of SCENE_KEYS) {
-    test(`26-${scene} scene with five people`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
+    test(`26-${scene} scene with five people`, async ({ page }) => {
       await openApp(page, { data: fiveFriendsAt(scene), me: 'p-0' })
       await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, scene]])
       await shoot(page, `26-scene-${scene}`)
@@ -514,8 +507,7 @@ test.describe('screenshots @screenshots', () => {
   test('27 scenes without WebGL', async ({ page }) => {
     await disableWebGL(page)
     await openApp(page)
-    const expected = test.info().project.name === 'desktop' ? 'unsupported' : 'off'
-    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', expected)
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'unsupported')
     await shoot(page, '27-scenes-no-webgl')
   })
 
@@ -523,9 +515,9 @@ test.describe('screenshots @screenshots', () => {
   test.describe('scenes animated', () => {
     test.use({ reducedMotion: 'no-preference' })
 
-    // T073 (Story 5): the card stage animated on desktop (the kind's card cap under the dates pill); phone
-    // keeps the sunset gradient only. Installed clock: the governor reads page time, so six busy
-    // workers cannot step the card scene down to 3 characters before the capture.
+    // T073 (Story 5): the 220 px card stage animated with the whole cast, desktop and phone (T129).
+    // Installed clock: the governor reads page time, so six busy workers cannot step the card scene
+    // down to still before the capture.
     test('31 card stage', async ({ page }) => {
       await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
@@ -535,16 +527,16 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
     })
 
-    // 006 R8: stages with friends animate without hover; the pointer rests on the first one (30 fps).
-    // Installed clock, as 31: on the real clock six busy workers could step the governor down to still.
+    // 006 R8: stages with friends animate without hover; on desktop the pointer rests on the first one
+    // (30 fps), a phone has no hover. Installed clock, as 31: on the real clock six busy workers could
+    // step the governor down to still.
     test('32 fifty festivals', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
       await seed(page, { webgl: true, clock: 'install', data: bigData(), me: 'p0' })
       await page.goto('/')
       await driveUntil(page, () => page.getByTestId('festival-bar').count().then((n) => n > 0), true)
       await driveUntil(page, async () => (await sceneStages(page)).length > 0, true)
       const [first] = await sceneStages(page)
-      await hoverStage(page, first.festivalId, first.segment)
+      if (testInfo.project.name === 'desktop') await hoverStage(page, first.festivalId, first.segment)
       await driveUntil(page, () => sceneState(page), 'running')
       await shootDriven(page, '32-fifty-festivals', () => page.clock.runFor(100))
     })
@@ -565,9 +557,9 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
     })
 
-    // 006 T120-T121: Sam clicked on Hellfest's stage, his reaction 0.4 s in, his name bubble above his head.
+    // 006 T120-T121: Sam clicked (tapped on the phone, T129) on Hellfest's stage, his reaction 0.4 s in,
+    // his name bubble above his head.
     test('35 scene click reaction', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
       await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
@@ -575,14 +567,15 @@ test.describe('screenshots @screenshots', () => {
       const sam = seedPeople.sam.id
       await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
       const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
-      await page.mouse.click(head.x, head.y)
+      if (testInfo.project.name === 'phone') await page.touchscreen.tap(head.x, head.y)
+      else await page.mouse.click(head.x, head.y)
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.reaction === sam), true)
       await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300))
     })
 
     // 006 T121: the mouse over Sam's head, no click: only the name bubble, over the bars' row.
     test('36 scene hover name', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
+      test.skip(testInfo.project.name !== 'desktop', 'hover is a fine-pointer gesture')
       await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
@@ -597,7 +590,7 @@ test.describe('screenshots @screenshots', () => {
     })
 
     // 006 T124: Hellfest's card under a date before the festival, the switch on "Avant"; then "Après" pressed
-    // and captured 150 ms into the 0.3 s cross-fade, and once it has settled (phone: the gradient stage only).
+    // and captured 150 ms into the 0.3 s cross-fade, and once it has settled.
     test('37 ambiance switch', async ({ page }) => {
       await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
@@ -611,23 +604,20 @@ test.describe('screenshots @screenshots', () => {
     })
 
     // T125 (SC-002, FR-024): "Avant" / "Pendant" / "Après" in two scenes' own decor, on the card and on
-    // the calendar. Twice the pixels: the 160 px card stage and Hellfest's calendar stages are also cut
-    // out on their own, so backpacks, tents and the sleeping pile's "z" read (phone: no scene yet, T129).
+    // the calendar. Twice the pixels: the 220 px card stage and Hellfest's calendar stages are also cut
+    // out on their own, so backpacks, tents and the sleeping pile's "z" read (both projects since T129).
     test.describe('ambiances per scene', () => {
       test.use({ deviceScaleFactor: 2 })
 
       for (const scene of ['swim', 'camp'] as const) {
         for (const [button, ambiance] of AMBIANCE_RADIOS) {
-          test(`40 ambiance ${scene} ${ambiance}`, async ({ page }, testInfo) => {
-            const desktop = testInfo.project.name === 'desktop'
+          test(`40 ambiance ${scene} ${ambiance}`, async ({ page }) => {
             const name = `40-ambiance-${scene}-${ambiance}`
             await seed(page, { webgl: true, clock: 'install', data: fiveFriendsAt(scene), me: 'p-0' })
             await page.goto('/')
             await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
-            if (desktop) {
-              await scrollToWeek(page, '2027-06-14')
-              await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id && s.scene === scene), true)
-            }
+            await scrollToWeek(page, '2027-06-14')
+            await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id && s.scene === scene), true)
             await openHellfest(page)
             const stage = dialog(page).getByTestId('card-stage')
             await dialog(page).getByRole('radio', { name: button }).click()
@@ -643,21 +633,20 @@ test.describe('screenshots @screenshots', () => {
             await page.keyboard.press('Escape')
             await expect(dialog(page)).toHaveCount(0)
             await shootDriven(page, `${name}-calendar`, () => page.clock.runFor(600), { large: false })
-            if (desktop) await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, ambiance) })
+            await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, ambiance) })
           })
         }
       }
     })
   })
 
-  // T082: the festive page loader, sun most of the way up over the mandala. Desktop only: the phone
-  // never shows it. The paused clock keeps the scenes from getting ready (no idle callback, no frame),
+  // T082: the festive page loader, sun most of the way up over the mandala, on both projects since
+  // T129. The paused clock keeps the scenes from getting ready (no idle callback, no frame),
   // so the loader stays; its CSS animations are paused at a fixed time, like the micro-animations.
   test.describe('page loader', () => {
     test.use({ reducedMotion: 'no-preference' })
 
     test('33 page loader', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
       await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       const loader = page.getByTestId('page-loader')
@@ -665,6 +654,7 @@ test.describe('screenshots @screenshots', () => {
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       await freezeAnimations(loader, LOADER_AT)
       await page.screenshot({ path: shotPath(page, '33-page-loader') })
+      if (testInfo.project.name !== 'desktop') return
       await page.setViewportSize(LARGE)
       await freezeAnimations(loader, LOADER_AT)
       await page.screenshot({ path: shotPath(page, '33-page-loader') })

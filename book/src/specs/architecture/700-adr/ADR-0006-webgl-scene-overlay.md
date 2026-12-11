@@ -37,7 +37,7 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   props from separate seeded streams, so the spec stream stays closed.
 - **Lazy `scene-engine` chunk.** `three` is imported only by `src/features/scenes/engine/**`,
   reached through one `import()` of `scene-engine.ts` after the first measure and an idle period,
-  and only at ≥ 768 px (`SCENES_QUERY`). `scripts/check-bundle.mjs` fails the build check when
+  at every width since 006 T129. `scripts/check-bundle.mjs` fails the build check when
   `three` enters the entry's static graph. `vite.config.ts` sets `optimizeDeps: { include: ['three'] }`
   so the dev server never re-optimises `three` mid-session (a reload that broke e2e runs).
 - **Still mode.** Under `prefers-reduced-motion: reduce` the engine draws each stage once at its
@@ -97,7 +97,9 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   stage with friends now moves on a 12 fps beat without hover; the 2.5 s intro, the sunrise and
   jump plays and the gags are gone.
 - **Context loss.** A restore builds every living stage again (no spec to rebuild from).
-- Phones still never download the engine until US6 lifts the 768 px gate (research R17).
+- Phones (006 T129, research R17): the 768 px gate is gone; phones download the engine and draw
+  the same scenes, a tap acting as a click, kept light by the narrow-stage rules (decor only under
+  90 px, cast in the card when no segment can hold it, R12).
 
 Details: [research.md R5–R11, R15, R19](../../../../../specs/003-golden-hour-design/research.md),
 [data-model.md "SceneSpec" and "Runtime state"](../../../../../specs/003-golden-hour-design/data-model.md),

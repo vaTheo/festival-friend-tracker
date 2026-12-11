@@ -1,7 +1,7 @@
 // The card stage's one warm scene engine (003 R15, perf pass G13/R5): opening a card, or going from
 // card to card, reuses one canvas and one WebGL context instead of creating, compiling and losing
-// a context each time. Never more than one card context, so the page keeps two at most.
-import type { DetailLevel } from '@/features/scenes/governor'
+// a context each time. Never more than one card context, so the page keeps two at most. The lease
+// ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
 import type { EngineMode, EngineState, SceneEngine } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 
@@ -23,8 +23,6 @@ interface Slot {
   engine: SceneEngine
   owner: CardOwner | null
   stages: SceneStage[]
-  /** Governor level reached: a stepped-down engine is not handed to the next card. */
-  level: DetailLevel
   /** The context was lost while a card used it: replaced once that card lets go. */
   lost: boolean
 }
@@ -63,12 +61,9 @@ function create(mod: EngineModule, mode: EngineMode): Slot {
   const engine = mod.createSceneEngine(canvas, {
     mode,
     onState: (state, ready) => ref.slot?.owner?.onState(state, ready),
-    onDetail: (level) => {
-      if (ref.slot) ref.slot.level = level
-    },
     prewarm: false,
   })
-  ref.slot = { canvas, engine, owner: null, stages: [], level: 0, lost: false }
+  ref.slot = { canvas, engine, owner: null, stages: [], lost: false }
   canvas.addEventListener('webglcontextlost', onLost)
   document.addEventListener('visibilitychange', onHidden)
   return ref.slot
@@ -101,8 +96,7 @@ function release(owned: Slot, owner: CardOwner) {
   owned.engine.setStages(owned.stages.map(parked), 0)
   owned.canvas.classList.remove(SHOWN_CLASS)
   owned.canvas.remove()
-  // A governor in still mode never steps back up: the next card starts animated, as before.
-  if (owned.lost || owned.level > 0) return disposeCardEngine()
+  if (owned.lost) return disposeCardEngine()
   idleTimer = window.setTimeout(disposeCardEngine, CARD_IDLE_MS)
 }
 

@@ -7,7 +7,7 @@ This delta is merged into the base contract in the batch that ships it. Labels a
 
 Merged into the base contract by T108 for the overlay states, `data-scene-detail` and the stage
 markers; the rows, phone, name bubble and `pick`/`heads` lines are merged by the tasks that ship them
-(T128, T129, T120, T121).
+(T128, T129, T120, T121); all merged (phones and the 220 px card stage by T129).
 
 - Week rows per page: 4 on desktop, 3 on phone (`max-width: 767px`); base contract line 21 changes.
 - Scenes on every width: the "Below 768 px: off" rule and the `SCENES_QUERY` gate are removed; the

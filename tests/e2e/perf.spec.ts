@@ -95,14 +95,15 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   await expect(bar(page, 'f3')).toBeVisible()
   // Scroll only once a scene animates under the pointer (desktop: stages with friends animate, the
   // hovered one at 30, 006 R8), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
-  // the stage under it animates at every step. Below 768 px the scenes stay off and the overlay says so.
+  // the stage under it animates at every step. A phone has no hover (T129): its stages with friends
+  // animate on the ambient beat while it scrolls, the narrow ones keeping the decor only.
+  await scenesReady(page)
   if (test.info().project.name === 'desktop') {
-    await scenesReady(page)
     const [first] = await sceneStages(page)
     await hoverStage(page, first.festivalId, first.segment)
     await hoveredSceneSettled(page)
   } else {
-    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'off')
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
     // The wheel scrolls what is under the pointer: put it on the calendar (desktop already is).
     const box = (await scroller(page).boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -110,11 +111,13 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
 
   // Scroll a week at a time for 3 months; each step shows its new weeks within 1 s.
   const steps: number[] = []
+  // One wheel notch per week row: rows are taller since 006 T128 (3 a page on phone), a fixed 96 px fell short of 3 months.
+  const week = await scroller(page).evaluate((el) => el.querySelector('[role=cell][data-date]')!.getBoundingClientRect().height)
   for (let step = 0; step < 13; step++) {
     const before = await scroller(page).evaluate((el) => el.scrollTop)
     steps.push(
       await timed(async () => {
-        await page.mouse.wheel(0, 96)
+        await page.mouse.wheel(0, week)
         await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(before)
       }),
     )
@@ -134,6 +137,10 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   })
   record('open card', open)
   expect(open).toBeLessThan(1000)
+
+  // The card stage's engine starts after the open animation (FR-032); a tap during that one-off warm-up
+  // waits for it (~0.7 s on SwiftShader, T129), so it is timed on its own and the toggle after it.
+  record('card stage ready', await timed(() => expect(page.getByTestId('card-stage')).toHaveAttribute('data-scenes-ready', 'true')))
 
   // "Je viens" toggles and the panel updates quickly too.
   const toggle = await timed(async () => {

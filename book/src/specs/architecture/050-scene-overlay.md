@@ -1,7 +1,7 @@
 # Scene Overlay
 
-Spec 003 Story 2 put a small WebGL scene behind each festival's day cells on desktop
-(≥ 768 px, `SCENES_QUERY`); feature 006 replaced those scenes with living scenes: one character per
+Spec 003 Story 2 put a small WebGL scene behind each festival's day cells on desktop;
+feature 006 replaced those scenes with living scenes: one character per
 friend who comes, playing together, walking in and out as attendance changes. This page records how
 the overlay is wired today; the decisions behind it are in
 `specs/003-golden-hour-design/research.md` (R5 to R11, R19) and `specs/006-living-scenes/research.md`
@@ -22,11 +22,10 @@ the overlay is wired today; the decisions behind it are in
 - `isolate` keeps the scroller's `z-10` inside the wrapper. Without it the scroller rose above
   FullCalendar's popover (portalled to `body`) and "+N" lists could no longer be clicked.
 - The theme's `--fc-classic-background` is left alone, so the popover and other theme surfaces
-  keep their fill. Day cells that a festival covers are `scene-cell bg-transparent!` while scenes
-  are on (`SCENES_QUERY`), so nothing paints between the section's sand and the canvas;
+  keep their fill. Day cells that a festival covers are `scene-cell bg-transparent!` at every
+  width, so nothing paints between the section's sand and the canvas;
   `bg-transparent!` rather than no class, or the theme's unlayered today rule would repaint today's
-  cell over the scene. `scene-cell` turns the day chip into a sand pill readable on the sky. Below
-  that width covered cells keep the sand (research R8).
+  cell over the scene. `scene-cell` turns the day chip into a sand pill readable on the sky (research R8).
 
 ## Pipeline
 
@@ -82,11 +81,12 @@ the overlay is wired today; the decisions behind it are in
 
 ## Engine loading and state
 
-- `SceneOverlay.tsx` starts `import('./engine/scene-engine')` at the first idle period once
-  scenes are on (`requestIdleCallback` with a 1500 ms timeout, fallback 200 ms), without waiting
-  for the first measure; the canvas and the engine are created only after that measure. Below
-  `SCENES_QUERY` the root says `off` / ready and nothing is requested.
-- The overlay owns `off`, `loading` and `unsupported`; the engine owns `running`, `still`,
+- `SceneOverlay.tsx` starts `import('./engine/scene-engine')` at the first idle period at
+  every width (`requestIdleCallback` with a 1500 ms timeout, fallback 200 ms), without waiting
+  for the first measure; the canvas and the engine are created only after that measure. The
+  768 px gate (`SCENES_QUERY`) and the `off` state were removed by 006 T129 (FR-032): phones run
+  the same overlay, tap path included (R10), the narrow-stage rules keeping them light (R12).
+- The overlay owns `loading` and `unsupported`; the engine owns `running`, `still`,
   `paused` and `lost` (data-model.md "Runtime state"). A failed import or a thrown
   `createSceneEngine` gives `unsupported` with ready `true`, final for the page load.
 - The canvas exists only once the chunk is loaded and mirrors the root's state and readiness.
@@ -424,27 +424,28 @@ receives it and clips it.
 
 ## Card stage
 
-`src/features/festival/CardStage.tsx` (Story 5, FR-032, research R15 "As built"): a 160 px
+`src/features/festival/CardStage.tsx` (Story 5, 006 FR-033, research R18 "As built"): a 220 px
 `card-stage` box (`aria-hidden`, `--sunset-gradient`) at the top of `FestivalCard`; the date range
 sits over it in a `bg-dusk/85` pill, outside the hidden box.
 
-- Desktop (`SCENES_QUERY`): after the sheet content's open animation (`getAnimations().finished`)
+- Every width (006 T129): after the sheet content's open animation (`getAnimations().finished`)
   and one rAF, it imports `scene-engine` and borrows the page's one warm card engine
   (`card-engine.ts`, `acquireCardEngine`): a module-level canvas and engine created on first use
   with `prewarm: false`, its canvas appended into the card box. It draws the festival's living
   stage (segment −1, a week wide, `castHere` true) with the whole cast, in the card's people
-  order, camera fit `freeHeight` 104 px (ground under the dates pill). The canvas fades in over
+  order, camera fit `freeHeight` 164 px (ground under the dates pill);
+  `data-characters` mirrors the cast size. The canvas fades in over
   `--dur-glow`; `data-scenes-ready` mirrors the engine's readiness.
 - Two contexts at most: the calendar overlay and the card. When the card unmounts (sheet closed,
   other festival) its lease is released: the canvas is detached and the stage parked off view, so
   the engine is `paused` (loop stopped, SC-010) but keeps its programs for the next card. The
-  engine is freed after 30 s idle (a new open cancels it), on a hidden tab while idle, on a lost
-  context, and after its governor went still (the next card then starts animated). A newer
+  engine is freed after 30 s idle (a new open cancels it), on a hidden tab while idle, and on a lost
+  context; the lease ignores the governor (R18), so a card keeps its whole cast. A newer
   owner takes the engine over; a stale release does nothing. The card follows reduced motion with
   `setMode`, and the sheet width through a `ResizeObserver`. A "Je viens" toggle (same lease and
   width, new cast) calls `setStages` after the next paint, so the label paints first (T083); the
   friend then walks in or says goodbye.
-- Phone: gradient only, no canvas, ready at once. Desktop without WebGL: the import or
+- Without WebGL: the import or
   `createSceneEngine` fails, the canvas is removed and ready turns `true` then (no probe context).
 
 ## Cast changes

@@ -19,8 +19,8 @@
 - Moving or stretching a bar works with a mouse only; on a phone, dates change through "Modifier".
 - FullCalendar re-renders every rendered week (about 105) on each drag state change: on the production build a drag step takes about 150 ms and a drop about 280 ms with 50 festivals (`npm run perf`). Rendering fewer weeks would make it faster but touches the rolling scroll ([ADR-0001](700-adr/ADR-0001-fullcalendar-rolling-day-grid.md)).
 - Out of scope for now: list or year view, search, filters, images, festival import.
-- Scenes are desktop only (≥ 768 px); phones get the Golden Hour palette, bars and animations
-  without scenes. A device without WebGL keeps the calendar with no scenes until the next reload.
+- Scenes run on phones too (006 T129), judged on emulated 375×812 captures until the owner checks
+  a real phone before release. A device without WebGL keeps the calendar with no scenes until the next reload.
 - Scene characters are procedural chibis (no models, no textures to download), capped per week row
   and lowered by the frame-time governor on slow machines.
 - One light palette: there is no dark or night theme.

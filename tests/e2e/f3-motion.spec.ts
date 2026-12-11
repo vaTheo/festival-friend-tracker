@@ -155,33 +155,33 @@ test.describe('Story 3 (003): micro-animations', () => {
     await expect(undo.locator('svg.animate-spin-once')).toHaveCount(1)
   })
 
+  // Given Hellfest's stage on screen with Théo and Sam, and identity Léa, not coming yet
+  // When Léa presses « Je viens »
+  // Then Hellfest's cast marker reads data-walking="in" with three characters, and not after ~2 s
+  //      (006 T108: the 003 jump became a walk-in; both projects since T129)
+  test('"Je viens" makes the new character walk in', async ({ page }) => {
+    // Hellfest alone, on screen at load: no scroll and no other stage to build (T093, < 15 s under six workers).
+    await seed(page, { clock: 'install', me: people.lea.id, data: hellfestOnlyData, webgl: true })
+    await page.goto('/')
+    await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
+    await driveUntil(page, () => hellfestCast(page), { walking: null, characters: 2 })
+
+    await page.getByRole('button', { name: /Hellfest/ }).first().focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
+    await dialog(page).getByRole('button', { name: 'Je viens' }).click()
+    await expect(dialog(page).getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
+    await driveUntil(page, () => hellfestCast(page), { walking: 'in', characters: 3 })
+
+    // Past the 2 s walk in one jump, then one step of frames to report it.
+    await page.clock.fastForward(2100)
+    await page.clock.runFor(100)
+    expect(await hellfestCast(page)).toEqual({ walking: null, characters: 3 })
+  })
+
   test.describe('desktop', () => {
     test.beforeEach(({}, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes and fine-pointer hover are desktop only')
-    })
-
-    // Given Hellfest's stage on screen with Théo and Sam, and identity Léa, not coming yet
-    // When Léa presses « Je viens »
-    // Then Hellfest's cast marker reads data-walking="in" with three characters, and not after ~2 s
-    //      (006 T108: the 003 jump became a walk-in)
-    test('"Je viens" makes the new character walk in', async ({ page }) => {
-      // Hellfest alone, on screen at load: no scroll and no other stage to build (T093, < 15 s under six workers).
-      await seed(page, { clock: 'install', me: people.lea.id, data: hellfestOnlyData, webgl: true })
-      await page.goto('/')
-      await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
-      await driveUntil(page, () => hellfestCast(page), { walking: null, characters: 2 })
-
-      await page.getByRole('button', { name: /Hellfest/ }).first().focus()
-      await page.keyboard.press('Enter')
-      await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
-      await dialog(page).getByRole('button', { name: 'Je viens' }).click()
-      await expect(dialog(page).getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
-      await driveUntil(page, () => hellfestCast(page), { walking: 'in', characters: 3 })
-
-      // Past the 2 s walk in one jump, then one step of frames to report it.
-      await page.clock.fastForward(2100)
-      await page.clock.runFor(100)
-      expect(await hellfestCast(page)).toEqual({ walking: null, characters: 3 })
+      test.skip(testInfo.project.name !== 'desktop', 'fine-pointer hover is desktop only')
     })
 
     // Given the calendar with a fine pointer

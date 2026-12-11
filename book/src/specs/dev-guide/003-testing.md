@@ -282,7 +282,7 @@ Depuis T061 (feature 003, SC-011) :
   (desktop 631 ms, phone 658 ms) recopiée de `perf-baseline.md`, mesurée sur le code T003 avec la
   même méthode et la même charge machine ;
 - avant la boucle de défilement et avant le glisser, le test survole une scène visible
-  (`hoverStage`, T090) et attend `data-scene-state="running"` en desktop (`off` sur phone, où les scènes ne tournent pas sous 768 px), et `data-scenes-ready`
+  (`hoverStage`, T090) et attend `data-scene-state="running"` (sur phone, sans survol, les scènes avec amis tournent au rythme ambiant ; T129), et `data-scenes-ready`
   avant le glisser : on mesure le geste sur des scènes qui tournent, pas le démarrage paresseux du
   moteur ;
 - si un budget casse, corriger la cause (passe de mesure, mémoïsation, gouverneur), jamais le

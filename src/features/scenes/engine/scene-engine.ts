@@ -23,7 +23,7 @@ import { CARD_PICK_RADIUS, pick, type PickedPerson, type SceneHead } from './pic
 import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
 import { STILL_TIME, type Scenario } from './scenario'
 
-/** States the engine reports; `off`, `loading` and `unsupported` belong to the overlay. */
+/** States the engine reports; `loading` and `unsupported` belong to the overlay. */
 export type EngineState = 'running' | 'still' | 'paused' | 'lost'
 export type EngineMode = 'running' | 'still'
 

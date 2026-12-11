@@ -1,12 +1,12 @@
 // Scene overlay of the calendar (contracts/ui.md "Festival scenes", 006 "Calendar"): the root always
-// mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage as an
+// mirrors the runtime state; at every width (006 T129) it loads the engine lazily and mirrors each stage as an
 // invisible marker for the tests (scene, cast segment, ambiance, walk, reaction). It sits behind the
 // scroller and never takes the pointer: the stage under the pointer is found from the scroller's own
 // pointer events (T090), and a press on a character is claimed there before the calendar sees it (R10).
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
-import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
 import { createLossHistory, type DetailLevel, type LossStep } from './governor'
 import type { EngineState, HoverEngine, StageMarks, StageStatuses } from './engine/scene-engine'
@@ -14,7 +14,7 @@ import { NameBubbles, type BubbleTarget, type HeadPoint } from './NameBubbles'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
-type SceneState = 'off' | 'loading' | 'unsupported' | EngineState
+type SceneState = 'loading' | 'unsupported' | EngineState
 
 interface SceneOverlayProps {
   scrollerRef: RefObject<HTMLElement | null>
@@ -100,7 +100,6 @@ const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambi
 }, sameMarker)
 
 export function SceneOverlay({ scrollerRef, festivals, people, attendance }: SceneOverlayProps) {
-  const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
   const [status, setStatus] = useState<Status>(LOADING)
@@ -161,16 +160,16 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     },
     [resolveHover, setHover, characterAtPointer],
   )
-  const layout = useStages(scrollerRef, { festivals, people, attendance, onLayout }, scenesOn)
+  const layout = useStages(scrollerRef, { festivals, people, attendance, onLayout })
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
   const stillRef = useRef(still)
   const measured = layout !== null
 
   // Download and evaluate the chunk at the first idle period, while the calendar lays out; the
-  // engine itself still waits for the first measure. Never below SCENES_QUERY (R7, R11).
+  // engine itself still waits for the first measure (R11).
   useEffect(() => {
-    if (!scenesOn || engineModule || status.state === 'unsupported') return
+    if (engineModule || status.state === 'unsupported') return
     let live = true
     const cancel = whenIdle(
       () => {
@@ -185,12 +184,12 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       live = false
       cancel()
     }
-  }, [scenesOn, engineModule, status.state])
+  }, [engineModule, status.state])
 
   // The canvas exists once the chunk is here and the grid measured; the engine lives as long as it.
   useLayoutEffect(() => {
     const canvas = canvasRef.current
-    if (!scenesOn || !engineModule || !canvas || gaveUp) return
+    if (!engineModule || !canvas || gaveUp) return
     try {
       engine.current = engineModule.createSceneEngine(canvas, {
         mode: stillRef.current ? 'still' : 'running',
@@ -217,7 +216,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       setStatus(LOADING)
       setDetail(0)
     }
-  }, [scenesOn, engineModule, measured, antialias, gaveUp, onLoss])
+  }, [engineModule, measured, antialias, gaveUp, onLoss])
 
   useLayoutEffect(() => {
     stillRef.current = still
@@ -228,7 +227,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   // Touch has no hover.
   useEffect(() => {
     const scroller = scrollerRef.current
-    if (!scenesOn || !scroller) return
+    if (!scroller) return
     const onMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
       pointer.current = { x: event.clientX, y: event.clientY }
@@ -254,14 +253,14 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       window.removeEventListener('resize', onResize)
       onLeave()
     }
-  }, [scenesOn, scrollerRef, resolveHover, setHover, characterAtPointer])
+  }, [scrollerRef, resolveHover, setHover, characterAtPointer])
 
   // R10 claim: capture listeners on the scroller run before FullCalendar's and React's. A press on a
   // character plays its reaction and stops this press's events (never preventDefault: native scroll
   // stays); any other press reaches the calendar untouched (FR-021).
   useEffect(() => {
     const scroller = scrollerRef.current
-    if (!scenesOn || !scroller) return
+    if (!scroller) return
     let claimed = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const showClicked = (next: BubbleTarget | null) => {
@@ -301,15 +300,15 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       for (const type of CLAIMED_EVENTS) scroller.removeEventListener(type, swallow, CAPTURE)
       clearTimeout(timer)
     }
-  }, [scenesOn, scrollerRef])
+  }, [scrollerRef])
 
-  const shown: Status = !scenesOn ? { state: 'off', ready: true } : gaveUp ? UNSUPPORTED : status
+  const shown: Status = gaveUp ? UNSUPPORTED : status
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
-  const withCanvas = scenesOn && measured && engineModule !== null && shown.state !== 'unsupported'
+  const withCanvas = measured && engineModule !== null && shown.state !== 'unsupported'
   const mirror = { 'data-scene-state': shown.state, 'data-scenes-ready': String(shown.ready) }
   // T082: the page loader leaves on the first ready (no fade when no scene can ever draw).
   useEffect(() => {
-    if (shown.ready) markScenesReady(shown.state === 'unsupported' || shown.state === 'off')
+    if (shown.ready) markScenesReady(shown.state === 'unsupported')
   }, [shown.ready, shown.state])
 
   return (

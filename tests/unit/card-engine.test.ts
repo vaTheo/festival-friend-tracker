@@ -1,6 +1,6 @@
 // The card stage's warm engine (003 R15, perf pass G13/R5): one canvas and one context reused from
 // card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
-// on a lost context and after a governor step down. The engine module is a fake: no WebGL in jsdom.
+// and on a lost context. The engine module is a fake: no WebGL in jsdom.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { SceneEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
@@ -145,15 +145,15 @@ describe('card engine', () => {
     expect(engines[1].disposed).toBe(true)
   })
 
-  // Given a card whose governor went to still mode (level 2)
-  // When it closes
-  // Then its engine is freed so the next card starts animated, as a fresh engine did
-  test('a stepped-down engine is not reused', () => {
+  // Given the card engine (006 R18: no governor coupling since T129)
+  // When a card closes
+  // Then the lease never listened to the governor and the engine stays warm for the next card
+  test('the card lease ignores the governor', () => {
     const mod = fakeModule()
     const lease = acquireCardEngine(mod, 'running', owner())
-    engines[0].opts.onDetail?.(2)
+    expect(engines[0].opts.onDetail).toBeUndefined()
     lease.release()
-    expect(engines[0].disposed).toBe(true)
+    expect(engines[0].disposed).toBe(false)
   })
 
   // Given StrictMode's mount, unmount, mount of one card, then a second card taking over an open one

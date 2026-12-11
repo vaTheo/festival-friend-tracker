@@ -105,7 +105,7 @@ describe('useStages publishing', () => {
     const onLayout = vi.fn()
     const ref = { current: scroller }
     const input = { festivals: [festival], people: [], attendance: [], onLayout }
-    const { result } = renderHook(() => useStages(ref, input, true))
+    const { result } = renderHook(() => useStages(ref, input))
     await frame()
     const first = result.current
     expect(first?.stages).toHaveLength(1)
@@ -128,7 +128,7 @@ describe('useStages publishing', () => {
     const ref = { current: scroller }
     const input = { festivals: [festival], people: [], attendance: [], onLayout }
     const { result } = renderHook(() => {
-      rendered = useStages(ref, input, true)
+      rendered = useStages(ref, input)
       return rendered
     })
     await frame()
@@ -148,7 +148,7 @@ describe('useStages publishing', () => {
     const ref = { current: scroller }
     const people: Person[] = [{ id: 'p1', name: 'Théo', color: '#3A86FF', updatedAt: OLD }]
     const base = { festivals: [festival], people, onLayout }
-    const { rerender } = renderHook(({ attendance }) => useStages(ref, { ...base, attendance }, true), {
+    const { rerender } = renderHook(({ attendance }) => useStages(ref, { ...base, attendance }), {
       initialProps: { attendance: [] as Attendance[] },
     })
     await frame()
@@ -175,7 +175,7 @@ describe('useStages publishing', () => {
       { festivalId: 'f-a', personId: 'p2', updatedAt: OLD },
       { festivalId: 'f-a', personId: 'p1', updatedAt: OLD },
     ]
-    renderHook(() => useStages({ current: scroller }, { festivals: [{ ...festival, scene: 'games' }], people, attendance, onLayout }, true))
+    renderHook(() => useStages({ current: scroller }, { festivals: [{ ...festival, scene: 'games' }], people, attendance, onLayout }))
     await frame()
     const [{ stages }] = onLayout.mock.calls[0] as [StagesLayout]
     expect(stages.map(({ scene, castHere, ambiance, cast }) => ({ scene, castHere, ambiance, ids: cast.map((m) => m.personId) }))).toEqual([
@@ -191,8 +191,8 @@ describe('useStages publishing', () => {
     const auto = vi.fn()
     const long = { ...festival, endDate: '2027-06-19' }
     const input = { people: [], attendance: [] }
-    renderHook(() => useStages({ current: scroller }, { ...input, festivals: [{ ...festival, scene: 'swim' }], onLayout: stored }, true))
-    renderHook(() => useStages({ current: scroller }, { ...input, festivals: [long], onLayout: auto }, true))
+    renderHook(() => useStages({ current: scroller }, { ...input, festivals: [{ ...festival, scene: 'swim' }], onLayout: stored }))
+    renderHook(() => useStages({ current: scroller }, { ...input, festivals: [long], onLayout: auto }))
     await frame()
     expect((stored.mock.calls[0][0] as StagesLayout).stages.map((x) => x.scene)).toEqual(['swim'])
     expect((auto.mock.calls[0][0] as StagesLayout).stages.map((x) => x.scene)).toEqual(['living-festival'])
@@ -215,7 +215,7 @@ describe('useStages publishing', () => {
       barBottoms: new Map([...two.barBottoms, ['2027-06-21', 282]]),
     }
     const long = { ...festival, endDate: '2027-06-21' }
-    renderHook(() => useStages({ current: scroller }, { festivals: [long], people: [], attendance: [], onLayout }, true))
+    renderHook(() => useStages({ current: scroller }, { festivals: [long], people: [], attendance: [], onLayout }))
     await frame()
     const [{ stages }] = onLayout.mock.calls[0] as [StagesLayout]
     expect(stages.map((s) => [s.box.segment, s.castHere])).toEqual([[0, true], [1, false]])
@@ -230,7 +230,7 @@ describe('useStages publishing', () => {
     const attendance: Attendance[] = [{ festivalId: 'f-a', personId: 'p1', updatedAt: OLD }]
     const other = { ...festival, id: 'f-b', startDate: '2027-09-01', endDate: '2027-09-02' }
     const ref = { current: scroller }
-    const { rerender } = renderHook(({ festivals }) => useStages(ref, { festivals, people, attendance, onLayout }, true), {
+    const { rerender } = renderHook(({ festivals }) => useStages(ref, { festivals, people, attendance, onLayout }), {
       initialProps: { festivals: [festival, other] },
     })
     await frame()
@@ -252,7 +252,7 @@ describe('useStages publishing', () => {
     // One input for every render: a new array would re-derive and hide the bug.
     const input = { festivals: [festival], people: [], attendance: [], onLayout: vi.fn() }
     const ref = { current: scroller }
-    renderHook(() => useStages(ref, input, true))
+    renderHook(() => useStages(ref, input))
     await frame()
     vi.setSystemTime(new Date(2027, 5, 15, 0, 1))
     markStagesDirty(scroller)
@@ -270,7 +270,7 @@ describe('useStages publishing', () => {
     // One input for every render: a new array would re-derive and hide the bug.
     const input = { festivals: [festival], people: [], attendance: [], onLayout: vi.fn() }
     const ref = { current: scroller }
-    renderHook(() => useStages(ref, input, true))
+    renderHook(() => useStages(ref, input))
     await frame()
     await act(async () => {
       vi.advanceTimersByTime(2 * 60_000)

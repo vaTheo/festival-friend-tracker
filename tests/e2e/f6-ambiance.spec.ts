@@ -25,7 +25,7 @@ async function openCard(page: Page) {
   await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
 }
 
-/** Ambiances of every Hellfest stage on the calendar (desktop only: no scenes below 768 px). */
+/** Ambiances of every Hellfest stage on the calendar (every width since T129). */
 async function calendarAmbiances(page: Page): Promise<string[]> {
   return (await sceneStages(page)).filter((s) => s.festivalId === hellfest.id).map((s) => s.ambiance)
 }
@@ -41,13 +41,11 @@ test.describe('Feature 006 US4: the ambiance', () => {
     // Given today is before, inside or after Hellfest
     // When its card opens
     // Then the card stage and the switch show the ambiance of the dates, and so does the calendar
-    test(`follows the dates (${label})`, async ({ page }, testInfo) => {
+    test(`follows the dates (${label})`, async ({ page }) => {
       await openApp(page, now)
-      if (testInfo.project.name === 'desktop') {
-        await scrollToWeek(page, WEEK)
-        await scenesReady(page)
-        await expect.poll(() => calendarAmbiances(page)).toEqual([ambiance, ambiance])
-      }
+      await scrollToWeek(page, WEEK)
+      await scenesReady(page)
+      await expect.poll(() => calendarAmbiances(page)).toEqual([ambiance, ambiance])
       await openCard(page)
       await expect(cardStage(page)).toHaveAttribute('data-ambiance', ambiance)
       await expect(radio(page, button)).toHaveAttribute('aria-checked', 'true')
@@ -59,7 +57,7 @@ test.describe('Feature 006 US4: the ambiance', () => {
   // Given today is before Hellfest
   // When "Après" is pressed in its card, the card closed, and the page reloaded
   // Then the card and the calendar showed "after" (only Hellfest, the others kept their dates), and the reload follows the dates again
-  test('the switch updates the card and the calendar, a reload resets it', async ({ page }, testInfo) => {
+  test('the switch updates the card and the calendar, a reload resets it', async ({ page }) => {
     await openApp(page, DATES[0].now)
     await openCard(page)
     await radio(page, 'Après').click()
@@ -71,13 +69,11 @@ test.describe('Feature 006 US4: the ambiance', () => {
     await radio(page, 'Après').click()
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
-    if (testInfo.project.name === 'desktop') {
-      await scrollToWeek(page, WEEK)
-      await scenesReady(page)
-      await expect.poll(() => calendarAmbiances(page)).toEqual(['after', 'after'])
-      const others = (await sceneStages(page)).filter((s) => s.festivalId !== hellfest.id).map((s) => s.ambiance)
-      expect(others).not.toContain('after')
-    }
+    await scrollToWeek(page, WEEK)
+    await scenesReady(page)
+    await expect.poll(() => calendarAmbiances(page)).toEqual(['after', 'after'])
+    const others = (await sceneStages(page)).filter((s) => s.festivalId !== hellfest.id).map((s) => s.ambiance)
+    expect(others).not.toContain('after')
     await page.reload()
     await expect(bars(page, hellfest.id).first()).toBeAttached()
     await openCard(page)
@@ -152,10 +148,8 @@ async function openDriven(page: Page) {
   await driveUntil(page, () => cardStage(page).getAttribute('data-scenes-ready'), 'true')
 }
 
-// T125 review: the 0.3 s cross-fade seen from outside the engine (calendar markers, desktop only).
+// T125 review: the 0.3 s cross-fade seen from outside the engine (calendar markers, both projects since T129).
 test.describe('Feature 006 US4: the cross-fade', () => {
-  test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'desktop', 'calendar scenes run from 768 px'))
-
   test.describe('motion allowed', () => {
     test.use({ reducedMotion: 'no-preference' })
 

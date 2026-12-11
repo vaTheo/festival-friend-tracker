@@ -1,14 +1,14 @@
-// Card stage (003 Story 5, FR-032, R15, contracts/ui-delta "Festival card stage"): a 160 px sunset box
-// at the top of the festival card. On desktop with WebGL the page's second scene engine, kept warm
-// between cards (card-engine.ts), draws the festival's living stage there, with its whole cast, once
-// the card has painted; phone or no WebGL keep the gradient.
+// Card stage (003 Story 5, 006 FR-033, R18, contracts/ui.md "Festival card"): a 220 px sunset box at
+// the top of the festival card. With WebGL, on every width (T129), the page's second scene engine, kept
+// warm between cards (card-engine.ts), draws the festival's living stage there, with its whole cast,
+// once the card has painted; without WebGL the gradient stays.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
 import { useAmbiance } from '@/features/scenes/ambiance-store'
-import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { acquireCardEngine, type CardLease } from './card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
@@ -20,9 +20,9 @@ interface CardStageProps {
 }
 
 // The box height (inline style) and the camera's stage bottom: one value for both.
-const STAGE_HEIGHT = 160
-// Camera fit height (R19 scaling rule): the ground under the dates pill, so the characters stand below it.
-const FREE_HEIGHT = 104
+const STAGE_HEIGHT = 220
+// Camera fit height (R19 scaling rule): the ground under the dates pill (56 px), so the characters stand below it.
+const FREE_HEIGHT = 164
 // data-model "Stage": the card stage is one more stage, a week wide, segment -1.
 const CARD_DAYS = 7
 const CARD_SEGMENT = -1
@@ -37,7 +37,6 @@ function afterOpenAnimation(el: HTMLElement): Promise<void> {
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 export function CardStage({ festival, attendees }: CardStageProps) {
-  const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const boxRef = useRef<HTMLDivElement>(null)
   const [lease, setLease] = useState<CardLease | null>(null)
@@ -61,7 +60,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
   useEffect(() => {
     const box = boxRef.current
-    if (!scenesOn || !box || engineModule || unsupported) return
+    if (!box || engineModule || unsupported) return
     let live = true
     afterOpenAnimation(box)
       .then(nextFrame)
@@ -71,12 +70,12 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     return () => {
       live = false
     }
-  }, [scenesOn, engineModule, unsupported])
+  }, [engineModule, unsupported])
 
   // Second WebGL context of the page (calendar + card, never more): borrowed while the card is open.
   useLayoutEffect(() => {
     const box = boxRef.current
-    if (!scenesOn || !engineModule || !box) return
+    if (!engineModule || !box) return
     let leased: CardLease
     try {
       leased = acquireCardEngine(engineModule, stillRef.current ? 'still' : 'running', {
@@ -93,7 +92,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
       setLease(null)
       setDrawn(false)
     }
-  }, [scenesOn, engineModule])
+  }, [engineModule])
 
   useLayoutEffect(() => {
     stillRef.current = still
@@ -128,8 +127,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     lease.setStages(stages)
   }, [lease, width, cast, ambiance, id, startDate, scene])
 
-  const withCanvas = scenesOn && engineModule !== null && !unsupported
-  const ready = withCanvas ? drawn : !scenesOn || unsupported
+  const ready = engineModule !== null && !unsupported ? drawn : unsupported
 
   return (
     <div
@@ -139,6 +137,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
       data-scenes-ready={String(ready)}
       data-scene={scene}
       data-ambiance={ambiance}
+      data-characters={cast.length}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"
     />

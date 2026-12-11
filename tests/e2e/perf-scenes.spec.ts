@@ -412,7 +412,7 @@ async function measureWindow(page: Page, browserCdp: CDPSession) {
 }
 
 test.beforeEach(async ({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px; the bench is desktop only')
+  test.skip(testInfo.project.name !== 'desktop', 'the bench is desktop only (owner laptop method, R23)')
 })
 
 type LoadSample = Record<string, number | null>

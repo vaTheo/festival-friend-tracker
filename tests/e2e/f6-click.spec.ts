@@ -65,8 +65,9 @@ async function missOnStage(page: Page): Promise<Point & { date: string }> {
   throw new Error('every probed point of the stage hits a character')
 }
 
+// T129: the mouse block runs on desktop, the tap block on the phone (FR-032, a tap acting as a click).
 function skipUnlessDesktop(projectName: string) {
-  test.skip(projectName !== 'desktop', 'scenes run from 768 px until US6 (T129 moves these to the phone)')
+  test.skip(projectName !== 'desktop', 'mouse clicks, drags and hover; the phone taps below')
 }
 
 test.describe('click on a character (desktop)', () => {
@@ -266,20 +267,94 @@ test.describe('click on a character (desktop)', () => {
   })
 })
 
-test.describe('tap on the calendar (phone, scenes off until T129)', () => {
+test.describe('tap on a character (phone)', () => {
   test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'phone tap path'))
 
-  // Given Léa coming to the Fête des clics, on a phone where scenes are still off
-  // When the user taps one of its days
-  // Then the two-tap range starts as before: nothing claims the tap
-  test('tapping a festival day starts the range as before', async ({ page }) => {
-    await seed(page, { webgl: true, data: clickData([people.lea]) })
-    await page.goto('/')
-    const cell = page.locator(`[data-calendar-scroller] [role=cell][data-date="2027-06-09"]`)
-    const box = (await cell.boundingBox())!
-    // The lower part of the cell: where a stage's characters stand.
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.85)
-    await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
-    await expect(cell).toHaveClass(/range-start/)
+  /** The two-tap range hint, read on the paused clock (FullCalendar answers a tap from a timer). */
+  const hintShown = (page: Page) => driveUntil(page, () => page.getByText('Choisis le dernier jour').count(), 1, 10)
+
+  // Given Léa alone on the Fête des clics stage, on a phone
+  // When the user taps her head
+  // Then her reaction plays, her name shows above her head and nothing opens (FR-019, FR-020)
+  test('tapping a character plays its reaction, shows its name and opens nothing', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.touchscreen.tap(lea.x, lea.y)
+    await driveUntil(page, () => reaction(page), people.lea.id)
+    const bubble = page.getByTestId('scene-name-bubble')
+    await expect(bubble).toHaveText(people.lea.name)
+    const box = (await bubble.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(lea.y)
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page.getByText('Choisis le dernier jour')).toHaveCount(0)
+  })
+
+  // Given Léa and Sam on the stage
+  // When the user taps Léa, then Sam while Léa's reaction plays
+  // Then the latest tap wins: Sam reacts and his name replaces hers
+  test('a second tap on another character wins', async ({ page }) => {
+    await openStage(page, [people.lea, people.sam])
+    const lea = await headOf(page, people.lea.id)
+    await page.touchscreen.tap(lea.x, lea.y)
+    await driveUntil(page, () => reaction(page), people.lea.id)
+    const sam = await headOf(page, people.sam.id)
+    await page.touchscreen.tap(sam.x, sam.y)
+    await driveUntil(page, () => reaction(page), people.sam.id)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.sam.name)
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+  // Given Léa on the stage
+  // When the user taps a spot of the stage no character covers
+  // Then the two-tap range starts on that day as before (FR-021), with no reaction
+  test('tapping elsewhere on the stage starts the range as before', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const miss = await missOnStage(page)
+    await page.touchscreen.tap(miss.x, miss.y)
+    await hintShown(page)
+    await expect(page.locator(`[role=cell][data-date="${miss.date}"]`)).toHaveClass(/range-start/)
+    expect(await reaction(page)).toBeNull()
+  })
+
+  // Given Léa's name shown by a tap
+  // When the user taps a spot no character covers
+  // Then the name leaves and the calendar gets the tap
+  test('a tap elsewhere clears the name bubble', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.touchscreen.tap(lea.x, lea.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+    const miss = await missOnStage(page)
+    await page.touchscreen.tap(miss.x, miss.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+    await hintShown(page)
+  })
+
+  // Given Léa on the stage
+  // When the user taps the festival bar above her
+  // Then its card opens as before (a bar is never claimed)
+  test('a tap on the bar over a character stage opens the card', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const bar = page.locator(`[data-testid="festival-bar"][data-festival-id="${clickFest.id}"]`).first()
+    const box = (await bar.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(dialog(page).getByRole('heading', { name: clickFest.name })).toBeVisible()
+  })
+
+  // Given reduced motion on a phone
+  // When the user taps a character
+  // Then only its name shows: no reaction plays (FR-037)
+  test.describe('reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+    test('a tap shows the name bubble and plays no reaction', async ({ page }) => {
+      await seed(page, { clock: 'install', webgl: true, data: clickData([people.lea]) })
+      await page.goto('/')
+      await driveUntil(page, async () => (await sceneHeads(page)).length, 1)
+      const lea = await headOf(page, people.lea.id)
+      await page.touchscreen.tap(lea.x, lea.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+      expect(await reaction(page)).toBeNull()
+      await expect(dialog(page)).toHaveCount(0)
+    })
   })
 })
