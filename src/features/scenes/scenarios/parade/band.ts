@@ -5,9 +5,9 @@
 // and they start again. Every state is a pure function of (bounds, time, clicks); click reactions fold
 // over the clicks, each starting from the state the earlier ones give at its click time.
 import * as THREE from 'three'
-import { arc, clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, timeline } from '@/domain/motion'
+import { arc, bump, clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, timeline } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
-import { bump, centreX, halfUsable, handPoint, isNarrow, marchFace, turnTo, type IndexedClick, type Place } from './common'
+import { centreX, halfUsable, handPoint, isNarrow, marchFace, turnTo, type IndexedClick, type Place } from './common'
 
 // ---------------------------------------------------------------- solo ----------
 
@@ -74,7 +74,7 @@ function soloReact(b: Bounds, t: number, tau: number, start: SoloState): SoloSta
   let drum: SoloState['drum']
   if (tau < 0.35) {
     const u = tau / 0.35
-    drum = { x: lerp(d0.x, xa, u), y: lerp(d0.y, DRUM_R, u) + 0.28 * bump(u), z: dz, rot: d0.rot - dir * 0.8 * u }
+    drum = { x: lerp(d0.x, xa, u), y: lerp(d0.y, DRUM_R, u) + 0.28 * bump(0, 1, u), z: dz, rot: d0.rot - dir * 0.8 * u }
   } else if (tau < 2.35) {
     const u = clamp((tau - 0.35) / 1.5)
     const x = xa + dir * L * (1 - (1 - u) * (1 - u))
@@ -99,7 +99,7 @@ function soloReact(b: Bounds, t: number, tau: number, start: SoloState): SoloSta
   if (tau < 2.8) {
     const u = (tau - 2.35) / 0.45
     const belly = bellyPoint(v3, pickPlace)
-    return { place: pickPlace, phase: 'pick', tau, drum: { x: lerp(xe, belly.x, u), y: lerp(DRUM_R, belly.y, u) + 0.15 * bump(u), z: lerp(dz, belly.z, u), rot: endRot * (1 - u) }, stride: 0, away: 1, crash: 0 }
+    return { place: pickPlace, phase: 'pick', tau, drum: { x: lerp(xe, belly.x, u), y: lerp(DRUM_R, belly.y, u) + 0.15 * bump(0, 1, u), z: lerp(dz, belly.z, u), rot: endRot * (1 - u) }, stride: 0, away: 1, crash: 0 }
   }
   const u = easeInOut((tau - 2.8) / (SOLO_D - 2.8))
   const base = soloBase(b, t)

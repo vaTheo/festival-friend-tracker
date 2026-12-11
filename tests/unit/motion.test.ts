@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  TAU, angleTo, arc, circle, clamp, clickCount, clickPhase, easeInOut, lastAnyClick, lastClick, lerp, lerpAngle,
+  TAU, angleTo, arc, bump, circle, clamp, clickCount, clickPhase, easeInOut, lastAnyClick, lastClick, lerp, lerpAngle,
   mixSpot, pingpong, seg, smoothstep, timeline, wrap, wrapAngle, yawTo,
 } from '@/domain/motion'
 
@@ -29,6 +29,13 @@ describe('motion helpers', () => {
   it('wrap stays in [0, m)', () => {
     expect(wrap(-1, 4)).toBe(3)
     expect(wrap(9, 4)).toBe(1)
+  })
+
+  it('bump is a half sine from a to b, exactly 0 outside', () => {
+    expect(bump(2, 4, 3)).toBe(1)
+    expect(bump(0, 1, 0.25)).toBeCloseTo(Math.SQRT1_2)
+    // Exactly 0 at and past both ends (sin(PI) is not): a reaction that is over leaves no trace.
+    for (const x of [-1, 2, 4, 9]) expect(bump(2, 4, x)).toBe(0)
   })
 
   it('seg is the clamped progress of x between a and b', () => {

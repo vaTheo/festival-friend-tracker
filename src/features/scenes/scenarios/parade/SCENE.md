@@ -109,6 +109,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - The alley stays clear: everything tall stands at the back or at the side edges. The flowers in front are kept low so the feet of the front row always show.
 - Checked against the brief and the test page on 2026-12-11: nobody means a fully still picture, the same moment always gives the same picture (also across joins, leaves, the last goodbye and clicks), exactly one character per person except during a goodbye, nobody off stage at one, three and seven days up to twelve people.
 - Verified again on 2026-12-11 by someone who did not build it: the sixteen checks of the scene test suite pass, and about 260 frames (clicks at one, two, four and eight people, the snack, joins, leaves and the last goodbye, at one, three and seven days) show nothing in the bars band.
+- Review fixes on 2026-12-11: clicks on the first, middle and last person at one, two, four, eight and thirteen people, walk-ins and goodbyes at one, two, three, six and thirteen people, all at one, three and seven days, keep everyone on stage and every mark and the baton under the bars; the empty alley is checked still at every size. After a click the duo's march pauses and its gag starts over, so it does not pick up where it would have been.
 
 ## Ideas not used yet
 
@@ -128,7 +129,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   `group.ts` (where everyone stands and the walk of a people change), `band.ts` and `band-pose.ts`
   (one-person band and baton duo), `dragon.ts` and `dragon-pose.ts` (the dragon's path and its
   poles, links, head and tail), `props.ts`, `decor.ts` (still picture and the three moving parts),
-  `common.ts`, `state.ts`. Test: `tests/unit/scenes/parade.test.ts`. Not yet shown in the calendar
+  `common.ts`, `state.ts`. Test: `tests/unit/scenes/parade.test.ts` (its harness in
+  `parade-harness.ts`). Not yet shown in the calendar
   (T118 wires the scenes).
 - **What changed from the prototype.**
   - Stage sizes are width classes: the prototype's one-day stage is a narrow stage, its seven-day

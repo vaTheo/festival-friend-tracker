@@ -1,10 +1,10 @@
 // La parade, posing the one-person band and the baton duo (spike scenarios/parade.ts updateSolo and
 // updateDuo): the states of band.ts on the characters, the drum, cymbals and baton, and the marks.
 import * as THREE from 'three'
-import { easeInOut, TAU, timeline, type TimedClick } from '@/domain/motion'
+import { bump, easeInOut, TAU, timeline, type TimedClick } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { duoState, MARCH_CADENCE, SOLO_CRASH, soloBase, soloState } from './band'
-import { bump, showMark, type IndexedClick } from './common'
+import { showMark, type IndexedClick } from './common'
 import { grow, settle, WALK_S } from './group'
 import type { BandProps, ParadeState } from './state'
 
@@ -43,7 +43,7 @@ export function poseSolo(state: ParadeState, band: BandProps, time: number, clic
       c.armL.rotation.x = 0
       c.armR.rotation.x = 0
       c.armsUp(0.97)
-      c.head.rotation.x = -0.25 * bump(tl.u)
+      c.head.rotation.x = -0.25 * bump(0, 1, tl.u)
       if (tl.u < 0.85) showMark(marks.bang, b, c.headWorld(v))
     }
   } else if (st.phase === 'startle') {
@@ -58,7 +58,7 @@ export function poseSolo(state: ParadeState, band: BandProps, time: number, clic
     if (st.drum) c.lookAt(st.drum.x, st.drum.z + 0.5)
   } else {
     const u = (st.tau - 2.35) / 0.45
-    c.lean(0.75 * bump(u))
+    c.lean(0.75 * bump(0, 1, u))
     c.armL.rotation.x = -1.3
     c.armR.rotation.x = -1.3
   }
@@ -90,8 +90,8 @@ function poseReaction(state: ParadeState, react: NonNullable<ReturnType<typeof d
     th.head.rotation.x = tau < catchAt ? -0.3 : 0
   } else if (tau < 2.8) {
     const k = (tau - 1.2) / 1.6
-    th.lean(0.8 * bump(k))
-    th.armL.rotation.x = -0.6 * bump(k)
+    th.lean(0.8 * bump(0, 1, k))
+    th.armL.rotation.x = -0.6 * bump(0, 1, k)
     showMark(marks.heart, b, th.headWorld(v), 0.75, 0.3)
   }
   if (kind === 'bang' && tau > 0.15 && tau < 0.8) showMark(marks.bang, b, th.headWorld(v))
@@ -104,7 +104,7 @@ function poseGag(state: ParadeState, step: number, u: number, since: number, spi
   switch (step) {
     case 1:
       drumArms(d, time)
-      th.squash(0.12 * bump(u))
+      th.squash(0.12 * bump(0, 1, u))
       return spin
     case 2:
       drumArms(d, time)
@@ -113,7 +113,7 @@ function poseGag(state: ParadeState, step: number, u: number, since: number, spi
       if (u >= 0.65) th.lookAt(drummer.x, drummer.z)
       return Math.PI / 2 + 3 + (since - 1.2) * 11
     case 3:
-      d.squash(0.3 * bump(u)).tilt(0.3 * bump(u)).armsOut(0.6)
+      d.squash(0.3 * bump(0, 1, u)).tilt(0.3 * bump(0, 1, u)).armsOut(0.6)
       showMark(marks.bang, b, d.headWorld(v), 0.35)
       th.armL.rotation.x = -2.2
       th.armR.rotation.x = -2.2
@@ -134,8 +134,8 @@ function poseGag(state: ParadeState, step: number, u: number, since: number, spi
     }
     case 5: {
       const pick = u / 0.35
-      if (u < 0.35) d.lean(0.7 * bump(pick)).reach('R', 0.6 * bump(pick))
-      else d.armsUp(0.75 * bump((u - 0.35) / 0.65), 'R')
+      if (u < 0.35) d.lean(0.7 * bump(0, 1, pick)).reach('R', 0.6 * bump(0, 1, pick))
+      else d.armsUp(0.75 * bump(0.35, 1, u), 'R')
       return Math.PI / 2 + Math.max(0, u - 0.35) * 14
     }
     default:
@@ -171,7 +171,7 @@ export function poseDuo(state: ParadeState, band: BandProps, time: number, click
   const k = drumGrow(state, band, time)
   band.drum.scale.setScalar(k)
   // The drummer's click: a huge crash, the cymbals swell over its head for a moment.
-  const crash = st.react?.kind === 'bang' ? 1 + 1.2 * bump(st.react.tau / 0.5) : 1
+  const crash = st.react?.kind === 'bang' ? 1 + 1.2 * bump(0, 0.5, st.react.tau) : 1
   for (const cymbal of band.cymbals) cymbal.scale.setScalar(1.5 * crash * k)
   band.drum.visible = true
   if (band.stick) {

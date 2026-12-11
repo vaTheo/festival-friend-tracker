@@ -32,9 +32,8 @@ export const actOf = (n: number): Act => (n <= 1 ? 'solo' : n === 2 ? 'duo' : n 
 export const family = (a: Act) => (a === 'chase' ? 'dragon' : a)
 export const isBand = (a: Act) => a === 'solo' || a === 'duo'
 
-/** The spike's one-day (narrow) and seven-day (wide) stages are width classes here (R12). */
+/** The spike's one-day (narrow) stage is a width class here (R12). */
 export const isNarrow = (b: Bounds) => b.widthClass === 'narrow'
-export const isWide = (b: Bounds) => b.widthClass === 'wide'
 
 export const centreX = (b: Bounds) => (b.left + b.right) / 2
 export const halfUsable = (b: Bounds) => (b.right - b.left) / 2
@@ -51,8 +50,6 @@ export const turnSoft = (dx: number, dz: number, k = 0.5) => {
 }
 /** Facing while marching along x (v > 0: right); passes through the camera at the turn, never snaps. */
 export const marchFace = (v: number) => (Math.PI / 2) * 0.65 * clamp(3 * v, -1, 1)
-/** 0..1..0 over u in [0, 1], 0 outside. */
-export const bump = (u: number) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u))
 /** Camera-side arm for a facing (facing right shows the left arm). */
 export const cameraSide = (face: number): Side => (face > 0 ? 'L' : 'R')
 

@@ -6,9 +6,9 @@
 // slowly; every lap the head runs, the dragon stretches, the head bites its own tail, holds it a
 // moment, then lets go and the tail runs off. Narrow 6+: a zigzag in place that bunches up. A click:
 // that carrier trips, the back half stops (gap grows) then runs to catch up; its front link drops.
-import { clamp, easeInOut, smoothstep, TAU, timeline } from '@/domain/motion'
+import { bump, clamp, easeInOut, smoothstep, TAU, timeline } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
-import { bump, centreX, halfUsable, isNarrow, turnSoft, type IndexedClick, type Place } from './common'
+import { centreX, halfUsable, isNarrow, turnSoft, type IndexedClick, type Place } from './common'
 import { stallXs } from './decor'
 
 export const SPEED = 0.9
@@ -179,7 +179,7 @@ export function carrierS(loop: Loop, n: number, i: number, t: number, clicks: re
     if (c.index >= n || c.time > t || c.index > i) continue
     const tau = t - c.time
     gap = Math.max(gap, gapAt(tau))
-    if (c.index === 0) pile = Math.max(pile, 0.45 * bump(tau / CLICK_D))
+    if (c.index === 0) pile = Math.max(pile, 0.45 * bump(0, CLICK_D, tau))
   }
   if (loop.zig > 0) return 0.6 * t - i * 0.35 - gap
   return h.s - i * loop.spacing * h.squeeze * (1 - pile) - gap
@@ -219,7 +219,7 @@ export function dropAt(n: number, i: number, t: number, clicks: readonly Indexed
 /** How much carrier i is tripping (0..1..0 over the stop; max over its clicks, so a second click never snaps). */
 export function tripWeight(i: number, t: number, clicks: readonly IndexedClick[]): number {
   let w = 0
-  for (const c of clicks) if (c.index === i && c.time <= t) w = Math.max(w, bump((t - c.time) / GAP_STOP))
+  for (const c of clicks) if (c.index === i && c.time <= t) w = Math.max(w, bump(0, GAP_STOP, t - c.time))
   return w
 }
 

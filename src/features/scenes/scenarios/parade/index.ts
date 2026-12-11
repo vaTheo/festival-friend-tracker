@@ -177,6 +177,7 @@ function update(state: ParadeState, time: number, all: readonly TimedClick[]) {
 /**
  * A dragon carrier's goodbye: it lets go of its pole with a hop, waves at the group, then steps out to
  * the front lane and walks off along it (never through the dragon). Fast enough to be gone inside a farewell.
+ * Not kit.goodbye: it walks off along its own row, straight through the dragon's poles and fabric.
  */
 function frontExit(c: Character, from: Place, time: number, at: number, b: Bounds): void {
   const s = time - at

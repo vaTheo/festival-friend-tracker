@@ -26,6 +26,12 @@ export const lerp = (a: number, b: number, u: number) => a + (b - a) * u
 /** Progress of x between a and b, clamped to [0, 1]. */
 export const seg = (a: number, b: number, x: number) => clamp((x - a) / (b - a))
 
+/** 0..1..0, a half sine as x goes from a to b; exactly 0 outside (sin(PI) is not), so an ended reaction leaves no trace. */
+export function bump(a: number, b: number, x: number): number {
+  const u = seg(a, b, x)
+  return u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0
+}
+
 /** 0 below e0, 1 above e1, smooth in between. */
 export function smoothstep(e0: number, e1: number, x: number): number {
   const u = seg(e0, e1, x)
