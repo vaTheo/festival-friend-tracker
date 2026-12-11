@@ -3,6 +3,7 @@
  * the 17 items, the picker's choice rows and the pure reading of a stored outfit. No React, no storage.
  */
 import { COLOR_NAMES, PERSON_COLORS, type PersonColor } from './palette'
+import type { Outfit } from './types'
 
 export type ItemPlace = 'head' | 'face' | 'hand' | 'hands' | 'back' | 'waist' | 'wrists'
 
@@ -51,11 +52,6 @@ export type OutfitRow = 'shirt' | 'item'
 export const ACCESSORY_CHOICES: readonly string[] = ['none', ...ITEM_KEYS]
 export const SHIRT_CHOICES: readonly string[] = ['own', ...PERSON_COLORS, 'bare']
 
-export interface OutfitValues {
-  shirt: string
-  item: string
-}
-
 export interface ResolvedOutfit {
   /** Hex, or null for a topless torso. */
   shirt: string | null
@@ -63,7 +59,7 @@ export interface ResolvedOutfit {
 }
 
 /** What a person without a stored outfit wears, and the picker's starting draft (FR-012). */
-export const NO_OUTFIT: OutfitValues = { shirt: 'own', item: 'none' }
+export const NO_OUTFIT: Outfit = { shirt: 'own', item: 'none' }
 
 const isItemKey = (value: string): value is ItemKey => (ITEM_KEYS as readonly string[]).includes(value)
 
@@ -86,7 +82,7 @@ export function stepChoice(choices: readonly string[], value: string, delta: 1 |
   return choices[((to % choices.length) + choices.length) % choices.length]
 }
 
-export function resolveOutfit(person: { color: string; outfit?: OutfitValues }): ResolvedOutfit {
+export function resolveOutfit(person: { color: string; outfit?: Outfit }): ResolvedOutfit {
   const { shirt, item: stored } = person.outfit ?? NO_OUTFIT
   return {
     shirt: shirt === 'bare' ? null : (paletteHex(shirt) ?? person.color),

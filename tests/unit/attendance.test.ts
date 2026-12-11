@@ -25,7 +25,7 @@ const festival = (id: string): Festival => ({
 })
 
 const data: AppData = {
-  version: 3,
+  version: 4,
   festivals: [festival('f1'), festival('f2')],
   people: [
     { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },

@@ -12,7 +12,7 @@ import { callsOf } from '../support/fake-transport'
 
 const TOKEN = 'c'.repeat(64)
 const local: AppData = {
-  version: 3,
+  version: 4,
   festivals: [festival('f-local', 'Local')],
   people: [{ id: 'p-local', name: 'Théo', color: '#2563EB', updatedAt: OLD }],
   attendance: [{ festivalId: 'f-local', personId: 'p-local', updatedAt: OLD }],
@@ -202,7 +202,7 @@ describe('submitCode on the fake server', () => {
   // When a code is entered
   // Then "storage" without any server call: the token could not be kept
   test('read-only store: storage error, no call', async () => {
-    const d = setup({ data: { ...emptyDoc(), version: 4 } as unknown as AppData })
+    const d = setup({ data: { ...emptyDoc(), version: 5 } as unknown as AppData })
     expect(await d.engine.submitCode(CODE)).toEqual({ error: 'storage' })
     expect(d.transport.calls).toEqual([])
   })

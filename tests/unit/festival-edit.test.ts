@@ -30,7 +30,7 @@ const festival = (id: string): Festival => ({
 })
 
 const data: AppData = {
-  version: 3,
+  version: 4,
   festivals: [festival('f1'), festival('f2')],
   people: [
     { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
@@ -111,7 +111,7 @@ describe('store.updateFestival / store.deleteFestival', () => {
     expect(store.deleteFestival('f1')).toBe(false)
     expect(store.getState().data).toEqual(data)
 
-    const newer = createAppStore(new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...data, version: 4 }) }), now)
+    const newer = createAppStore(new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...data, version: 5 }) }), now)
     expect(newer.updateFestival('f1', edited)).toBe(false)
     expect(newer.deleteFestival('f1')).toBe(false)
   })

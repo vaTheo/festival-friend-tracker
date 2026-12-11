@@ -202,3 +202,95 @@ describe('stored document', () => {
     expect(Object.keys(result.data?.festivals[0] ?? {})).not.toContain('scene')
   })
 })
+
+// Feature 007 (data-model.md "Validation summary", research R3): `Person.outfit` is tolerant. It
+// never invalidates a person, keeps what a newer app wrote, and never leaves an explicit undefined key.
+describe('person outfit', () => {
+  const person = people[0]
+
+  // Given a stored person without outfit
+  // When it is parsed
+  // Then no `outfit` key comes out (plain character)
+  test('a person without outfit parses with no outfit key', () => {
+    const parsed = personSchema.parse(person)
+    expect(parsed).toEqual(person)
+    expect(Object.keys(parsed)).not.toContain('outfit')
+  })
+
+  test('keeps a known outfit, shirt first then item', () => {
+    const parsed = personSchema.parse({ ...person, outfit: { item: 'elf-hat', shirt: 'bare' } })
+    expect(parsed.outfit).toEqual({ shirt: 'bare', item: 'elf-hat' })
+    expect(Object.keys(parsed.outfit ?? {})).toEqual(['shirt', 'item'])
+  })
+
+  // Given an outfit that is not an object
+  // When the person is parsed
+  // Then the person stays valid, with no outfit key
+  test.each([[5], ['elf-hat'], [null], [[]], [['own', 'none']], [true]])('outfit %j reads as absent, no key left', (outfit) => {
+    const result = personSchema.safeParse({ ...person, outfit })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(person)
+    expect(Object.keys(result.data ?? {})).not.toContain('outfit')
+  })
+
+  test.each([
+    [{ shirt: 3, item: 'chai' }, { shirt: 'own', item: 'chai' }],
+    [{ shirt: '#2563EB', item: null }, { shirt: '#2563EB', item: 'none' }],
+    [{}, { shirt: 'own', item: 'none' }],
+    [{ shirt: 'x'.repeat(41), item: 'y'.repeat(41) }, { shirt: 'own', item: 'none' }],
+    [{ shirt: 'x'.repeat(40), item: 'y'.repeat(40) }, { shirt: 'x'.repeat(40), item: 'y'.repeat(40) }],
+  ])('known keys %j read as %j', (outfit, expected) => {
+    expect(personSchema.parse({ ...person, outfit }).outfit).toEqual(expected)
+  })
+
+  // Given an item or a shirt this version does not know (newer app)
+  // When the person is parsed
+  // Then the values are kept as they are: display maps them, data never changes (FR-015)
+  test('keeps an unknown item and a hex outside the palette', () => {
+    const outfit = { shirt: '#123456', item: 'jetpack' }
+    expect(personSchema.parse({ ...person, outfit }).outfit).toEqual(outfit)
+  })
+
+  test('keeps extra string keys of at most 40 chars, drops the others', () => {
+    const outfit = {
+      shirt: 'own',
+      item: 'none',
+      feet: 'boots',
+      long: 'z'.repeat(41),
+      edge: 'e'.repeat(40),
+      count: 3,
+      nested: { a: 'b' },
+      list: ['a'],
+      empty: null,
+    }
+    expect(personSchema.parse({ ...person, outfit }).outfit).toEqual({
+      shirt: 'own',
+      item: 'none',
+      feet: 'boots',
+      edge: 'e'.repeat(40),
+    })
+  })
+
+  test('keeps at most 16 extra keys, the first ones', () => {
+    const extras = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i}`, `v${i}`]))
+    const parsed = personSchema.parse({ ...person, outfit: { shirt: 'own', item: 'none', ...extras } })
+    expect(Object.keys(parsed.outfit ?? {})).toEqual(['shirt', 'item', ...Array.from({ length: 16 }, (_, i) => `k${i}`)])
+  })
+
+  // Given a document whose people carry good, odd and broken outfits
+  // When it is parsed
+  // Then every person is valid; only the broken outfit is gone
+  test('an outfit never makes a document invalid', () => {
+    const result = appDataSchema.safeParse({
+      version: 4,
+      festivals: [],
+      people: [
+        { ...people[0], outfit: { shirt: 'bare', item: 'poi' } },
+        { ...people[1], outfit: 'broken' },
+      ],
+      attendance: [],
+    })
+    expect(result.success).toBe(true)
+    expect(result.data?.people).toEqual([{ ...people[0], outfit: { shirt: 'bare', item: 'poi' } }, people[1]])
+  })
+})

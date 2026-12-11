@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { isValidIsoDate } from './dates'
 import { isPaletteColor } from './palette'
 import { SCENE_KEYS, type SceneKey } from './scene-pick'
-import type { Person } from './types'
+import type { Outfit, Person } from './types'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const COLOR = /^#[0-9A-Fa-f]{6}$/
@@ -163,7 +163,43 @@ const personV1Schema = z.object({
   color,
 })
 
-export const personSchema = personV1Schema.extend({ updatedAt: z.iso.datetime() })
+/** Longest outfit value and most extra keys kept (007 data-model.md "Outfit"): room for a newer app, not for junk. */
+const OUTFIT_TEXT_MAX = 40
+const OUTFIT_EXTRA_MAX = 16
+
+const isOutfitText = (value: unknown): value is string => typeof value === 'string' && value.length <= OUTFIT_TEXT_MAX
+
+/** Known keys first, then the first 16 extra string values of a newer app; anything else is dropped. */
+function keepOutfitExtras({ shirt, item, ...extra }: { shirt: string; item: string; [key: string]: unknown }): Outfit {
+  const kept = Object.entries(extra).filter((entry): entry is [string, string] => isOutfitText(entry[1]))
+  return { shirt, item, ...Object.fromEntries(kept.slice(0, OUTFIT_EXTRA_MAX)) }
+}
+
+/**
+ * A stored outfit (FR-015, research R3): any short string is kept, even an item this version does not
+ * know, so a save never erases it; display maps unknown values, data is never changed by display.
+ */
+export const outfitSchema = z
+  .looseObject({
+    shirt: z.string().max(OUTFIT_TEXT_MAX).catch('own'),
+    item: z.string().max(OUTFIT_TEXT_MAX).catch('none'),
+  })
+  .transform(keepOutfitExtras)
+
+/** Drops an explicit `outfit: undefined` left by `.catch` (zod 4 keeps the key), like `withoutAutoScene`. */
+function withoutAbsentOutfit<T extends { outfit?: Outfit }>(person: T): T {
+  if (person.outfit !== undefined || !('outfit' in person)) return person
+  const { outfit: _absent, ...rest } = person
+  return rest as T
+}
+
+export const personSchema = personV1Schema
+  .extend({
+    updatedAt: z.iso.datetime(),
+    // Tolerant: a broken outfit reads as none; it never invalidates the person (a pull would skip it).
+    outfit: outfitSchema.optional().catch(undefined),
+  })
+  .transform(withoutAbsentOutfit)
 
 const sameName = (a: string, b: string) =>
   a.trim().localeCompare(b.trim(), 'fr', { sensitivity: 'accent' }) === 0
@@ -193,7 +229,8 @@ const attendanceV1Schema = z.object({
 export const attendanceSchema = attendanceV1Schema.extend({ updatedAt: z.iso.datetime() })
 
 /**
- * The stored document (version 3; version 2 has the same shape, without any `scene`). Unknown fields are dropped. The version is
+ * The stored document (version 4; versions 2 and 3 have the same shape, without any `outfit`, and 2 without
+ * any `scene`). Unknown fields are dropped. The version is
  * checked by the store before parsing; orphan and duplicate attendance rows are
  * cleaned by the store, not rejected here.
  */

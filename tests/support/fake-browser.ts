@@ -84,7 +84,7 @@ export function festivalUpsert(f: Festival): Change {
   return { kind: 'festival', key: `festival:${id}`, id, updatedAt, deleted: false, data }
 }
 
-export const emptyDoc = (): AppData => ({ version: 3, festivals: [], people: [], attendance: [] })
+export const emptyDoc = (): AppData => ({ version: 4, festivals: [], people: [], attendance: [] })
 
 export interface DeviceOptions {
   data?: AppData
