@@ -19,7 +19,7 @@ description: "Task list for feature 007 character outfits"
 
 ## Phase 1: Setup
 
-- [ ] T137 {sonnet} Rebase `007-character-outfits` onto the final `006-living-scenes` (spec commits only, no conflict expected), then record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration).
+- [x] T137 {sonnet} Rebase `007-character-outfits` onto the final `006-living-scenes` (spec commits only, no conflict expected), then record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration).
 - [ ] T138 {sonnet} Constitution amendment (plan step 0, owner D81 approved shirts in any of the 12 colours): through the `speckit-constitution` procedure amend principle V in `.specify/memory/constitution.md` (a person MAY dress their own character's shirt in any palette colour; dots, bars and name bubbles keep `Person.color`), Sync Impact Report, version 3.0.0 → 3.1.0. No code.
 
 ---
@@ -122,3 +122,4 @@ Phase 7: T163 and T165 at once.
 ## Notes
 
 - Session calls to list in the final report (owner may change them): constitution V amendment, invitation placement (button beside the identity button, link on "me"'s People line), saving the plain look counts as choosing, scenes look barer at release until people dress up, top hat and bandana kept as items, SC-004 compared in the same run.
+- T137 baseline (rebased onto final `006-living-scenes`, no conflict, 5 commits replayed; `npm ci` needed in the worktree): typecheck clean; `npm run test` 78 files, 1373 tests passed, 0 failed (31 s); `npm run e2e` (--workers=2, ports 5186/6186) 415 passed, 81 skipped, 0 failed (19.8 min under machine load).
