@@ -12,7 +12,7 @@ function festivalChange(f: Festival): Change {
 }
 
 function personChange(p: Person): Change {
-  return { kind: 'person', key: `person:${p.id}`, id: p.id, updatedAt: p.updatedAt, deleted: false, data: { name: p.name, color: p.color } }
+  return { kind: 'person', key: `person:${p.id}`, id: p.id, updatedAt: p.updatedAt, deleted: false, data: { name: p.name, color: p.color, ...(p.outfit && { outfit: p.outfit }) } }
 }
 
 function pairChange(a: Pick<Attendance, 'festivalId' | 'personId'>, updatedAt: string, coming: boolean): Change {
