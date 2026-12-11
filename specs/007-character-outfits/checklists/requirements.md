@@ -31,4 +31,4 @@
 
 ## Notes
 
-- Session calls to confirm with the owner in the final report: one item per body place; top hat and bandana kept; surprise look for people who never chose; hand items set aside during two-hand acts.
+- Owner answers D81 applied 2026-12-11: one item per person from all 17, shirt choices confirmed, no outfit until chosen (plus an invitation, FR-021), hand items set aside, colours kept for recognition.

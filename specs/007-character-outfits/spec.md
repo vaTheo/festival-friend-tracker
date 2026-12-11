@@ -15,28 +15,37 @@
 
 ### Session 2026-12-11 (session calls, owner may revisit)
 
-- One item per body place, not one item in total: head, face, hand, back, waist, wrists. With 15 items over six places, a person can wear the elf hat and hold a totem at the same time. Every place can be empty.
+- Superseded by D81 below (was: one item per body place).
 - The shirt has three kinds of choice: "Ma couleur" (the person's colour, the default), one of the 12 app colours, or "Torse nu".
 - The top hat and the bandana that characters wear today stay in the head list, so nobody loses a look they had.
-- A person who never opened the picker keeps a surprise look drawn from the new item list, fixed for that person, so the scenes stay varied without anyone doing anything.
+- Superseded by D81 below (was: a surprise look for people who never chose).
+
+### Session 2026-12-11 (owner answers, D81)
+
+- One item per person in total, chosen from all 17 items: "No one item per person is fine, ppl can chose from all items".
+- Shirt: "Ma couleur", one of the 12 app colours, or "Torse nu": "YES".
+- People who never choose get no outfit: a plain character in their own colour, no item. "PPl that does not chose get no outfit, they must chose". The random accessories characters wear today (crown, bandana, top hat, fringe) go away; the app invites each person to dress their character, without blocking anything.
+- Hand items are set aside during two-hand acts: "ok".
+- Dots, bars and name bubbles keep each person's colour: "yes ok".
+- The research notes in `research-notes/` were written before D81 and assume one item per place and a surprise look: D81 replaces both.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Dress up my character (Priority: P1)
 
-A friend opens the character picker for their person. A large preview of their character stands in the middle, moving gently. One row per feature (shirt, head, face, hand, back, waist, wrists) shows the current choice by name, with a left arrow and a right arrow. Pressing an arrow switches to the previous or next choice, and the preview changes at once. "Enregistrer" saves the outfit; "Annuler" leaves it unchanged.
+A friend opens the character picker for their person. A large preview of their character stands in the middle, moving gently. Two rows, "Haut" (shirt) and "Accessoire" (the one item, or "Rien"), show the current choice by name, with a left arrow and a right arrow. Pressing an arrow switches to the previous or next choice, and the preview changes at once. "Enregistrer" saves the outfit; "Annuler" leaves it unchanged.
 
 **Why this priority**: it is the whole feature: without the picker nobody can choose anything.
 
-**Independent Test**: open the picker for Théo, switch the head row to the elf hat and the shirt row to "Torse nu", save, and check that the preview, then every scene with Théo, show the elf hat and the bare torso.
+**Independent Test**: open the picker for Théo, switch the "Accessoire" row to the elf hat and the shirt row to "Torse nu", save, and check that the preview, then every scene with Théo, show the elf hat and the bare torso.
 
 **Acceptance Scenarios**:
 
-1. **Given** the picker is open, **When** the person presses the right arrow of the head row three times, **Then** the row shows the third head item by its French name and the preview wears it.
-2. **Given** the head row shows the last item, **When** the person presses the right arrow, **Then** the row wraps to "Rien" (nothing), and the left arrow from "Rien" wraps to the last item.
+1. **Given** the picker is open, **When** the person presses the right arrow of the "Accessoire" row three times, **Then** the row shows the third item by its French name and the preview wears it.
+2. **Given** the "Accessoire" row shows the last item, **When** the person presses the right arrow, **Then** the row wraps to "Rien" (nothing), and the left arrow from "Rien" wraps to the last item.
 3. **Given** changes in the picker, **When** the person presses "Annuler" or closes the picker, **Then** nothing is saved and every scene keeps the previous outfit.
 4. **Given** changes in the picker, **When** the person presses "Enregistrer", **Then** the outfit is saved, the picker closes, and every scene where that person appears shows the new outfit within one second, without reloading.
-5. **Given** the picker is open, **When** the person presses "Au hasard", **Then** every row takes a random choice and the preview shows it; nothing is saved until "Enregistrer".
+5. **Given** the picker is open, **When** the person presses "Au hasard", **Then** both rows take a random choice and the preview shows it; nothing is saved until "Enregistrer".
 
 ---
 
@@ -85,7 +94,7 @@ The outfit belongs to the person, like their name and colour: it is saved on the
 **Acceptance Scenarios**:
 
 1. **Given** a joined group, **When** an outfit is saved on one device, **Then** the other devices show it after their next sync.
-2. **Given** data saved before this feature, **When** the app opens it, **Then** every person keeps their surprise look and nothing is lost or rewritten until someone saves an outfit.
+2. **Given** data saved before this feature, **When** the app opens it, **Then** every person shows as a plain character in their own colour with no item, and nothing is lost or rewritten until someone saves an outfit.
 3. **Given** two devices change the same person's outfit offline, **When** both sync, **Then** the latest save wins, as for names and colours today.
 
 ---
@@ -110,8 +119,9 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 - A person is deleted while their picker is open: the picker closes without saving.
 - Reduced motion: the preview stands still in a neutral pose; items do not swing or bounce; choices still change at once.
 - No WebGL: the picker shows the choice names and a short plain-text description instead of the preview; saving still works.
-- 13 or more people all wearing wings and totems on one stage: the stage stays readable and within the frame budget.
+- 13 or more people all wearing wings or totems on one stage: the stage stays readable and within the frame budget.
 - An outfit saved by a newer version of the app with an unknown item: the unknown item is shown as "Rien" and kept unchanged in the data.
+- A person with no outfit yet: plain character in their own colour; the invitation to dress it shows (FR-021) but nothing is blocked.
 - Same item chosen by everyone: allowed; the name bubble tells people apart.
 - Topless characters: a plain cartoon torso in the character's skin tone, nothing more.
 
@@ -119,18 +129,18 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 
 ### Functional Requirements
 
-- **FR-001**: Each person MUST have an outfit made of a shirt choice and one choice per body place (head, face, hand, back, waist, wrists); every place MUST accept "Rien".
+- **FR-001**: Each person MUST have an outfit made of a shirt choice and at most one item, chosen from all 17 items of FR-003, or "Rien".
 - **FR-002**: The shirt choice MUST be one of: "Ma couleur" (the person's colour, default), one of the 12 app colours, or "Torse nu".
-- **FR-003**: The item lists MUST be, by place: head — elf hat ("Bonnet de lutin"), mushroom hat ("Chapeau champignon"), bucket hat ("Bob à motifs"), flower crown ("Couronne de fleurs"), LED cat ears ("Oreilles de chat lumineuses"), alien antennae ("Antennes d'alien"), top hat ("Haut-de-forme"), bandana ("Bandana"); face — kaleidoscope glasses ("Lunettes kaléidoscope"); hand — totem ("Totem"), glowing poi ("Poi lumineux"), chai cup ("Tasse de chaï"), didgeridoo ("Didgeridoo"); back — wings ("Ailes de fée"), unicorn backpack ("Sac licorne"); waist — flamingo ring ("Bouée flamant rose"); wrists — glow-stick bracelets ("Bracelets fluo").
-- **FR-004**: The picker MUST show a live preview of the character and one row per feature with the current choice's French name, a previous arrow and a next arrow; arrows MUST wrap around.
+- **FR-003**: The items MUST be (French name, the body place it attaches to): "Bonnet de lutin" (head), "Chapeau champignon" (head), "Bob à motifs" (head), "Couronne de fleurs" (head), "Oreilles de chat lumineuses" (head), "Antennes d'alien" (head), "Haut-de-forme" (head), "Bandana" (head), "Lunettes kaléidoscope" (face), "Totem" (hand), "Poi lumineux" (hands), "Tasse de chaï" (hand), "Didgeridoo" (hands), "Ailes de fée" (back), "Sac licorne" (back), "Bouée flamant rose" (waist), "Bracelets fluo" (wrists). The "Accessoire" row cycles through them in this order, then "Rien".
+- **FR-004**: The picker MUST show a live preview of the character and two rows, "Haut" and "Accessoire", each with the current choice's French name, a previous arrow and a next arrow; arrows MUST wrap around.
 - **FR-005**: Every change in the picker MUST show on the preview within 100 ms; nothing MUST be saved before "Enregistrer".
-- **FR-006**: The picker MUST offer "Au hasard" (random choice for every row, not saved), "Enregistrer" and "Annuler"; closing the picker any other way MUST behave like "Annuler".
+- **FR-006**: The picker MUST offer "Au hasard" (random shirt and item, not saved), "Enregistrer" and "Annuler"; closing the picker any other way MUST behave like "Annuler".
 - **FR-007**: The picker MUST open from a "Personnage" button on each person of the People screen and from "Mon personnage" in the identity menu.
 - **FR-008**: A saved outfit MUST show on that person's character in every scene, ambiance and stage size, in the calendar and in the festival card, within one second and without reload.
 - **FR-009**: Items MUST follow the body in every pose (dance, walk, swim, sleep pile, lifts, falls) and MUST never float detached or cover the festival bar band.
 - **FR-010**: Items MUST have their own small motion where described: elf hat tip and bell swing, antennae bounce, wings flap, poi spin during solos, chai cup sipped in quiet moments, didgeridoo played in Le camp's drum circle; LED ears and glow-stick bracelets glow in the "after" ambiance; reduced motion MUST stop these motions.
 - **FR-011**: When an act needs both hands, a hand item MUST be set aside (planted, hung or tucked) for that act and come back after; the act MUST read as before.
-- **FR-012**: A person who never saved an outfit MUST keep a surprise look drawn from FR-003's lists, fixed for that person (same on every device and every reload).
+- **FR-012**: A person who never saved an outfit MUST show as a plain character: shirt in their own colour, no item. The seeded random accessories of features 003 and 006 MUST be removed.
 - **FR-013**: The attendance dots, festival bars and name bubbles MUST keep each person's own colour whatever the outfit; "Ma couleur" MUST follow a later change of the person's colour.
 - **FR-014**: The outfit MUST be stored with the person and shared through the existing group sync with the same "latest save wins" rule as the person's name and colour.
 - **FR-015**: Data saved before this feature MUST open unchanged; an unknown item MUST show as "Rien" and be kept as it was in the data.
@@ -139,12 +149,12 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 - **FR-018**: Without WebGL the picker MUST still list and save choices, without the preview.
 - **FR-019**: Visible texts MUST be French; colours MUST come from the app's design tokens.
 - **FR-020**: Each scene's `SCENE.md` MUST say how hand items are handled in its acts.
+- **FR-021**: While the person the app identifies as "me" has no saved outfit, the identity button and that person's line on the People screen MUST show a small invitation ("Habille ton personnage") that opens the picker; it MUST never block any other action and MUST disappear once an outfit is saved.
 
 ### Key Entities
 
-- **Outfit**: belongs to one person. Shirt choice ("Ma couleur", one of the 12 app colours, or "Torse nu") and one item or "Rien" for each place: head, face, hand, back, waist, wrists. Absent until the person first saves; then shared with the group like the rest of the person.
-- **Item**: one of the 17 wearable things of FR-003, with its place, French name and its small motion.
-- **Surprise look**: the outfit shown for a person with no saved outfit, derived from the person's identity so it never changes by itself.
+- **Outfit**: belongs to one person. Shirt choice ("Ma couleur", one of the 12 app colours, or "Torse nu") and one item or "Rien". Absent until the person first saves; then shared with the group like the rest of the person.
+- **Item**: one of the 17 wearable things of FR-003, with the body place it attaches to, its French name and its small motion.
 
 ## Success Criteria *(mandatory)*
 
@@ -153,10 +163,10 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 - **SC-001**: A friend can open the picker, put on the elf hat and save in under 30 seconds on a phone.
 - **SC-002**: All 17 items and the three shirt kinds show correctly in all seven scenes, in the three ambiances, at narrow, medium and wide stage sizes (checked by captures).
 - **SC-003**: A saved outfit appears on every device of the group after one sync, and in every scene of the saving device within 1 second.
-- **SC-004**: With 16 festivals on screen and every character wearing items in every place, the page costs at most 10 % more than the same page in feature 006's measurement.
+- **SC-004**: With 16 festivals on screen and every character wearing an item (the costliest items: wings, totem, poi), the page costs at most 10 % more than the same page in feature 006's measurement.
 - **SC-005**: No item ever covers the festival bar band or leaves its stage, in any scene, at any size (checked automatically).
 - **SC-006**: Two friends with the same outfit are told apart by the name bubble and the dots in 100 % of cases.
-- **SC-007**: Opening old data shows every person with their surprise look and loses nothing.
+- **SC-007**: Opening old data shows every person as a plain character in their own colour and loses nothing.
 
 ## Assumptions
 
