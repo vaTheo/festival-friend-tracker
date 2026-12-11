@@ -28,7 +28,7 @@ batch as the code they describe (FR-043, D26). Ports: dev 5186, preview 4186 (qu
 
 ## Phase 1: Setup
 
-- [ ] T094 {sonnet} Confirm the worktree `../festival-friend-tracker-006` is on branch `006-living-scenes`, clean, with `main` 54a5a71 as base; run `npm ci` and the full gates once (typecheck, test, e2e) to record the green baseline counts in `specs/006-living-scenes/tasks.md` Notes; configure dev/preview ports 5186/4186 for this worktree as 004 did (playwright config env, not committed if 004 kept it local).
+- [x] T094 {sonnet} Confirm the worktree `../festival-friend-tracker-006` is on branch `006-living-scenes`, clean, with `main` 54a5a71 as base; run `npm ci` and the full gates once (typecheck, test, e2e) to record the green baseline counts in `specs/006-living-scenes/tasks.md` Notes; configure dev/preview ports 5186/4186 for this worktree as 004 did (playwright config env, not committed if 004 kept it local).
 
 ---
 
@@ -184,5 +184,5 @@ Polish: T133 and T134 at once.
 
 ## Notes
 
-- Baseline gates (T094): to be filled.
+- Baseline gates (T094, main 54a5a71, branch 006-living-scenes clean, ports FFT_DEV_PORT=5186 FFT_PREVIEW_PORT=4186 via env, nothing committed for them): typecheck clean; unit 49 files, 653 tests passed, 0 failed; e2e 302 passed, 0 failed, 102 skipped (4.0 min), no isolated rerun needed.
 - Real-phone check: after release, by the owner (spec Assumptions).
