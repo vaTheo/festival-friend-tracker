@@ -1,15 +1,15 @@
 # Le camp (camp life and chill)
 
-Status: prototype reviewed, follow-up done, verified 2026-12-11 · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T113, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
 
 The camp by the river: the eternal search for the tent, chai, the campfire, and the friend who gets lost.
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Festivals where camping is on. The creator of the festival can always choose another scene.
+Automatique picks it fifth: camping is on, the festival is shorter than four days and no word above matched (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 ## Still decor
 
@@ -253,3 +253,4 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   at their best moments, clicks, arrivals and goodbyes, a 60 Hz sampler). Not on the calendar yet
   (T118).
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

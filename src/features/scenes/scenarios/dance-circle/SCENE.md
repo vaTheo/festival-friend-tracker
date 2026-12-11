@@ -1,15 +1,15 @@
 # Le cercle (dancefloor)
 
-Status: ported to the app (T107), shown on every festival by the overlay (T108) until the seven scenes are wired (T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the
+Status: ported to the app (T107), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-11 · Part of the
 [scene book](../../../../../specs/006-living-scenes/scenes.md), which holds the rules shared by every scene.
 
 ## The idea
 
 A psytrance dancefloor at dusk. The more friends come, the more the dance becomes a shared figure: a mirror, an orbit, a circle, a conga line. A dog by the floor nods to the beat, so even the one who comes alone has a dance partner.
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Festivals whose style is psytrance, trance, techno or electro. Also the default when nothing else fits. The creator of the festival can always choose another scene.
+Automatique picks it sixth: a psytrance, trance, techno or electro style, and it is the final fallback when nothing else fits (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 ## Still decor
 
@@ -192,3 +192,4 @@ Three. Frozen when nobody comes.
 - 2026-12-11: ported to the app (T107): split in six files, people known by id, width classes, rows on the smallest stages, packing beyond twelve, a slower walk back after a click; checked by the scene's unit test (cast, inside the stage and under the bars, same inputs same picture, acts timing, clicks, arrivals and goodbyes, a 60 Hz sampler).
 - 2026-12-11: shown by the overlay on the calendar and in the card (T108): every festival shows Le cercle until the seven scenes are wired; the friends stand on one segment of the festival, the other rows show the decor alone.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

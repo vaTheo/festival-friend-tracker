@@ -1,6 +1,6 @@
 # Le festival vivant (a day that rotates)
 
-Status: prototype reviewed, follow-up done, verified · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T115, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -8,10 +8,9 @@ which holds the rules shared by every scene.
 A small director. The scene cycles through short acts of about 8.5 seconds. Between two acts the
 friends walk from one spot of the village to the next. It mixes ideas from the other scenes.
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Long festivals (four days and more), where one single act would get repetitive. The creator of the
-festival can always choose another scene.
+Automatique picks it fourth: a festival of four days or more with none of the words above (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 ## Still decor
 
@@ -247,3 +246,4 @@ Acts come in an order picked from the festival and the group size. The group wal
   decor files; width classes; goodbye inside 2 s; chained changes start from where people were;
   feet kept on the smallest phone stage; packing beyond twelve.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

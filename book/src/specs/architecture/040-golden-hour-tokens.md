@@ -138,6 +138,14 @@ shades, tree crowns pick from olive, olive deep, olive and mango (an occasional 
 mock-up's autumn trees). Both lean yellow (hue about 67°) so the toon shading never turns them grey
 or muddy beside the magenta sky and the turquoise water.
 
+Other canvas-only palettes in `golden-hour.ts` (006), all constants because the shaders and
+materials cannot read CSS: `FLOWER_COLOURS` and `FLOWER_STEM`, `ANIMAL_COLOURS` per `AnimalKind` with
+the small animal parts (`BEAK`, `EYE`, `DOG_EAR`, `OWL_BELLY`, `FROG_MOUTH`, `BUTTERFLY_SPOT`,
+`PARROT`, `DOG_CREAM`), `HEART` and `HEART_DARK` (comic marks), and the scene decor shades (`WOOD`,
+`STONES`, `ALLEY`, `BUNTING_B`, `SPIN_BLOCK`, `SMOKE`, `SPIN_TRAIL`). `SCENE_DECOR_COLORS` lists the
+decor shades that `tests/unit/scene-colors.test.ts` keeps at least 60 RGB away from every person colour, and `SCENE_CLEAR` is the transparent canvas clear colour.
+The scenarios import them and hold no colour literal (`no-color-literals`).
+
 ## Header mandala
 
 `src/features/shell/Mandala.tsx` draws two abstract string-art webs (24 lines skip 9 and 12 lines

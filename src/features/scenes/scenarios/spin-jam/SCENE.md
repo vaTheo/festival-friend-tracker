@@ -1,15 +1,15 @@
 # Le spin jam (circus and flow arts)
 
-Status: ported to the app (T112) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T112, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
 
 A circus meadow where friends practise and fail together: juggling, club passing, acro lifts, and a human pyramid that always collapses.
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Festivals with circus, flow arts or workshops in their details. A good second choice for psytrance festivals. The creator of the festival can always choose another scene.
+Automatique picks it third: "cirque", "jonglage", "flow", "acro" or "atelier" in the name, music style or notes, unless a parade or swim word came first (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 ## Still decor
 
@@ -217,3 +217,4 @@ The act loops. Times below are from the start of the act.
 - 2026-12-11: ported to the app (T112): split in eleven files, accessory by person id, width classes, feet kept on the smallest stages, packing beyond twelve, chained changes walked, no snap between acts, longer walks between stations on seven days, a click on a second friend no longer cuts the first one's reaction; checked by the scene's unit test (cast and accessories, inside the stage and under the bars, same inputs same picture, the acts' key moments, the five reactions, arrivals, goodbyes and a chained change, a 60 Hz sampler). Not yet shown in the calendar (T118 wires the seven scenes).
 - 2026-12-11: review fixes (T112). The clicks and the people changes are now checked frame by frame on every stage size, and fifteen friends too. Fixed what that found: past twelve, a spotter dashed across the stage to its place in the bow line (the line now follows the ground order); an early collapse popped the spotters (they glide now); the cartwheel left the 90 px stage; the front walking lane went past the front edge, and a tiny step jumped.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

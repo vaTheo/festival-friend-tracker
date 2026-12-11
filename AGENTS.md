@@ -26,6 +26,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - Source de vérité UI (libellés français, rôles, `data-testid`) : `specs/001-festival-calendar-ui/contracts/ui.md`.
 - Source de vérité principes : `.specify/memory/constitution.md` ; vocabulaire métier : `.specify/memory/glossary.md`.
 - Source de vérité tests : obligations dans `tests/AGENTS.md`, exécution dans `book/src/specs/dev-guide/003-testing.md`, commandes opératoires dans `.agents/skills/e2e-test-execution/SKILL.md`.
+- Source de vérité scènes vivantes : `specs/006-living-scenes/` (spec, `scenes.md`, `contracts/ui.md`, `performance.md`), `book/src/specs/architecture/050-scene-overlay.md` et l'ADR-0009 : jamais de résolution abaissée pour gagner de la puissance (on dessine moins souvent, pas moins bien) ; toute optimisation se mesure avant/après sur une vraie carte graphique et se vérifie à l'œil en 2x.
 - Source de vérité architecture : `book/src/specs/architecture/` (pages + ADR) et le code effectif sous `src/`.
 - `README.md` reste un point d'entrée vers ces sources, pas une copie.
 - En cas de conflit documentation vs scripts réels, `package.json` (scripts npm) et le code priment.

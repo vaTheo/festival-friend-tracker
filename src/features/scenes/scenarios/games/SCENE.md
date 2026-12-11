@@ -1,6 +1,6 @@
 # La récré (games)
 
-Status: ported to the app (T114), not yet shown in the calendar (T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T114), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -8,9 +8,9 @@ which holds the rules shared by every scene.
 A meadow by a lake where friends play like children: bubbles, frisbee, chat perché on the
 mushrooms, and "1, 2, 3, soleil".
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Small or family-style festivals, daytime festivals, and festivals with no camping and no clear music style. The creator of the festival can always choose another scene.
+Automatique picks it last: no music style written and none of the rules above matched (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 Width classes below: narrow is a one-day cell (a phone day included), medium about three days,
 wide about seven days or more. The layout reads the class, never a number of days.
@@ -298,3 +298,4 @@ outline).
   draws come from the stage seed (eight draws replayed in turn); the test now covers clicks, walk-ins
   and goodbyes at every width, bounds on every frame of a reaction, nobody, and fifteen people.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

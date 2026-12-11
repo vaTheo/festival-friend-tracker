@@ -1,15 +1,15 @@
 # La baignade (the swim)
 
-Status: prototype built and reviewed, not in the app yet · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T116, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
 
 The lake under the waterfall: cannonballs off the jetty, splash fights, a shower under the waterfall, and synchronised swimming when many friends come.
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Festivals with a lake, a river or a beach in their details; summer festivals. The creator of the festival can always choose another scene.
+Automatique picks it second: "lac", "riviere", "plage" or "baignade" in the name or notes, unless a parade word came first (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 ## Still decor
 
@@ -188,7 +188,8 @@ A person who cancels, from any place in the group, the last one too:
     arrives less than 2 seconds later, the first goodbye is cut by the stage (the scene would play it);
   - when the group size crosses a step (two to three, five to six), the new act starts after a short calm walk from the old places;
   - three to five friends never use the waterfall.
-- **Cost:** not measured in the app yet (the scene shows on the calendar from T118). In the
+- **Cost:** not measured per scene in the app (the whole page is measured in
+  `specs/006-living-scenes/performance.md`, "In the app"). In the
   prototype at eight people: 25 draw calls (picture 1, characters and props 20, moving parts 4),
   about 37,500 triangles; the still picture about 70,000 triangles (127,000 on a week width), drawn
   once per change.
@@ -201,3 +202,4 @@ A person who cancels, from any place in the group, the last one too:
 - 2026-12-11: checked by someone who did not build it. A swimmer leaving by the waterfall now ducks under the foam with a splash (it used to show in front of the falling water and vanish). The dolphin wave is spread out more, so it runs visibly along the row and at most about half are under water at once (four of six were hidden together). Decor, click and goodbye sentences made true to the prototype.
 - 2026-12-11: ported to the app (T116): split in ten files, people known by id, the lake follows the width class (squeezed on the smallest stages), a change during a running one walked to its end, at most six clicks count; checked by the scene's unit test (cast, on the stage and under the bars, same inputs same picture, acts, clicks, arrivals and goodbyes, chained changes, a 60 Hz sampler).
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

@@ -1,15 +1,15 @@
 # La parade (the dragon)
 
-Status: ported to the app (T117), not yet shown in the calendar (T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T117), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
 
 The main alley of the festival village. Friends carry a long fabric dragon, one pole each: the length of the dragon shows how many friends come.
 
-## When the app picks this scene (proposal, not confirmed)
+## When the app picks this scene
 
-Festivals with a parade, a carnival, street arts or a fanfare in their details. Also fun for the biggest groups. The creator of the festival can always choose another scene.
+Automatique picks it first: "parade", "carnaval", "fanfare" or "arts de rue" in the festival name or notes (FR-028, `src/domain/scene-pick.ts`). The creator of the festival can always choose another scene (FR-027).
 
 ## Still decor
 
@@ -129,8 +129,7 @@ The latest click wins, and a second click never breaks the scene.
   (one-person band and baton duo), `dragon.ts` and `dragon-pose.ts` (the dragon's path and its
   poles, links, head and tail), `props.ts`, `decor.ts` (still picture and the three moving parts),
   `common.ts`, `state.ts`. Test: `tests/unit/scenes/parade.test.ts` (its harness in
-  `parade-harness.ts`). Not yet shown in the calendar
-  (T118 wires the scenes).
+  `parade-harness.ts`). Shown on the calendar since T118.
 - **What changed from the prototype.**
   - Stage sizes are width classes: the prototype's one-day stage is a narrow stage, its seven-day
     stage a wide one.
@@ -187,3 +186,4 @@ The latest click wins, and a second click never breaks the scene.
 - 2026-12-11: verified by someone who did not build it: from five to six people and back the dragon no longer vanishes and grows again, it reshapes; a baton caught from high in the air after a click no longer touches the bars band; a carrier leaving on a seven-day festival is gone in about three seconds instead of four; the leaving carrier hops as it lets go; the drummer's click crash shows (the cymbals swell); the tents and flag lines behind the stalls are described as mostly hidden, as they are.
 - 2026-12-11: ported into the app (T117): As built lists the app files and what changed from the prototype.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
+- 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.

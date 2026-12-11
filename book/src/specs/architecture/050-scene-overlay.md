@@ -174,7 +174,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `hand-props.ts`, `marks.ts` | one-draw hand props in chibi units (`HAND`, `handProp`, `ball`, `club`, `poi`, `hoop`, `cup`, `drum`, `frisbee`, `backpack`); comic marks (`z`, `!`, `?`, heart) drawn last without depth test |
 | `scenery.ts`, `flowers.ts`, `animals.ts` | still-picture kit for a scene's backdrop (trees, tents, stalls, bunting, `treeline`, engine props posed at `STILL_TIME`) and `mergeStatic` (plain opaque meshes folded into one toon and one flat draw); flower patches and borders; small toon animals; colours only from `golden-hour.ts` |
 | `accents.ts` | moving accents, one draw each and pure in time: `riverStrip`, `waterfall`, `flag`, `swayingBunting`, `smoke`, `flame`, `lightBeam`, `swayingFlower`, `animalAccent` |
-| `../scenarios/<key>/` | the 006 scenes (a `Scenario` each, next to its `SCENE.md`), split in `index.ts` (scenario and stage), `layout.ts`, `acts.ts`, `reactions.ts`, `pose.ts` and `decor.ts`; every pose a pure function of time, cast (by person id), cast change and clicks, laid out by width class. Ported: `dance-circle` (T107; layouts: ring and conga from medium up, two-row group photo on narrow stages from 7 people or when the ring has no room; packed tighter beyond 12; the walk back after a click scales with its distance). Every festival shows it until T118 wires the six others |
+| `../scenarios/<key>/` | the 006 scenes (a `Scenario` each, next to its `SCENE.md`), split in `index.ts` (scenario and stage), `layout.ts`, `acts.ts`, `reactions.ts`, `pose.ts` and `decor.ts`; every pose a pure function of time, cast (by person id), cast change and clicks, laid out by width class. Ported: `dance-circle` (T107; layouts: ring and conga from medium up, two-row group photo on narrow stages from 7 people or when the ring has no room; packed tighter beyond 12; the walk back after a click scales with its distance); the six others are `spin-jam`, `camp`, `games`, `living-festival`, `swim` and `parade` (see "Scenes") |
 | `props.ts` | the `Piece` interface and the 003 background props the scenery reuses (`lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `festoon`, `campfire`, `tipi`, `bush`, `starGeometry`), `flat(color, glow)` and the `WOOD`, `PINK`, `VIOLET`, `LIME`, `GOLD` aliases |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
@@ -468,3 +468,55 @@ The 003 attendee jump is gone (006 R2): a cast change is played by the living st
    so the marker counts every leaver still on stage.
 4. Reduced motion or still mode swap the cast at once (no change recorded, no walk).
 
+## Scenes
+
+Seven scenarios, one folder each under `src/features/scenes/scenarios/<key>/` with its code and a
+`SCENE.md` (plain words: decor, acts by group size, click, arrivals, "As built", change log). The
+rules every scene shares are in `specs/006-living-scenes/scenes.md`.
+
+| Key | Name | Automatique picks it when (first match wins, FR-028) |
+|---|---|---|
+| `parade` | La parade | "parade", "carnaval", "fanfare", "arts de rue" in the name or notes |
+| `swim` | La baignade | "lac", "riviere", "plage", "baignade" in the name or notes |
+| `spin-jam` | Le spin jam | "cirque", "jonglage", "flow", "acro", "atelier" in the name, style or notes |
+| `living-festival` | Le festival vivant | four days or more |
+| `camp` | Le camp | camping on |
+| `dance-circle` | Le cercle | psytrance, trance, techno or electro style; also the final fallback |
+| `games` | La récré | no music style written |
+
+The pick is the pure `pickScene` / `effectiveScene` in `src/domain/scene-pick.ts`, shared by the
+form, the calendar (`useStages`) and the card, so all three show the same scene. A festival's own
+choice (`scene`, FR-027) always wins; the scene switches with a 0.3 s cross-fade when it changes.
+Each scene reads a width class (narrow, medium, wide), never a number of days.
+
+## Quality and power (ADR-0009)
+
+The rule: **power comes from drawing less often, never from drawing worse.** The pixel ratio is
+never lowered (`MAX_PIXEL_RATIO` 2), edges stay smoothed (multisampled still pictures, multisampled
+canvas), and the economies are the 12 fps shared beat for ambient stages, 30 fps only for the
+hovered one, nothing drawn for off-screen, empty or reduced-motion stages, batched draws where
+`WEBGL_multi_draw` exists, and one drawing surface for the whole page. A new optimisation is
+measured off and on, interleaved, on a real graphics card and checked by eye at 2x before it ships
+(`specs/006-living-scenes/performance.md`).
+
+What the app costs, measured by T132 (production build, 16 festivals with 1 to 8 friends, 1280 x 800
+at 2x, Intel Iris Xe reached headless, mean of 2 interleaved repeats; main thread / graphics
+process, % of one core):
+
+| Case | Main thread | Graphics process |
+|---|---|---|
+| Old engine (003), pointer away (nothing moves) | 7.4 % | 9.1 % |
+| Old engine, one stage hovered | 13.1 % | 17.5 % |
+| New engine, pointer away (16 stages at 12 fps) | 15.8 % | 18.0 % |
+| New engine, one hovered, every stage redrawn (R8 option a) | 29.1 % | 33.0 % |
+| **New engine, one hovered, held beat pictures (R8 option b, shipped)** | **21.8 %** | **25.2 %** |
+
+Option b is `engine/beat-picture.ts`: while a stage is hovered the canvas runs at 30 fps, and each
+ambient stage's part of it is copied once per 12 fps beat and copied back on the frames in between.
+Nobody coming, or reduced motion, hovered or not: 0 WebGL pictures and at most 0.21 % main thread.
+No animation frame over 50 ms in any case. Against the prototype baseline (19.1 % / 39 %) the main
+thread is about 14 % higher (a little above the 10 % noise rule) and the graphics process 35 % lower.
+If the owner wants the main thread lower, the next step is the ambient rate (8 instead of 12, about
+-13 %). Battery, real phones, Safari and 120 Hz screens are not measured. Production-build timings
+(`npm run perf`, SC-004): phone load median 707 ms, scroll slowest step 742 ms, open card 415 ms,
+toggle 302 ms.

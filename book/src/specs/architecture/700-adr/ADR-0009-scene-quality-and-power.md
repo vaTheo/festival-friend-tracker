@@ -1,6 +1,6 @@
 # ADR-0009 — Scene Quality Floor and Power Settings
 
-Status: Proposed (applies when feature 006 "living scenes" is built in the app)
+Status: Accepted (feature 006 "living scenes" built it; measured in the app by T132, see `performance.md` "In the app")
 
 ## Context
 
@@ -37,5 +37,13 @@ stretched, stepped picture.
 - A page of 16 scenes costs about the same as today (about 11 % of one core on the laptop) while
   drawing 12 % more pictures, with 3 times fewer draw calls and smooth edges.
 - Smooth character edges cost about 91 MB of graphics memory on 16 surfaces (estimate, not a
-  browser reading); about 130 MB estimated for the app's single surface. Not yet accepted by the owner.
+  browser reading); about 130 MB estimated for the app's single surface, which is the one the app uses.
 - Battery, real phones, Safari and 120 Hz screens are not measured.
+
+## Measured in the app (T132)
+
+Ambient stages hold their last beat while another is hovered (R8 option b, `engine/beat-picture.ts`):
+hovering costs 21.8 % main thread and 25.2 % graphics process (16 festivals, one hovered) instead of
+29.1 % and 33.0 % when every stage is redrawn at 30. Nothing moving, or reduced motion, draws no
+picture. The main thread is about 14 % above the prototype baseline and the graphics process 35 %
+below it: about the same processor, much less graphics.
