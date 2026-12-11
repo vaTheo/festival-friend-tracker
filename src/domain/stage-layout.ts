@@ -26,8 +26,10 @@ export interface StageBox extends Box {
   firstDate: IsoDate
 }
 
-// FR-016: below this a scene cannot read; thresholds are inclusive.
-const MIN_STAGE_WIDTH = 72
+// FR-016, R12: below these a scene cannot read; thresholds are inclusive. A phone one-day cell
+// (about 49 px) must still get its decor, but a cast needs room to be seen.
+export const MIN_DECOR_WIDTH = 40
+export const MIN_CAST_WIDTH = 90
 const MIN_STAGE_HEIGHT = 56
 
 /** Every day of every festival, start and end included. */
@@ -94,7 +96,7 @@ export function stageSpans(cells: CellBox[], segments: SegmentBox[], startDates:
       const last = run[run.length - 1]
       const top = Math.min(...run.map((c) => c.top))
       const bottom = Math.max(...run.map((c) => c.bottom))
-      if (last.right - first.left < MIN_STAGE_WIDTH || bottom - top < MIN_STAGE_HEIGHT) continue
+      if (last.right - first.left < MIN_DECOR_WIDTH || bottom - top < MIN_STAGE_HEIGHT) continue
       stages.push({
         festivalId,
         // Counted from the start week, not the rendered range, so it holds when earlier rows appear.
@@ -109,4 +111,25 @@ export function stageSpans(cells: CellBox[], segments: SegmentBox[], startDates:
     }
   }
   return stages
+}
+
+export type WidthClass = 'narrow' | 'medium' | 'wide'
+
+/** Scene width class (R12): narrow under 260 px, medium under 700 px, wide beyond. */
+export function widthClass(width: number): WidthClass {
+  return width < 260 ? 'narrow' : width < 700 ? 'medium' : 'wide'
+}
+
+/**
+ * The one segment of a festival that carries the cast (R12): among those at least MIN_CAST_WIDTH
+ * wide, the one holding `today`, else the widest (first on a tie); null means card stage only.
+ */
+export function castSegment(spans: StageBox[], today: IsoDate): StageBox | null {
+  let widest: StageBox | null = null
+  for (const span of spans) {
+    if (span.right - span.left < MIN_CAST_WIDTH) continue
+    if (today >= span.firstDate && today <= addDays(span.firstDate, span.days - 1)) return span
+    if (!widest || span.right - span.left > widest.right - widest.left) widest = span
+  }
+  return widest
 }
