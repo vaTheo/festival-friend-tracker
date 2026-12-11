@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, festivals, seed, seedData } from './fixtures'
-import { bars, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
 import { fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // 006 T124 (US4, FR-023 to FR-026a): the ambiance follows today's date, the card's "Avant" / "Pendant" /
@@ -133,5 +133,55 @@ test.describe('Feature 006 US4: the ambiance', () => {
     await expect(cardStage(page)).toHaveAttribute('data-ambiance', 'after')
     await page.clock.runFor(5_000)
     expect(rpcCalls(fake, 'fft_push')).toHaveLength(0)
+  })
+})
+
+/** Fading flags of Hellfest's calendar stages (`data-fading`, FR-026a). */
+async function calendarFades(page: Page): Promise<(string | null)[]> {
+  return (await sceneStages(page)).filter((s) => s.festivalId === hellfest.id).map((s) => s.fading)
+}
+
+/** Paused clock, Hellfest's week on screen and drawn, its card open on "Avant". */
+async function openDriven(page: Page) {
+  await seed(page, { webgl: true, clock: 'install', now: DATES[0].now })
+  await page.goto('/')
+  await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
+  await scrollToWeek(page, WEEK)
+  await driveUntil(page, () => calendarAmbiances(page), ['before', 'before'])
+  await openCard(page)
+  await driveUntil(page, () => cardStage(page).getAttribute('data-scenes-ready'), 'true')
+}
+
+// T125 review: the 0.3 s cross-fade seen from outside the engine (calendar markers, desktop only).
+test.describe('Feature 006 US4: the cross-fade', () => {
+  test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'desktop', 'calendar scenes run from 768 px'))
+
+  test.describe('motion allowed', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    // Given Hellfest's stages drawn "before", motion allowed
+    // When "Après" is pressed in its card
+    // Then its calendar stages report a fade in flight, and none once the 0.3 s have passed
+    test('a switch fades for about 0.3 s, then stops', async ({ page }) => {
+      await openDriven(page)
+      expect(await calendarFades(page)).toEqual([null, null])
+      await radio(page, 'Après').click()
+      await driveUntil(page, () => calendarFades(page), ['true', 'true'], 3)
+      await expect.poll(() => calendarAmbiances(page)).toEqual(['after', 'after'])
+      await driveUntil(page, () => calendarFades(page), [null, null], 5)
+    })
+  })
+
+  // Given reduced motion (the default of these tests)
+  // When "Après" is pressed
+  // Then the stages switch at once: no fade is ever reported
+  test('reduced motion switches without a fade', async ({ page }) => {
+    await openDriven(page)
+    await radio(page, 'Après').click()
+    for (let i = 0; i < 4; i++) {
+      await page.clock.runFor(100)
+      expect(await calendarFades(page)).toEqual([null, null])
+    }
+    expect(await calendarAmbiances(page)).toEqual(['after', 'after'])
   })
 })

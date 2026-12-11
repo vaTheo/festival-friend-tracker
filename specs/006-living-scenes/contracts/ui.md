@@ -25,6 +25,7 @@ markers; the rows, phone, name bubble and `pick`/`heads` lines are merged by the
   - `data-ambiance` = `before` | `during` | `after`;
   - `data-reaction` = person id while that character's click reaction plays, absent otherwise;
   - `data-walking` = `in` | `out` while a join or leave plays, absent otherwise;
+  - `data-fading` = `"true"` while a scene or ambiance cross-fade plays (FR-026a), absent otherwise (T125);
   - removed: `data-scene-kind`, `data-gag-at`, `data-gag`, `data-jump`.
 - Name bubble: `<div data-testid="scene-name-bubble" aria-hidden="true">` with the person's name,
   shown on hover (fine pointer) or after a click/tap on a character; `pointer-events: none`; hidden in print. Merged into the base contract by T121 (one bubble at a time, 3 s after a click, hover replaces it).

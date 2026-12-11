@@ -63,6 +63,7 @@ function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
     a.castHere === b.castHere &&
     a.ambiance === b.ambiance &&
     x?.active === y?.active &&
+    x?.fading === y?.fading &&
     x?.leavers === y?.leavers &&
     x?.walking === y?.walking &&
     x?.reaction === y?.reaction &&
@@ -91,6 +92,7 @@ const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambi
       data-walking={marks?.walking ?? undefined}
       data-reaction={marks?.reaction ?? undefined}
       data-stage-active={marks?.active || undefined}
+      data-fading={marks?.fading || undefined}
       className="invisible absolute"
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
     />

@@ -235,7 +235,7 @@ describe('scene engine draws', () => {
     expect(createLivingStage).toHaveBeenCalledTimes(1)
     expect(fake.draws.at(-1)?.items[0].view).toBe(view)
     expect(states).toEqual(['running:false', 'running:true'])
-    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: true, leavers: 0, walking: 'in', reaction: null })
+    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: true, fading: false, leavers: 0, walking: 'in', reaction: null })
     e.dispose()
   })
 
@@ -243,7 +243,7 @@ describe('scene engine draws', () => {
   // When its ambiance becomes "after", and 0.3 s pass on 60 Hz frames
   // Then a new living stage fades in over the old one (mix 0 to 1, rising), then the old one is disposed
   test('an ambiance change cross-fades from the old picture in about 0.3 s', () => {
-    const { engine: e } = engine()
+    const { engine: e, statuses } = engine()
     e.setStages([stage()], 40)
     const old = fake.draws.at(-1)!.items[0].view as LivingStage
     const dispose = vi.spyOn(old, 'dispose')
@@ -254,7 +254,10 @@ describe('scene engine draws', () => {
     expect(first.view).not.toBe(old)
     expect(first.fade?.from).toBe(old)
     expect(dispose).not.toHaveBeenCalled()
+    // T125: the marker mirrors the fade in flight, then its end (data-fading).
+    expect([...statuses.at(-1)!.values()].map((m) => m.fading)).toEqual([true])
     runTo(now + 400)
+    expect([...statuses.at(-1)!.values()].map((m) => m.fading)).toEqual([false])
     const mixes = fake.draws.flatMap((d) => d.fades).filter((m): m is number => m !== null)
     expect(mixes.length).toBeGreaterThan(3)
     expect(mixes[0]).toBe(0)
@@ -462,11 +465,11 @@ describe('frame scheduling (R8)', () => {
     e.setStages([stage({ cast: [ANNA] })], 40)
     runTo(1200)
     e.setStages([stage({ cast: [] })], 40)
-    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: true, leavers: 1, walking: 'out', reaction: null })
+    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: true, fading: false, leavers: 1, walking: 'out', reaction: null })
     expect(states.at(-1)).toBe('running:true')
     runTo(1200 + FAREWELL_S * 1000 + 100)
     expect(states.at(-1)).toBe('still:true')
-    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: false, leavers: 0, walking: null, reaction: null })
+    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: false, fading: false, leavers: 0, walking: null, reaction: null })
     expect(frames).toHaveLength(0)
     e.dispose()
   })
@@ -481,7 +484,7 @@ describe('frame scheduling (R8)', () => {
     e.setStages([stage({ cast: [BEN] })], 40)
     expect(states.at(-1)).toBe('still:true')
     expect(frames).toHaveLength(0)
-    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: false, leavers: 0, walking: null, reaction: null })
+    expect(statuses.at(-1)?.get(HADRA)).toEqual({ active: false, fading: false, leavers: 0, walking: null, reaction: null })
     e.dispose()
   })
 

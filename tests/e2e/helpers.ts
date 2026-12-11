@@ -121,6 +121,8 @@ export interface SceneStageMarker {
   walking: string | null
   /** `data-reaction`: person id while a click reaction plays. */
   reaction: string | null
+  /** `data-fading`: `true` while a scene or ambiance cross-fade plays (FR-026a). */
+  fading: string | null
   characters: number
   attendeeCharacters: number
   /** The stage animates now: friends on it, a farewell, or easing (006 R8). */
@@ -145,6 +147,7 @@ export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
           ambiance: d.ambiance ?? '',
           walking: d.walking ?? null,
           reaction: d.reaction ?? null,
+          fading: d.fading ?? null,
           characters: Number(d.characters),
           attendeeCharacters: Number(d.attendeeCharacters),
           active: d.stageActive === 'true',

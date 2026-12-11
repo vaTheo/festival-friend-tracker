@@ -1,6 +1,6 @@
 // Viewer ambiance overrides (006 R13, FR-026): page memory only, never stored nor synced, gone on
 // reload. A festival shows `override ?? ambianceFor(festival, today)`; the calendar overlay and the
-// card both read it from here.
+// card both read it, and today, from here, and wake on its one midnight timer (FR-023).
 import { useSyncExternalStore } from 'react'
 import { ambianceFor, type Ambiance } from '@/domain/ambiance'
 import { toIsoDate } from '@/domain/dates'
@@ -8,16 +8,37 @@ import type { Festival } from '@/domain/types'
 
 type Dated = Pick<Festival, 'id' | 'startDate' | 'endDate'>
 
+// Not pruned on a festival delete: ids are never reused, and the map holds at most one entry per
+// festival switched during this page's life.
 const overrides = new Map<string, Ambiance>()
 const listeners = new Set<() => void>()
+let midnight = 0
 
 const emit = () => listeners.forEach((listener) => listener())
 
-/** Calls `listener` after each change; returns the unsubscribe. */
+/** Milliseconds from `now` to the next local midnight, when ambiances and cast segments can change. */
+function msToMidnight(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()
+}
+
+function armMidnight(): void {
+  midnight = window.setTimeout(() => {
+    armMidnight()
+    emit()
+  }, msToMidnight(new Date()))
+}
+
+/** Today's local date, the one every ambiance of the page is computed on. */
+export function currentDay(): string {
+  return toIsoDate(new Date())
+}
+
+/** Calls `listener` after each change and at each local midnight; returns the unsubscribe. */
 export function subscribeAmbiance(listener: () => void): () => void {
   listeners.add(listener)
+  if (listeners.size === 1) armMidnight()
   return () => {
-    listeners.delete(listener)
+    if (listeners.delete(listener) && listeners.size === 0) clearTimeout(midnight)
   }
 }
 
@@ -40,10 +61,7 @@ export function ambianceOf(festival: Dated, today: string): Ambiance {
   return overrides.get(festival.id) ?? ambianceFor(festival, today)
 }
 
-const nothing = (): undefined => undefined
-
-/** Re-renders on a change of this festival's override; today is read per render (a card open past midnight). */
+/** Re-renders on a change of this festival's override and at midnight. */
 export function useAmbiance(festival: Dated): Ambiance {
-  const override = useSyncExternalStore(subscribeAmbiance, () => overrides.get(festival.id), nothing)
-  return override ?? ambianceFor(festival, toIsoDate(new Date()))
+  return useSyncExternalStore(subscribeAmbiance, () => ambianceOf(festival, currentDay()))
 }

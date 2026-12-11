@@ -31,6 +31,8 @@ export type EngineMode = 'running' | 'still'
 export interface StageMarks extends StageStatus {
   /** Drawn live now (friends, a farewell, or easing): `data-stage-active`. */
   active: boolean
+  /** A scene or ambiance cross-fade in flight (FR-026a): `data-fading`. */
+  fading: boolean
 }
 
 /** Stage key (`festivalId:segment`) → its marks, for every stage of the current layout. */
@@ -266,7 +268,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     for (const item of items) {
       const view = stages.get(item.key)?.view
       if (!view) continue
-      marks.set(item.key, { active: now === 'running' && moving(item, at), ...view.status(at / 1000) })
+      marks.set(item.key, { active: now === 'running' && moving(item, at), fading: item.fade !== undefined, ...view.status(at / 1000) })
     }
     const signature = JSON.stringify([...marks])
     if (signature === lastMarks) return

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { SCENE_KEYS } from '../../src/domain/scene-pick'
+import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
 import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
@@ -113,7 +113,7 @@ async function freezeOnAppear(page: Page, selector: string, at: number) {
  * `shoot` for a page on the installed, paused clock: frames only run inside `runFor`, so `settled`'s
  * rAF wait would never resolve. Frames are driven until the scenes are drawn, then `freeze` runs again.
  */
-async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>) {
+async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>, { large = true } = {}) {
   const capture = async () => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
     const overlay = page.locator('[data-testid="scene-overlay"]')
@@ -124,12 +124,43 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
   }
   await capture()
   const size = page.viewportSize()
-  if (test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
+  if (!large || test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
   await page.setViewportSize(LARGE)
   // A resize keeps readiness true: two driven frames let the measure pass redraw at the new size.
   await page.clock.runFor(100)
   await capture()
   await page.setViewportSize(size)
+}
+
+/** Hellfest alone, stored with `scene`, five friends coming (006 T118, T125). */
+function fiveFriendsAt(scene: SceneKey): AppData {
+  const people = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo'].map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
+  return {
+    version: 3,
+    people,
+    festivals: [{ ...festivals.hellfest, scene }],
+    attendance: people.map((p) => ({ festivalId: festivals.hellfest.id, personId: p.id, updatedAt: stamp })),
+  }
+}
+
+const AMBIANCE_RADIOS = [['Avant', 'before'], ['Pendant', 'during'], ['Après', 'after']] as const
+
+// Scene time is page time (rAF ms); the "before" act loops every 30 s and its campers sit by pitched
+// tents, backpacks down, from 9 to 23 s (BEFORE_LOOP, SETTLED in src/features/scenes/engine/ambiances.ts).
+const BEFORE_LOOP_S = 30
+const SETTLED_AT_S = 12
+
+/** Page milliseconds until the next "before" loop reaches SETTLED_AT_S. */
+async function msToSettledCamp(page: Page): Promise<number> {
+  const nowS = (await page.evaluate(() => performance.now())) / 1000
+  return Math.round((((SETTLED_AT_S - (nowS % BEFORE_LOOP_S)) % BEFORE_LOOP_S) + BEFORE_LOOP_S) % BEFORE_LOOP_S * 1000) + 300
+}
+
+/** The box of Hellfest's calendar cast segment, once its stages all show `ambiance` (desktop). */
+async function hellfestCastBox(page: Page, ambiance: string) {
+  const mine = async () => (await sceneStages(page)).filter((s) => s.festivalId === festivals.hellfest.id)
+  await driveUntil(page, async () => (await mine()).every((s) => s.ambiance === ambiance), true)
+  return (await mine()).find((s) => s.cast)!.box
 }
 
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
@@ -473,14 +504,7 @@ test.describe('screenshots @screenshots', () => {
   for (const scene of SCENE_KEYS) {
     test(`26-${scene} scene with five people`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
-      const people = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo'].map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
-      const data: AppData = {
-        version: 3,
-        people,
-        festivals: [{ ...festivals.hellfest, scene }],
-        attendance: people.map((p) => ({ festivalId: festivals.hellfest.id, personId: p.id, updatedAt: stamp })),
-      }
-      await openApp(page, { data, me: 'p-0' })
+      await openApp(page, { data: fiveFriendsAt(scene), me: 'p-0' })
       await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, scene]])
       await shoot(page, `26-scene-${scene}`)
     })
@@ -584,6 +608,45 @@ test.describe('screenshots @screenshots', () => {
       await dialog(page).getByRole('radio', { name: 'Après' }).click()
       await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150))
       await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600))
+    })
+
+    // T125 (SC-002, FR-024): "Avant" / "Pendant" / "Après" in two scenes' own decor, on the card and on
+    // the calendar. Twice the pixels: the 160 px card stage and Hellfest's calendar stages are also cut
+    // out on their own, so backpacks, tents and the sleeping pile's "z" read (phone: no scene yet, T129).
+    test.describe('ambiances per scene', () => {
+      test.use({ deviceScaleFactor: 2 })
+
+      for (const scene of ['swim', 'camp'] as const) {
+        for (const [button, ambiance] of AMBIANCE_RADIOS) {
+          test(`40 ambiance ${scene} ${ambiance}`, async ({ page }, testInfo) => {
+            const desktop = testInfo.project.name === 'desktop'
+            const name = `40-ambiance-${scene}-${ambiance}`
+            await seed(page, { webgl: true, clock: 'install', data: fiveFriendsAt(scene), me: 'p-0' })
+            await page.goto('/')
+            await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+            if (desktop) {
+              await scrollToWeek(page, '2027-06-14')
+              await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id && s.scene === scene), true)
+            }
+            await openHellfest(page)
+            const stage = dialog(page).getByTestId('card-stage')
+            await dialog(page).getByRole('radio', { name: button }).click()
+            await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+            // 0.6 s: the 0.3 s cross-fade is over, the act itself is caught a little way in.
+            // No 1920 pass: the cut-outs below carry the detail, at twice the pixels.
+            const ready = async () => {
+              await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+              await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
+            }
+            await shootDriven(page, `${name}-card`, ready, { large: false })
+            await stage.screenshot({ path: shotPath(page, `${name}-card-stage`) })
+            await page.keyboard.press('Escape')
+            await expect(dialog(page)).toHaveCount(0)
+            await shootDriven(page, `${name}-calendar`, () => page.clock.runFor(600), { large: false })
+            if (desktop) await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, ambiance) })
+          })
+        }
+      }
     })
   })
 

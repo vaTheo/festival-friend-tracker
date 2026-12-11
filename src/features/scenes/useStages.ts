@@ -4,13 +4,13 @@
 // reaches the engine in that same frame, and the engine turns a new cast into a walk-in or a farewell.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { Ambiance } from '@/domain/ambiance'
-import { startOfWeek, toIsoDate } from '@/domain/dates'
+import { startOfWeek } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
 import { effectiveScene, type SceneKey } from '@/domain/scene-pick'
 import { castSegment, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { afterPaint } from './after-paint'
-import { ambianceOf, subscribeAmbiance } from './ambiance-store'
+import { ambianceOf, currentDay, subscribeAmbiance } from './ambiance-store'
 import { measureGrid } from './measure'
 
 export interface SceneStage {
@@ -78,11 +78,6 @@ function derive({ festivals }: StagesInput): Derived {
   }
 }
 
-/** Milliseconds from `now` to the next local midnight, when ambiances and cast segments can change. */
-function msToMidnight(now: Date): number {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()
-}
-
 const sameCast = (a: readonly CastMember[], b: readonly CastMember[]) =>
   a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.name === b[i].name)
 
@@ -134,8 +129,8 @@ export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
 function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derived, shown: Map<string, readonly CastMember[]>): StagesLayout {
   const { cells, segments, barBottoms, viewTop } = measureGrid(scroller)
   const { byId, startDates } = derived
-  // Read per pass, not per data change: a calendar left open past midnight takes the new day.
-  const today = toIsoDate(new Date())
+  // Read per pass, not per data change, from the card's source: both turn at the same midnight.
+  const today = currentDay()
   // The moving festival's preview still owns its cells (no other scene slides under it), unstaged.
   const hidden = scroller.dataset.stagesHidden
   const spans = stageSpans(cells, segments, startDates).filter((box) => byId.has(box.festivalId) && box.festivalId !== hidden)
@@ -198,7 +193,7 @@ export function useStages(
       dirty()
     })
     markDirty.current = dirty
-    // A card switch changes a festival's ambiance with no box moving (FR-025).
+    // A card switch changes a festival's ambiance with no box moving (FR-025); midnight too (FR-023).
     const unsubscribe = subscribeAmbiance(dirty)
     scroller.addEventListener('scroll', dirty, { passive: true })
     scroller.addEventListener(STAGES_DIRTY, dirty)
@@ -208,19 +203,11 @@ export function useStages(
     // Range growth, drag preview, "+N" and `--row-height` changes (style on the scroller itself).
     const mutations = new MutationObserver(dirty)
     mutations.observe(scroller, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
-    // An untouched calendar still turns "before" into "during" at midnight (FR-023).
-    let midnight = 0
-    const atMidnight = () => {
-      dirty()
-      midnight = window.setTimeout(atMidnight, msToMidnight(new Date()))
-    }
-    midnight = window.setTimeout(atMidnight, msToMidnight(new Date()))
     dirty()
     return () => {
       markDirty.current = () => {}
       unsubscribe()
       cancelAnimationFrame(frame)
-      clearTimeout(midnight)
       scroller.removeEventListener('scroll', dirty)
       scroller.removeEventListener(STAGES_DIRTY, dirty)
       resize?.disconnect()

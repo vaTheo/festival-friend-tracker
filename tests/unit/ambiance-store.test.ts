@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { ambianceOf, resetAmbianceOverrides, setAmbianceOverride, subscribeAmbiance, useAmbiance } from '@/features/scenes/ambiance-store'
+import { ambianceOf, currentDay, resetAmbianceOverrides, setAmbianceOverride, subscribeAmbiance, useAmbiance } from '@/features/scenes/ambiance-store'
 
 // 006 T124 (FR-026): viewer overrides live in memory only; `override ?? ambianceFor(festival, today)`.
 
@@ -57,5 +57,35 @@ describe('ambiance store', () => {
     act(() => resetAmbianceOverrides())
     expect(result.current).toBe('before')
     vi.useRealTimers()
+  })
+})
+
+// T125 review: the card and the calendar read today from one source and wake on one midnight timer,
+// so they never disagree after midnight, and an open card turns "before" into "during" by itself.
+describe('ambiance store, midnight', () => {
+  afterEach(() => vi.useRealTimers())
+
+  test('useAmbiance turns at midnight with nothing else happening', () => {
+    vi.useFakeTimers({ now: new Date(2027, 5, 17, 23, 59), toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    const { result } = renderHook(() => useAmbiance(fest))
+    expect(result.current).toBe('before')
+    act(() => {
+      vi.advanceTimersByTime(2 * 60_000)
+    })
+    expect(result.current).toBe('during')
+  })
+
+  test('listeners hear midnight, and the timer stops with the last one', () => {
+    vi.useFakeTimers({ now: new Date(2027, 5, 17, 23, 59), toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    const listener = vi.fn()
+    const stop = subscribeAmbiance(listener)
+    expect(currentDay()).toBe('2027-06-17')
+    vi.advanceTimersByTime(2 * 60_000)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(currentDay()).toBe('2027-06-18')
+    vi.advanceTimersByTime(24 * 3_600_000)
+    expect(listener).toHaveBeenCalledTimes(2)
+    stop()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
