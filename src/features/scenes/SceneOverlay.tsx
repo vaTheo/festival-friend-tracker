@@ -286,9 +286,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       event.stopPropagation()
       if (event.type === 'click') claimed = false
     }
+    // A tap that turns into a native pan ends the claim but keeps the name: the reaction already played.
     const release = () => {
       claimed = false
-      showClicked(null)
     }
     scroller.addEventListener('pointerdown', onDown, CAPTURE)
     scroller.addEventListener('pointercancel', release, CAPTURE)

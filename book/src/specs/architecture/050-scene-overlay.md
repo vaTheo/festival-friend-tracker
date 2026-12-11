@@ -129,7 +129,7 @@ sunrise play and no jump play any more (006 R2): a stage with friends is always 
   (reaction stamped on `beatTime(now, 12)`, none under reduced motion or still mode, FR-037) and
   stops the press's `pointerdown`, `mousedown`, `touchstart` and pointer `click` (never
   `preventDefault`, so native scroll stays); the claim ends on that click, `pointercancel` or the
-  next press. A miss reaches the calendar untouched (FR-021).
+  next press; a `pointercancel` (a tap turned native pan) keeps the clicked bubble for its 3 s. A miss reaches the calendar untouched (FR-021).
 - **Name bubble (006 T121, research R11).** `NameBubbles.tsx` is a sibling layer of the overlay root,
   at z-20 in the calendar's isolate wrapper (above the bars), `aria-hidden`, `pointer-events: none`,
   hidden in print. The overlay holds two targets, the hovered character (fine pointer, picked on

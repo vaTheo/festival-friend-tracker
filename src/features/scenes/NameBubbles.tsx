@@ -63,7 +63,6 @@ export function NameBubbles({ target, people, headOf }: NameBubblesProps) {
         ref={ref}
         data-testid="scene-name-bubble"
         aria-hidden="true"
-        tabIndex={-1}
         style={{ visibility: 'hidden' }}
         className="absolute top-0 left-0 max-w-40 truncate rounded-xl bg-dusk/90 px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-background shadow-sm"
       >

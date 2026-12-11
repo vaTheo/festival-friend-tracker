@@ -23,7 +23,8 @@ describe('NameBubbles', () => {
     expect(bubble()).toHaveAttribute('aria-hidden', 'true')
     expect(bubble()?.parentElement?.className).toMatch(/pointer-events-none/)
     expect(bubble()?.parentElement?.className).toMatch(/z-20/)
-    expect(bubble()?.tabIndex).toBe(-1)
+    // A plain div is outside the tab order; no tabindex keeps it so.
+    expect(bubble()).not.toHaveAttribute('tabindex')
   })
 
   it('renders nothing without a target or for an unknown person', () => {

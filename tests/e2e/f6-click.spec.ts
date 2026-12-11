@@ -208,6 +208,27 @@ test.describe('click on a character (desktop)', () => {
     await expect(dialog(page)).toBeVisible()
   })
 
+  // Given a press on Léa that the browser turns into a native pan (pointercancel, as a touch scroll does)
+  // When the press is cancelled
+  // Then her name stays shown, and the next press elsewhere reaches the calendar (the claim ended)
+  test('a press on a character cancelled by a pan keeps the name bubble', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.move(lea.x, lea.y)
+    await page.mouse.down()
+    // A press alone (no click yet) renders on the page clock: drive it, well under the bubble's 3 s.
+    await driveUntil(page, () => page.getByTestId('scene-name-bubble').count(), 1, 5)
+    await page.locator('[data-calendar-scroller]').dispatchEvent('pointercancel', { isPrimary: true, pointerType: 'touch' })
+    await page.mouse.move(2, 2)
+    await page.mouse.up()
+    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+
+    const miss = await missOnStage(page)
+    await page.mouse.click(miss.x, miss.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+    await expect(dialog(page).getByLabel('Date de début', { exact: true })).toHaveValue(miss.date)
+  })
+
   // Given Léa on the stage
   // When the page scrolls and she moves with the stage
   // Then the bubble stays over her head

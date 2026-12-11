@@ -136,8 +136,8 @@ says what was chosen, why, and what else was weighed. Paths are relative to the 
   using the last drawn frame's projections, only in stages whose box holds the point, ignoring targets
   inside `[data-testid=festival-bar]`, buttons and links and points above the row's bar band. On a
   hit, stop propagation of the following `mousedown`/`touchstart`/`click` (never `preventDefault`, so
-  native scroll stays), play the reaction and show the bubble; clear on `pointercancel` or the next
-  `pointerdown`. Hit area = head + torso box in the calendar; the prototype's 34 px radius only in the
+  native scroll stays), play the reaction and show the bubble; the claim ends on `pointercancel` (the bubble stays, a
+  tap turned pan keeps the name) and the next `pointerdown` replaces or clears the bubble. Hit area = head + torso box in the calendar; the prototype's 34 px radius only in the
   card stage. The handler calls the overlay's `calm` itself.
 - **Rationale**: FullCalendar listens to bubbling `mousedown`, `touchstart`, `click` on its container;
   a capture listener on an ancestor runs first; misses reach it untouched.
