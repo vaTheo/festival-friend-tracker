@@ -19,21 +19,22 @@ Drawn once, never moves, the same whoever comes. From back to front:
 - At the back left, a cliff of dark rock blocks with grass on top. A small still pool sits at its foot, with a few rocks round it.
 - At the back right, a windmill: a tower with a red cap and a small door. Its sails are part of the picture and do not turn.
 - A striped circus big top behind the right side. It is drawn smaller than before, so its stripes do not shout louder than the shirts.
-- A painted caravan on the left: berry body, yellow band, round roof, wheels, a door and a lit window. Nobody inside.
+- A painted caravan on the left: berry body, yellow band, round roof, wheels, a door with a step, a lit window and a tow bar. Nobody inside.
 - A shade canopy with a striped roof, with three prop crates under it.
 - Two bunting poles across the back. The bunting itself moves (see below).
 - A green parrot sits on top of the left bunting pole, turned towards the jugglers.
 - A slackline on the right: two wooden posts, a straight line and two guy ropes. It is part of the picture, so it never bends.
-- The prop box in the middle of the back: an open terracotta box with a yellow band, three balls peeking out and a hoop leaning on it. The lone juggler fetches its poi and hoop here.
+- The prop box at the back, a little left of the middle (on one day, on the right): an open terracotta box with a yellow band, three balls peeking out and a hoop leaning on it. The lone juggler fetches its poi and hoop here.
 - More crates with balls or hoops on them, three lantern posts and a short fence at the back.
-- Bushes and pines at both sides, rocks and tufts of grass at the front corners.
+- Bushes and pines at both sides, rocks and tufts of grass at the front corners, and a row of grass tufts along the back of the stage.
 - A pale sawdust stage in the middle, so the shirts stand out.
 - Flowers, bright on purpose, in pink, blue, violet, white and a little yellow (no orange: it would vanish on the orange ground). Drawn half again as big as usual, so each head is a clear dot of colour at real size:
   - a deep bed up each side of the stage, and a second bed in front of it;
   - low beds along the front edge, at the corners and across the front, with the middle left open. They are kept low so they never hide feet;
   - beds at the foot of the caravan, the canopy, both slackline posts, the pool and a lantern post;
+  - on one day, the side beds, the front corners and one bed by the pool;
   - on a seven-day festival, beds all along the back between the landmarks, so no stretch looks bare.
-- On one day: no caravan, canopy, big top or slackline; the cliff, pool, windmill, prop box, bunting, parrot and flower beds stay.
+- On one day: no caravan, canopy, big top, slackline, lantern posts, fence or back crates; the cliff, pool, windmill, prop box, bunting, parrot and flower beds stay.
 - On seven days: extra caravans, canopies, crates and bushes along the back.
 
 ## Moving parts
@@ -64,11 +65,11 @@ The act loops. Times below are from the start of the act.
   5. Spins the poi (pale trails behind the heads show the spin even in a still picture), then gets them tangled ("?"). Every other loop it is the hula hoop instead, which slips down to its feet ("?").
   On seven days, when the group's spot is far from the prop box, it keeps juggling instead of fetching.
 - **Two.**
-  1. They face each other and pass two clubs back and forth. The last pass goes sky high; the catcher spins round under it and catches it (a heart).
+  1. They face each other and pass two clubs back and forth. The last pass goes sky high; the catcher spins round under it and catches it (a heart) while the thrower claps.
   2. They stand side by side and spin poi in mirror, with trails. One gets tangled ("?"); the other stops and laughs, holding its belly ("!"). Who drops it changes each loop.
 - **Three to five.**
   1. A ring of club passing: each throws to the next on every beat. On the fifth beat a club bonks someone on the head ("!"). The club bounces off high and lands on the ground. The bonked one sits down dazed, head rolling ("?"), then stands and rubs its head while the others laugh.
-  2. Acro-yoga: one lies down and lifts another on its feet ("bird" pose) while a third spots, then claps (a heart). With four, the fourth walks the slackline, wobbles harder and harder ("!") and jumps off. With five, the fifth juggles at the side. Then all bow. Roles swap each loop.
+  2. Acro-yoga: one lies down and lifts another on its feet ("bird" pose) while a third spots, then claps (a heart). With four, the fourth walks the slackline, wobbles harder and harder ("!") and jumps off; on one day there is no slackline, so the fourth juggles at the side. With five, the fifth juggles at the side. Then all bow. Roles swap each loop.
 - **Six and more.**
   1. A 3-2-1 shoulder-stand pyramid: the bottom three hold their arms out, the middle two climb and balance, the top one climbs and does a ta-da. It wobbles, then collapses softly into a pile ("!"). With seven or more, one of the others runs in and catches the top one (a heart); the rest cheer, reach in and laugh. Everyone stands up and bows.
   2. A hoop passed down a hand-holding line without breaking the chain. Each one ducks through it in turn; the last one throws it up, spins it and gets a heart. On narrow stages the line folds into rows.
@@ -78,11 +79,12 @@ The act loops. Times below are from the start of the act.
 ## Click on a character
 
 - Holding a prop, with a friend near: throws it high to the nearest friend ("!" over the catcher), who catches it, hops, and the thrower gets a heart.
-- Holding a prop, alone: fumbles everything. Balls and a club scatter on the ground, it hides its face, then shrugs ("!" then "?").
-- Empty hands (spotters, the slackliner, the bow line, the hoop chain): a cartwheel out to the side, a ta-da with a heart, a cartwheel back, then dizzy, swaying with its head rolling ("?").
-- In a structure (acro base or flyer, anyone in the pyramid): it flails as if tickled, a "!" appears over the whole structure, and the structure comes down early and softly. The act then carries on.
+- Holding a prop, alone: fumbles everything. Three balls scatter on the ground (two balls and a club in a group), it hides its face, then shrugs ("!" then "?"). It does this where it stood when clicked, even if its act was walking on; during the shrug it walks back to where its act now has it. The props on the ground go away when the reaction ends.
+- Empty hands, on its feet (spotters, the bow line, the hoop chain, someone walking): a cartwheel out to the side, a ta-da with a heart, a cartwheel back, then dizzy, swaying with its head rolling ("?"). The first cartwheel starts where it stood when clicked; the second lands where its act has it by then; if its act has moved on, it stumbles there while dizzy.
+- In a structure that can still come down (acro base or flyer during the lift, anyone in the pyramid before the wobble ends): it flails as if tickled, a "!" appears over the whole structure, and the structure comes down early and softly. The act then carries on.
+- Up high, lying or sitting, when nothing can come down early (the top of the pyramid in its last wobble, anyone in the collapse pile, the acro base lying down after the lift, the slackliner on the line, the bonked one sitting dazed): it wriggles in place as if tickled, arms and legs kicking ("!" then "?"). It never stands up on the ground at once.
 - Two quick clicks: the latest one wins. Clicking the same character twice is fine.
-- A click is not cut by someone arriving or leaving: the reaction carries on while the others walk to their new places.
+- A click is not cut by someone arriving or leaving: the reaction carries on while the others walk to their new places. A click made on a structure just before the change becomes the wriggle, since the new group has no structure to bring down.
 
 ## Arriving and leaving
 
@@ -146,6 +148,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Two: club pass at 2.25; sky-high throw and spin at 6.1; partner poi at 9.5; poi drop and laugh at 11.6.
 - Three to five: club ring at 3.4 with four; bonk at 5.8, sitting dazed at 6.0 to 6.5; acro bird with spotter and slackline at 12.5.
 - Six and more: ta-da on top at 5.0; shoulder stand at 5.5; wobble at 7.0; collapse and catch at 9.5; bow at 11.5; hoop chain at 17.2 (twelve people, seven days).
+- Click while walking: one person, click at 6.6 during the ball chase, look at 7.1 (hiding its face where it was clicked) and 8.7 (walking back). One person, click at 13.6 at the prop box, look at 14.3 (cartwheel), 14.7 (ta-da), 15.8 (dizzy back at home).
+- Click on someone off their feet: eight people, click on the sixth (the top) at 7.55, look at 7.6 and 7.8 (wriggles up on the pyramid); click on the second at 8.65 in the pile, look at 8.75 and 9.4. Four people, click on the fourth on the slackline at 11.0, look at 11.2 and 12.0.
 - Click: two people, click on the first at 2.3, look at 2.9 and 3.4 (throw and catch). Eight people, click on the eighth at 3.0, look at 3.5 to 5.3 (cartwheel, upside down at 4.8, dizzy at 5.3). Eight people, click on the second at 5.0, look at 5.15 and 6.4 (flail, early collapse).
 - Arriving: four people, the fourth arrived at 4.0; look at 4.3 to 5.8.
 - Click during an arrival: click at 4.0, the fourth arrives at 4.4; look at 4.8 and 5.4.
@@ -159,6 +163,9 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Twelve people on one day is crowded: the spotters stand close beside the pyramid.
 - The "!" of a pyramid click is small, high above the structure.
 - The leaver and the others start from where the old act had them at the moment of the change; the props they held vanish at that moment.
+- When the last friend has left (and when the first one arrives), the dog jumps from where it was trotting to its resting place: the test page freezes the moving parts at a fixed moment when nobody is there. This is a limit of the test page, not of the scene.
+- Only one mark of each kind shows at a time: when a throw's "!" and the bonk's "!" fall in the same moment, only one is drawn.
+- The wriggle on the pile is small at real size; the pile is already a jumble.
 - When people change, the act restarts from its beginning for the new group size.
 
 **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
@@ -167,3 +174,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 - 2026-12-10: first version, from the brainstorm with the owner.
 - 2026-12-11: follow-up on the prototype. Added the flower beds, the parrot and the trotting dog (the windmill sails stopped turning to make room). People who leave now wave and walk off, from anywhere in the group, and the last one too. Clicks carry on when someone arrives or leaves. New click for empty hands (cartwheel) and a flail on structure clicks. Poi show trails. The lone juggler fetches its poi and hoop from the prop box. The bonk is bigger: the bonked one sits down dazed. People walking to new places use two lanes and come down from the pyramid first. The big top is smaller. "As built" filled in.
+- 2026-12-11: checked against the code and the frames. A fumble and a cartwheel now happen where the character stood at the click, so it no longer glides while its act walks on, and it walks back during the shrug or the dizzy spell. A click on someone up high, lying or sitting (pyramid top late in the wobble, the pile, the acro base, the slackliner, the bonked one) used to stand it on the ground at once; it now wriggles in place. Description corrected: prop box place, what one day leaves out, the slackline on one day, the thrower's clap, the fumble's balls, and new weak points.
