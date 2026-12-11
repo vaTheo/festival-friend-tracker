@@ -5,6 +5,7 @@
 import { barColors } from '@/domain/bar-colors'
 import { SCENE_OUTFITS, SKY_CIRCUS, SKY_DANCEFLOOR, SKY_RIVER } from '@/domain/golden-hour'
 import type { Sky } from '@/domain/golden-hour'
+import { isPsyStyle } from '@/domain/scene-pick'
 import { fnv1a, mulberry32, pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 
@@ -117,16 +118,7 @@ const GAGS: Record<SceneKind, readonly Gag[]> = {
   river: ['cannonballSplash'],
 }
 
-const PSY = /\b(psy|psytrance|psy trance|trance|goa|progressive trance)\b/
-
-export function isPsyStyle(musicStyle: string): boolean {
-  const words = musicStyle
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z]+/g, ' ')
-  return PSY.test(words)
-}
+export { isPsyStyle }
 
 /** Always consumes one draw, so a rule change never shifts what the generator yields next. */
 export function sceneKind(
