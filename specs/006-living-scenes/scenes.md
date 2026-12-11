@@ -57,6 +57,8 @@ together. The scenes are also too small and cost too much power.
 - Two or three small parts move in front of the still picture (water, a flag, smoke, a
   light beam). They make the whole scene feel alive.
 - Moving water is a strip whose pattern slides. It is never recomputed for every pixel.
+- Decor colours (flowers and animals included) never come close to a person colour:
+  a colour close to a person colour would read as a person (constitution V).
 - Every scene has colourful flowers: patches of them in the still picture, at the edges
   and in front, in bright colours that stand out from the ground. They cost nothing
   there. One flower may sway as a moving part.
@@ -74,11 +76,12 @@ together. The scenes are also too small and cost too much power.
   left to right and in height. A "circle" of dancers is a wide flat oval.
 - A one-day festival is narrow (about 170 px): the formation is simplified there.
 - A seven-day festival is wide (about 1190 px): the group stays together and may travel.
-- Phones get scenes too.
+- Phones get scenes too: three week rows per page; a stage under about 90 px wide shows
+  its decor only, under about 40 px nothing; the cast then shows in the card.
 
 **Power**
-- All visible scenes move slowly. The scene under the mouse gets the full show.
-- This choice depends on a measurement on a real laptop, not done yet.
+- All visible scenes move at 12 pictures a second. The scene under the mouse gets 30.
+- Measured on the owner's laptop (performance.md).
 - Density belongs in the still picture, where it is free. Each moving part costs.
 - The same inputs always give the same picture: time, the festival, the people, the
   clicks. This keeps screenshots and tests stable.
@@ -87,13 +90,17 @@ together. The scenes are also too small and cost too much power.
 - Before the festival: the characters arrive with backpacks and pitch tents.
 - During the festival: they play (the acts described in each scene file).
 - After the festival: they sleep in a pile.
-- Proposal, not confirmed: "before" and "after" are the same for every scene; only
-  "during" differs.
+- "Before" and "after" are the same for every scene, drawn in its own decor (spec 006):
+  - Before: the characters walk in with backpacks, drop them, pitch small tents, then
+    wave. Click: the backpack's weight topples that character, who gets back up.
+  - After: the characters sleep in a pile with floating "z". Click: that sleeper sits up,
+    yawns and flops back.
+- Anyone can switch a festival's ambiance in its card (Avant / Pendant / Après); the
+  switch lasts until reload and is never shared. The switch cross-fades in about 0.3 s.
 
 **Which festival gets which scene**
-- The app picks the scene from the festival's details.
-- The person who creates the festival can change it in the form.
-- The picking rule proposed in each scene file is a proposal, not confirmed.
+- The app picks the scene from the festival's details (rule in spec 006, FR-028).
+- The person who creates or edits the festival can change it in the form.
 
 ## The scenes
 
@@ -130,11 +137,8 @@ items marked * come from general knowledge, not from a source):
 ## Open points
 
 - Performance: what the scenes cost, what was tried and the settings to choose, see [performance.md](performance.md).
-- A real-laptop measurement of power, needed before "all scenes move slowly" is final.
-- A real-phone test, needed before phone scenes are final.
-- Whether "before" and "after" the festival are shared by all scenes or differ.
-- The exact rule that picks a scene from a festival's details.
-- What the big scene in the festival card shows.
+- A real-phone test: phones get scenes in 006 without it (owner accepted); check after release.
+- The group's private joke or ritual (asked 2026-12-10, no answer).
 
 ## Where the prototypes are
 

@@ -30,6 +30,18 @@ Sources this spec is bound to: the shared scene rules in [scenes.md](./scenes.md
 - Q: More than 12 attendees on one festival? → A: Show all of them; untested above 12 is acceptable (D72).
 - Q: How to build? → A: Move the prototype's engine, scenes and measured savings into the app, remove the old scene engine, clean code (D71).
 
+### Session 2026-12-11 (plan research; session calls under D73, owner may revisit)
+
+- Q: Do phones get scenes now or after a real-phone check? → A: Now (D66, D72 "ok if not tested"); the real-phone check is a release note. On repeated graphics loss, scenes first drop edge smoothing, then turn off.
+- Q: What does "draw nothing" mean for empty or still scenes on one shared surface? → A: No scene is re-rendered; its cached still picture is copied back each frame, so nothing goes blank.
+- Q: Reduced motion vs walk-ins and click reactions? → A: Reduced motion wins: joins and leaves swap the still picture at once, and a click shows only the name bubble.
+- Q: How do an ambiance switch or a scene change look? → A: A short cross-fade (about 0.3 s). FR-008 covers cast changes only.
+- Q: Decor colours vs person colours (constitution V)? → A: No decor colour (flowers and animals included) may be within the existing distance rule of a person colour; the flower and animal palettes are adjusted.
+- Q: Narrow stages? → A: A stage narrower than about 40 px is not drawn; one narrower than about 90 px shows the decor only; the cast goes to the widest segment that can hold it, otherwise only to the card.
+- Q: What does "remove the old engine" keep? → A: The building blocks the prototypes reuse (character bodies, props, skies, water, materials, single-surface renderer, stage measuring) move into the new engine; the 003 crowd, scene kinds, gags, jumps, intro and character cap are deleted.
+- Q: Baseline for the power criterion? → A: The prototype "before" measurement of performance.md (16 scenes, one hovered); "idle" means tab hidden, no visible stage with attendees, or reduced motion.
+- Q: Before/after acts? → A: Shared by the seven scenes: "before" = characters walk in with backpacks, drop them and pitch small tents, then wave; click = the backpack topples the character. "After" = asleep in a pile with floating "z"; click = that sleeper sits up, yawns and flops back. Described in scenes.md.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - One character per friend who comes (Priority: P1)
@@ -156,7 +168,7 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 
 - A festival spanning two or more week rows: the cast appears once, on the row segment that holds today's date during the festival, otherwise on the longest segment (the first one on a tie); other segments show the decor only.
 - More attendees than a stage can hold: see FR-004.
-- A one-day festival is narrow (about 170 px on a laptop, about 50 px on a phone): the formation is simplified; on a phone a stage too narrow to show characters readably shows its decor only and the cast appears in the card.
+- A one-day festival is narrow (about 170 px on a laptop, about 50 px on a phone): the formation is simplified; a stage under about 90 px wide shows its decor only, under about 40 px nothing, and the cast appears on the widest segment that can hold it, otherwise only in the card.
 - A person who joins and another who leaves at the same moment: both the walk-in and the walk-off play; nothing teleports.
 - A join or leave during a click reaction: the reaction finishes or blends; it is never cut into a jump.
 - Several people with very close colours: each character still shows its own exact colour; the name bubble tells them apart.
@@ -174,8 +186,8 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 
 **Cast**
 - **FR-001**: Each festival scene MUST show exactly one character per attendee and no other character, except during a walk-off (FR-007).
-- **FR-002**: A character's shirt MUST be the exact colour of its person; no other scene element may use a person colour (constitution V).
-- **FR-003**: A festival with no attendee MUST show its decor only, with every moving part frozen and nothing redrawn.
+- **FR-002**: A character's shirt MUST be the exact colour of its person; no other scene element (decor, flowers and animals included) may use a colour within the project's person-colour distance rule (constitution V).
+- **FR-003**: A festival with no attendee MUST show its decor only, with every moving part frozen; its scene is never re-rendered, only its cached still picture is shown.
 - **FR-004**: A stage MUST show every attendee, with no upper limit; above 12 the group act packs the characters closer but every character stays on the stage and readable as far as the width allows (owner: untested above 12 is acceptable).
 - **FR-005**: When a festival spans several week rows, the cast MUST appear on exactly one segment (rule in Edge Cases).
 
@@ -209,6 +221,7 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 - **FR-024**: "Before" MUST show the characters arriving with backpacks and pitching tents; "after" MUST show them asleep in a pile. These two ambiances are shared by every scene, drawn in each scene's own decor.
 - **FR-025**: The festival card MUST offer three buttons "Avant", "Pendant", "Après" showing the current ambiance as selected; pressing one MUST switch that festival's scenes in the card and on the calendar.
 - **FR-026**: The ambiance switch MUST be kept only in memory for this page: never stored, never synced, gone on reload.
+- **FR-026a**: Switching ambiance or scene MUST cross-fade in about 0.3 s, never cut.
 
 **Scene choice per festival**
 - **FR-027**: The festival form MUST offer a scene field with "Automatique" (default) and the seven scenes by their French names, showing which scene "Automatique" currently gives.
@@ -234,13 +247,13 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 - **FR-034**: Scenes MUST be drawn at the screen's full pixel density up to 2x, hovered or not, with smoothed edges on the still background and on the characters and moving parts; no optimisation may lower the drawing resolution (ADR-0009).
 - **FR-035**: Every visible scene MUST animate at 12 pictures a second, all on one shared beat; the scene under the mouse MUST animate at 30, easing back down when the mouse leaves.
 - **FR-036**: Off-screen scenes, empty festivals and pages hidden from view MUST draw nothing.
-- **FR-037**: Under reduced motion, every scene MUST be one still picture of a calm moment.
+- **FR-037**: Under reduced motion, every scene MUST be one still picture of a calm moment; joins and leaves swap the picture at once and a click shows only the name bubble.
 - **FR-038**: All scenes MUST share one drawing surface, so any number of festivals can be shown without a blank scene (ADR-0006).
 - **FR-039**: Where the browser cannot draw batched shapes, scenes MUST fall back to drawing them one by one with the same picture.
 - **FR-040**: Without WebGL, or when it is lost, the calendar MUST stay fully usable, as today.
 
 **Code and documentation**
-- **FR-041**: The old scene engine of feature 003 (three backdrops, crowd counted from days) MUST be removed, with its tests and documentation updated; no dead code may remain.
+- **FR-041**: The old scene behaviour of feature 003 (three scene kinds, crowd counted from days, gags, attendee jump, intro, character cap) MUST be removed, with its tests and documentation updated; building blocks the new scenes reuse are kept; no dead code may remain.
 - **FR-042**: Ported code MUST meet the project rules: TypeScript strict without `any`, scene colours as named constants of the design tokens (no colour literals in features), pure logic outside React, short "why" comments.
 - **FR-043**: The book (architecture page of the scene overlay, ADR-0006, ADR-0007, ADR-0009), the UI contract and each `SCENE.md` "As built" part MUST be updated in the same batch as the code they describe.
 
@@ -260,7 +273,7 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 - **SC-002**: For each of the seven scenes and group sizes 1, 2, 5 and 8, a viewer comparing the scene with its `SCENE.md` recognises the described act (checked on screenshots and short videos by the reviewer and the owner).
 - **SC-003**: A click on any character at any group size produces a visible change within 0.2 s in 100 % of checked cases, and the scene is back to its act within 5 s.
 - **SC-004**: With 50 festivals and 10 people, scrolling and opening a card still respond in under 1 s with scenes on (existing SC-004 of feature 001).
-- **SC-005**: On the owner's laptop, a calendar page with 16 scenes, one hovered, uses no more processor time than today's scenes on the same page, and an idle or empty page uses none.
+- **SC-005**: On the owner's laptop, a calendar page with 16 scenes, one hovered, uses no more processor time than the prototype baseline of the optimisation study (performance.md, "before"), and an idle page (tab hidden, no visible stage with attendees, or reduced motion) uses none.
 - **SC-006**: With 40 or more festivals on screen in turn, no scene is ever blank or white.
 - **SC-007**: On a 2x screen, a close-up of any scene shows no stair-stepped edges on tents, hats or ropes (checked against the reference close-ups of the study).
 - **SC-008**: On a 375×812 phone, the calendar shows three week rows, scenes draw and react to taps, and the page has no horizontal scroll.
@@ -270,7 +283,9 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 ## Assumptions
 
 - The group is usually 5 to 12 people; the prototypes were tested up to 12, larger groups are shown but untested.
-- "Before" and "after" acts are the same for every scene, drawn in each scene's decor (session call; the scene book listed it as a proposal).
+- "Before" and "after" acts are the same for every scene, drawn in each scene's decor (session call; detailed in scenes.md).
+- Two people may share a shirt colour (the palette has 12 colours); characters are identified by person, and their looks (hair, accessory) are seeded by person so they still differ.
+- A stale tab of the previous app version that edits a festival can erase its scene choice for the group (it does not know the field); accepted, there is no fix on old code.
 - The scene picking rule (FR-028) is a session proposal built from the scene files; the owner can change it later without a new feature.
 - The festival card's larger scene shows the same scene as the calendar, with the whole cast.
 - Phones: the owner checks scenes on a real phone before release; until then phone scenes are judged on emulated 375×812 captures.

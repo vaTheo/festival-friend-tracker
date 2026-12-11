@@ -1,0 +1,46 @@
+# UI contract delta: Living scenes (feature 006)
+
+Base contract: `specs/001-festival-calendar-ui/contracts/ui.md` (section "Festival scenes", feature 003).
+This delta is merged into the base contract in the batch that ships it. Labels are French.
+
+## Calendar
+
+- Week rows per page: 4 on desktop, 3 on phone (`max-width: 767px`); base contract line 21 changes.
+- Scenes on every width: the "Below 768 px: off" rule and the `SCENES_QUERY` gate are removed; the
+  page loader may also show on phones.
+- `<div data-testid="scene-overlay" aria-hidden="true">` and `<canvas data-testid="scene-canvas">`:
+  unchanged roles and attributes; `data-scene-state` unchanged; `data-scene-detail` = `0` | `2`
+  (level `1` removed). `running`: at least one visible stage animates (ambient 12 or hovered 30);
+  the 2.5 s intro is gone.
+- `<div data-testid="scene-stage">` per drawn stage:
+  - kept: `data-festival-id`, `data-segment`, `data-characters` (characters drawn on this stage,
+    leavers included), `data-attendee-characters`, `data-stage-active`;
+  - `data-scene` = `dance-circle` | `spin-jam` | `camp` | `games` | `living-festival` | `swim` |
+    `parade` (replaces `data-scene-kind`);
+  - `data-cast` = `"true"` on the festival's cast segment, absent elsewhere;
+  - `data-ambiance` = `before` | `during` | `after`;
+  - `data-reaction` = person id while that character's click reaction plays, absent otherwise;
+  - `data-walking` = `in` | `out` while a join or leave plays, absent otherwise;
+  - removed: `data-scene-kind`, `data-gag-at`, `data-gag`, `data-jump`.
+- Name bubble: `<div data-testid="scene-name-bubble" aria-hidden="true">` with the person's name,
+  shown on hover (fine pointer) or after a click/tap on a character; `pointer-events: none`; hidden in print.
+- Click/tap on a character: consumed (no festival opened, no day selected, no drag started);
+  anywhere else the calendar behaves exactly as in the base contract.
+- `window.__fftSceneInfo` (webdriver only) gains `pick(x, y)` returning `{festivalId, personId}` or
+  `null`, and `heads()` returning the projected head points of drawn characters, so e2e can click a
+  character without reading pixels.
+
+## Festival card
+
+- Card stage `<div data-testid="card-stage" aria-hidden="true">`: height 220 px, the whole cast, same
+  markers as a calendar stage with `data-segment="-1"`; shown on phones too.
+- Ambiance switch right under the card stage:
+  `<div role="radiogroup" aria-label="Ambiance" data-testid="ambiance-switch">` with three
+  `role="radio"` buttons "Avant", "Pendant", "Après" (`aria-checked` on the current one).
+  Pressing one switches that festival's scenes (card and calendar) until reload.
+- Read mode shows the effective scene name (e.g. "Scène : Le camp").
+
+## Festival form
+
+- New field "Scène": native `<select name="scene">`, options "Automatique (Le camp)" (current pick in
+  brackets, updated as the fields change) then the seven French names in FR-009 order.

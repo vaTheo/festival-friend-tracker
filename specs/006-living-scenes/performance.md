@@ -195,7 +195,7 @@ effects caused by smoothing, then given an allowance (`combined/suite-on.log`).
 | All ambient scenes | Draw on the same tick (`alignticks`) |
 | Hovered scene | 30 pictures a second, with a soft slow-down when the mouse leaves |
 | Off-screen scenes | Paused, nothing drawn (the app already does this) |
-| Phones | The owner decided phones get scenes too, tap = click (decision D49). Not measured yet: check on the owner's real phone first, and keep the old rule (no 3D below 768 px) until then. |
+| Phones | Scenes on phones too, tap = click (owner decisions D49, D66); shipped without a real-phone measurement (owner accepted), to check after release. On repeated graphics loss, drop edge smoothing, then turn scenes off. |
 | Reduced motion | One still picture, nothing moves (the app already does this) |
 | Resolution | Full screen density (2x), never lower |
 | Edges | Smoothed; owner to accept the memory cost |
