@@ -155,8 +155,38 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
+**App files** (T113), in this folder:
+- `index.ts`: the scenario (`camp`) and its stage: one character per person, what each one holds
+  (cup, teapot, stick, headtorch), leavers waving off with the kit's `goodbye`, the comic marks,
+  the sparks and the chai stream.
+- `layout.ts`: landmarks read from the stage bounds and the spots every act walks to.
+- `state.ts`: one character's state as plain data (place, facing, what it does, pose layers, what
+  it holds, its marks).
+- `acts.ts`, `acts-few.ts` (alone, two), `acts-many.ts` (the fire, the lost friend): the act of each
+  group size.
+- `reactions.ts`: the walk of a people change (a chained change too) and the click reactions.
+- `pose.ts`: how a character takes each pose layer.
+- `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
+- Test: `tests/unit/scenes/camp.test.ts`.
+
 **Prototype files:** `spike/scenarios/camp.ts` in the spike worktree (branch
 `spike/scene-scenarios`). There is no helper folder.
+
+**Changed in the port:**
+- People are known by their id, not their shirt colour: clicks follow the person.
+- The layout follows the stage's width class, not a number of days. A stage under 13 world units
+  wide (a one-day cell, the phone card, a short medium stage) gets the narrow camp; the outer camp
+  (vans, stalls, tents and its flowers) is on wide stages only, and only the parts that are on the
+  stage are drawn.
+- On stages smaller than the prototype's one-day cell (a phone day, about 90 px) the narrow camp
+  shrinks towards the middle, and every friend's feet stay on the stage; the lost friend peeks out
+  only as far as the stage edge.
+- A friend who only needs a tiny step to its new place after a join or a leave now walks it: it
+  used to snap up to 0.3 world units.
+- A change made while another is still running (two joins within two seconds) continues the first
+  walk: the newcomer still on its way keeps walking from where it was.
+- The lantern is part of the hook in the still picture (it was a separate vertex-coloured mesh).
+- The goodbye lasts the app's 2 seconds (the prototype had 2.5).
 
 **Dropped and why:**
 - The swaying lantern: replaced by the duck, the better third moving part. The lantern stays, still.
@@ -165,7 +195,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - A back cushion straight behind the flame: a seated friend hid the fire.
 - The dense cream smoke column: now three small grey-mauve puffs.
 
-**Best moments to look at** (three-day festival unless said):
+**Best moments to look at** (three-day festival unless said; the app keeps the prototype timings, three days is a medium stage, seven days a wide one, one day a narrow one):
 - Nobody: any time.
 - Alone: 3.5 (jumps out of the wrong tent), 4 ("?"), 8.3 (found it), 11.6 (pets the cat),
   15 (asleep with "z").
@@ -183,7 +213,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Last goodbye: the only person left at 4; look at 4.4, 5.4, 5.9; empty and still at 6.6.
 - Name bubble: four people at 5 with every bubble shown.
 
-**Cost** (three days): 34 to 35 draw calls at 8 people (picture 1, characters 29 to 30, moving parts
+**Cost** (three days, measured on the prototype; to measure again once the scene is on the calendar): 34 to 35 draw calls at 8 people (picture 1, characters 29 to 30, moving parts
 4: river 1, fire 2, duck 1). 18 to 20 at 1 person, 24 to 26 at 4, 42 to 43 at 12. The still picture
 takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), drawn once per change.
 
@@ -215,3 +245,8 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   people it used to freeze for a beat). A click no longer pulls a friend out of the hammock into a
   hug. Description checked line by line: laundry line on every width, the stones and logs, the
   lost friend waving back, walk-in and goodbye lengths, best moments and weak points corrected.
+- 2026-12-11: ported to the app (T113): split in nine files, poses as plain data, people known by
+  id, width classes, the narrow camp shrunk on the smallest stages, chained changes walked; checked by
+  the scene's unit test (cast, inside the stage and under the bars, same inputs same picture, the acts
+  at their best moments, clicks, arrivals and goodbyes, a 60 Hz sampler). Not on the calendar yet
+  (T118).
