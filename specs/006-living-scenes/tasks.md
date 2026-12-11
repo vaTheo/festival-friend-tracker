@@ -87,7 +87,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 
 - [x] T112 [P] [US2] {opus} Port Le spin jam into `src/features/scenes/scenarios/spin-jam/` with `tests/unit/scenes/spin-jam.test.ts` (same check list as T107; accessory by person id, not by colour), "As built" in its `SCENE.md`.
 - [x] T113 [P] [US2] {opus} Port Le camp into `src/features/scenes/scenarios/camp/` with `tests/unit/scenes/camp.test.ts`, "As built" in its `SCENE.md`.
-- [ ] T114 [P] [US2] {opus} Port La récré into `src/features/scenes/scenarios/games/` with `tests/unit/scenes/games.test.ts`, "As built" in its `SCENE.md`.
+- [x] T114 [P] [US2] {opus} Port La récré into `src/features/scenes/scenarios/games/` with `tests/unit/scenes/games.test.ts`, "As built" in its `SCENE.md`.
 - [x] T115 [P] [US2] {opus} Port Le festival vivant into `src/features/scenes/scenarios/living-festival/` with `tests/unit/scenes/living-festival.test.ts`, "As built" in its `SCENE.md`.
 - [x] T116 [P] [US2] {opus} Port La baignade into `src/features/scenes/scenarios/swim/` with `tests/unit/scenes/swim.test.ts` (bounded reaction recursion), "As built" in its `SCENE.md`.
 - [x] T117 [P] [US2] {opus} Port La parade into `src/features/scenes/scenarios/parade/` with `tests/unit/scenes/parade.test.ts` (dragon spacing beyond 12), "As built" in its `SCENE.md`.

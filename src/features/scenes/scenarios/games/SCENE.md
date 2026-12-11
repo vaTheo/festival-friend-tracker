@@ -1,6 +1,6 @@
 # La récré (games)
 
-Status: prototype under review · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T114), not yet shown in the calendar (T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -118,17 +118,15 @@ Three. Frozen when nobody comes (drawn into the still picture).
 ## Arriving and leaving
 
 - **Someone joins.** The newcomer comes from beyond the nearest side of the stage and jogs in,
-  waving, in at least 2 s (up to about 5 s on 7 days). It shows no game mark until it
-  arrives. The others walk from their old places to their new ones in 2 s, turning to it and
+  waving, in 2 s (a run on 7 days). It shows no game mark until it arrives. The others walk from their old places to their new ones in 2 s, turning to it and
   waving.
-- **The first one comes.** It walks in alone with its wand; its bubbles start only when it
-  has arrived, so no bubble floats over the empty meadow before it.
+- **The first one comes.** It walks in alone with its wand; no bubble or ribbon shows until it
+  has arrived, so nothing floats over the empty meadow before it.
 - **Someone leaves, from anywhere in the group.** It waves for a moment at its place, facing
   the group, then walks off the nearest side, still waving, moving to the open strip in front
-  of the side decor so it is never hidden. About 2 to 3 s on 3 days, up to 5 s on 7 days. The others
+  of the side decor so it is never hidden. Gone in under 2 s (a run on 7 days). The others
   close the gap by walking to their new places in 2 s, turning to it and waving.
-- **The last one leaves.** The same goodbye, done in about 2.4 s. Then the meadow is fully
-  still again.
+- **The last one leaves.** The same goodbye. Then the meadow is fully still again.
 - For those seconds there is one more character than people.
 
 ## Before and after the festival
@@ -174,8 +172,41 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
+**App files** (T114), in this folder:
+- `index.ts`: the scenario (`games`) and its stage: one character per person (no top hats), leavers
+  waving off with the kit's `goodbye` along the front strip, the frame posed on the characters.
+- `layout.ts`: the play area, the lake, the mushrooms, the counting tree and the kite read from the
+  stage bounds; which game a group plays (`gameOf`); small shared helpers.
+- `acts.ts`: one frame as data (an act per person, marks, props in play) and the shared moves
+  (run, idle, flop, kick, statues, chat perché on a mushroom).
+- `small.ts` (alone: bubbles and ribbon; two: frisbee and rock-paper-scissors), `tag.ts` (three to
+  five: chat perché), `group.ts` (six and more: soleil and limbo).
+- `reactions.ts`: a group, the group before its change (recursively, so a chained change is walked),
+  the walk of a people change, the leavers' spots.
+- `clicks.ts`: the click reactions (alone, and the chase with perches and runners).
+- `props.ts`: frisbee, pole, bubbles, wand, ribbon, marks and signs, posed from a frame.
+- `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`, the kite included).
+- Test: `tests/unit/scenes/games.test.ts`.
+
 **Prototype files.** `spike/scenarios/games.ts`, one file, in the worktree
 `festival-friend-tracker-spike`, branch `spike/scene-scenarios`. Throwaway code.
+
+**Changed in the port:**
+- People are known by their id, not their shirt colour: looks, clicks and leavers follow the
+  person; two friends in one colour are two players.
+- The layout follows the stage's width class, not a number of days: soleil needs a play area of
+  half-width 3 or more (a medium or wide stage), the two games at the two ends only on a wide stage.
+  On stages smaller than the prototype's one day (a phone day, about 90 px) the play area shrinks to
+  the stage, the frisbee pair stands closer, and every foot stays on the stage.
+- Arrivals and goodbyes take the app's 2 seconds (the prototype: up to 5 s on 7 days, the farewell
+  2.5 s). On a wide stage it is a run. Keeping every change walk inside 2 s means a change made during
+  another one always finds it still running, and continues its walk (a chained change).
+- The first one to come no longer shifts the bubble loop to its arrival: the bubbles and the ribbon
+  are hidden until it has arrived. The shift was lost at the next change and made it jump.
+- Two dashes were faster than a frame step allows (a teleport in the 60 Hz check): the third bubble
+  pops 1.1 aside instead of 1.4, and in the click chase "it" eases into the tag distance instead of a
+  step at 2 s.
+- Beyond twelve friends the soleil rows and the limbo queue just get tighter.
 
 **Dropped, and why.**
 - Engine tipis and orange tents: as loud as the shirts; an orange shirt vanished.
@@ -186,6 +217,9 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Limbo crossed sideways: see the ideas above.
 
 **Best moments to look at** (3 days, row 150 unless said).
+
+Times kept from the prototype; three days is a medium stage, seven days a wide one, one day a
+narrow one.
 
 | What | People | Time and settings |
 |---|---|---|
@@ -218,16 +252,18 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   walking (only the props, never a character).
 - If the clicked person leaves, its reaction stops at once and the friends it involved jump
   back to the game.
-- A goodbye on 7 days from the middle is a long walk (up to 5 s); the last goodbye must fit
-  in 2.4 s, so on 7 days it is a fast jog.
+- A click reaction running at a change delays the others' walk until its laugh (up to 4 s); a
+  second change in that time no longer finds the first one (the cast change drops it after 2 s),
+  and the others can jump to the game.
+- A goodbye or an arrival on 7 days from the middle is a run: it must fit in 2 s.
 - A frisbee thrown to a newcomer who is still walking in flies to the edge of the stage; for
   the first instant it can hang in the air at the edge before the newcomer shows.
-- A newcomer on 7 days walks in at its game depth and can pass behind the side bushes for a
+- A newcomer on 7 days runs in at its game depth and can pass behind the side bushes for a
   moment.
 - A click with 12 people on 1 day is a heap: the chase and the perches are hard to follow.
 - On 1 day the kite still flies at head height, at the right edge.
 
-**Cost.** Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
+**Cost** (measured on the prototype; to measure again once the scene is on the calendar). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
 characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
 outline).
 
@@ -248,3 +284,9 @@ outline).
   throws and the dropped frisbee before rock-paper-scissors, half of the bystanders perch in
   turns, the alone click shakes under a "!", goodbyes take 2 to 3 s on 3 days, newcomers up to
   5 s on 7 days.
+- 2026-12-11: ported to the app (T114): split in ten files, people known by id, width classes, the
+  play area shrunk on the smallest stages, arrivals and goodbyes in 2 s, chained changes walked, two
+  dashes slowed; checked by the scene's unit test (cast and looks, the game per width, inside the stage
+  and under the bars, same inputs same picture, frisbee hand to hand, signs, tag and perches, soleil
+  caller, limbo pole, clicks, arrivals and goodbyes, a 60 Hz sampler with chained changes). Not on the
+  calendar yet (T118).
