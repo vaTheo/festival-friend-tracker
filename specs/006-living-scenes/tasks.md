@@ -74,7 +74,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Independent Test**: quickstart row "1 Cast".
 
 - [x] T110 [US1] {opus} e2e first in `tests/e2e/f6-cast.spec.ts` (desktop and phone projects): festivals with 0, 1, 3, 12, 15 attendees give `data-characters` equal to attendees; empty stage never active; "Je viens" on → `data-walking="in"` then gone; cancel → `data-walking="out"` and one extra character for about 2 s; last cancel → empty and still; multi-row festival has exactly one `data-cast="true"` segment (FR-005); then make it pass in `src/features/scenes/useStages.ts` and `engine/living-stage.ts`. Phone: only a toggle-with-scenes-off test; the cast tests skip non-desktop projects (`skipUnlessDesktop`) and move to phone in T129.
-- [ ] T111 [US1] {sonnet} Review T110 (FR-001..FR-008, edge cases join+leave at once, deleted person), gates, screenshots of empty / 1 / 5 / leaving states at 1280×800 and 375×812.
+- [x] T111 [US1] {sonnet} Review T110 (FR-001..FR-008, edge cases join+leave at once, deleted person), gates, screenshots of empty / 1 / 5 / leaving states at 1280×800 and 375×812.
 
 **Checkpoint**: MVP: correct cast with Le cercle everywhere.
 
@@ -92,7 +92,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 - [x] T116 [P] [US2] {opus} Port La baignade into `src/features/scenes/scenarios/swim/` with `tests/unit/scenes/swim.test.ts` (bounded reaction recursion), "As built" in its `SCENE.md`.
 - [x] T117 [P] [US2] {opus} Port La parade into `src/features/scenes/scenarios/parade/` with `tests/unit/scenes/parade.test.ts` (dragon spacing beyond 12), "As built" in its `SCENE.md`.
 - [x] T118 [US2] {sonnet} Wire the seven scenes: every stage uses `festival.scene ?? pickScene(festival)` (data-model.md `Effective scene`); e2e in `tests/e2e/f6-scenes.spec.ts` asserts `data-scene` per seeded festival; update `npm run screenshots` states (one capture per scene, 5 people) and review them.
-- [ ] T119 [US2] {sonnet} Review T112-T118 per scene against its `SCENE.md` (FR-009..FR-018), shared-helper duplication, colour constants, file sizes; findings fixed by the scene's implementer.
+- [x] T119 [US2] {sonnet} Review T112-T118 per scene against its `SCENE.md` (FR-009..FR-018), shared-helper duplication, colour constants, file sizes; findings fixed by the scene's implementer.
 
 ---
 
