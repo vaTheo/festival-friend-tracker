@@ -1,14 +1,16 @@
 // The one WebGL context of the calendar (003 R5, R11; 006 R6, R8): each stage is drawn into its own
 // viewport, scissored to the scroller below the weekday header. A stage is a still part, painted once
 // into its still picture, and a live part posed and rendered over the blitted still while it moves;
-// a frozen stage (not moving, reduced motion, still mode) is one blit. The aligned frame loop and the
-// frame-time governor fed by the live draws live here too.
+// a frozen stage (not moving, reduced motion, still mode) is one blit, and while the canvas runs at 30
+// an ambient stage between two of its beats is its last-beat copy (R8 option b). The aligned frame
+// loop and the frame-time governor fed by the live draws live here too.
 import * as THREE from 'three'
 import type { StageBox } from '@/domain/stage-layout'
-import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
+import { AMBIENT_FPS, createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
 import { SCENE_CLEAR } from '@/domain/golden-hour'
 import type { StageSize } from './background'
 import { hasMultiDraw } from './batching'
+import { createBeatPicture, holdCamera, holdScene, type BeatPicture, type DeviceRect } from './beat-picture'
 import type { PickHooks } from './picking'
 import { sceneLights } from './characters'
 import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES, type StillPicture } from './still-picture'
@@ -157,6 +159,9 @@ interface Painted {
   stillTime: number
 }
 
+/** `time` (s) starts a beat of the ambient rate: a stage drawn at it keeps that picture until its next beat. */
+const onAmbientBeat = (time: number) => Math.abs(time * AMBIENT_FPS - Math.round(time * AMBIENT_FPS)) < 1e-6
+
 /** Scene time in seconds at the start of the beat of `fps` holding `nowMs`: every stage on that rate shares it (R9). */
 export function beatTime(nowMs: number, fps: number): number {
   return Math.floor((nowMs * fps) / 1000) / fps
@@ -194,6 +199,14 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   let width = 0
   let height = 0
   const painted = new Map<StageView, Painted>()
+  // R8 option b: last-beat copies of the ambient stages, kept only while the canvas runs faster than their beat.
+  const beats = new Map<StageView, BeatPicture>()
+  const captures: [StageView, DeviceRect, number][] = []
+  const rect: DeviceRect = { x: 0, y: 0, width: 0, height: 0 }
+  const dropBeats = () => {
+    for (const beat of beats.values()) beat.dispose()
+    beats.clear()
+  }
   const area: Area = { left: 0, right: 0, top: 0, bottom: 0 }
   const size: StageSize = { width: 0, height: 0, freeHeight: 0 }
   const viewport = new THREE.Vector4()
@@ -210,6 +223,8 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     width = w
     height = h
     renderer.setSize(w, h, false)
+    // The copies are the old size and the cleared buffer is not what they show any more.
+    dropBeats()
     return true
   }
   measure()
@@ -258,6 +273,11 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       if (kept.has(view)) continue
       entry.still.dispose()
       painted.delete(view)
+    }
+    for (const [view, beat] of beats) {
+      if (kept.has(view)) continue
+      beat.dispose()
+      beats.delete(view)
     }
   }
 
@@ -318,7 +338,27 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     return true
   }
 
-  const drawAll = (items: readonly DrawItem[], viewTop: number, timeOf: TimeOf | null): { drawn: number; live: number } => {
+  /** Device rectangle of `area`, rounded as three rounds the scissor. */
+  const deviceRect = (out: DeviceRect): DeviceRect => {
+    const ratio = renderer.getPixelRatio()
+    out.x = Math.round(area.left * ratio)
+    out.y = Math.round((height - area.bottom) * ratio)
+    out.width = Math.round((area.right - area.left) * ratio)
+    out.height = Math.round((area.bottom - area.top) * ratio)
+    return out
+  }
+
+  /** Copies, after the frame's draws, the stages drawn on an ambient beat (one resolve of the canvas). */
+  const capture = () => {
+    for (const [view, at, time] of captures) {
+      let beat = beats.get(view)
+      if (!beat) beats.set(view, (beat = createBeatPicture()))
+      beat.capture(renderer, at, time)
+    }
+    captures.length = 0
+  }
+
+  const drawAll = (items: readonly DrawItem[], viewTop: number, timeOf: TimeOf | null, hold: boolean): { drawn: number; live: number } => {
     renderer.info.reset()
     fit()
     renderer.setRenderTarget(null)
@@ -326,6 +366,8 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     renderer.clear()
     renderer.setScissorTest(true)
     prune(items)
+    // At the ambient rate every frame is a new beat: nothing to hold, no copy kept.
+    if (!hold || !timeOf) dropBeats()
     let drawn = 0
     let live = 0
     paintsLeft = PAINTS_PER_DRAW
@@ -346,6 +388,13 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
       renderer.setViewport(box.left, height - box.bottom, size.width, size.height)
       renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
+      const beat = hold && time !== null && !item.fade && !view.stillDirty ? beats.get(view) : undefined
+      if (beat?.holds(deviceRect(rect), time ?? NaN)) {
+        // Same beat, same place: its picture is already on the copy (R8 option b).
+        beat.blit(renderer)
+        drawn++
+        continue
+      }
       if (item.fade && time !== null) {
         // The outgoing picture plays on, the incoming one comes in over it, frozen for the fade.
         try {
@@ -356,9 +405,13 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
         drawStage({ ...item, view: item.fade.from, fade: undefined }, time)
         blitFrozen(item, item.fade.mix)
         live++
-      } else if (drawStage(item, time)) live++
+      } else if (drawStage(item, time)) {
+        live++
+        if (hold && time !== null && onAmbientBeat(time)) captures.push([view, { ...deviceRect(rect) }, time])
+      }
       drawn++
     }
+    capture()
     return { drawn, live }
   }
 
@@ -376,7 +429,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       // Still mode: even a caller still looping gets the frozen pictures.
       const timeOf = governor.level === 2 ? null : requested
       const start = performance.now()
-      const { drawn, live } = drawAll(items, viewTop, timeOf)
+      // Faster than the ambient beat (a stage hovered or easing): ambient stages hold their last beat.
+      const hold = periodMs < 1000 / AMBIENT_FPS - 1
+      const { drawn, live } = drawAll(items, viewTop, timeOf, hold)
       // Frozen frames are cached blits, not the scenes' cost.
       if (live > 0) {
         const before = governor.level
@@ -399,7 +454,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       jobs.push(compileRoot(blitScene(), blitCamera))
       renderer.setRenderTarget(previous)
       for (const { view } of stages) jobs.push(compileRoot(view.live, view.camera))
-      jobs.push(compileRoot(blitScene(), blitCamera))
+      jobs.push(compileRoot(blitScene(), blitCamera), compileRoot(holdScene(), holdCamera))
       if (!parallel) {
         target.dispose()
         return null
@@ -439,6 +494,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     dispose() {
       observer?.disconnect()
       prune([])
+      dropBeats()
       renderer.dispose()
       loseLater(canvas, renderer)
     },

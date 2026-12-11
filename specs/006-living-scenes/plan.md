@@ -165,6 +165,6 @@ lazy `engine/` chunk; pure logic in `src/domain/`; React only in the overlay, bu
 | Choice | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | Capture-phase click claim on the scroller | FR-019..021: click a character without breaking calendar input | Pointer events on the canvas break FullCalendar drags and native scroll (R10) |
-| Re-render ambient stages at held beat while hovering | One surface clears every frame | Per-stage last-beat targets add memory and passes; kept as fallback if SC-005 fails (R8) |
+| Re-render ambient stages at held beat while hovering | One surface clears every frame | Replaced by per-stage last-beat copies in T132 (R8 option b): the re-render cost 2.2× the old engine while hovering |
 | Multi-draw batching with fallback path | 3× fewer draw calls; Firefox lacks the extension | Batching only would triple draw calls in Firefox (R7) |
 | Two width thresholds (decor 40 px, cast 90 px) | Phone one-day cells are about 49 px | One threshold drops phone decor entirely (R12) |

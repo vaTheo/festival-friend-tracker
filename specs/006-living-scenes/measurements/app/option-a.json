@@ -1,0 +1,404 @@
+{
+ "meta": {
+  "started": "2026-12-11T21:10:29.291Z",
+  "mode": "egl",
+  "dpr": 2,
+  "windowMs": 25000,
+  "settleMs": 5000,
+  "reps": 2,
+  "cores": 20,
+  "lockWaitMs": 8,
+  "finished": "2026-12-11T21:15:07.848Z",
+  "loadAfter": [
+   1.08,
+   1.67,
+   2.83
+  ]
+ },
+ "results": [
+  {
+   "rep": 1,
+   "engine": "old",
+   "name": "ambient",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.39,
+    2.43,
+    3.43
+   ],
+   "seconds": 25.02,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 0,
+   "framesPerSec": 0,
+   "callsPerFrame": null,
+   "mainBusyPct": 7.38,
+   "scriptPct": 0.25,
+   "cpu": {
+    "renderer": 14.5,
+    "gpu": 9,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "heapMB": 26.9,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "still",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-old-ambient.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "engine": "old",
+   "name": "hover",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.08,
+    2.23,
+    3.32
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 753,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 67,
+   "mainBusyPct": 13.1,
+   "scriptPct": 5.86,
+   "cpu": {
+    "renderer": 23.6,
+    "gpu": 17.6,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "heapMB": 30.1,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": "f7",
+   "hoveredCharacters": 4,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-old-hover.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "engine": "new",
+   "name": "ambient",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.89,
+    2.05,
+    3.22
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 301,
+   "framesPerSec": 12,
+   "callsPerFrame": 120.9,
+   "mainBusyPct": 15.98,
+   "scriptPct": 7.26,
+   "cpu": {
+    "renderer": 30.3,
+    "gpu": 18.2,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 33.3
+   },
+   "heapMB": 42.9,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-new-ambient.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "engine": "new",
+   "name": "hover",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.69,
+    1.88,
+    3.13
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 753,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 120.9,
+   "mainBusyPct": 29.31,
+   "scriptPct": 18.91,
+   "cpu": {
+    "renderer": 45.1,
+    "gpu": 33,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 1,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 33.4
+   },
+   "heapMB": 44,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": "f7",
+   "hoveredCharacters": 8,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-new-hover.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "engine": "new",
+   "name": "ambient",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.68,
+    1.97,
+    3.11
+   ],
+   "seconds": 25.02,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 301,
+   "framesPerSec": 12,
+   "callsPerFrame": 120.9,
+   "mainBusyPct": 15.55,
+   "scriptPct": 7.12,
+   "cpu": {
+    "renderer": 29.3,
+    "gpu": 17.7,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1502,
+    "over33": 1,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 33.4
+   },
+   "heapMB": 43.1,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-new-ambient.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "engine": "new",
+   "name": "hover",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.76,
+    1.96,
+    3.06
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 754,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 121,
+   "mainBusyPct": 28.84,
+   "scriptPct": 18.49,
+   "cpu": {
+    "renderer": 44.5,
+    "gpu": 32.9,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 33.3
+   },
+   "heapMB": 44.3,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": "f7",
+   "hoveredCharacters": 8,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-new-hover.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "engine": "old",
+   "name": "ambient",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.63,
+    1.9,
+    3
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 0,
+   "framesPerSec": 0,
+   "callsPerFrame": null,
+   "mainBusyPct": 7.38,
+   "scriptPct": 0.25,
+   "cpu": {
+    "renderer": 14.4,
+    "gpu": 9.1,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "heapMB": 26.9,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "still",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-old-ambient.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "engine": "old",
+   "name": "hover",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.06,
+    1.73,
+    2.9
+   ],
+   "seconds": 25.02,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 753,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 67,
+   "mainBusyPct": 13.03,
+   "scriptPct": 5.85,
+   "cpu": {
+    "renderer": 23.4,
+    "gpu": 17.4,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1503,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 30.3,
+   "contexts": 1,
+   "contextsLost": 0,
+   "hovered": "f7",
+   "hoveredCharacters": 4,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/006/t132/egl-old-hover.png",
+   "storedVersion": 16,
+   "errors": []
+  }
+ ]
+}

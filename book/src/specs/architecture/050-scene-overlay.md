@@ -141,7 +141,10 @@ sunrise play and no jump play any more (006 R2): a stage with friends is always 
   is `beatTime(now, 12)`, the start of the beat `floor(now / 83.33 ms)`); the hovered one eases its
   rate up to 30 over 0.3 s (wake) and back down over 0.5 s (settle), with `smoothstep` of a per-key
   `mix` stepped by the loop ticks in rAF time (at most 0.1 s per tick). While a `mix` is above 0 the
-  canvas runs at 30 and the other moving stages are drawn again at their held 12 fps beat. A rate
+  canvas runs at 30 and the other moving stages keep their held 12 fps beat: each one's part of the
+  canvas is copied once per beat (`engine/beat-picture.ts`, R8 option b, T132) and copied back on
+  the frames in between, never posed nor rendered again; a stage that moved, a dirty still, a fade
+  or a resize draws live, and the copies are freed once the canvas is back at 12. A rate
   easing down never draws a stage back in time (held up to 0.1 s). Hovering a frozen stage starts
   no easing: the canvas stays on the ambient beat. A cast change is stamped on the same clock,
   `beatTime(now, 12)` (R9), never between two beats.

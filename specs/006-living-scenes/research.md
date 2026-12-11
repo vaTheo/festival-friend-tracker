@@ -107,9 +107,10 @@ says what was chosen, why, and what else was weighed. Paths are relative to the 
   - One frame loop (`createFrameLoop`, renderer.ts) with **aligned ticks**: an ambient stage draws when
     `floor(now / 83.33 ms)` changes (opt `alignticks`), not on a `now - last` threshold (which gave
     10.7 fps instead of 12).
-  - While a stage is hovered, the canvas runs at 30; ambient stages are re-rendered at their held beat
-    time on those frames (option "a": simplest; costs about 2.5× ambient while hovering). If the perf
-    task fails SC-005, switch to per-stage last-beat targets (option "b").
+  - While a stage is hovered, the canvas runs at 30; ambient stages keep their held beat. Option "a"
+    (re-render them at the held beat time on every frame) cost +13 points of main thread on a 16-stage
+    page, so T132 switched to option "b": per-stage last-beat copies of the canvas
+    (`engine/beat-picture.ts`), copied back between beats (performance.md, "In the app").
   - Hover wake and settle reuse the app's `smooth(mix)` with `WAKE_S 0.3`, `SETTLE_S 0.5`.
   - Empty stages, reduced motion and stages without change copy their cached still and are never
     re-rendered; off-screen stages are not drawn (the app's stage-rectangle visibility; opt

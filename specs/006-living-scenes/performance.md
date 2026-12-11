@@ -1,6 +1,6 @@
 # Living scenes: what they cost and how to make them cheaper (feature 006)
 
-Status: optimisation study done on the prototypes, nothing in the real app yet · 2026-12-11 · Owner: Theo
+Status: optimisation study done on the prototypes; measured in the app by T132 (section "In the app") · 2026-12-11 · Owner: Theo
 
 The decision drawn from this study is ADR-0009 (`book/src/specs/architecture/700-adr/ADR-0009-scene-quality-and-power.md`).
 
@@ -208,6 +208,76 @@ effects caused by smoothing, then given an allowance (`combined/suite-on.log`).
 - Firefox: batching must fall back, or it gets worse.
 - Graphics memory as the browser really sees it: only estimates exist.
 - The still background after a resize or a hover: not re-checked with everything on.
+
+## In the app (T132, 2026-12-11)
+
+What was measured: the real app (production build), one calendar page of 16 festivals over four
+weeks, each with 1 to 8 friends, 1280 x 800 at 2x, the real Intel Iris Xe. Old engine = `main`
+54a5a71 (before feature 006), new engine = this branch. Two repeats, interleaved (old, new, then new,
+old), 25 s measured after 5 s of rest per case. Tool: `specs/006-living-scenes/measurements/app/appbench.mjs`
+(it reuses the opt-combined `spike/bench/lib.mjs`: shared lock, CPU from /proc, CDP main-thread time).
+Raw numbers: the `.log` and `.json` files next to it.
+
+**How it differs from the prototype method:** the visible Chromium window (`--gpu hw`) was refused by
+the session's safety check, so the real graphics card was reached **without a window**: headless
+Chromium with ANGLE over EGL (`--use-angle=gl-egl`), renderer string
+"ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)" in every case, 60 Hz
+animation frames (p95 16.7 ms). So the old and new engines are compared fairly, but these numbers are
+not the same setting as the prototype tables above (visible window, 1.5x for the baseline).
+
+"Main thread" and "graphics process" are % of one core, mean of the two repeats (both repeats within 3 %).
+
+| Case (16 festivals, all on screen) | Pictures a second | Draw calls a picture | Main thread | Graphics process | Page process |
+|---|---|---|---|---|---|
+| Old engine, pointer away | 0 (old scenes do not move unless hovered) | - | 7.4 % | 9.1 % | 14.5 % |
+| Old engine, one stage hovered | 30 | 67 | 13.1 % | 17.5 % | 23.5 % |
+| New engine, pointer away (all 16 move at 12) | 12 | 121 | 15.8 % | 18.0 % | 29.8 % |
+| New engine, one hovered, option a (all redrawn at 30) | 30 | 121 | 29.1 % | 33.0 % | 44.8 % |
+| **New engine, one hovered, option b (shipped)** | 30 | 61.5 | **21.8 %** | **25.2 %** | 37.8 % |
+
+- The page itself, with no scene moving, costs about 7.4 % of main thread here (the old engine's
+  "pointer away" row: header animation, the measuring probe). Scenes come on top of that.
+- **Option a** (R8: on every hovered frame, re-render the 15 other stages at their held 12 fps beat)
+  cost 2.2 times the old engine while hovering. That is "clearly more", so **option b was built**:
+  each ambient stage's part of the canvas is copied once per beat and copied back on the frames in
+  between (`src/features/scenes/engine/beat-picture.ts`). Hovering then costs 21.8 % instead of 29.1 %
+  (main thread -25 %), graphics process 25.2 % instead of 33.0 % (-24 %), half the draw calls.
+  The copies exist only while a stage is hovered (one canvas-sized picture at most, about 16 MB at
+  2x) and are freed when the canvas goes back to 12.
+- Smooth: no animation frame over 50 ms in any case; at most one over 33 ms in a 25 s window.
+- The hovered picture was checked by eye on the real card (`optb/egl-new-hover.png` in
+  `/tmp/ratatouille/bootstrap-fft-t/006/t132/`): same colours and edges as the ambient one.
+
+**Idle = 0 frames** (headless, software graphics, SC-005 second half). Software graphics is so slow
+that the governor would turn every scene still and prove nothing, so these runs pin the page clock
+like `tests/e2e/perf-scenes.spec.ts` does; the control rows show the scenes do move then.
+
+| Case (new engine, 10 s window) | WebGL pictures | Main thread |
+|---|---|---|
+| 16 festivals, nobody comes | 0 | 0.14 % |
+| same, pointer on a stage | 0 | 0.21 % |
+| 16 festivals with friends, reduced motion | 0 | 0.00 % |
+| same, pointer on a stage | 0 | 0.01 % |
+| control: with friends, motion allowed | 39 (3.9 a second, software saturated) | 95 % |
+| control: same, hovered | 69 | 99.9 % |
+
+The ~21 % "graphics process" left with nobody coming is not the scenes (0 WebGL pictures): reduced
+motion takes it to 0, so it is the page's own CSS animation drawn in software; the old engine shows
+the same (20.8 %). For comparison the old engine animated an empty festival when hovered (22.6
+pictures a second); the new one does not.
+
+**Verdict, in plain words:** the new scenes make every festival with friends move, which the old
+engine never did, so a full page costs more than before: about 16 % of one core with nothing
+hovered, about 22 % with one hovered (the old engine: 7 % and 13 %). Option b removed most of the
+extra cost of hovering. Against the prototype baseline of SC-005 (16 scenes, one hovered: 19.1 %
+main thread, 39 % graphics process, `measurements/reports/00-baseline.md`) the app is at 21.8 % main
+thread (+14 %, a little above the 10 % noise rule) and 25.2 % graphics process (-35 %); the two pages
+and settings differ (one surface vs 16, 2x vs 1.5x, no window vs a window), so this is "about the
+same processor, much less graphics", not a strict pass on the main thread. An idle page (nobody
+coming, reduced motion) draws nothing. If the owner wants the main thread lower still, the next step
+is the ambient rate (8 instead of 12, about -13 %, "If more optimisation is needed later").
+
+Not done: the visible-window run of the prototype method (refused, see above), battery, phones.
 
 ## Where the code and the measurements are
 

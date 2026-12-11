@@ -77,6 +77,9 @@ vi.mock('three', async (importOriginal) => {
     render(scene: InstanceType<typeof actual.Object3D>) {
       gl.renders.push({ what: describeRoot(scene), target: this.target ? this.target.samples : null })
     }
+    copyFramebufferToTexture() {
+      gl.renders.push({ what: 'copy', target: this.target ? this.target.samples : null })
+    }
     compile(scene: InstanceType<typeof actual.Object3D>) {
       gl.compiles.push({ what: describeRoot(scene), target: this.target !== null })
     }
@@ -445,6 +448,127 @@ describe('stage renderer draws (still + live)', () => {
   })
 })
 
+// 006 R8 option b (T132): while a stage is hovered the canvas runs at 30, but an ambient stage only
+// changes on its 12 fps beat. Its last-beat picture is copied from the canvas once, and the frames
+// in between copy it back instead of posing and rendering its live part again.
+const HOVER_MS = 1000 / 30
+const AMBIENT_MS = 1000 / 12
+const onCanvas = () => gl.renders.filter((r) => r.target === null).map((r) => r.what)
+
+describe('stage renderer last-beat pictures (R8 option b)', () => {
+  // Given two ambient stages on the same beat while another stage is hovered (canvas at 30)
+  // When three frames are drawn before the next ambient beat
+  // Then each ambient stage is rendered live once, copied once, and held (one copy back) on the next frames
+  test('an ambient stage on a held beat is copied back, not rendered again', () => {
+    const renderer = createStageRenderer(attached({ width: 1900, height: 400 }))
+    const a = fakeView('a')
+    const b = fakeView('b')
+    const hovered = fakeView('h')
+    const items = [item(a), item(b, 620), item(hovered, 1240)]
+    const frames = [1 / 30, 2 / 30, 3 / 30]
+    frames.forEach((t, i) => {
+      if (i === 1) gl.renders = []
+      renderer.draw(items, 0, (it) => (it.view === hovered ? t : 0), HOVER_MS)
+    })
+    expect(a.poses).toEqual([[0, undefined]])
+    expect(b.poses).toEqual([[0, undefined]])
+    expect(hovered.poses.map(([t]) => t)).toEqual(frames)
+    expect(onCanvas()).toEqual(['hold', 'hold', 'blit', 'h:live', 'hold', 'hold', 'blit', 'h:live'])
+    renderer.dispose()
+  })
+
+  // Given the first hovered frame
+  // When it is drawn
+  // Then the ambient stages on a 12 fps beat are copied after the draws; the hovered one off that beat is not
+  test('only stages on an ambient beat are copied', () => {
+    const renderer = createStageRenderer(attached({ width: 1900, height: 400 }))
+    const a = fakeView('a')
+    const hovered = fakeView('h')
+    renderer.draw([item(a), item(hovered, 620)], 0, (it) => (it.view === hovered ? 1 / 30 : 0), HOVER_MS)
+    expect(onCanvas()).toEqual(['blit', 'a:live', 'blit', 'h:live', 'copy'])
+    renderer.dispose()
+  })
+
+  // Given no stage hovered (canvas at 12: every frame is a new beat)
+  // When frames are drawn, even at the same time
+  // Then nothing is copied nor held: the ambient page pays nothing for option b
+  test('at the ambient rate nothing is copied nor held', () => {
+    const renderer = createStageRenderer(attached())
+    const a = fakeView('a')
+    renderer.draw([item(a)], 0, live(0), AMBIENT_MS)
+    renderer.draw([item(a)], 0, live(0), AMBIENT_MS)
+    expect(onCanvas()).toEqual(['blit', 'a:live', 'blit', 'a:live'])
+    renderer.dispose()
+  })
+
+  // Given an ambient stage copied while hovering
+  // When the page scrolls (the stage moves on the canvas) at the same beat
+  // Then it is rendered live again at its new place, not copied back from the old one
+  test('a stage that moved is drawn live, not held', () => {
+    const renderer = createStageRenderer(attached({ width: 1280, height: 400 }))
+    const a = fakeView('a')
+    renderer.draw([item(a, 0, 40)], 0, live(0), HOVER_MS)
+    gl.renders = []
+    renderer.draw([item(a, 0, 20)], 0, live(0), HOVER_MS)
+    expect(onCanvas()).toEqual(['blit', 'a:live', 'copy'])
+    renderer.dispose()
+  })
+
+  // Given an ambient stage held while hovering
+  // When its next beat comes, or its still is dirty, or a fade starts
+  // Then it is rendered live again
+  test('a new beat, a dirty still or a fade draws live again', () => {
+    const renderer = createStageRenderer(attached())
+    const a = fakeView('a')
+    renderer.draw([item(a)], 0, live(0), HOVER_MS)
+    renderer.draw([item(a)], 0, live(1 / 12), HOVER_MS)
+    a.stillDirty = true
+    renderer.draw([item(a)], 0, live(1 / 12), HOVER_MS)
+    gl.renders = []
+    renderer.draw([{ ...item(a), fade: { from: fakeView('old'), mix: 0.5 } }], 0, live(1 / 12), HOVER_MS)
+    expect(a.poses.map(([t]) => t)).toEqual([0, 1 / 12, 1 / 12, 2])
+    expect(onCanvas()).not.toContain('hold')
+    renderer.dispose()
+  })
+
+  // Given the canvas resized while hovering (its buffer cleared, the copies the wrong size)
+  // When the same beat is drawn again
+  // Then the stage is rendered live, never copied back from before the resize
+  test('a resize drops the held pictures', () => {
+    const size = { width: 1280, height: 400 }
+    const canvas = sizedCanvas(size)
+    document.body.append(canvas)
+    const renderer = createStageRenderer(canvas)
+    const a = fakeView('a')
+    renderer.draw([item(a)], 0, live(0), HOVER_MS)
+    size.width = 1000
+    fireObservers()
+    gl.renders = []
+    renderer.draw([item(a)], 0, live(0), HOVER_MS)
+    expect(onCanvas()).toEqual(['blit', 'a:live', 'copy'])
+    renderer.dispose()
+  })
+
+  // Given sixteen ambient stages held while hovering, then the hover ends
+  // When frames come back at the ambient rate
+  // Then their copies are freed (no picture kept while nothing is hovered)
+  test('leaving the hover frees the copies', () => {
+    const renderer = createStageRenderer(attached({ width: 1280, height: 4000 }))
+    const views = Array.from({ length: 16 }, (_, i) => fakeView(`s${i}`))
+    const items = views.map((view, i) => item(view, 0, i * 200))
+    // Two stills painted per frame: eight ambient frames paint them all.
+    for (let i = 0; i < 8; i++) renderer.draw(items, 0, live(-1), AMBIENT_MS)
+    gl.renders = []
+    renderer.draw(items, 0, live(0), HOVER_MS)
+    renderer.draw(items, 0, live(0), HOVER_MS)
+    expect(onCanvas().filter((w) => w === 'hold')).toHaveLength(16)
+    const disposed = vi.spyOn(THREE.FramebufferTexture.prototype, 'dispose')
+    renderer.draw(items, 0, live(1 / 12), AMBIENT_MS)
+    expect(disposed).toHaveBeenCalledTimes(16)
+    renderer.dispose()
+  })
+})
+
 describe('stage renderer governor', () => {
   // Given frames where nothing moves, each slow to draw
   // When the governor is fed
@@ -485,6 +609,7 @@ describe('stage renderer compile', () => {
       { what: 'blit', target: true },
       { what: 'a:live', target: false },
       { what: 'blit', target: false },
+      { what: 'hold', target: false },
     ])
     renderer.dispose()
   })
@@ -498,7 +623,7 @@ describe('stage renderer compile', () => {
     const pending = renderer.compile([{ view: fakeView('a'), stillTime: 2 }])
     expect(pending).not.toBeNull()
     await pending
-    expect(gl.compiles).toHaveLength(5)
+    expect(gl.compiles).toHaveLength(6)
     renderer.dispose()
   })
 })
