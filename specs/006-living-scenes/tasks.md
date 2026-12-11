@@ -39,7 +39,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 
 ### Domain (pure, unit-tested)
 
-- [ ] T095 [P] {sonnet} Add `src/domain/motion.ts` (pure easing and timing helpers from spike `shared/motion.ts`, plus the merged duplicates `yawTo`, `seg`, `mixSpot`, `lerpAngle`/`wrapAngle` listed in research R3) with `tests/unit/motion.test.ts`.
+- [x] T095 [P] {sonnet} Add `src/domain/motion.ts` (pure easing and timing helpers from spike `shared/motion.ts`, plus the merged duplicates `yawTo`, `seg`, `mixSpot`, `lerpAngle`/`wrapAngle` listed in research R3) with `tests/unit/motion.test.ts`.
 - [ ] T096 [P] {sonnet} Add `src/domain/scene-people.ts` (cast from attendees in attendance order; `peopleDiff`/`peopleChange` keyed by person id; `FAREWELL_S`; chained changes never cut), per data-model.md `Cast` and `Cast change`, research R4; `tests/unit/scene-people.test.ts` covers repeated colours, join+leave at once, last leave to empty, more than 12.
 - [ ] T097 [P] {sonnet} Extend `src/domain/stage-layout.ts` with `MIN_DECOR_WIDTH` (40), `MIN_CAST_WIDTH` (90), `widthClass`, and `castSegment(spans, today)` per data-model.md `Stage.castHere` and research R12; replace the 72 px minimum for decor stages; update `tests/unit/stage-layout.test.ts` first.
 - [x] T098 [P] {sonnet} Add `src/domain/ambiance.ts` `ambianceFor(festival, today)` per data-model.md `Ambiance` with `tests/unit/ambiance.test.ts` (day before start, first day, last day, day after, one-day festival).
