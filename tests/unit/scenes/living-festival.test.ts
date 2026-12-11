@@ -182,18 +182,58 @@ function shownInstances(root: THREE.Object3D, name: string): number {
 
 const head = new THREE.Vector3()
 
-/** Problems of the current pose: feet off stage or off the rows, a head top in the bars band. */
-function problems(d: Direct, time: number, tag: string): string[] {
+/**
+ * Problems of the current pose: feet off stage or off the rows, a head top in the bars band. `walkers`
+ * (cast indices walking in from off stage) skip the feet check; leavers are held to the bars only.
+ */
+function problems(d: Direct, time: number, tag: string, walkers: readonly number[] = []): string[] {
   const found: string[] = []
   const b = d.bounds
+  const at = `${tag} t=${time.toFixed(2)}`
   d.characters.forEach((c, i) => {
     if (!c.root.visible) return
     const { x, z } = c.root.position
-    if (x < b.left - 0.05 || x > b.right + 0.05) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
-    if (z < b.back - 0.1 || z > b.front + 0.1) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    if (!walkers.includes(i)) {
+      if (x < b.left - 0.05 || x > b.right + 0.05) found.push(`${at} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
+      if (z < b.back - 0.1 || z > b.front + 0.1) found.push(`${at} #${i} z ${z.toFixed(2)}`)
+    }
+    found.push(...overBars(c, b, `${at} #${i}`))
   })
+  d.leavers.forEach((c, i) => {
+    if (c.root.visible) found.push(...overBars(c, b, `${at} leaver #${i}`))
+  })
+  return found
+}
+
+function overBars(c: Character, b: Bounds, tag: string): string[] {
+  c.headWorld(head)
+  const top = head.y + HEAD_TOP
+  return top > b.ceiling(head.z) + 0.02 ? [`${tag} head top ${top.toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`] : []
+}
+
+/**
+ * Every frame 1/60 s apart over [from, to]: a visible cast member or leaver that moves more than 0.2
+ * world units (a teleport), plus `problems` of that frame (feet on stage, heads under the bars);
+ * `walkers` walk in from off stage until `walkEnd`.
+ */
+function jumps(d: Direct, from: number, to: number, tag: string, clicks: readonly TimedClick[] = [], walkers: readonly number[] = [], walkEnd = Infinity): string[] {
+  const found: string[] = []
+  let last: ReturnType<typeof spots> | null = null
+  for (let k = 0; from + k / 60 <= to; k++) {
+    const t = from + k / 60
+    d.pose(t, clicks)
+    found.push(...problems(d, t, tag, t < walkEnd ? walkers : []))
+    const now = spots([...d.characters, ...d.leavers])
+    if (last) {
+      for (let i = 0; i < now.length; i++) {
+        const p = now[i]
+        const q = last[i]
+        const step = Math.hypot(p.x - q.x, p.z - q.z)
+        if (p.visible && q.visible && step > 0.2) found.push(`${tag} #${i} t=${t.toFixed(3)} by ${step.toFixed(2)}`)
+      }
+    }
+    last = now
+  }
   return found
 }
 
@@ -282,7 +322,7 @@ describe('inside the stage, under the bars', () => {
         found.push(...problems(d, t, `${name} n=${n}`))
       }
     }
-    expect(found.slice(0, 8)).toEqual([])
+    expect(found.slice(0, 40)).toEqual([])
   })
 })
 
@@ -479,6 +519,25 @@ describe('clicks', () => {
   })
 })
 
+describe('clicks at every size', () => {
+  // Given 1, 2, 5 and 15 people on every stage size (90 px phone day to a wide week)
+  // When several friends are clicked (one reaction over another, the first and last of the cast)
+  // Then nobody teleports, every foot stays on stage and every head under the bars, frame by frame
+  test.each([1, 2, 5, 15])('%i people', (n) => {
+    const last = `p${n - 1}`
+    const clicks: TimedClick[] = [
+      { id: 'p0', time: 10.2 },
+      { id: last, time: 14.7 },
+      { id: last, time: 15.1 },
+      { id: `p${Math.floor(n / 2)}`, time: 21.3 },
+      { id: 'p0', time: 27.6 },
+    ]
+    const found: string[] = []
+    for (const [name, size] of Object.entries(SIZES)) found.push(...jumps(direct(castOf(n), size), 9.5, 32, `${name} n=${n}`, clicks))
+    expect(found.slice(0, 40)).toEqual([])
+  }, 60_000)
+})
+
 /** Where a character is not: in the middle of the stage (it must come from a side or from behind the cliff). */
 function offOrHidden(c: Character, b: Bounds): boolean {
   return Math.abs(c.root.position.x) > b.width / 2 || c.root.position.z < -2
@@ -488,7 +547,7 @@ describe('arriving and leaving', () => {
   // Given three friends and a fourth arriving at 4, on medium and wide stages
   // When posed at the change and once settled
   // Then the newcomer starts off stage or behind the cliff, and ends on stage
-  test.each(['narrow', 'medium', 'wide'] as const)('%s: walk-in from a side or from behind the cliff', (name) => {
+  test.each(['tiny', 'narrow', 'medium', 'wide'] as const)('%s: walk-in from a side or from behind the cliff', (name) => {
     const { cast, change, previous } = joining(4, 4)
     const d = direct(cast, SIZES[name], change, previous)
     d.pose(4)
@@ -500,7 +559,7 @@ describe('arriving and leaving', () => {
   // Given eight friends and the fourth leaving at 4
   // When posed through the farewell
   // Then it waves at its place, walks off, is gone before FAREWELL_S, and the others stay on stage
-  test.each(['narrow', 'medium', 'wide'] as const)('%s: goodbye in the middle', (name) => {
+  test.each(['tiny', 'narrow', 'medium', 'wide'] as const)('%s: goodbye in the middle', (name) => {
     const { cast, change, previous } = leaving(7, 3, 4)
     const d = direct(cast, SIZES[name], change, previous)
     expect(d.leavers).toHaveLength(1)
@@ -514,6 +573,38 @@ describe('arriving and leaving', () => {
     expect(leaver.root.visible === false || offOrHidden(leaver, d.bounds)).toBe(true)
     d.pose(12)
     expect(problems(d, 12, name)).toEqual([])
+  })
+
+  // Given thirteen friends on a wide stage: a fourteenth joins at 4, or the seventh (mid-crowd) leaves at 4
+  // When posed through the change, frame by frame
+  // Then the newcomer comes in from off stage, the leaver (cliff route) is gone before FAREWELL_S,
+  // and the cast stays on stage and under the bars
+  test('wide, thirteen and more: join and goodbye from the middle', () => {
+    const join = joining(14, 4)
+    const dj = direct(join.cast, SIZES.wide, join.change, join.previous)
+    dj.pose(4)
+    expect(offOrHidden(dj.characters[13], dj.bounds)).toBe(true)
+    const found = jumps(dj, 4, 12, 'wide join n=14', [], [13])
+    dj.pose(14)
+    found.push(...problems(dj, 14, 'wide join n=14 settled'))
+    const leave = leaving(13, 6, 4)
+    const dl = direct(leave.cast, SIZES.wide, leave.change, leave.previous)
+    found.push(...jumps(dl, 4, 4 + FAREWELL_S + 2, 'wide leave n=13'))
+    dl.pose(4 + FAREWELL_S - 0.05)
+    const leaver = dl.leavers[0]
+    expect(leaver.root.visible === false || offOrHidden(leaver, dl.bounds)).toBe(true)
+    expect(found.slice(0, 40)).toEqual([])
+  }, 30_000)
+
+  // Given a friend leaving at 4, posed past its goodbye
+  // When scene time goes back into the farewell (a rewind, a re-render at an earlier time)
+  // Then the leaver is drawn again at its place, not left hidden
+  test('a rewind shows the leaver again', () => {
+    const { cast, change, previous } = leaving(3, 1, 4)
+    const d = direct(cast, SIZES.medium, change, previous)
+    d.pose(4 + FAREWELL_S - 0.05)
+    d.pose(4.3)
+    expect(d.leavers[0].root.visible).toBe(true)
   })
 
   // Given the last friend leaving at 4
@@ -558,32 +649,13 @@ describe('arriving and leaving', () => {
 })
 
 describe('60 Hz sampler', () => {
-  /** Horizontal step of every visible cast member between frames 1/60 s apart, over [from, to]. */
-  function jumps(d: Direct, from: number, to: number, tag: string, clicks: readonly TimedClick[] = []): string[] {
-    const found: string[] = []
-    let last: ReturnType<typeof spots> | null = null
-    for (let k = 0; from + k / 60 <= to; k++) {
-      const t = from + k / 60
-      d.pose(t, clicks)
-      const now = spots([...d.characters, ...d.leavers])
-      if (last) {
-        now.forEach((p, i) => {
-          const q = last?.[i]
-          if (q && p.visible && q.visible && Math.hypot(p.x - q.x, p.z - q.z) > 0.2) found.push(`${tag} #${i} t=${t.toFixed(3)} by ${Math.hypot(p.x - q.x, p.z - q.z).toFixed(2)}`)
-        })
-      }
-      last = now
-    }
-    return found
-  }
-
   // Given 1 to 12 people at narrow, medium and wide widths
   // When posed 60 times a second over a whole cycle
   // Then nobody moves more than 0.2 world units between two frames (no teleport)
   test.each([1, 2, 3, 4, 5, 6, 8, 12])('%i people over one cycle', (n) => {
     const found: string[] = []
-    for (const name of ['narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, SETTLED + LOOP, `${name} n=${n}`))
-    expect(found.slice(0, 8)).toEqual([])
+    for (const name of ['narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, SETTLED + LOOP, `${name} n=${n}`, [], [0], n === 1 ? SETTLED : 0))
+    expect(found.slice(0, 40)).toEqual([])
   }, 30_000)
 
   // Given joins, goodbyes and clicks (alone, a pair, a crowd)
@@ -591,7 +663,7 @@ describe('60 Hz sampler', () => {
   // Then the cast and the leavers never jump, and the cast stays on stage and under the bars once settled
   test('changes and clicks', () => {
     const found: string[] = []
-    for (const name of ['narrow', 'medium', 'wide'] as const) {
+    for (const name of ['tiny', 'narrow', 'medium', 'wide'] as const) {
       const size = SIZES[name]
       for (const [n, at] of [
         [1, 12],
@@ -599,9 +671,10 @@ describe('60 Hz sampler', () => {
         [3, 4],
         [5, 15.3],
         [7, 11.6],
+        [13, 7.2],
       ]) {
         const join = joining(n, at)
-        found.push(...jumps(direct(join.cast, size, join.change, join.previous), at - 0.5, at + 6, `${name} join n=${n} at=${at}`))
+        found.push(...jumps(direct(join.cast, size, join.change, join.previous), at - 0.5, at + 6, `${name} join n=${n} at=${at}`, [], [n - 1]))
         const leave = leaving(n, Math.min(1, n - 1), at)
         const d = direct(leave.cast, size, leave.change, leave.previous)
         found.push(...jumps(d, at - 0.5, at + 6, `${name} leave n=${n} at=${at}`))
@@ -615,8 +688,8 @@ describe('60 Hz sampler', () => {
       [4, [{ id: 'p1', time: 3.7 }, { id: 'p3', time: 6.0 }, { id: 'p2', time: 6.5 }]],
       [8, [{ id: 'p3', time: 2.0 }, { id: 'p3', time: 2.3 }, { id: 'p4', time: 12.0 }]],
     ] as const) {
-      for (const name of ['medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 22, `${name} click n=${n}`, clicks))
+      for (const name of ['medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 22, `${name} click n=${n}`, clicks, [0], n === 1 ? SETTLED : 0))
     }
-    expect(found.slice(0, 8)).toEqual([])
-  }, 60_000)
+    expect(found.slice(0, 40)).toEqual([])
+  }, 120_000)
 })

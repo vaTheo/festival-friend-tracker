@@ -131,7 +131,8 @@ function cartwheel(q: number, start: Pose, s: number, t: number, director: Direc
     const k = easeInOut(seg(0.3, 1.5, s))
     const a = -dir * TAU * k
     const h = 0.62
-    const wheel = stand(start.x + travel * k + h * Math.sin(a), start.z, 0, (c) => {
+    // The wheel's swing (h sin a) is clamped too: on a 90 px stage it would carry the feet off the edge.
+    const wheel = stand(clamp(start.x + travel * k + h * Math.sin(a), L.left, L.right), start.z, 0, (c) => {
       c.root.rotation.z = a
       c.armsUp(1)
       c.legL.rotation.z = -0.6

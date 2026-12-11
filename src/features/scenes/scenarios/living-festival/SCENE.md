@@ -195,7 +195,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - People are known by their id, not their shirt colour: clicks, cups and drums follow the person.
   - The layout follows the stage's width class: "narrow" (under 260 px) is the prototype's one-day
     village. Below 170 px (a phone day, about 90 px) the narrow village is squeezed to fit, and the
-    acts keep every foot on the stage (a pass, a lift spot or a cartwheel stops at the edge).
+    acts keep every foot on the stage (a pass, a lift spot or a cartwheel stops at the edge; the
+    cartwheel's swing is held inside the edge too, so clicks on a 90 px stage stay on it).
   - Beyond twelve friends the conga dancers stand closer so the line never laps itself; the ola
     ring, the rows and the photo just get tighter.
   - The goodbye fits the app's 2 seconds (the prototype had 2.5): getting up 0.35 s, waving 0.45 s,

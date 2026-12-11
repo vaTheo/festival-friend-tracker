@@ -152,6 +152,45 @@ function regroup(ids: readonly string[], change: PeopleChange, L: Marks, first: 
   }
 }
 
+/** A director's timeline: the settling, then the first act, then walks and acts in a cycle of three. */
+interface Plan {
+  acts: Act[]
+  /** Seeded offset of the first act in `acts`. */
+  off: number
+  /** Walk before act k (k >= 1, periodic in 3). */
+  W: number[]
+  cycle: number
+  settle: Settle | null
+  /** End of the settling (0 without one). */
+  T0: number
+  /** Walk from the settling's places to the first act. */
+  w0: number
+}
+
+/** Act k of the plan's order (periodic in 3). */
+const actOf = (plan: Plan, k: number): Act => plan.acts[(plan.off + k) % 3]
+
+/** What plays at t: an act and its local time, a walk between two acts, or null while settling. */
+function whereAt(plan: Plan, t: number): Where {
+  const { settle, T0, w0, W, cycle } = plan
+  const first = actOf(plan, 0)
+  if (settle && t < T0) return null
+  let u = Math.max(0, t - T0)
+  if (u < w0 && settle) return { from: settle.origin, to: first, u: u / w0 }
+  u -= w0
+  if (u < ACT) return { act: first, tau: u }
+  u = wrap(u - ACT, cycle)
+  for (let k = 1; k <= 3; k++) {
+    const wk = W[k % 3]
+    const prev = actOf(plan, k - 1)
+    if (u < wk) return { from: (i) => prev.at(i, ACT), to: actOf(plan, k), u: u / wk }
+    u -= wk
+    if (u < ACT) return { act: actOf(plan, k), tau: u }
+    u -= ACT
+  }
+  return { act: first, tau: ACT }
+}
+
 /**
  * The director for the cast `ids`: acts in a seeded order, walked transitions, and the settling
  * after `change` (or the lone first arrival). Pure.
@@ -161,42 +200,28 @@ export function makeDirector(ids: readonly string[], change: PeopleChange | null
   const pick = seed(`acts:${n}`)
   const acts = actsFor(L, n, pick)
   const off = Math.floor(pick() * 3)
-  const actAt = (k: number) => acts[(off + k) % 3]
-  // Walk before act k (k >= 1, periodic in 3).
-  const W = [0, 1, 2].map((k) => walkTime(n, (i) => actAt(k + 2).at(i, ACT), (i) => actAt(k).at(i, 0)))
-  const cycle = W.reduce((s, w) => s + w + ACT, 0)
-  const first = actAt(0)
+  const order = (k: number) => acts[(off + k) % 3]
+  const W = [0, 1, 2].map((k) => walkTime(n, (i) => order(k + 2).at(i, ACT), (i) => order(k).at(i, 0)))
+  const first = order(0)
   const settle = n === 1 && (change === null || change.previous.length === 0) ? arrival(L, change ? change.at : 0) : change ? regroup(ids, change, L, first, seed) : null
-  const T0 = settle?.end ?? 0
-  const w0 = settle ? walkTime(n, settle.origin, (i) => first.at(i, 0)) : 0
-
-  const where = (t: number): Where => {
-    if (settle && t < T0) return null
-    let u = Math.max(0, t - T0)
-    if (u < w0 && settle) return { from: settle.origin, to: first, u: u / w0 }
-    u -= w0
-    if (u < ACT) return { act: first, tau: u }
-    u = wrap(u - ACT, cycle)
-    for (let k = 1; k <= 3; k++) {
-      const wk = W[k % 3]
-      const prev = actAt(k - 1)
-      if (u < wk) return { from: (i) => prev.at(i, ACT), to: actAt(k), u: u / wk }
-      u -= wk
-      if (u < ACT) return { act: actAt(k), tau: u }
-      u -= ACT
-    }
-    return { act: first, tau: ACT }
+  const plan: Plan = {
+    acts,
+    off,
+    W,
+    cycle: W.reduce((s, w) => s + w + ACT, 0),
+    settle,
+    T0: settle?.end ?? 0,
+    w0: settle ? walkTime(n, settle.origin, (i) => first.at(i, 0)) : 0,
   }
-
   return {
     base(i, t) {
-      const w = where(t)
+      const w = whereAt(plan, t)
       if (w === null) return settle ? settle.pose(i, t) : first.at(i, 0)
       if ('act' in w) return w.act.at(i, w.tau)
       return walking(w.from(i), w.to.at(i, 0), w.u)
     },
     phase(t) {
-      const w = where(t)
+      const w = whereAt(plan, t)
       return w && 'act' in w ? { name: w.act.name, tau: w.tau } : null
     },
     dropTime: settle?.dropTime ?? null,

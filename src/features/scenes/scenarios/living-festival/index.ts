@@ -18,7 +18,7 @@ import { accents, backdrop } from './decor'
 import { backpackSpot, LEAVE_UP_S, LEAVE_WAVE_S, makeDirector, WALK_V, type Director } from './director'
 import { landmarks, pathLength, wayOut, type Marks } from './layout'
 import { applyPose, camSide, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
-import { activeReaction, reactionPose, reactions, type ClickWorld } from './reactions'
+import { activeReaction, reactionPose, reactions, type ClickWorld, type Reaction } from './reactions'
 
 const MARK_KINDS: readonly MarkKind[] = ['!', '?', 'z', 'heart']
 const MARK_COLOUR: Record<MarkKind, string> = { '!': SUN, '?': WHITE, z: SAND, heart: CORAL }
@@ -62,6 +62,8 @@ interface LivingState {
   leavers: Leaver[]
   props: Props
   fx: Fx
+  /** This frame's poses, one per cast index (reused: no allocation per frame). */
+  poses: Pose[]
 }
 
 const head = new THREE.Vector3()
@@ -120,6 +122,11 @@ function makeProps(ctx: ScenarioContext, characters: readonly Character[]): Prop
 
 const NO_OP = () => undefined
 
+/** `fx` drawing nothing: a replayed pose's backpack goes to its own pack, never the real one. */
+function muted(fx: Fx): Fx {
+  return { ...fx, ball: NO_OP, club: NO_OP, mark: NO_OP, markOver: NO_OP, flash: NO_OP, cup: NO_OP, drum: NO_OP, pack: { worn: false, ground: null }, v: new THREE.Vector3(), w: new THREE.Vector3(), mute: null }
+}
+
 function makeFx(props: Props, bounds: Bounds): Fx {
   const fx: Fx = {
     ball: (k, at) => props.balls.set(k, at.x, at.y, at.z, S * 1.7),
@@ -153,8 +160,9 @@ function makeFx(props: Props, bounds: Bounds): Fx {
     pack: { worn: false, ground: null },
     v: new THREE.Vector3(),
     w: new THREE.Vector3(),
-    mute: { ball: NO_OP, club: NO_OP, mark: NO_OP, markOver: NO_OP, flash: NO_OP, cup: NO_OP, drum: NO_OP, pack: { worn: false, ground: null }, v: new THREE.Vector3(), w: new THREE.Vector3(), mute: null },
+    mute: null,
   }
+  fx.mute = muted(fx)
   return fx
 }
 
@@ -174,7 +182,7 @@ function build(ctx: ScenarioContext): Stage {
     return { c: ctx.makeCharacter(person, { leaver: true }), start, route: wayOut(L, start) }
   })
   const props = makeProps(ctx, characters)
-  const state: LivingState = { bounds, L, ids, change, director, world, characters, leavers, props, fx: makeFx(props, bounds) }
+  const state: LivingState = { bounds, L, ids, change, director, world, characters, leavers, props, fx: makeFx(props, bounds), poses: [] }
   return {
     characters,
     update: (time, clicks) => update(state, time, clicks),
@@ -208,19 +216,14 @@ function update(state: LivingState, time: number, clicks: readonly TimedClick[])
   // Leavers first (the others may look at them): get up, wave, walk off.
   for (const l of state.leavers) poseLeaver(state, l, time)
   const rs = reactions(clicks, state.ids, time, director, L, state.world)
-  const poses = characters.map((_, i) => {
+  const poses = state.poses
+  poses.length = n
+  for (let i = 0; i < n; i++) {
     const r = activeReaction(rs, i, time)
-    return r ? reactionPose(i, r, time, director, L) : director.base(i, time)
-  })
-  characters.forEach((c, i) => applyPose(c, poses[i], fx))
-  // The others look at a twirling pair.
-  const pair = rs.at(-1)
-  if (pair?.kind === 'pair' && time < pair.t + pair.dur) {
-    const mid = { x: (poses[pair.a].x + poses[pair.b].x) / 2, z: (poses[pair.a].z + poses[pair.b].z) / 2 }
-    characters.forEach((c, i) => {
-      if (i !== pair.a && i !== pair.b && !activeReaction(rs, i, time)) c.lookAt(mid.x, mid.z)
-    })
+    poses[i] = r ? reactionPose(i, r, time, director, L) : director.base(i, time)
+    applyPose(characters[i], poses[i], fx)
   }
+  lookAtPair(state, rs, time)
   // Club passing (2 people): the club flies between the two posed hands.
   if (n === 2 && !activeReaction(rs, 0, time) && !activeReaction(rs, 1, time)) clubPass(state, time)
   props.worn.visible = fx.pack.worn && n === 1
@@ -230,6 +233,18 @@ function update(state: LivingState, time: number, clicks: readonly TimedClick[])
   if (ground) props.dropped.position.set(ground.x, 0.1 * S, ground.z)
   props.club.visible = props.shown.club
   props.flash.visible = props.shown.flash
+}
+
+/** The others (not in a reaction) look at a twirling pair, the latest reaction. */
+function lookAtPair(state: LivingState, rs: readonly Reaction[], time: number) {
+  const pair = rs.at(-1)
+  if (pair?.kind !== 'pair' || time >= pair.t + pair.dur) return
+  const { characters, poses } = state
+  const x = (poses[pair.a].x + poses[pair.b].x) / 2
+  const z = (poses[pair.a].z + poses[pair.b].z) / 2
+  for (let i = 0; i < characters.length; i++) {
+    if (i !== pair.a && i !== pair.b && !activeReaction(rs, i, time)) characters[i].lookAt(x, z)
+  }
 }
 
 /** A leaver gets up from what it was doing and waves at the group (alone: at the viewer), then leaves. */

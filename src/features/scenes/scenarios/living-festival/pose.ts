@@ -48,7 +48,8 @@ export interface Act {
 
 export const stand = (x: number, z: number, yaw: number, act?: Pose['act']): Pose => ({ x, z, yaw, y: 0, seat: 0, act })
 
-/** Yaw from (ax, az) towards (bx, bz), eased `toCamera` towards the camera. */
+/** Yaw from (ax, az) towards (bx, bz), eased `toCamera` towards the camera. Kept over `yawTo`: the
+ * fourteen call sites hold scalar coordinates (act formulas), not Spots. */
 export const yawAt = (ax: number, az: number, bx: number, bz: number, toCamera = 0.3) => yawTo({ x: ax, z: az }, { x: bx, z: bz }, toCamera)
 
 /** 0 -> 1 -> 0 over a..b. */
