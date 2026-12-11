@@ -1,16 +1,15 @@
-// Scene overlay of the calendar (003 Story 2, contracts/ui-delta.md "Festival scenes"): the root
-// always mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage
-// as an invisible marker for the tests. It sits behind the scroller and never takes the pointer:
-// the stage under the pointer is found from the scroller's own pointer events (T090).
+// Scene overlay of the calendar (contracts/ui.md "Festival scenes", 006 "Calendar"): the root always
+// mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage as an
+// invisible marker for the tests (scene, cast segment, ambiance, walk, reaction). It sits behind the
+// scroller and never takes the pointer: the stage under the pointer is found from the scroller's own
+// pointer events (T090).
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
 import { createLossHistory, type DetailLevel, type LossStep } from './governor'
-import type { EngineState, HoverEngine } from './engine/scene-engine'
-import { watchGags } from './gag-mirror'
+import type { EngineState, HoverEngine, StageMarks, StageStatuses } from './engine/scene-engine'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
@@ -21,8 +20,6 @@ interface SceneOverlayProps {
   festivals: Festival[]
   people: Person[]
   attendance: Attendance[]
-  /** The festival rising as a sun now (003 R14): its scene plays once with it, hovered or not. */
-  freshFestivalId?: string | null
 }
 
 interface Status {
@@ -37,10 +34,6 @@ const IDLE_FALLBACK_MS = 200
 // A busy boot never starves the idle callback: the 5 s loader cap is not the only bound (perf R6).
 const IDLE_TIMEOUT_MS = 1500
 
-// T090: a new festival's scene plays with its sunrise; a jumping attendee's stage plays its jump.
-const FRESH_PLAY_MS = 3000
-const JUMP_PLAY_MS = 2000
-
 /** Key of the stage whose day cells contain the scroller point (x, y), below the weekday header. */
 function stageAt(layout: StagesLayout | null, x: number, y: number): string | null {
   if (!layout || y < layout.viewTop) return null
@@ -48,26 +41,20 @@ function stageAt(layout: StagesLayout | null, x: number, y: number): string | nu
   return hit ? stageKeyOf(hit.box) : null
 }
 
-// Specs are immutable and kept across scroll frames: count their attendee characters once.
-const attendeeCounts = new WeakMap<SceneSpec, number>()
-
-function attendeeCharacters(spec: SceneSpec): number {
-  let count = attendeeCounts.get(spec)
-  if (count === undefined) {
-    count = spec.characters.filter((c) => c.attendee !== null).length
-    attendeeCounts.set(spec, count)
-  }
-  return count
-}
-
-type MarkerProps = SceneStage & { jump: boolean; gag: Gag | undefined; active: boolean }
+type MarkerProps = SceneStage & { marks: StageMarks | undefined }
 
 function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
+  const x = a.marks
+  const y = b.marks
   return (
-    a.spec === b.spec &&
-    a.jump === b.jump &&
-    a.active === b.active &&
-    a.gag === b.gag &&
+    a.cast === b.cast &&
+    a.scene === b.scene &&
+    a.castHere === b.castHere &&
+    a.ambiance === b.ambiance &&
+    x?.active === y?.active &&
+    x?.leavers === y?.leavers &&
+    x?.walking === y?.walking &&
+    x?.reaction === y?.reaction &&
     a.box.festivalId === b.box.festivalId &&
     a.box.segment === b.box.segment &&
     a.box.left === b.box.left &&
@@ -77,27 +64,29 @@ function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
   )
 }
 
-// Test and a11y mirror only: memoised so a gag, a jump or one moved stage re-renders one marker.
-const StageMarker = memo(function StageMarker({ box, spec, jump, gag, active }: MarkerProps) {
+// Test and a11y mirror only: memoised so a walk, a reaction or one moved stage re-renders one marker.
+const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambiance, marks }: MarkerProps) {
+  const attendees = castHere ? cast.length : 0
   return (
     <div
       data-testid="scene-stage"
       data-festival-id={box.festivalId}
       data-segment={box.segment}
-      data-scene-kind={spec.kind}
-      data-characters={spec.characters.length}
-      data-attendee-characters={attendeeCharacters(spec)}
-      data-gag-at={spec.gags[0]?.at}
-      data-gag={gag}
-      data-jump={jump || undefined}
-      data-stage-active={active || undefined}
+      data-scene={scene}
+      data-cast={castHere || undefined}
+      data-ambiance={ambiance}
+      data-characters={attendees + (marks?.leavers ?? 0)}
+      data-attendee-characters={attendees}
+      data-walking={marks?.walking ?? undefined}
+      data-reaction={marks?.reaction ?? undefined}
+      data-stage-active={marks?.active || undefined}
       className="invisible absolute"
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
     />
   )
 }, sameMarker)
 
-export function SceneOverlay({ scrollerRef, festivals, people, attendance, freshFestivalId = null }: SceneOverlayProps) {
+export function SceneOverlay({ scrollerRef, festivals, people, attendance }: SceneOverlayProps) {
   const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
@@ -113,33 +102,8 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
     if (step === 'no-antialias') setAntialias(false)
     else setGaveUp(true)
   }, [])
-  // Stages whose new attendee is jumping, as the scene builder reports start and landing (R14).
-  const [jumping, setJumping] = useState<ReadonlySet<string>>(() => new Set())
-  const onJump = useCallback((key: string, playing: boolean) => {
-    setJumping((current) => {
-      if (current.has(key) === playing) return current
-      const next = new Set(current)
-      if (playing) next.add(key)
-      else next.delete(key)
-      return next
-    })
-  }, [])
-  // Gag each stage's scene plays now, as the renderer reports it (FR-031), keyed by its spec.
-  const [gags, setGags] = useState<ReadonlyMap<SceneSpec, Gag>>(() => new Map())
-  useEffect(
-    () =>
-      watchGags((spec, gag) =>
-        setGags((current) => {
-          const next = new Map(current)
-          if (gag) next.set(spec, gag)
-          else next.delete(spec)
-          return next
-        }),
-      ),
-    [],
-  )
-  // Stages animating now (hovered, played, intro or settling), as the engine reports them (T090).
-  const [active, setActive] = useState<ReadonlySet<string>>(() => new Set())
+  // What each stage plays now, as the engine reports it (markers only).
+  const [statuses, setStatuses] = useState<StageStatuses>(() => new Map())
   const engine = useRef<HoverEngine | null>(null)
   // Latest layout of the measure frame (the `layout` state renders one task later).
   const latest = useRef<StagesLayout | null>(null)
@@ -148,8 +112,6 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
   // Scroller box origin, read once per pointer entry or window resize: never during a scroll.
   const origin = useRef<DOMRect | null>(null)
   const hovered = useRef<string | null>(null)
-  // The user pressed, wheeled or typed on the calendar: no intro, even for an engine created later.
-  const calmed = useRef(false)
   /** Re-finds the hovered stage from the last pointer position: box math only, no layout read. */
   const resolveHover = useCallback(() => {
     const at = pointer.current
@@ -168,8 +130,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
     },
     [resolveHover],
   )
-  const onPlay = useCallback((festivalId: string) => engine.current?.play(festivalId, JUMP_PLAY_MS), [])
-  const layout = useStages(scrollerRef, { festivals, people, attendance, onJump, onLayout, onPlay }, scenesOn)
+  const layout = useStages(scrollerRef, { festivals, people, attendance, onLayout }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
   const stillRef = useRef(still)
@@ -202,27 +163,24 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
     try {
       engine.current = engineModule.createSceneEngine(canvas, {
         mode: stillRef.current ? 'still' : 'running',
-        hover: true,
         antialias,
         losses: losses.current,
         onLoss,
         onState: (state, ready) => setStatus({ state, ready }),
         onDetail: setDetail,
-        onActive: setActive,
+        onStatus: setStatuses,
       })
     } catch {
       setStatus(UNSUPPORTED)
       return
     }
-    // Before the first stages: a calmed calendar must not even draw an intro frame.
-    if (calmed.current) engine.current.calm()
     engine.current.hover(hovered.current)
     // Later layouts arrive through onLayout; the one measured before the engine existed, here.
     if (latest.current) engine.current.setStages(latest.current.stages, latest.current.viewTop)
     return () => {
       engine.current?.dispose()
       engine.current = null
-      setActive(new Set())
+      setStatuses(new Map())
       // A disposed engine never reports again: the root must not keep its stale running state.
       // Its governor goes with it, so the next engine starts at full detail.
       setStatus(LOADING)
@@ -236,7 +194,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
   }, [still])
 
   // T090 hover: passive listeners on the scroller, so FullCalendar's clicks and drags are untouched.
-  // Touch has no hover; a press, wheel or key ends the intro (the user is busy with the calendar).
+  // Touch has no hover.
   useEffect(() => {
     const scroller = scrollerRef.current
     if (!scenesOn || !scroller) return
@@ -254,31 +212,16 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
     const onResize = () => {
       origin.current = null
     }
-    const calm = () => {
-      calmed.current = true
-      engine.current?.calm()
-    }
     scroller.addEventListener('pointermove', onMove, { passive: true })
     scroller.addEventListener('pointerleave', onLeave, { passive: true })
-    scroller.addEventListener('pointerdown', calm, { passive: true })
-    scroller.addEventListener('wheel', calm, { passive: true })
-    scroller.addEventListener('keydown', calm, { passive: true })
     window.addEventListener('resize', onResize, { passive: true })
     return () => {
       scroller.removeEventListener('pointermove', onMove)
       scroller.removeEventListener('pointerleave', onLeave)
-      scroller.removeEventListener('pointerdown', calm)
-      scroller.removeEventListener('wheel', calm)
-      scroller.removeEventListener('keydown', calm)
       window.removeEventListener('resize', onResize)
       onLeave()
     }
   }, [scenesOn, scrollerRef, resolveHover])
-
-  // The sunrise of a just-added festival: its scene plays along once (T090).
-  useEffect(() => {
-    if (freshFestivalId) engine.current?.play(freshFestivalId, FRESH_PLAY_MS)
-  }, [freshFestivalId])
 
   const shown: Status = !scenesOn ? { state: 'off', ready: true } : gaveUp ? UNSUPPORTED : status
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
@@ -316,9 +259,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
           .filter(({ box }) => box.top >= layout.viewTop - 1)
           .map((stage) => {
             const key = stageKeyOf(stage.box)
-            // A paused or still engine draws no gag, whatever it last reported.
-            const gag = shown.state === 'running' ? gags.get(stage.spec) : undefined
-            return <StageMarker key={key} {...stage} jump={jumping.has(key)} gag={gag} active={active.has(key)} />
+            return <StageMarker key={key} {...stage} marks={statuses.get(key)} />
           })}
     </div>
   )

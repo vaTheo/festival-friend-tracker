@@ -93,7 +93,7 @@ export function FestivalCard({
       {/* The dates sit on the stage's dusk sky, outside its aria-hidden box so they stay readable;
           top-left keeps them off the characters standing at the bottom. */}
       <div className="relative">
-        <CardStage festival={festival} attendeeColors={attendees.map((p) => p.color)} />
+        <CardStage festival={festival} attendees={attendees} />
         <p className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] rounded-xl bg-dusk/85 px-3 py-1.5 text-base font-semibold text-background">
           {formatDateRange(festival)}
         </p>

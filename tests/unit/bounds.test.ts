@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { SKY_CIRCUS, SKY_DANCEFLOOR, SKY_RIVER } from '@/domain/golden-hour'
+import { STAGE_SKIES } from '@/domain/golden-hour'
 import { createBackground, HORIZON_Z, type BackgroundKind, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds, SIDE_MARGIN, Z_BACK, Z_FRONT } from '@/features/scenes/engine/bounds'
 import { CHARACTER_SCALE, CHIBI_HEIGHT } from '@/features/scenes/engine/characters'
@@ -8,11 +8,10 @@ import { CHARACTER_SCALE, CHIBI_HEIGHT } from '@/features/scenes/engine/characte
 // 006 T103: a scene places everything from its Bounds (spike stage.ts makeBounds), read from the
 // fitted background camera and the ground window's bottom, never from a child index.
 
-const SKIES = { dancefloor: SKY_DANCEFLOOR, circus: SKY_CIRCUS, river: SKY_RIVER } as const
 const KINDS: BackgroundKind[] = ['dancefloor', 'circus', 'river']
 
 function boundsOf(kind: BackgroundKind, size: StageSize) {
-  const background = createBackground(new THREE.Group(), kind, SKIES[kind], 0.5)
+  const background = createBackground(new THREE.Group(), kind, STAGE_SKIES[kind], 0.5)
   const frame = background.fit(size)
   return { bounds: makeBounds(background.camera, frame.near, size), background, frame }
 }

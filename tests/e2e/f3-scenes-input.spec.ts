@@ -17,7 +17,7 @@ const nuits = festivals.nuitsSonores
 
 /** Desktop: opens the app and waits until the scenes are drawn, with a stage for `festivalId`. */
 async function openWithScenes(page: Page, festivalId: string, data: AppData = seedData) {
-  await seed(page, { data })
+  await seed(page, { webgl: true, data })
   await page.goto('/')
   // Fails fast (expect timeout) while no overlay exists, instead of the whole test timeout.
   await expect(overlay(page)).toBeAttached()
@@ -28,7 +28,7 @@ async function openWithScenes(page: Page, festivalId: string, data: AppData = se
 
 /** Phone: opens the app; below 768 px the overlay is off and ready, with no canvas. */
 async function openOff(page: Page) {
-  await seed(page)
+  await seed(page, { webgl: true })
   await page.goto('/')
   await expect(overlay(page)).toHaveAttribute('data-scene-state', 'off')
   await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')

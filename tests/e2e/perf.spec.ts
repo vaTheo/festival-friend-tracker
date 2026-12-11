@@ -33,7 +33,7 @@ const bar = (page: Page, id: string) =>
 
 /**
  * The hovered stage runs, or the governor already stepped to still mode (level 2: nothing animates,
- * hover or not; SwiftShader gets there within seconds of the intro). Either way the gesture is
+ * hover or not; SwiftShader may get there within seconds). Either way the gesture is
  * measured on the engine's real render state, not on its lazy boot (T061, T090).
  */
 async function hoveredSceneSettled(page: Page) {
@@ -64,7 +64,7 @@ function watchFirstBar(id: string) {
  */
 async function loadToFirstBar(context: BrowserContext): Promise<number> {
   const fresh = await context.newPage()
-  await seed(fresh, { data: bigData(), me: 'p0' })
+  await seed(fresh, { webgl: true, data: bigData(), me: 'p0' })
   let shownAt = 0
   await fresh.exposeFunction('__fftFirstBar', () => {
     shownAt ||= Date.now()
@@ -90,11 +90,11 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   expect(baseline, 'no SC-011 baseline for this project').toBeDefined()
   expect(loadMedian).toBeLessThanOrEqual(baseline * SC011_FACTOR)
 
-  await seed(page, { data: bigData(), me: 'p0' })
+  await seed(page, { webgl: true, data: bigData(), me: 'p0' })
   await page.goto('/')
   await expect(bar(page, 'f3')).toBeVisible()
-  // Scroll only once a scene animates under the pointer (desktop, T090: a calendar stage animates while
-  // hovered), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
+  // Scroll only once a scene animates under the pointer (desktop: stages with friends animate, the
+  // hovered one at 30, 006 R8), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
   // the stage under it animates at every step. Below 768 px the scenes stay off and the overlay says so.
   if (test.info().project.name === 'desktop') {
     await scenesReady(page)
@@ -198,13 +198,13 @@ async function slowestStep(page: Page, from: { x: number; y: number }, to: { x: 
 // Then each drag step and each drop paint within the SC-004 budget of 1 s (timings recorded)
 test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3) @perf', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
-  await seed(page, { data: bigData(), me: 'p0' })
+  await seed(page, { webgl: true, data: bigData(), me: 'p0' })
   await page.goto('/')
   // f5: 9–10 June 2027; f6: 14–16 June 2027.
   await expect(bar(page, 'f5')).toBeVisible()
   // As the scroll loop: measure the gesture on running scenes, not on the engine's lazy boot (first
   // builds and shader compiles), which otherwise lands mid-drag and made one step ~1.2 s (T061). The
-  // pointer rests on f5's bar, inside its stage: that stage animates while hovered (T090).
+  // pointer rests on f5's bar, inside its stage: that stage runs at 30 while hovered (006 R8).
   await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scenes-ready', 'true')
 
   const barBox = (await bar(page, 'f5').boundingBox())!

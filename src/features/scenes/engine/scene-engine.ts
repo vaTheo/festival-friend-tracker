@@ -1,19 +1,32 @@
 // Lazy entry of the scene engine (003 R10/R11), reached only through `import()` from SceneOverlay.
 // Owns the runtime states `running` / `still` / `paused` / `lost` and readiness (data-model.md
 // "Runtime state"); with renderer.ts and the files it builds on, the only code importing `three`.
-// Frame scheduling on the one surface (006 R8, R9): every moving stage draws on the shared 12 fps
-// beat, the hovered one eases up to 30 and back down, frozen stages are one blit, a hidden tab or
-// no visible stage stops the loop. Graphics losses are capped (R6). Until T108 the stages are the
-// 003 scenes (legacy-stage.ts), which move only while hovered, played or in the intro.
-import { sceneSpec, type SceneKind, type SceneSpec } from '@/domain/scene-spec'
+// Frame scheduling on the one surface (006 R8, R9): every stage with friends (or a farewell) moves on
+// the shared 12 fps beat, the hovered one eases up to 30 and back down, frozen stages are one blit, a
+// hidden tab or no visible stage stops the loop. Graphics losses are capped (R6). Each stage is a
+// living stage (006 R3): a new cast is played as a walk-in or a farewell, never a rebuild.
+import { PERSON_COLORS } from '@/domain/palette'
+import type { CastMember } from '@/domain/scene-people'
+import type { SceneKey } from '@/domain/scene-pick'
 import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from '@/features/scenes/governor'
+import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
 import type { SceneStage } from '@/features/scenes/useStages'
-import { createLegacyStage, type LegacyStage } from './legacy-stage'
+import { createLivingStage, type LivingStage, type StageStatus } from './living-stage'
 import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
+import { STILL_TIME, type Scenario } from './scenario'
 
 /** States the engine reports; `off`, `loading` and `unsupported` belong to the overlay. */
 export type EngineState = 'running' | 'still' | 'paused' | 'lost'
 export type EngineMode = 'running' | 'still'
+
+/** What a stage marker mirrors (contracts/ui.md): moving now, and what its living stage plays. */
+export interface StageMarks extends StageStatus {
+  /** Drawn live now (friends, a farewell, or easing): `data-stage-active`. */
+  active: boolean
+}
+
+/** Stage key (`festivalId:segment`) → its marks, for every stage of the current layout. */
+export type StageStatuses = ReadonlyMap<string, StageMarks>
 
 export interface SceneEngineOptions {
   mode: EngineMode
@@ -25,17 +38,12 @@ export interface SceneEngineOptions {
   /** Governor step to still mode (level 2). */
   onDetail?(level: DetailLevel): void
   /**
-   * Default true. The card stage (R15) passes false: it draws one known scene, and building the three
-   * sample kinds would only delay its first frame.
+   * Default true. The card stage (R15) passes false: it draws one known scene, and building the
+   * sample stages would only delay its first frame.
    */
   prewarm?: boolean
-  /**
-   * Calendar (T090): a 003 stage moves only while hovered (`hover`), played (`play`), or during the
-   * intro after the first ready. Default false: every stage moves (the card stage).
-   */
-  hover?: boolean
-  /** Keys of the stages moving now, easing included; called on every change of that set. */
-  onActive?(keys: ReadonlySet<string>): void
+  /** The marks of every stage; called when one of them changes. */
+  onStatus?(statuses: StageStatuses): void
   /** Default true (FR-034); false for the restart after a second graphics loss. */
   antialias?: boolean
   /** Graphics losses of the page, kept across engines by the overlay; default: this engine's own. */
@@ -59,14 +67,8 @@ export interface SceneEngine {
 export interface HoverEngine extends SceneEngine {
   /** Key of the stage under the pointer, null when none. */
   hover(key: string | null): void
-  /** Every stage of festival `id` moves for `ms`, hovered or not (a jump, a new festival). */
-  play(id: string, ms: number): void
-  /** The user acts on the calendar (press, wheel, key): the intro ends now. */
-  calm(): void
 }
 
-// T090 (owner): intro after the first ready (003, removed by T108).
-const INTRO_MS = 2500
 // Hover wake and settle of the rate, 12 → 30 → 12 (R8: the app's easing).
 const WAKE_S = 0.3
 const SETTLE_S = 0.5
@@ -80,13 +82,26 @@ const smooth = (x: number) => x * x * (3 - 2 * x)
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
 const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
 
-// Seeded ids tried per kind for the samples: pure spec draws, well under a millisecond in all.
-const SAMPLE_SEEDS = 64
+// The scenes written so far; a key without its scenario yet shows Le cercle (US2 ports the six others).
+const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCircle }
+
+const scenarioOf = (key: SceneKey): Scenario => SCENARIOS[key] ?? danceCircle
+
+/** Scene seconds now, on the clock every stage shares (R9). */
+const sceneNow = () => performance.now() / 1000
 
 const stageKey = ({ box }: SceneStage) => `${box.festivalId}:${box.segment}`
 
+/** One built stage and what it was built from. */
+interface Built {
+  view: LivingStage
+  scene: SceneKey
+  castHere: boolean
+  cast: readonly CastMember[]
+}
+
 /** The previous item of a stage, when it would draw exactly the same (kept so `items` keeps its identity). */
-const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, view: LegacyStage): item is DrawItem =>
+const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, view: LivingStage): item is DrawItem =>
   item !== undefined &&
   item.key === key &&
   item.view === view &&
@@ -96,22 +111,36 @@ const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, vi
   item.box.right === stage.box.right &&
   item.box.bottom === stage.box.bottom
 
-/**
- * One stage per kind, each the first seeded id with the most props of its kind: every optional prop's
- * programs (festoon rope and halos, mandala chords, bushes) are then compiled up front (T061).
- */
-export function sampleSpecs(): SceneSpec[] {
-  const base = { camping: false, musicStyle: '', attendeeColors: [], segment: 0, days: 7 }
-  const variants = [{ camping: true }, { musicStyle: 'Psytrance' }, {}]
-  const best = new Map<SceneKind, SceneSpec>()
-  for (let i = 0; i < SAMPLE_SEEDS; i++) {
-    for (const variant of variants) {
-      const spec = sceneSpec({ ...base, ...variant, festivalId: `prewarm-${i}` })
-      const held = best.get(spec.kind)
-      if (!held || spec.props.length > held.props.length) best.set(spec.kind, spec)
-    }
+/** Runs a stage call that may throw from a scenario: a broken scene loses its cast, never the engine. */
+function guarded(run: () => void) {
+  try {
+    run()
+  } catch (error) {
+    console.error(error)
   }
-  return [...best.values()]
+}
+
+// Wide and narrow, with friends: the cast batch, the decor and the accents of both layouts.
+const SAMPLE_CAST: CastMember[] = PERSON_COLORS.slice(0, 5).map((colour, i) => ({
+  personId: `prewarm-${i}`,
+  colour,
+  name: '',
+}))
+const SAMPLE_SIZES = [
+  { width: 1200, height: 180, freeHeight: 120 },
+  { width: 180, height: 130, freeHeight: 70 },
+]
+
+/**
+ * Laid-out stages whose programs cover what a calendar stage draws (003 T061): compiled at creation,
+ * so a stage first scrolled into view compiles nothing mid-scroll.
+ */
+export function sampleStages(multiDraw: boolean): LivingStage[] {
+  return SAMPLE_SIZES.map((size) => {
+    const view = createLivingStage({ scenario: danceCircle, seed: 'prewarm', ambiance: 'during', castHere: true, cast: SAMPLE_CAST, multiDraw })
+    view.layout(size)
+    return view
+  })
 }
 
 /** Throws when WebGL is unavailable: the overlay turns that into `unsupported`. */
@@ -131,16 +160,15 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   let mode = opts.mode
   let disposed = false
   // Kept alive, never drawn: disposing them would release the shader programs they warmed.
-  let samples: LegacyStage[] = []
+  let samples: LivingStage[] = []
   // A parallel compile in flight (real GPUs): drawing now would wait for the link on the main thread.
   let warming = false
   let warmed = 0
-  const hover = opts.hover === true
   const prewarm = () => {
     if (opts.prewarm === false) return
     for (const sample of samples) sample.dispose()
-    samples = sampleSpecs().map((spec) => createLegacyStage(spec))
-    const pending = renderer.compile(samples.map((view) => ({ view, stillTime: view.spec.stillTime })))
+    samples = sampleStages(renderer.multiDraw)
+    const pending = renderer.compile(samples.map((view) => ({ view, stillTime: STILL_TIME })))
     if (!pending) return
     warming = true
     const run = ++warmed
@@ -151,7 +179,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     })
   }
   prewarm()
-  let stages = new Map<string, LegacyStage>()
+  let stages = new Map<string, Built>()
   let currentStages: SceneStage[] = []
   let items: DrawItem[] = []
   let viewTop = 0
@@ -159,28 +187,21 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   // A complete draw of every visible stage happened since the stage set last changed.
   let drawn = false
   let last = ''
-  let lastActive = ''
+  let lastMarks = ''
 
   // Hover easing by stage key: 0 ambient, 1 hovered (absent: 0).
   const mixes = new Map<string, number>()
   // Scene time last drawn per stage key (an easing rate never draws it back in time).
   const held = new Map<string, number>()
   let hovered: string | null = null
-  // Festival id → performance.now() until which its stages play.
-  const holds = new Map<string, number>()
-  // Infinity until the first ready starts the intro clock; 0 once calmed.
-  let introUntil = hover ? Infinity : 0
-  let everReady = false
   // rAF time of the previous loop tick, null while the loop is stopped (easings step in rAF time).
   let lastTick: number | null = null
 
   const hidden = () => document.visibilityState === 'hidden'
   /** Animation allowed at all: reduced motion and governor still mode keep everything frozen. */
   const allowed = () => mode === 'running' && !renderer.detail.still
-  const wants = (item: DrawItem, at: number) =>
-    !hover || at < introUntil || item.key === hovered || (holds.get(item.box.festivalId) ?? 0) > at
-  /** Drawn live: wanted, or still easing down from a hover. */
-  const moving = (item: DrawItem, at: number) => allowed() && (wants(item, at) || (mixes.get(item.key) ?? 0) > 0)
+  /** Drawn live at `atMs` (performance.now ms): friends on stage or a farewell running. */
+  const moving = (item: DrawItem, atMs: number) => allowed() && (stages.get(item.key)?.view.animated(atMs / 1000) ?? false)
   const animating = () => {
     const at = performance.now()
     return items.some((item) => moving(item, at) && renderer.visible(item.box, viewTop))
@@ -192,24 +213,24 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   }
   /** The canvas runs at 30 while a stage is hovered or easing, else on the ambient beat. */
   const loopFps = () => (mixes.size > 0 ? HOVER_FPS : AMBIENT_FPS)
-  const NONE: ReadonlySet<string> = new Set()
+  const reportMarks = (now: EngineState) => {
+    if (!opts.onStatus) return
+    const at = performance.now()
+    const marks = new Map<string, StageMarks>()
+    for (const item of items) {
+      const view = stages.get(item.key)?.view
+      if (!view) continue
+      marks.set(item.key, { active: now === 'running' && moving(item, at), ...view.status(at / 1000) })
+    }
+    const signature = JSON.stringify([...marks])
+    if (signature === lastMarks) return
+    lastMarks = signature
+    opts.onStatus(marks)
+  }
   const report = () => {
     const now = state()
     const ready = now === 'paused' || (now !== 'lost' && drawn)
-    // The intro clock starts on the first complete draw of real stages (a paused ready draws none).
-    if (!everReady && drawn && (now === 'running' || now === 'still')) {
-      everReady = true
-      if (introUntil === Infinity) introUntil = performance.now() + INTRO_MS
-    }
-    if (opts.onActive) {
-      const at = performance.now()
-      const keys = now === 'running' ? new Set(items.filter((item) => moving(item, at)).map((item) => item.key)) : NONE
-      const signature = [...keys].join(' ')
-      if (signature !== lastActive) {
-        lastActive = signature
-        opts.onActive(keys)
-      }
-    }
+    reportMarks(now)
     const key = `${now}:${ready}`
     if (key === last) return
     last = key
@@ -220,8 +241,6 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   const step = (nowMs: number) => {
     const dt = lastTick === null ? 0 : Math.min(MAX_STEP_S, (nowMs - lastTick) / 1000)
     lastTick = nowMs
-    const at = performance.now()
-    for (const [id, until] of holds) if (until <= at) holds.delete(id)
     for (const [key, mix] of mixes) {
       const next = key === hovered ? Math.min(1, mix + dt / WAKE_S) : Math.max(0, mix - dt / SETTLE_S)
       if (next === 0 && key !== hovered) mixes.delete(key)
@@ -232,13 +251,9 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   // The frame's clock: rAF ms for loop frames, performance.now() ms for layout draws.
   let frameNow = 0
   let frameAt = 0
-  /** Scene time of `item` in this frame, on its beat; null: its frozen picture (its gag ends). */
+  /** Scene time of `item` in this frame, on its beat; null: its frozen picture. */
   const timeOf = (item: DrawItem): number | null => {
-    const view = stages.get(item.key)
-    if (!moving(item, frameAt)) {
-      view?.rest()
-      return null
-    }
+    if (!moving(item, frameAt)) return null
     let time = beatTime(frameNow, rateOf(mixes.get(item.key) ?? 0))
     const before = held.get(item.key)
     if (before !== undefined && time < before && before - time < MAX_HOLD_S) time = before
@@ -263,7 +278,6 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       stillWidth = renderer.width
       stillHeight = renderer.height
       renderer.draw(items, viewTop, null)
-      for (const view of stages.values()) view.rest()
     } else {
       stillItems = null
       frameNow = nowMs
@@ -279,7 +293,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     step(now)
     draw(now, gapMs)
     report()
-    // The last stage just froze: stop the loop and keep the frozen pictures.
+    // The last farewell just ended: stop the loop and keep the frozen pictures.
     if (state() !== 'running') refresh()
   }, loopFps)
   // Loop only while something moves: SC-010 wants it stopped within a frame otherwise. `settled`:
@@ -306,33 +320,43 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     report()
   }
 
-  /** Rebuilds what changed; true when the set of stages or one of their specs changed. */
+  /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op, P04). */
+  const build = (stage: SceneStage): Built => {
+    const { box, freeHeight, scene, castHere, cast, ambiance } = stage
+    const view = createLivingStage({ scenario: scenarioOf(scene), seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })
+    guarded(() => view.layout({ width: box.right - box.left, height: box.bottom - box.top, freeHeight }))
+    return { view, scene, castHere, cast }
+  }
+
+  /** Rebuilds or updates what changed; true when the set of stages or what one of them shows changed. */
   const sync = (next: SceneStage[]): boolean => {
     let changed = next.length !== stages.size
     let same = next.length === items.length
-    const keep = new Map<string, LegacyStage>()
+    const keep = new Map<string, Built>()
     const list = next.map((stage, i) => {
       const key = stageKey(stage)
-      let view = stages.get(key)
-      const { box, freeHeight, spec } = stage
-      if (view && view.spec !== spec) {
+      let built = stages.get(key)
+      if (built && (built.scene !== stage.scene || built.castHere !== stage.castHere)) built = undefined
+      if (!built) {
         changed = true
-        // An attendance change recolours the built stage instead of rebuilding it (R4).
-        if (!view.retint(spec)) view = undefined
-      }
-      if (!view) {
+        built = build(stage)
+      } else if (built.cast !== stage.cast) {
         changed = true
-        // Built at its real size: laid out once, the renderer's first layout is then a no-op (P04).
-        view = createLegacyStage(spec, { width: box.right - box.left, height: box.bottom - box.top, freeHeight })
+        // A new cast walks in or says goodbye on the shared clock; reduced motion swaps at once (R9).
+        const { view } = built
+        guarded(() => view.setCast(stage.cast, sceneNow(), !allowed()))
+        built.cast = stage.cast
       }
-      keep.set(key, view)
+      const { view } = built
+      guarded(() => view.setAmbiance(stage.ambiance))
+      keep.set(key, built)
       const old = items[i]
       if (sameItem(old, key, stage, view)) return old
       same = false
-      return { key, box, freeHeight, view, stillTime: spec.stillTime }
+      return { key, box: stage.box, freeHeight: stage.freeHeight, view, stillTime: STILL_TIME }
     })
     if (!same) items = list
-    for (const [key, old] of stages) if (keep.get(key) !== old) old.dispose()
+    for (const [key, old] of stages) if (keep.get(key) !== old) old.view.dispose()
     for (const key of [...mixes.keys(), ...held.keys()]) {
       if (keep.has(key)) continue
       mixes.delete(key)
@@ -342,7 +366,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return changed
   }
   const rebuildAll = () => {
-    for (const view of stages.values()) view.dispose()
+    for (const { view } of stages.values()) view.dispose()
     stages.clear()
   }
 
@@ -358,8 +382,9 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   }
   const onRestored = () => {
     lost = false
-    // Programs and buffers died with the context: rebuild every scene from its spec (FR-024).
+    // Programs and buffers died with the context: every stage is built again (FR-024).
     rebuildAll()
+    items = []
     prewarm()
     sync(currentStages)
     refresh()
@@ -395,17 +420,10 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     hover(key) {
       if (key === hovered) return
       hovered = key
-      // The canvas goes to 30 at once; the stage's own rate eases up from 12.
-      if (key !== null && allowed()) mixes.set(key, mixes.get(key) ?? 0)
-      refresh(true)
-    },
-    play(id, ms) {
-      holds.set(id, Math.max(holds.get(id) ?? 0, performance.now() + ms))
-      refresh(true)
-    },
-    calm() {
-      if (!hover || introUntil === 0) return
-      introUntil = 0
+      // The canvas goes to 30 at once; the stage's own rate eases up from 12. A frozen stage (no
+      // friends) has nothing to speed up: the canvas stays on the ambient beat.
+      const item = items.find((candidate) => candidate.key === key)
+      if (item && moving(item, performance.now())) mixes.set(item.key, mixes.get(item.key) ?? 0)
       refresh(true)
     },
     dispose() {

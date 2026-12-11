@@ -30,6 +30,8 @@ may change.
 - **Baked rigid props.** Prop parts marked `rigid()` are merged per prop group into one
   vertex-colour toon mesh and one vertex-colour flat mesh, keeping their add order. The `rigid()`
   contract: never mark a part an update or gag moves, scales or hides, nor its ancestors.
+  Feature 006 (T108) removed `rigid()` and `bakeStatic` with the 003 kinds: a scenario's backdrop
+  is merged whole by `mergeStatic` and painted once into the stage's still picture.
 - **Pixel-diff gate.** Every change of this kind is checked against captures taken before it at
   1280×800 and 1920×1080 (scenes, card stage, loader, 50 festivals). A change that moves an
   outline or a toon band visibly is reverted (the head, hair and bush tessellation were).
@@ -46,5 +48,6 @@ may change.
 - The instanced and batched normal patches depend on three's `defaultnormal_vertex`,
   `color_vertex` and `opaque_fragment` text and throw if it changes on a three upgrade;
   `tests/unit/scene-batching.test.ts` fails first.
-- A new activity gear painted with a character's outfit must join `OUTFIT_GEAR`, or the in-place
-  recolour would leave it stale (a unit test compares a retinted stage with a fresh build).
+- Feature 006 (T108): the in-place recolour (`retint`, `OUTFIT_GEAR`) is gone with the 003
+  scenes; a cast change rebuilds only the cast drawer of the living stage. The prewarm samples are
+  living stages (`sampleStages`), checked with and without multi-draw.

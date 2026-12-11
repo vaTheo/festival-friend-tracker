@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
-import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { bars, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
@@ -131,7 +131,7 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
 }
 
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
-  await seed(page, options)
+  await seed(page, { webgl: true, ...options })
   await page.goto('/')
   await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
 }
@@ -152,7 +152,7 @@ async function pickLea(page: Page) {
 
 /**
  * Puts `monday`'s week on the top row. Desktop: waits until each festival of `stages` has a stage
- * of that kind (any kind when null), so the capture is not taken on the previous scroll position's
+ * of that scene (any scene when null), so the capture is not taken on the previous scroll position's
  * markers. Phone: scenes stay off below 768 px, the same week is captured without any stage.
  */
 async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
@@ -166,7 +166,7 @@ async function showSceneWeek(page: Page, monday: string, month: string, stages: 
   await expect
     .poll(async () => {
       const shown = await sceneStages(page)
-      return stages.filter(([id, kind]) => !shown.some((s) => s.festivalId === id && (!kind || s.kind === kind)))
+      return stages.filter(([id, scene]) => !shown.some((s) => s.festivalId === id && (!scene || s.scene === scene)))
     })
     .toEqual([])
 }
@@ -433,7 +433,7 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page)
     await showSceneWeek(page, '2027-06-07', 'juin 2027', [
       [festivals.nuitsSonores.id, null],
-      [festivals.hellfest.id, 'river'],
+      [festivals.hellfest.id, 'dance-circle'],
     ])
     await shoot(page, '24-scenes-june')
   })
@@ -441,27 +441,26 @@ test.describe('screenshots @screenshots', () => {
   test('25 scenes across a week boundary', async ({ page }) => {
     await openApp(page)
     // Hellfest (Fri 18 → Mon 21) has one stage per week row; Download under it on 20–21 June.
-    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'dance-circle']])
     await shoot(page, '25-scenes-crossing-week')
   })
 
   test('26 dancefloor scene', async ({ page }) => {
     await openApp(page)
-    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'dancefloor']])
+    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'dance-circle']])
     await shoot(page, '26-scene-dancefloor')
   })
 
-  // T051: Rock en Seine (27–29 August) is the fixture that rolls circus (tasks.md, T038 table).
+  // 26, 26b, 26c: one festival per former 003 kind, all Le cercle until the seven scenes are wired (T118).
   test('26b circus scene', async ({ page }) => {
     await openApp(page)
-    await showSceneWeek(page, '2027-08-23', 'août 2027', [[festivals.rockEnSeine.id, 'circus']])
+    await showSceneWeek(page, '2027-08-23', 'août 2027', [[festivals.rockEnSeine.id, 'dance-circle']])
     await shoot(page, '26b-scene-circus')
   })
 
-  // T052: Hellfest (camping) is river by rule; its week of 14 June shows the lagoon and campers.
   test('26c river scene', async ({ page }) => {
     await openApp(page)
-    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'dance-circle']])
     await shoot(page, '26c-scene-river')
   })
 
@@ -482,7 +481,7 @@ test.describe('screenshots @screenshots', () => {
     // keeps the sunset gradient only. Installed clock: the governor reads page time, so six busy
     // workers cannot step the card scene down to 3 characters before the capture.
     test('31 card stage', async ({ page }) => {
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
@@ -490,15 +489,13 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
     })
 
-    // T090: a calendar stage animates while hovered; the pointer rests on the first one. Installed
-    // clock, as 31: on the real clock six busy workers stepped the governor down to still mode during
-    // the intro, and a hover then animates nothing.
+    // 006 R8: stages with friends animate without hover; the pointer rests on the first one (30 fps).
+    // Installed clock, as 31: on the real clock six busy workers could step the governor down to still.
     test('32 fifty festivals', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
-      await seed(page, { clock: 'install', data: bigData(), me: 'p0' })
+      await seed(page, { webgl: true, clock: 'install', data: bigData(), me: 'p0' })
       await page.goto('/')
       await driveUntil(page, () => page.getByTestId('festival-bar').count().then((n) => n > 0), true)
-      await calmScenes(page)
       await driveUntil(page, async () => (await sceneStages(page)).length > 0, true)
       const [first] = await sceneStages(page)
       await hoverStage(page, first.festivalId, first.segment)
@@ -506,14 +503,13 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '32-fifty-festivals', () => page.clock.runFor(100))
     })
 
-    // T090: Hellfest's stage a fifth of a second after the pointer left, easing back to its still
-    // picture (live scene slowing under the fading-in still one); its neighbours stay still.
+    // T090, 006 R8: Hellfest's stage a fifth of a second after the pointer left, easing back from 30
+    // to the ambient 12 pictures a second; its decor-only second row stays still.
     test('34 stage easing', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes and hover are desktop only')
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
-      await calmScenes(page)
       await scrollToWeek(page, '2027-06-14')
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id), true)
       await hoverStage(page, festivals.hellfest.id, 0)
@@ -532,7 +528,7 @@ test.describe('screenshots @screenshots', () => {
 
     test('33 page loader', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       const loader = page.getByTestId('page-loader')
       await expect(loader).toBeVisible()
@@ -552,7 +548,7 @@ test.describe('screenshots @screenshots', () => {
 
     test('28 sunrise midway', async ({ page }) => {
       // Installed paused clock: the app's 1.5 s fallback that ends the sunrise only runs inside `runFor`.
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await page.getByRole('button', { name: 'Ajouter un festival' }).click()
@@ -569,7 +565,7 @@ test.describe('screenshots @screenshots', () => {
     })
 
     test('29 dot pulse', async ({ page }) => {
-      await seed(page, { clock: 'install', me: 'p-lea' })
+      await seed(page, { webgl: true, clock: 'install', me: 'p-lea' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
@@ -634,7 +630,7 @@ test.describe('screenshots code screen @screenshots', () => {
   async function openCodeScreen(page: Page): Promise<FakeSupabase> {
     const fake = new FakeSupabase()
     fake.changeCode(GROUP_CODE)
-    await seed(page)
+    await seed(page, { webgl: true })
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')
@@ -687,7 +683,7 @@ test.describe('screenshots code screen @screenshots', () => {
     fake.changeCode(GROUP_CODE)
     const token = fake.issueToken()
     fake.changeCode('nouveau-code-123')
-    await seed(page, { sync: { joined: true, token } })
+    await seed(page, { webgl: true, sync: { joined: true, token } })
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')
@@ -716,7 +712,7 @@ test.describe('screenshots sync indicator @screenshots', () => {
     fake.changeCode(GROUP_CODE)
     fillFake(fake, shared)
     fake.offline = offline
-    await seed(page, { data: shared, me: theo.id, sync: { joined: true, token: fake.issueToken(), queue: offline ? queue : [] } })
+    await seed(page, { webgl: true, data: shared, me: theo.id, sync: { joined: true, token: fake.issueToken(), queue: offline ? queue : [] } })
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')

@@ -27,16 +27,25 @@ Feature 004 (multi-device sync, [delta](../../004-multi-device-sync/contracts/ui
 - Click on a bar opens the festival panel.
 - Desktop only (feature 002): drag a bar to move the festival; drag its left or right edge (resize cursor) to change the start or end. Toast "« <nom> » déplacé du <dd/MM> au <dd/MM>" with "Annuler" (6 s) restores the previous dates, unless the festival changed or was deleted meanwhile (toast "Impossible d'annuler"); an invalid result puts the bar back with the toast "Dates impossibles". Holding a drag at the top or bottom edge scrolls the calendar.
 
-## Festival scenes (feature 003, desktop `min-width: 768px`)
+## Festival scenes (features 003 and 006, desktop `min-width: 768px`)
 
 Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene element is in the accessibility tree; pointer input (click, range selection, drag, stretch, "+N") always reaches the calendar; nothing is drawn above the weekday header or outside the scroller box.
 
 - `<div data-testid="scene-overlay" aria-hidden="true">`: always present on the calendar at every width; always carries `data-scene-state` and `data-scenes-ready`, whether a canvas exists or not.
-- `<canvas data-testid="scene-canvas" aria-hidden="true" role="presentation">` (`pointer-events: none`): the one WebGL overlay, with the same `data-scene-state` and `data-scenes-ready` as the root plus `data-scene-detail` = `0` | `1` | `2` (governor level). Absent before load, below 768 px and when WebGL is unsupported.
-- `data-scene-state`: `off` | `loading` | `running` | `still` | `paused` | `lost` | `unsupported`. `running`: at least one visible stage animates; with motion allowed and nothing hovered or played, the calendar reads `still` once its ~2.5 s intro has ended (T090).
+- `<canvas data-testid="scene-canvas" aria-hidden="true" role="presentation">` (`pointer-events: none`): the one WebGL overlay, with the same `data-scene-state` and `data-scenes-ready` as the root plus `data-scene-detail` = `0` | `2` (governor level; level `1` removed by feature 006). Absent before load, below 768 px and when WebGL is unsupported.
+- `data-scene-state`: `off` | `loading` | `running` | `still` | `paused` | `lost` | `unsupported`. `running`: at least one visible stage animates (ambient 12 pictures a second, 30 under the mouse); a calendar whose visible stages have nobody coming reads `still`. No intro (feature 006).
 - `data-scenes-ready`: `"true"` once every visible stage has drawn its first frame since the last stage change; also `"true"` in `off`, `unsupported` and `paused`.
-- `<div data-testid="scene-stage">` (inside the overlay, empty, invisible), one per drawn stage, its box equal to the stage's day-cell area: `data-festival-id`, `data-segment`, `data-scene-kind` = `dancefloor` | `circus` | `river`, `data-characters` (count), `data-attendee-characters` (count), `data-gag-at` (seconds of the first scheduled gag, `SceneSpec.gags[0].at`), `data-gag` (gag kind while one plays, absent otherwise), `data-jump` (`"true"` while an attendee character's jump plays, absent otherwise), `data-stage-active` (`"true"` while the stage animates, absent otherwise).
-- Hover to animate (T090): a calendar stage animates only while the mouse is over its day cells or bars (passive pointer listeners on the scroller; clicks and drags are untouched), waking in ~0.3 s and easing back to its still picture in ~0.5 s on leave. Also animated without hover: every stage for ~2.5 s after the first ready (ended early by a press, wheel or key on the calendar), a just-added festival with its sunrise (~3 s), a festival whose attendee jumps (~2 s), and the card stage while the card is open.
+- `<div data-testid="scene-stage">` (inside the overlay, empty, invisible), one per drawn stage, its box equal to the stage's day-cell area:
+  - `data-festival-id`, `data-segment`;
+  - `data-scene` = `dance-circle` | `spin-jam` | `camp` | `games` | `living-festival` | `swim` | `parade` (feature 006; every festival shows `dance-circle` until the seven scenes are wired);
+  - `data-cast` = `"true"` on the festival's cast segment (at most one per festival: at least 90 px wide, the one holding today during the festival, else the widest), absent elsewhere;
+  - `data-ambiance` = `before` | `during` | `after` (from today and the festival dates);
+  - `data-characters`: characters drawn on this stage, leavers included (the cast size on the cast segment, 0 elsewhere); `data-attendee-characters`: the cast size on the cast segment, 0 elsewhere;
+  - `data-walking` = `in` | `out` while a join or a leave plays, absent otherwise;
+  - `data-reaction` = person id while that character's click reaction plays, absent otherwise;
+  - `data-stage-active` = `"true"` while the stage animates, absent otherwise.
+  - Removed by feature 006: `data-scene-kind`, `data-gag-at`, `data-gag`, `data-jump`.
+- Motion (feature 006): a stage with at least one person coming animates on the shared 12 pictures-a-second beat, hovered or not; a stage with nobody (or a decor-only segment) is a still picture, even under the mouse. The stage under the mouse (passive pointer listeners on the scroller; clicks and drags are untouched) wakes to 30 pictures a second in ~0.3 s and eases back in ~0.5 s on leave. A person who joins walks in, a person who leaves waves and walks off within ~2 s (instant under reduced motion).
 - Below 768 px: overlay root with `data-scene-state="off"` and `data-scenes-ready="true"`, no canvas, no stage marker, the `scene-engine` chunk (and `three`) not requested.
 - Paint order: the calendar view, cells of staged days and the scroller are transparent so the canvas shows; the sticky weekday header and the "+N" popover stay opaque.
 
@@ -47,7 +56,7 @@ Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene
 ## Micro-animations (feature 003, no new text)
 
 - Festival just added: once the add panel has closed (no `role=dialog` left), its first bar segment gets `data-fresh="true"` and `animate-sunrise` plus three `aria-hidden` ray spans (≤ 700 ms), cleared when the rays end, at the latest 1.5 s later.
-- Person became an attendee: that `attendee-dot` gets `data-pulse="true"` and `animate-dot-pulse` (500 ms); on desktop with scenes running, the festival's `scene-stage` gets `data-jump="true"` while the matching character jumps (≤ 1 s; absent in still mode, and not for the attendees of a festival created in the same change, which gets the sunrise instead).
+- Person became an attendee: that `attendee-dot` gets `data-pulse="true"` and `animate-dot-pulse` (500 ms); on desktop with scenes running, the festival's cast `scene-stage` gets `data-walking="in"` while the person's character walks in (absent in still mode).
 - Toast appears: toast root `animate-toast-rise`, "Annuler" icon `animate-spin-once` (≤ 700 ms).
 - Hover (fine pointer only): bar gradient sweep, button lift (180–400 ms). Press: button `:active` `scale: 0.97` (the `scale` property; `transform` untouched).
 - Under `prefers-reduced-motion: reduce` nothing moves (the attributes may still be set).

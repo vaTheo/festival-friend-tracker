@@ -85,7 +85,22 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   size, or little variety; glTF stays a later option for the card stage.
 - Storing a scene seed: changes the stored document (FR-033).
 
+## Update: feature 006 living scenes (T108)
+
+- **Seeded `sceneSpec` superseded.** `src/domain/scene-spec.ts` is deleted. A stage now carries its
+  festival's cast (by person id, attendance order), its scene key, its ambiance and whether it is
+  the festival's cast segment (`useStages`, `castSegment`); the engine keeps one living stage per
+  stage key, seeded by the festival id (`mulberry32(fnv1a(scene:festival:label))` per decor stream,
+  looks by person id). Nothing is stored beyond the optional `Festival.scene`; a moved festival
+  keeps its scene.
+- **Still mode.** Unchanged in principle: frozen stages are one blit of their still picture. A
+  stage with friends now moves on a 12 fps beat without hover; the 2.5 s intro, the sunrise and
+  jump plays and the gags are gone.
+- **Context loss.** A restore builds every living stage again (no spec to rebuild from).
+- Phones still never download the engine until US6 lifts the 768 px gate (research R17).
+
 Details: [research.md R5–R11, R15, R19](../../../../../specs/003-golden-hour-design/research.md),
 [data-model.md "SceneSpec" and "Runtime state"](../../../../../specs/003-golden-hour-design/data-model.md),
+[006 research.md R1–R9, R12, R20](../../../../../specs/006-living-scenes/research.md),
 the [Scene Overlay page](../050-scene-overlay.md), [ADR-0005](ADR-0005-golden-hour-design-tokens.md)
 for the scene palettes.

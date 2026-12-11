@@ -5,10 +5,10 @@
 // the cast; the last leaver gets its farewell; clicks are kept by person id. No renderer here.
 import * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
-import { SKY_CIRCUS, SKY_DANCEFLOOR, SKY_RIVER, type Sky } from '@/domain/golden-hour'
+import { STAGE_SKIES } from '@/domain/golden-hour'
 import { farewellRunning, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
-import { createBackground, dust, riverWater, type Background, type BackgroundKind, type Dust, type RiverWater, type StageSize } from './background'
+import { createBackground, dust, riverWater, type Background, type Dust, type RiverWater, type StageSize } from './background'
 import { makeBounds } from './bounds'
 import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
@@ -38,9 +38,6 @@ const SUN_X = 0.5
 // Bank of the lagoon (003 river): the water runs from here to the window bottom.
 const WATER_FAR = -0.3
 
-// The 003 sky constants until T108 gives the stages their own sky source.
-const SKIES: Record<BackgroundKind, Sky> = { dancefloor: SKY_DANCEFLOOR, circus: SKY_CIRCUS, river: SKY_RIVER }
-
 /** What a stage needs from the renderer to compile its programs (a stand-in in unit tests). */
 export type StageCompiler = Pick<THREE.WebGLRenderer, 'compileAsync' | 'getRenderTarget' | 'setRenderTarget'>
 
@@ -54,6 +51,16 @@ export interface LivingStageInput {
   cast: readonly CastMember[]
   /** The renderer has WEBGL_multi_draw (`hasMultiDraw`): the cast is one batch; otherwise 003 instancing. */
   multiDraw?: boolean
+}
+
+/** What a stage plays now, as its overlay marker mirrors it (contracts/ui.md, R20). */
+export interface StageStatus {
+  /** Leavers still drawn (their farewell runs). */
+  leavers: number
+  /** `out` while a leave plays (also with a join at once), `in` while only a join plays. */
+  walking: 'in' | 'out' | null
+  /** Person id of the latest click a scene still sees. */
+  reaction: string | null
 }
 
 export interface LivingStage {
@@ -77,6 +84,7 @@ export interface LivingStage {
   click(personId: string, time: number): boolean
   /** True while something moves: a cast, or the last leaver's farewell. */
   animated(time: number): boolean
+  status(time: number): StageStatus
   /** Poses the live part for scene time `time` and syncs its instances; ends a finished farewell. */
   pose(time: number): void
   /** Poses the frozen accents at STILL_TIME, lets `draw` render `still`, then frees the merged decor buffers. */
@@ -171,7 +179,7 @@ class Living implements LivingStage {
     this.multiDraw = input.multiDraw === true
     this.cast = input.cast.slice()
     const { kind, water } = input.scenario.background
-    this.background = createBackground(this.backgroundRoot, kind, SKIES[kind], SUN_X)
+    this.background = createBackground(this.backgroundRoot, kind, STAGE_SKIES[kind], SUN_X)
     this.background.setSunX(SUN_X)
     this.camera = this.background.camera
     this.water = water ? riverWater() : null
@@ -243,6 +251,16 @@ class Living implements LivingStage {
 
   animated(time: number): boolean {
     return this.stage !== null && (this.cast.length > 0 || farewellRunning(this.change, time))
+  }
+
+  status(time: number): StageStatus {
+    const change = this.stage ? this.change : null
+    const farewell = change !== null && farewellRunning(change, time)
+    return {
+      leavers: farewell ? this.leavers.length : 0,
+      walking: farewell ? (change.left.length > 0 ? 'out' : 'in') : null,
+      reaction: this.clicksAt(time).at(-1)?.id ?? null,
+    }
   }
 
   pose(time: number) {

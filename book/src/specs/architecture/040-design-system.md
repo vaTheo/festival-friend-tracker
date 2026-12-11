@@ -103,12 +103,12 @@ covers the first load while the scenes get ready, up to about 5 s.
   per-stage viewport and scissor, a small scene behind the day cells of each visible festival row.
   Below 768 px the overlay root stays with `data-scene-state="off"` and the engine chunk is never
   requested.
-- Three kinds, picked from the festival alone: `river` for camping festivals, `dancefloor` for
-  psytrance-style music, otherwise a roll seeded on the festival id among the three (`sceneKind`
-  in `src/domain/scene-spec.ts`); every row and the card stage of a festival share it.
-  Sky, crowd, props and rare gags are seeded from the festival id and row, so a scene looks the same
-  on every load. Characters wearing a person's colour are that festival's attendees; the others wear
-  scene outfits.
+- Living scenes (feature 006): one character per friend who comes, in their exact colour, playing
+  together; a friend who joins walks in, one who leaves waves and walks off. The cast stands on one
+  segment of the festival (the one holding today, else the widest); the other rows show the decor
+  alone. Every festival shows Le cercle until the seven scenes are wired (US2). Decor is seeded
+  from the scene and the festival id, looks from the person id, so a scene looks the same on every
+  load.
 - Imagery stays respectful (FR-020): the mandala is an abstract string-art web, with no devotional
   figure, script or drug imagery.
 - `three` loads in a lazy `scene-engine` chunk after the first screen (SC-011). A frame-time
@@ -117,8 +117,8 @@ covers the first load while the scenes get ready, up to about 5 s.
   leaves the calendar unchanged (FR-024 to FR-026).
 - Scenes are decorative: `aria-hidden`, no pointer events, all information stays in the bars, dots
   and labels. Tests wait for `data-scenes-ready="true"` on the overlay root (FR-029).
-- On desktop the festival card opens with a 160 px `card-stage` that draws the festival's larger
-  scene with a second, short-lived engine; phone and no-WebGL keep the sunset gradient.
+- On desktop the festival card opens with a 160 px `card-stage` that draws the festival's living
+  stage with its whole cast through a second, warm engine; phone and no-WebGL keep the sunset gradient.
 
 Details: [Scene Overlay](050-scene-overlay.md); test hooks: [UI Contract](030-ui-contract.md).
 

@@ -123,8 +123,8 @@ FullCalendar hashes its class names, so the look goes through its theme variable
 The WebGL canvas cannot read CSS variables, so the sky shader (`engine/shaders.ts`) takes its
 colours from `src/domain/golden-hour.ts`:
 
-- gradient, sun halo and dunes from `SceneSpec.sky` (`SKY_DANCEFLOOR`, `SKY_CIRCUS`, `SKY_RIVER`
-  mixed toward the bar colours);
+- gradient, sun halo and dunes from `STAGE_SKIES[kind]` (`dancefloor`, `circus`, `river`, the
+  background kind a scenario picks) mixed toward the bar colours;
 - the retro sun disc from `SUN_DISC_LOW` → `SUN_DISC_HIGH` and its inner glow from `SUN_GLOW`, read
   as **linear** values (`LinearSRGBColorSpace`), as the mock-up writes them as raw shader `vec3`;
   that keeps the disc's light, washed-out look;

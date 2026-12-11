@@ -8,6 +8,7 @@ import type { StageBox } from '@/domain/stage-layout'
 import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
 import { SCENE_CLEAR } from '@/domain/golden-hour'
 import type { StageSize } from './background'
+import { hasMultiDraw } from './batching'
 import { sceneLights } from './characters'
 import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES, type StillPicture } from './still-picture'
 
@@ -63,6 +64,8 @@ export interface StageRenderer {
   readonly height: number
   /** What the governor allows now: rates, still mode. */
   readonly detail: Detail
+  /** The context has WEBGL_multi_draw: stages batch their cast (006 R7). */
+  readonly multiDraw: boolean
   dispose(): void
 }
 
@@ -259,7 +262,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       entry = { still: createStillPicture(samples), width: 0, height: 0, frozen: false, stillTime: NaN }
       painted.set(view, entry)
     }
-    // A 003 stage moving has nothing still: its whole picture is live.
+    // A stage moving with nothing still has its whole picture live.
     const withStill = frozen || view.still.children.length > 0
     const stale =
       view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && entry.stillTime !== stillTime)
@@ -302,7 +305,12 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       size.width = box.right - box.left
       size.height = box.bottom - box.top
       size.freeHeight = freeHeight
-      view.layout(size)
+      try {
+        view.layout(size)
+      } catch (error) {
+        // A scenario that throws on this size keeps its decor; the other stages still draw.
+        console.error(error)
+      }
       // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
       renderer.setViewport(box.left, height - box.bottom, size.width, size.height)
       renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
@@ -366,6 +374,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     get detail() {
       return detailOf(governor.level)
     },
+    multiDraw: hasMultiDraw(renderer),
     get width() {
       return width
     },

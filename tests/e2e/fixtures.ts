@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 import type { AppData, Festival } from '../../src/domain/types'
 import type { SyncState } from '../../src/sync/types'
 
@@ -147,6 +147,25 @@ export interface SeedOptions {
   clock?: 'fixed' | 'install'
   /** Written to `fft:sync` over the defaults (feature 004); absent leaves the key absent. */
   sync?: Partial<SyncState>
+  /**
+   * Default false: WebGL refused, so the scenes stay `unsupported` and cost nothing (006 R19, scenes
+   * blocked software-GL tabs for seconds). Scene specs pass true.
+   */
+  webgl?: boolean
+}
+
+/** Call before `page.goto`: WebGL contexts are refused, as on a browser without WebGL (a context: in every tab). */
+export async function disableWebGL(target: Page | BrowserContext): Promise<void> {
+  await target.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    const blocked = new Set(['webgl', 'webgl2', 'experimental-webgl'])
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: Parameters<typeof original>
+    ) {
+      return blocked.has(args[0]) ? null : original.apply(this, args)
+    } as typeof original
+  })
 }
 
 /** `fft:sync` of a device that never joined (004 data-model "Sync state"). */
@@ -167,7 +186,8 @@ export const defaultSync: SyncState = {
  * tab, so reloading the page keeps whatever the app saved since.
  */
 export async function seed(page: Page, options: SeedOptions = {}): Promise<void> {
-  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed', sync } = options
+  const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed', sync, webgl = false } = options
+  if (!webgl) await disableWebGL(page)
   if (clock === 'install') {
     await page.clock.install({ time: now })
     await page.clock.pauseAt(now)

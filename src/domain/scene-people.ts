@@ -37,7 +37,7 @@ export interface PeopleDiff {
 }
 
 /** Attendees of `festivalId` in attendance order; rows pointing to a missing person are skipped. */
-export function castOf(data: AppData, festivalId: string): CastMember[] {
+export function castOf(data: Pick<AppData, 'people' | 'attendance'>, festivalId: string): CastMember[] {
   const byId = new Map(data.people.map((p) => [p.id, p]))
   return data.attendance.flatMap((a) => {
     const person = a.festivalId === festivalId ? byId.get(a.personId) : undefined

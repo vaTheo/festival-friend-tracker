@@ -37,7 +37,7 @@ function fontStatus(page: Page) {
 // When the page loads and its fonts are ready
 // Then Shrikhand and Bricolage Grotesque are declared and loaded from the bundle
 test('Golden Hour fonts come from the bundle', async ({ page }) => {
-  await seed(page)
+  await seed(page, { webgl: true })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeVisible()
   expect(await fontStatus(page)).toEqual(FAMILIES.map((family) => ({ family, declared: true, loaded: true })))
@@ -48,7 +48,7 @@ test('Golden Hour fonts come from the bundle', async ({ page }) => {
 // Then every request went to the same origin as baseURL (no CDN, no font service, no remote asset)
 test('every request from goto to scenes ready is same-origin', async ({ page, baseURL }, testInfo) => {
   const origin = new URL(baseURL ?? '').origin
-  await seed(page)
+  await seed(page, { webgl: true })
   const urls = recordRequests(page)
   await page.goto('/', { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready.then(() => undefined))

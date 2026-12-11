@@ -47,7 +47,7 @@ function isInstanced(object: THREE.Object3D): object is THREE.InstancedMesh {
   return (object as THREE.InstancedMesh).isInstancedMesh === true
 }
 
-/** Plain meshes under an ancestor named `character` (chibis, the 003 drummer and gag guests), still on layer 0. */
+/** Plain meshes under an ancestor named `character` (the chibis), still on layer 0. */
 function characterMeshes(root: THREE.Object3D, keep: (mesh: THREE.Mesh) => boolean): THREE.Mesh[] {
   const found: THREE.Mesh[] = []
   collectCharacterMeshes(root, false, keep, found)

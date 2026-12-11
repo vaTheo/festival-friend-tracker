@@ -390,7 +390,6 @@ export function RollingCalendar({
           festivals={festivals}
           people={people}
           attendance={attendance}
-          freshFestivalId={freshFestivalId}
         />
         <div
           data-calendar-scroller

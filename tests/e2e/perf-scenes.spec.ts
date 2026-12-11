@@ -280,7 +280,7 @@ const read = (page: Page, from = 0) => page.evaluate((from) => (window as unknow
  */
 async function openBench(page: Page, data: AppData, me: string, pin = true): Promise<number> {
   await page.addInitScript(instrumentPage, pin)
-  await seed(page, { data, me })
+  await seed(page, { webgl: true, data, me })
   await page.addInitScript(wrapAppClock)
   const start = Date.now()
   await page.goto('/')
@@ -522,7 +522,7 @@ test('scene bench: animated frames, Hadra dancefloor week @bench', async ({ page
   await calendarRunning(page)
   await scrollToWeek(page, '2027-07-12')
   await expect
-    .poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hadra.id && s.kind === 'dancefloor'))
+    .poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hadra.id && s.cast))
     .toBe(true)
   await calendarRunning(page, festivals.hadra.id)
   report('framesHadra', await measureWindow(page, browserCdp))

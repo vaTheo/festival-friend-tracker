@@ -435,3 +435,39 @@ describe('cast drawing (T106, research R7)', () => {
     expect(visible()).toBe(shownParts)
   })
 })
+
+// 006 T108 (contracts/ui.md, R20): the stage markers mirror what the stage plays now.
+describe('status for the markers', () => {
+  test('a settled cast: no leaver, no walk, no reaction; a decor-only stage the same', () => {
+    expect(stage().living.status(5)).toEqual({ leavers: 0, walking: null, reaction: null })
+    expect(stage([ANNA], {}, false).living.status(5)).toEqual({ leavers: 0, walking: null, reaction: null })
+  })
+
+  test('a newcomer walks in, a leaver walks out and is counted, both only during the farewell', () => {
+    const { living } = stage([ANNA])
+    living.setCast([ANNA, BEN], 10)
+    expect(living.status(10.5)).toEqual({ leavers: 0, walking: 'in', reaction: null })
+    expect(living.status(10 + FAREWELL_S).walking).toBeNull()
+    living.setCast([BEN], 20)
+    expect(living.status(20.5)).toEqual({ leavers: 1, walking: 'out', reaction: null })
+    expect(living.status(20 + FAREWELL_S)).toEqual({ leavers: 0, walking: null, reaction: null })
+  })
+
+  test('join and leave at once read as a walk out; reduced motion never walks', () => {
+    const { living } = stage([ANNA])
+    living.setCast([BEN], 3)
+    expect(living.status(3.1)).toEqual({ leavers: 1, walking: 'out', reaction: null })
+    living.setCast([BEN, CHLOE], 30, true)
+    expect(living.status(30.1)).toEqual({ leavers: 0, walking: null, reaction: null })
+  })
+
+  test('the latest click is the reaction until it is CLICK_KEEP_S old; it never comes before the click', () => {
+    const { living } = stage([ANNA, BEN])
+    living.click(ANNA.personId, 4)
+    living.click(BEN.personId, 6)
+    expect(living.status(3.9).reaction).toBeNull()
+    expect(living.status(5).reaction).toBe(ANNA.personId)
+    expect(living.status(7).reaction).toBe(BEN.personId)
+    expect(living.status(6 + CLICK_KEEP_S + 0.1).reaction).toBeNull()
+  })
+})

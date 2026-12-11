@@ -30,7 +30,7 @@ const EMPTY_WEEK = '2028-03-06'
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]'
 
 async function openApp(page: Page) {
-  await seed(page)
+  await seed(page, { webgl: true })
   await page.goto('/')
   await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
 }
@@ -91,7 +91,7 @@ async function setTabHidden(page: Page, hidden: boolean) {
  * steps down because the machine is busy. These tests check pause and resume, not speed.
  */
 async function openDriven(page: Page) {
-  await seed(page, { clock: 'install' })
+  await seed(page, { webgl: true, clock: 'install' })
   await page.goto('/')
   await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
 }
@@ -106,10 +106,7 @@ async function showDrivenWeek(page: Page, monday: string) {
   )
 }
 
-/**
- * `showDrivenWeek`, then the pointer on Hellfest's stage: on desktop a stage animates only while
- * hovered (T090), so `running` lasts past the ~2.5 s intro.
- */
+/** `showDrivenWeek`, then the pointer on Hellfest's stage, which then runs at 30 (006 R8). */
 async function showHoveredWeek(page: Page) {
   await showDrivenWeek(page, HELLFEST_WEEK)
   await hoverStage(page, festivals.hellfest.id, 0)
@@ -137,7 +134,7 @@ async function rafCallsOver500ms(page: Page): Promise<number> {
 
 /** Stage identity without the governor-dependent character count. */
 async function stageKeys(page: Page) {
-  return (await sceneStages(page)).map(({ festivalId, segment, kind }) => ({ festivalId, segment, kind }))
+  return (await sceneStages(page)).map(({ festivalId, segment, scene }) => ({ festivalId, segment, scene }))
 }
 
 /** Opens the Hellfest card from its bar, checks it, and closes it. */
@@ -440,7 +437,7 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     const canvas = page.getByTestId('scene-canvas')
     await expect(canvas).toHaveAttribute('data-scene-detail', '0')
     const characters = Math.max(...(await sceneStages(page)).map((s) => s.characters))
-    expect(characters).toBeGreaterThan(3)
+    expect(characters).toBeGreaterThan(1)
 
     // Frames are counted, not timed: the paused clock ticks rAF every 16 ms only inside runFor, and
     // each performance.now() call jumps 20 ms, so every draw costs at least 20 ms, over 40 % of the

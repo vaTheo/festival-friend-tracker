@@ -3,7 +3,7 @@
 // posed once and never moves; `mergeStatic` folds the plain opaque meshes into two draws. Flowers
 // and animals live in flowers.ts and animals.ts.
 import * as THREE from 'three'
-import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, SKY_DANCEFLOOR, SKY_RIVER, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
+import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, STAGE_SKIES, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
 import { bakeParts, CHARACTER_SCALE, G, mesh, toon, toonVertexColors } from './characters'
 import { bush, festoon, flagBanner, flat, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'
@@ -29,7 +29,7 @@ export const QUIET = {
 /** Quiet tent / flag / bunting colours. */
 export const QUIET_CLOTH = [TERRACOTTA, OLIVE, MUTED, BERRY, TERRACOTTA_DEEP, SAND] as const
 // Treeline hills: the 003 river and dancefloor hill tones next to the deep olive.
-const HILLS = [OLIVE_DEEP, SKY_RIVER.hill, SKY_DANCEFLOOR.hill] as const
+const HILLS = [OLIVE_DEEP, STAGE_SKIES.river.hill, STAGE_SKIES.dancefloor.hill] as const
 
 /** A mesh inside its own group, so `place` can scale the group without losing the mesh's own size. */
 function wrapped(m: THREE.Mesh): THREE.Group {

@@ -2,7 +2,6 @@
 // card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
 // on a lost context and after a governor step down. The engine module is a fake: no WebGL in jsdom.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { sceneSpec } from '@/domain/scene-spec'
 import type { SceneEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { acquireCardEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/festival/card-engine'
@@ -53,7 +52,10 @@ const owner = (): CardOwner & { states: boolean[] } => {
 const stage = (festivalId: string): SceneStage => ({
   box: { left: 0, top: 0, right: 600, bottom: 160, festivalId, segment: -1, days: 7, firstDate: '2027-06-14' },
   freeHeight: 104,
-  spec: sceneSpec({ festivalId, camping: false, musicStyle: '', attendeeColors: [], segment: -1, days: 7 }),
+  scene: 'dance-circle',
+  cast: [{ personId: 'p-anna', colour: '#DC2626', name: 'Anna' }],
+  castHere: true,
+  ambiance: 'before',
 })
 
 beforeEach(() => {
@@ -101,7 +103,7 @@ describe('card engine', () => {
     const parked = engines[0].stages.at(-1)!
     expect(parked).toHaveLength(1)
     expect(parked[0].box.bottom).toBeLessThanOrEqual(0)
-    expect(parked[0].spec).toBe(engines[0].stages[0][0].spec)
+    expect(parked[0].cast).toBe(engines[0].stages[0][0].cast)
     expect(engines[0].disposed).toBe(false)
   })
 

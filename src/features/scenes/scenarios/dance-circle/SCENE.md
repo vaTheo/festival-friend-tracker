@@ -1,6 +1,6 @@
 # Le cercle (dancefloor)
 
-Status: ported to the app (T107), not yet shown by the overlay (T108) · Written 2026-12-10 · Updated 2026-12-11 · Part of the
+Status: ported to the app (T107), shown on every festival by the overlay (T108) until the seven scenes are wired (T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the
 [scene book](../../../../../specs/006-living-scenes/scenes.md), which holds the rules shared by every scene.
 
 ## The idea
@@ -191,3 +191,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: second round of the prototype. Bright flowers everywhere at the edges, a dog that nods to the beat (it replaces the sparkles) and an owl on a totem, a painted mandala on the floor. The lone dancer goes to dance with the dog. Anyone who leaves, the last one too, waves and walks off while the others close the gap. A click solo goes on when someone arrives or leaves. Solos at the front of the circle, high five above the heads, a longer conga on seven days. "As built" filled in.
 - 2026-12-11: checked by a second pair of eyes. The circle turn now stops with each dancer on a friend's starting spot, so with three or five friends nobody hides behind another at the stop. The conga starts stretched across the middle instead of bunched in a turn. Back-row dancers jump a little lower and the light beams are shorter, so nothing reaches under the festival bars. A seated copycat in the one-day photo bounces up from its seat instead of standing up at once. Weak points and best moments brought up to date.
 - 2026-12-11: ported to the app (T107): split in six files, people known by id, width classes, rows on the smallest stages, packing beyond twelve, a slower walk back after a click; checked by the scene's unit test (cast, inside the stage and under the bars, same inputs same picture, acts timing, clicks, arrivals and goodbyes, a 60 Hz sampler).
+- 2026-12-11: shown by the overlay on the calendar and in the card (T108): every festival shows Le cercle until the seven scenes are wired; the friends stand on one segment of the festival, the other rows show the decor alone.

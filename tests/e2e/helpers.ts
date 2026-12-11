@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
-import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
+
+export { disableWebGL } from './fixtures'
 
 export const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
 
@@ -87,7 +89,7 @@ export async function barDays(page: Page, festivalId: string): Promise<string[]>
   }, festivalId)
 }
 
-// --- Scene overlay (feature 003). Tests read the overlay root and its stage markers, never
+// --- Scene overlay (features 003 and 006). Tests read the overlay root and its stage markers, never
 // the canvas pixels: the root exists at every width and always mirrors the runtime state.
 
 const sceneOverlay = (page: Page) => page.locator('[data-testid="scene-overlay"]')
@@ -110,13 +112,18 @@ export async function sceneState(page: Page): Promise<SceneState | null> {
 export interface SceneStageMarker {
   festivalId: string
   segment: number
-  kind: string
+  /** `data-scene`: the scene key (006). */
+  scene: string
+  /** `data-cast`: this segment carries the festival's cast (R12). */
+  cast: boolean
+  ambiance: string
+  /** `data-walking`: `in` or `out` while a join or leave plays. */
+  walking: string | null
+  /** `data-reaction`: person id while a click reaction plays. */
+  reaction: string | null
   characters: number
   attendeeCharacters: number
-  gagAt: number | null
-  gag: string | null
-  jump: boolean
-  /** The stage animates now: hovered, played, intro or easing back to still (T090). */
+  /** The stage animates now: friends on it, a farewell, or easing (006 R8). */
   active: boolean
   /** Viewport coordinates, like `locator.boundingBox()`. */
   box: { x: number; y: number; width: number; height: number }
@@ -133,12 +140,13 @@ export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
         return {
           festivalId: d.festivalId ?? '',
           segment: Number(d.segment),
-          kind: d.sceneKind ?? '',
+          scene: d.scene ?? '',
+          cast: d.cast === 'true',
+          ambiance: d.ambiance ?? '',
+          walking: d.walking ?? null,
+          reaction: d.reaction ?? null,
           characters: Number(d.characters),
           attendeeCharacters: Number(d.attendeeCharacters),
-          gagAt: d.gagAt === undefined ? null : Number(d.gagAt),
-          gag: d.gag ?? null,
-          jump: d.jump === 'true',
           active: d.stageActive === 'true',
           box: { x: r.x, y: r.y, width: r.width, height: r.height },
         }
@@ -147,8 +155,8 @@ export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
 }
 
 /**
- * Moves the mouse over the stage of `festivalId` (segment `segment`, else its first marker): on
- * desktop a calendar stage animates only while hovered (T090). Two moves inside the stage, so a
+ * Moves the mouse over the stage of `festivalId` (segment `segment`, else its first marker): the
+ * hovered stage eases up to 30 pictures a second (006 R8). Two moves inside the stage, so a
  * pointer already resting there (after a reload) still sends a `pointermove`. Waits for nothing:
  * callers on the paused clock drive frames themselves (`driveUntil`).
  */
@@ -162,48 +170,6 @@ export async function hoverStage(page: Page, festivalId: string, segment?: numbe
   await page.mouse.move(at.x - 4, at.y - 4)
   await page.mouse.move(at.x, at.y)
   return stage
-}
-
-/**
- * Ends the scenes' ~2.5 s intro the way a user does, with a press on the calendar: the weekday header
- * (inside the scroller, it opens nothing). Cheaper than driving the intro's frames (T090).
- */
-export async function calmScenes(page: Page): Promise<void> {
-  await scroller(page).locator('[role=columnheader]').first().click()
-}
-
-/**
- * On the paused clock: hovers `festivalId`'s stage until it is the only active one. Re-aims at every
- * step: a late scroll restore (row height, scroll to today) can move the rows under a resting pointer.
- */
-export async function hoverUntilActive(page: Page, festivalId: string, segment = 0): Promise<void> {
-  await driveUntil(
-    page,
-    async () => {
-      await hoverStage(page, festivalId, segment)
-      return (await sceneStages(page)).filter((s) => s.active).map((s) => `${s.festivalId}:${s.segment}`)
-    },
-    [`${festivalId}:${segment}`],
-  )
-}
-
-/** The marker of `festivalId`'s stage reads `data-stage-active` (T090). */
-export async function stageActive(page: Page, festivalId: string, segment = 0): Promise<boolean> {
-  return (await sceneStages(page)).some((s) => s.festivalId === festivalId && s.segment === segment && s.active)
-}
-
-/** Call before `page.goto`: WebGL contexts are refused, as on a browser without WebGL (a context: in every tab). */
-export async function disableWebGL(target: Page | BrowserContext): Promise<void> {
-  await target.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext
-    const blocked = new Set(['webgl', 'webgl2', 'experimental-webgl'])
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      ...args: Parameters<typeof original>
-    ) {
-      return blocked.has(args[0]) ? null : original.apply(this, args)
-    } as typeof original
-  })
 }
 
 type LoseContextWindow = Window & { __fftLoseContext?: WEBGL_lose_context }

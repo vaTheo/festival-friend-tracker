@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { SKY_CIRCUS, SKY_DANCEFLOOR, SKY_RIVER } from '@/domain/golden-hour'
+import { STAGE_SKIES } from '@/domain/golden-hour'
 import { mulberry32 } from '@/domain/seed'
 import {
   createBackground,
@@ -21,11 +21,10 @@ import { skyUniforms } from '@/features/scenes/engine/shaders'
 
 const SIZE = { width: 180, height: 130, freeHeight: 70 }
 const KINDS: BackgroundKind[] = ['dancefloor', 'circus', 'river']
-const SKIES = { dancefloor: SKY_DANCEFLOOR, circus: SKY_CIRCUS, river: SKY_RIVER } as const
 
 function fitted(kind: BackgroundKind, size = SIZE) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
-  const sky = skyUniforms(SKIES[kind], 0)
+  const sky = skyUniforms(STAGE_SKIES[kind], 0)
   fitCamera(camera, sky, kind, size)
   return { camera, sky }
 }
@@ -97,13 +96,13 @@ describe('stageFrame', () => {
 describe('createBackground', () => {
   test('adds the sky quad then the ground to the root, in that order', () => {
     const root = new THREE.Group()
-    const background = createBackground(root, 'circus', SKY_CIRCUS, 0.4)
+    const background = createBackground(root, 'circus', STAGE_SKIES.circus, 0.4)
     expect(root.children).toEqual([background.quad, background.ground])
     expect(background.ground.rotation.x).toBeCloseTo(-Math.PI / 2)
   })
 
   test('fit frames the camera, cuts the ground to the window and frees the old shape', () => {
-    const background = createBackground(new THREE.Group(), 'dancefloor', SKY_DANCEFLOOR, 0.5)
+    const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)
     const first = background.fit(SIZE)
     const old = background.ground.geometry
     let freed = false
@@ -118,7 +117,7 @@ describe('createBackground', () => {
   })
 
   test('sun x, time and dune phase reach the sky', () => {
-    const background = createBackground(new THREE.Group(), 'river', SKY_RIVER, 0.3)
+    const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.3)
     background.setSunX(0.7)
     background.update(4.5)
     expect(background.sky.uSun.value.x).toBe(0.7)
@@ -127,7 +126,7 @@ describe('createBackground', () => {
   })
 
   test('dispose frees the sky material and the ground shape only', () => {
-    const background = createBackground(new THREE.Group(), 'river', SKY_RIVER, 0.3)
+    const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.3)
     background.fit(SIZE)
     const freed: string[] = []
     background.quad.material.addEventListener('dispose', () => freed.push('sky'))

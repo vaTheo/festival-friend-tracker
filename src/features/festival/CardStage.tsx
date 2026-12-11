@@ -1,10 +1,12 @@
 // Card stage (003 Story 5, FR-032, R15, contracts/ui-delta "Festival card stage"): a 160 px sunset box
 // at the top of the festival card. On desktop with WebGL the page's second scene engine, kept warm
-// between cards (card-engine.ts), draws the festival's larger stage there once the card has painted;
-// phone or no WebGL keep the gradient.
+// between cards (card-engine.ts), draws the festival's living stage there, with its whole cast, once
+// the card has painted; phone or no WebGL keep the gradient.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { sceneSpec } from '@/domain/scene-spec'
-import type { Festival } from '@/domain/types'
+import { ambianceFor } from '@/domain/ambiance'
+import { toIsoDate } from '@/domain/dates'
+import type { CastMember } from '@/domain/scene-people'
+import type { Festival, Person } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { acquireCardEngine, type CardLease } from './card-engine'
@@ -13,17 +15,15 @@ type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 interface CardStageProps {
   festival: Festival
-  /** Exact `Person.color` of the people coming, in display order. */
-  attendeeColors: string[]
+  /** The people coming, in display order: the card's cast. */
+  attendees: Person[]
 }
 
 // The box height (inline style) and the camera's stage bottom: one value for both.
 const STAGE_HEIGHT = 160
-// Camera fit height (R19 scaling rule): the ground under the dates pill, so the characters stand
-// below it and the kind's card cap (16 dancers, 8 acts, 9 campers) fits across the sheet width
-// instead of 3 oversized ones.
+// Camera fit height (R19 scaling rule): the ground under the dates pill, so the characters stand below it.
 const FREE_HEIGHT = 104
-// data-model "SceneInput": the card stage is a whole week wide (count rule up to the kind's card cap).
+// data-model "Stage": the card stage is one more stage, a week wide, segment -1.
 const CARD_DAYS = 7
 const CARD_SEGMENT = -1
 
@@ -36,7 +36,7 @@ function afterOpenAnimation(el: HTMLElement): Promise<void> {
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
-export function CardStage({ festival, attendeeColors }: CardStageProps) {
+export function CardStage({ festival, attendees }: CardStageProps) {
   const scenesOn = useMediaQuery(SCENES_QUERY)
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -47,21 +47,15 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
   const [unsupported, setUnsupported] = useState(false)
   const [drawn, setDrawn] = useState(false)
   const [width, setWidth] = useState(0)
-  // The parent passes a new array on every render: key the spec on the colours, not the array.
-  const colorKey = attendeeColors.join(' ')
-  const { id, camping, musicStyle, startDate } = festival
-  const spec = useMemo(
-    () =>
-      sceneSpec({
-        festivalId: id,
-        camping,
-        musicStyle,
-        attendeeColors: colorKey ? colorKey.split(' ') : [],
-        segment: CARD_SEGMENT,
-        days: CARD_DAYS,
-      }),
-    [id, camping, musicStyle, colorKey],
+  // The parent passes a new array on every render: key the cast on its people, not the array.
+  const castKey = JSON.stringify(attendees.map((p) => [p.id, p.color, p.name]))
+  const cast = useMemo(
+    (): CastMember[] => attendees.map((p) => ({ personId: p.id, colour: p.color, name: p.name })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the people, not the array identity
+    [castKey],
   )
+  const { id, startDate, endDate } = festival
+  const ambiance = ambianceFor({ startDate, endDate }, toIsoDate(new Date()))
 
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
   useEffect(() => {
@@ -120,18 +114,18 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
     return () => observer.disconnect()
   }, [engineModule])
 
-  // The lease and width of the last setStages: a new spec under both is a "Je viens" toggle.
+  // The lease and width of the last setStages: a new cast under both is a "Je viens" toggle.
   const placed = useRef<{ lease: CardLease; width: number } | null>(null)
   useLayoutEffect(() => {
     if (!lease || width === 0) return
     const box = { left: 0, top: 0, right: width, bottom: STAGE_HEIGHT, festivalId: id, segment: CARD_SEGMENT, days: CARD_DAYS, firstDate: startDate }
-    const stages = [{ box, freeHeight: FREE_HEIGHT, spec }]
+    const stages = [{ box, freeHeight: FREE_HEIGHT, scene: 'dance-circle' as const, cast, castHere: true, ambiance }]
     const toggled = placed.current?.lease === lease && placed.current.width === width
     placed.current = { lease, width }
-    // T083: the toggled label paints first; the 16-character rebuild follows in the next task.
+    // T083: the toggled label paints first; the walk-in or farewell starts in the next task.
     if (toggled) return afterPaint(() => lease.setStages(stages))
     lease.setStages(stages)
-  }, [lease, width, spec, id, startDate])
+  }, [lease, width, cast, ambiance, id, startDate])
 
   const withCanvas = scenesOn && engineModule !== null && !unsupported
   const ready = withCanvas ? drawn : !scenesOn || unsupported

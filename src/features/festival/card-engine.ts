@@ -89,9 +89,10 @@ export function disposeCardEngine() {
 
 // Parked out of view, the last scene keeps its materials, so its shader programs stay compiled for
 // the next card, while the engine sees no visible stage: paused, its loop stopped (SC-010).
-function parked({ box, freeHeight, spec }: SceneStage): SceneStage {
+function parked(stage: SceneStage): SceneStage {
+  const { box } = stage
   const height = box.bottom - box.top
-  return { box: { ...box, top: -2 * height, bottom: -height }, freeHeight, spec }
+  return { ...stage, box: { ...box, top: -2 * height, bottom: -height } }
 }
 
 function release(owned: Slot, owner: CardOwner) {

@@ -72,32 +72,36 @@ export interface Sky {
   ground: string
 }
 
-export const SKY_DANCEFLOOR: Sky = {
-  top: '#3D1A3A',
-  mid: '#B5179E',
-  low: '#FF8A4C',
-  sun: '#FFC93C',
-  hill: '#5B1E4E',
-  ground: '#A84A3E',
-}
-
-export const SKY_CIRCUS: Sky = {
-  top: '#4A1A45',
-  mid: '#E0457B',
-  low: '#FFB25B',
-  sun: '#FFD166',
-  hill: '#7A2E52',
-  ground: '#D2924A',
-}
-
-export const SKY_RIVER: Sky = {
-  top: '#3D1A3A',
-  mid: '#D9487A',
-  low: '#FFB36B',
-  sun: '#FFE08A',
-  hill: '#6E2B55',
-  ground: '#EBC07F',
-}
+/**
+ * Sky and ground of the three stage backgrounds (engine/background.ts), the approved 003 colours
+ * keyed by background kind: every scenario picks one of them.
+ */
+export const STAGE_SKIES = {
+  dancefloor: {
+    top: '#3D1A3A',
+    mid: '#B5179E',
+    low: '#FF8A4C',
+    sun: '#FFC93C',
+    hill: '#5B1E4E',
+    ground: '#A84A3E',
+  },
+  circus: {
+    top: '#4A1A45',
+    mid: '#E0457B',
+    low: '#FFB25B',
+    sun: '#FFD166',
+    hill: '#7A2E52',
+    ground: '#D2924A',
+  },
+  river: {
+    top: '#3D1A3A',
+    mid: '#D9487A',
+    low: '#FFB36B',
+    sun: '#FFE08A',
+    hill: '#6E2B55',
+    ground: '#EBC07F',
+  },
+} as const satisfies Record<string, Sky>
 
 export const WATER_A = '#14A39A'
 export const WATER_B = '#5ED6C6'
