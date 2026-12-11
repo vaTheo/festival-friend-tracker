@@ -1,3 +1,5 @@
+import type { SceneKey } from './scene-pick'
+
 /** Calendar date without time zone, `YYYY-MM-DD`. */
 export type IsoDate = string
 /** Local time of day, `HH:mm`. */
@@ -16,6 +18,8 @@ export interface Festival {
   eventUrl: string | null
   ticketUrl: string | null
   notes: string
+  /** Chosen scene (version 3); absent = Automatique. Never `null`, never an explicit `undefined` key. */
+  scene?: SceneKey
   /** ISO timestamp. */
   createdAt: string
   /** ISO timestamp. */
@@ -38,7 +42,7 @@ export interface Attendance {
   updatedAt: string
 }
 
-export const DATA_VERSION = 2
+export const DATA_VERSION = 3
 
 export interface AppData {
   version: number

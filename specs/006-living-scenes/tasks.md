@@ -47,7 +47,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 
 ### Stored format v3 (FR-029, FR-030)
 
-- [ ] T100 {opus} Add optional `scene` to `Festival` (`src/domain/types.ts`) and the tolerant zod field (`src/domain/schema.ts`), bump `DATA_VERSION` to 3, keep v2 readable without rewrite (`src/storage/store.ts`), strip explicit `scene: undefined` in writers so `sameRecord` keeps sharing, per data-model.md `Festival.scene` and contracts/storage.md; tests first in `tests/unit/schema.test.ts`, `tests/unit/store.test.ts`, `tests/unit/store-v2.test.ts` (move "newer document" fixtures from version 3 to 4), a sync round trip in `tests/unit/sync-*.test.ts` keeping `scene`, and an unknown-key case reading as absent.
+- [x] T100 {opus} Add optional `scene` to `Festival` (`src/domain/types.ts`) and the tolerant zod field (`src/domain/schema.ts`), bump `DATA_VERSION` to 3, keep v2 readable without rewrite (`src/storage/store.ts`), strip explicit `scene: undefined` in writers so `sameRecord` keeps sharing, per data-model.md `Festival.scene` and contracts/storage.md; tests first in `tests/unit/schema.test.ts`, `tests/unit/store.test.ts`, `tests/unit/store-v2.test.ts` (move "newer document" fixtures from version 3 to 4), a sync round trip in `tests/unit/sync-*.test.ts` keeping `scene`, and an unknown-key case reading as absent.
 
 ### Colours (FR-002, FR-042, research R5)
 

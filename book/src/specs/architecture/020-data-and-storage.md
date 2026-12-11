@@ -2,11 +2,12 @@
 
 The field tables and the full JSON example live in the spec folder; this page gives the
 shape and the guarantees. Sources: [data-model.md](../../../../specs/001-festival-calendar-ui/data-model.md),
-[contracts/storage.md](../../../../specs/001-festival-calendar-ui/contracts/storage.md).
+[contracts/storage.md](../../../../specs/001-festival-calendar-ui/contracts/storage.md); version 3 delta:
+[006 contracts/storage.md](../../../../specs/006-living-scenes/contracts/storage.md).
 
 ## Entities
 
-- **Festival**: name, `startDate` / `endDate` (`YYYY-MM-DD`, inclusive), optional times (card only), camping, music style, volunteering, event and ticket links, notes, timestamps.
+- **Festival**: name, `startDate` / `endDate` (`YYYY-MM-DD`, inclusive), optional times (card only), camping, music style, volunteering, event and ticket links, notes, optional `scene` (feature 006: one of the seven scene keys, absent = Automatique), timestamps.
 - **Person**: name (unique, case-insensitive), one of 12 colours, `updatedAt`.
 - **Attendance**: a unique (festivalId, personId) pair with its `updatedAt`: a festival has `0..*` attendances, a person has `0..*` attendances, each attendance has exactly one festival and one person.
 - **Identity**: the person id chosen in this browser; not part of the shared document.
@@ -17,7 +18,7 @@ Vocabulary: `.specify/memory/glossary.md`.
 
 | Key | Content |
 |-----|---------|
-| `fft:data` | `{ version: 2, festivals, people, attendance }`, validated with zod on load |
+| `fft:data` | `{ version: 3, festivals, people, attendance }`, validated with zod on load |
 | `fft:me` | person id of the identity, or absent |
 | `fft:data:backup-<timestamp>` | raw value kept when `fft:data` could not be read, or before a sync join replaces a non-empty document |
 | `fft:sync` | sync state (feature 004, only in a configured build): token, cursor, waiting queue, last outcome; see [Sync Client](065-sync-client.md) |
@@ -29,7 +30,9 @@ Vocabulary: `.specify/memory/glossary.md`.
 - Missing key: empty document. Unknown fields are dropped. Attendance rows pointing to a missing festival or person are dropped on load.
 - Unreadable JSON or failed validation: the app opens empty, shows "Données illisibles, le calendrier repart de zéro", and keeps the raw value as a backup.
 - A `version` higher than the app knows: read-only mode with a message, nothing is overwritten.
-- Version 1 (before feature 004) still opens: people and attendance rows get `updatedAt = 1970-01-01T00:00:00.000Z` in memory, older than any real save so any stamped change wins once devices merge; nothing is written on load and the next save stores version 2 (no backup, nothing is lost). The v1 zod schema (`appDataV1Schema`) exists only for this migration.
+- Version 1 (before feature 004) still opens: people and attendance rows get `updatedAt = 1970-01-01T00:00:00.000Z` in memory, older than any real save so any stamped change wins once devices merge; nothing is written on load and the next save stores the current version (no backup, nothing is lost). The v1 zod schema (`appDataV1Schema`) exists only for this migration.
+- Version 2 (before feature 006) is version 3 without any `scene`: read as is (every festival Automatique), nothing written on load, the next save stores version 3.
+- `Festival.scene` is tolerant: an unknown value (a newer app, a typo) reads as absent, never invalidates the festival or backs up the document. Automatique is stored as no key: the zod schema and the festival writers drop an explicit `scene: undefined` (zod 4 keeps it), so a record read back stays `sameRecord` with the one written and the sync diff queues nothing for it.
 - Every action stamps `updatedAt` with its `now` on each festival, person or pair it creates or changes; a pair that `setAttendees` keeps keeps its stamp. These stamps are the "latest save" time of each item for the sync of feature 004 ([ADR-0008](700-adr/ADR-0008-supabase-sync.md)).
 - A save re-reads and re-parses the stored document; `shareUnchanged` gives back the previous objects for every unchanged festival, person and row (T092), so a "Je viens" only renews the attendance array.
 - A failed write (quota or storage blocked): "Impossible d'enregistrer : le stockage du navigateur est indisponible", and the change is rolled back in the UI.

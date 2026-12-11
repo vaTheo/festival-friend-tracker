@@ -38,6 +38,8 @@ export function festivalToForm(festival: Festival): FestivalFormInput {
     eventUrl: festival.eventUrl ?? '',
     ticketUrl: festival.ticketUrl ?? '',
     notes: festival.notes,
+    // `updateFestival` rebuilds the record from these values: a scene left out here would be lost.
+    ...(festival.scene && { scene: festival.scene }),
   }
 }
 

@@ -10,6 +10,7 @@ import {
   appDataV1Schema,
   festivalSchema,
   makePersonFormSchema,
+  withoutAutoScene,
   type AppDataV1,
   type FestivalFormValues,
   type PersonFormValues,
@@ -61,7 +62,7 @@ export function emptyData(): AppData {
  */
 const MIGRATED_AT = '1970-01-01T00:00:00.000Z'
 
-/** Version 1 → 2, in memory only: the next save writes version 2 (contracts/storage.md). */
+/** Version 1 → current, in memory only: the next save writes the current version (contracts/storage.md). */
 function migrateV1(data: AppDataV1): AppData {
   return {
     ...data,
@@ -79,7 +80,7 @@ interface CreateOptions {
 
 /** Adds a festival from validated form values; who is coming is saved apart (`setAttendees`). */
 export function addFestival(data: AppData, values: FestivalFormValues, { id, now }: CreateOptions): AppData {
-  const festival: Festival = { ...values, id, createdAt: now, updatedAt: now }
+  const festival: Festival = withoutAutoScene({ ...values, id, createdAt: now, updatedAt: now })
   return { ...data, festivals: [...data.festivals, festival] }
 }
 
@@ -88,7 +89,7 @@ export function updateFestival(data: AppData, id: string, values: FestivalFormVa
   return {
     ...data,
     festivals: data.festivals.map((f) =>
-      f.id === id ? { ...values, id, createdAt: f.createdAt, updatedAt: now } : f,
+      f.id === id ? withoutAutoScene({ ...values, id, createdAt: f.createdAt, updatedAt: now }) : f,
     ),
   }
 }
@@ -215,15 +216,16 @@ function readData(storage: StorageLike, now: () => Date): ReadResult {
   if (version === 1) {
     const v1 = appDataV1Schema.safeParse(json)
     if (!v1.success) return backUpUnreadable(storage, raw, now)
-    // Not written back here: loading never writes, the next save stores version 2.
+    // Not written back here: loading never writes, the next save stores the current version.
     return { data: cleanAttendance(migrateV1(v1.data)), readOnly: false, error: null }
   }
 
   const parsed = appDataSchema.safeParse(json)
-  if (!parsed.success || parsed.data.version !== DATA_VERSION) {
+  if (!parsed.success || (parsed.data.version !== 2 && parsed.data.version !== DATA_VERSION)) {
     return backUpUnreadable(storage, raw, now)
   }
-  return { data: cleanAttendance(parsed.data), readOnly: false, error: null }
+  // Version 2 is version 3 without any scene: read as is, the next save writes version 3 (006 R14).
+  return { data: cleanAttendance({ ...parsed.data, version: DATA_VERSION }), readOnly: false, error: null }
 }
 
 /**
