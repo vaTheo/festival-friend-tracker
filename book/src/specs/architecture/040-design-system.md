@@ -133,7 +133,7 @@ Details: [Scene Overlay](050-scene-overlay.md); test hooks: [UI Contract](030-ui
 | `02-filled-calendar` | header, mandala, month label, wristband bars, scenes |
 | `07-festival-card` | panel surface and the card stage |
 | `24-scenes-june`, `25-scenes-crossing-week` | several stages, a festival crossing a week |
-| `26-scene-dancefloor`, `26b-scene-circus`, `26c-scene-river` | one stage of each kind |
+| `26-scene-dancefloor`, `26-scene-<key>` (seven keys, desktop) | one stage of each scene |
 | `33-page-loader` | the festive page loader, sun mid-rise (desktop only) |
 | `27-scenes-no-webgl` | the calendar without WebGL |
 | `30-toast-undo` | the dusk toast and the undo icon |

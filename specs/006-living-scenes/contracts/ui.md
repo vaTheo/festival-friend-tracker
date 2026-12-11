@@ -36,8 +36,9 @@ markers; the rows, phone, name bubble and `pick`/`heads` lines are merged by the
 
 ## Festival card
 
-- Card stage `<div data-testid="card-stage" aria-hidden="true">`: height 220 px, the whole cast, same
-  markers as a calendar stage with `data-segment="-1"`; shown on phones too.
+- Card stage `<div data-testid="card-stage" aria-hidden="true" data-scene="…">`: height 220 px, the
+  whole cast, `data-scene` = the effective scene (same values and same scene as the calendar stage),
+  same markers as a calendar stage with `data-segment="-1"`; shown on phones too.
 - Ambiance switch right under the card stage:
   `<div role="radiogroup" aria-label="Ambiance" data-testid="ambiance-switch">` with three
   `role="radio"` buttons "Avant", "Pendant", "Après" (`aria-checked` on the current one).

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { isPsyStyle, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
+import { effectiveScene, isPsyStyle, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
 import type { PickInput } from '@/domain/scene-pick'
 
 function festival(over: Partial<PickInput> = {}): PickInput {
@@ -116,6 +116,15 @@ describe('pickScene rule order and matching', () => {
   // Given a one-day festival
   test('the length counts both end days', () => {
     expect(pickScene(festival({ startDate: '2027-07-01', endDate: '2027-07-01' }))).toBe('dance-circle')
+  })
+})
+
+describe('effectiveScene (data-model.md Effective scene)', () => {
+  // Given a festival with a stored scene, then the same festival on Automatique
+  // Then the stored scene wins, else the FR-028 pick (one rule for calendar, card and form)
+  test('the stored scene wins over the pick', () => {
+    expect(effectiveScene({ ...festival({ notes: 'une fanfare' }), scene: 'swim' })).toBe('swim')
+    expect(effectiveScene(festival({ notes: 'une fanfare' }))).toBe('parade')
   })
 })
 

@@ -207,8 +207,8 @@ formulaire, erreurs, sélection de plage, fiche, après « Je viens », choix d'
 liste vide, liste longue), en-tête avec un nom long et, en desktop seulement, barre en
 cours de déplacement ou d'étirement et les toasts « déplacé », « Dates impossibles » et
 « Impossible d'annuler ». Le bloc 22 (calendrier et fiche ouverts directement en 1920×1080)
-reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), puis 26, 26b (Rock en Seine,
-semaine du 23 août 2027) et 26c (Hellfest, semaine du 14 juin 2027), toutes Le cercle jusqu'à T118, calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
+reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), puis 26 et, feature 006,
+une capture `26-scene-<clé>` par scène (Hellfest enregistré avec cette scène, cinq personnes, semaine du 14 juin 2027, desktop seulement), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
 avec scènes animées (32, desktop, `bigData()` de `tests/support/big-data.ts` via `fixtures.ts`, horloge installée, une scène survolée) et une scène qui redescend de 30 à 12 images par seconde
 après la sortie du pointeur (34-stage-easing, desktop) ; aucune scène sur phone.
 Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation

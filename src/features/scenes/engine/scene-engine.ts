@@ -88,10 +88,8 @@ const smooth = (x: number) => x * x * (3 - 2 * x)
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
 const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
 
-// The seven scenes; the fallback only guards a key outside the union.
-const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim }
-
-const scenarioOf = (key: SceneKey): Scenario => SCENARIOS[key] ?? danceCircle
+// The seven scenes: a full Record, so a key without a scenario fails the typecheck.
+const SCENARIOS: Record<SceneKey, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim }
 
 /** Scene seconds now, quantised to the ambient beat the frames are drawn on (R9): a change never sits between beats. */
 const sceneNow = () => beatTime(performance.now(), AMBIENT_FPS)
@@ -329,7 +327,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op, P04). */
   const build = (stage: SceneStage): Built => {
     const { box, freeHeight, scene, castHere, cast, ambiance } = stage
-    const view = createLivingStage({ scenario: scenarioOf(scene), seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })
+    const view = createLivingStage({ scenario: SCENARIOS[scene], seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })
     guarded(() => view.layout({ width: box.right - box.left, height: box.bottom - box.top, freeHeight }))
     return { view, scene, castHere, cast }
   }

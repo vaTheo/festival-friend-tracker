@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { SCENE_KEYS } from '../../src/domain/scene-pick'
+import { effectiveScene, SCENE_KEYS } from '../../src/domain/scene-pick'
 import { festivals, hellfestOnlyData, seed, seedData, type SeedOptions } from './fixtures'
 import {
   barEdge,
@@ -25,17 +25,9 @@ import {
 // June, Théo and Sam) crosses a week boundary; Jazz à Vienne (Sat 10 July) has nobody coming.
 
 const overlay = (page: Page) => page.getByTestId('scene-overlay')
-// The seeded festivals have no stored scene: Automatique picks by length (4+ days = Le festival vivant), else Le cercle.
-const SCENE = 'dance-circle'
-const AUTO_SCENE: Record<string, string> = {
-  [festivals.nuitsSonores.id]: 'living-festival',
-  [festivals.hellfest.id]: 'living-festival',
-  [festivals.download.id]: SCENE,
-  [festivals.eurockeennes.id]: 'living-festival',
-  [festivals.jazzAVienne.id]: SCENE,
-  [festivals.hadra.id]: 'living-festival',
-  [festivals.rockEnSeine.id]: SCENE,
-}
+// The seeded festivals have no stored scene: each stage shows the FR-028 pick, derived from the seed.
+const AUTO_SCENE: Record<string, string> = Object.fromEntries(Object.values(festivals).map((f) => [f.id, effectiveScene(f)]))
+const ROCK_EN_SEINE_SCENE = AUTO_SCENE[festivals.rockEnSeine.id]
 const REMOVED = ['data-scene-kind', 'data-gag-at', 'data-gag', 'data-jump']
 
 async function openApp(page: Page, options: SeedOptions = {}) {
@@ -402,7 +394,7 @@ test.describe('scenes follow edits', () => {
   test('a moved festival keeps its scene and its stage follows the new days', async ({ page }) => {
     const id = festivals.rockEnSeine.id
     await showWeek(page, '2027-08-23')
-    expect(stagesOf(await sceneStages(page), id).map((s) => [s.segment, s.scene, s.cast])).toEqual([[0, SCENE, true]])
+    expect(stagesOf(await sceneStages(page), id).map((s) => [s.segment, s.scene, s.cast])).toEqual([[0, ROCK_EN_SEINE_SCENE, true]])
 
     const from = await onBar(page, id, '2027-08-27')
     const to = await sameSpotIn(page, from, '2027-08-27', '2027-08-24')
@@ -418,7 +410,7 @@ test.describe('scenes follow edits', () => {
     await scenesReady(page)
     const [moved, ...rest] = stagesOf(await sceneStages(page), id)
     expect(rest).toEqual([])
-    expect([moved.segment, moved.scene, moved.cast, moved.characters]).toEqual([0, SCENE, true, 1])
+    expect([moved.segment, moved.scene, moved.cast, moved.characters]).toEqual([0, ROCK_EN_SEINE_SCENE, true, 1])
     const first = (await dayCell(page, '2027-08-24').boundingBox())!
     const last = (await dayCell(page, '2027-08-26').boundingBox())!
     expect(Math.abs(moved.box.x - first.x)).toBeLessThanOrEqual(1.5)

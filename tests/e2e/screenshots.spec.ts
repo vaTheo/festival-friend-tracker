@@ -454,8 +454,10 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // 006 T118: one capture per scene, Hellfest stored with that scene and five friends coming.
+  // Desktop only: the phone has no scene yet, its seven captures would be the same blank calendar.
   for (const scene of SCENE_KEYS) {
-    test(`26-${scene} scene with five people`, async ({ page }) => {
+    test(`26-${scene} scene with five people`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
       const people = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo'].map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
       const data: AppData = {
         version: 3,

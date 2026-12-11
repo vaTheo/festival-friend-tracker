@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { festivals, seed } from './fixtures'
-import { bars, disableWebGL } from './helpers'
+import { effectiveScene } from '../../src/domain/scene-pick'
+import { festivals, hellfestOnlyData, seed } from './fixtures'
+import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T070 (003 Story 5): the festival card stage (FR-032, R15, contracts/ui-delta "Festival card
-// stage"). The 003 rare gags were removed by 006 T108 (research R2). No `src/domain/*` import:
-// tests/e2e has no `@/` alias.
+// stage"). The 003 rare gags were removed by 006 T108 (research R2).
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
@@ -111,4 +111,23 @@ test.describe('Story 5 (003): festival card stage', () => {
     await page.goto('/')
     await expectGradientOnlyCard(page)
   })
+
+  // Given Hellfest stored with La baignade, then Hellfest on Automatique (FR-028: 4 days = Le festival vivant)
+  // When Théo opens its card on the desktop calendar
+  // Then the card stage shows the same effective scene as Hellfest's calendar stage (T118 review)
+  for (const scene of ['swim', undefined] as const) {
+    test(`desktop: the card stage shows the calendar's scene (${scene ?? 'automatic'})`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'the calendar stages are desktop only')
+      const stored = { ...hellfest, scene }
+      await seed(page, { webgl: true, data: { ...hellfestOnlyData, festivals: [stored] } })
+      await page.goto('/')
+      await expect(bars(page, hellfest.id).first()).toBeAttached()
+      await scrollToWeek(page, '2027-06-14')
+      await scenesReady(page)
+      const expected = effectiveScene(stored)
+      await expect.poll(async () => (await sceneStages(page)).find((s) => s.festivalId === hellfest.id)?.scene).toBe(expected)
+      await bars(page, hellfest.id).first().click()
+      await expect(cardStage(page)).toHaveAttribute('data-scene', expected)
+    })
+  }
 })

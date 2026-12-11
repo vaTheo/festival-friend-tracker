@@ -50,3 +50,6 @@ export function pickScene(festival: PickInput): SceneKey {
   if (festival.musicStyle.trim() === '') return 'games'
   return 'dance-circle'
 }
+
+/** data-model.md `Effective scene`: the stored choice, else the Automatique pick. */
+export const effectiveScene = (festival: PickInput & Pick<Festival, 'scene'>): SceneKey => festival.scene ?? pickScene(festival)

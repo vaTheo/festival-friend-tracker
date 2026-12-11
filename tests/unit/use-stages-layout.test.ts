@@ -163,7 +163,7 @@ describe('useStages publishing', () => {
 
   // Given two people coming in attendance order (Léa first) and a third person not coming
   // When the stage is measured
-  // Then its cast lists them by person id in attendance order, the automatic scene (no style = La récré), before the festival
+  // Then its cast lists them by person id in attendance order, its stored scene, before the festival
   test('a stage carries the cast in attendance order, the scene and the ambiance', async () => {
     const onLayout = vi.fn()
     const people: Person[] = [
@@ -175,7 +175,7 @@ describe('useStages publishing', () => {
       { festivalId: 'f-a', personId: 'p2', updatedAt: OLD },
       { festivalId: 'f-a', personId: 'p1', updatedAt: OLD },
     ]
-    renderHook(() => useStages({ current: scroller }, { festivals: [festival], people, attendance, onLayout }, true))
+    renderHook(() => useStages({ current: scroller }, { festivals: [{ ...festival, scene: 'games' }], people, attendance, onLayout }, true))
     await frame()
     const [{ stages }] = onLayout.mock.calls[0] as [StagesLayout]
     expect(stages.map(({ scene, castHere, ambiance, cast }) => ({ scene, castHere, ambiance, ids: cast.map((m) => m.personId) }))).toEqual([

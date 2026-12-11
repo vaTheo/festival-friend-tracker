@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ambianceFor } from '@/domain/ambiance'
 import { toIsoDate } from '@/domain/dates'
 import type { CastMember } from '@/domain/scene-people'
-import { pickScene } from '@/domain/scene-pick'
+import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
@@ -57,7 +57,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   )
   const { id, startDate, endDate } = festival
   const ambiance = ambianceFor({ startDate, endDate }, toIsoDate(new Date()))
-  const scene = festival.scene ?? pickScene(festival)
+  const scene = effectiveScene(festival)
 
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
   useEffect(() => {
@@ -138,6 +138,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
       data-testid="card-stage"
       aria-hidden="true"
       data-scenes-ready={String(ready)}
+      data-scene={scene}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"
     />
