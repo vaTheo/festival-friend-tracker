@@ -12,7 +12,7 @@ import { gagPlayerOf } from './activities/gags'
 import { createJumps } from './activities/jump'
 import { riverPiece, riverStage } from './activities/river'
 import { createBackground, type StageSize } from './background'
-import { chibi, toon, type Chibi } from './characters'
+import { CHARACTER_SCALE, chibi, toon, type Chibi } from './characters'
 import { createCharacterInstances, type CharacterInstances } from './instancing'
 import type { Piece } from './props'
 
@@ -43,9 +43,8 @@ const DEFAULT_SIZE: StageSize = { width: 180, height: 130, freeHeight: 70 }
 // must stay clear of the rounded stage bottom (checked in screenshots 24–26).
 const Z_FRONT = 0.8
 const Z_BACK = -1.0
-// The mock-up's chibi (≈ 0.9 world units) spans ~30 % of background UNITS_H; R19 asks ~40 % of the free height.
-// T050 raised 1.35 → 1.55 (≈ 46 %): at 1.35 a dancer's pose did not read in a 65 px free height.
-export const CHARACTER_SCALE = 1.55
+// CHARACTER_SCALE moved to characters.ts (006 T103); re-exported for the 003 tests until T108.
+export { CHARACTER_SCALE }
 // Characters keep this world margin from the stage sides (mock-up `pack()` 0.35): half a character
 // with arms out or a totem held high (≈ 0.4 local units), at its scale.
 const SIDE_MARGIN = 0.4 * CHARACTER_SCALE

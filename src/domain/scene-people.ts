@@ -86,6 +86,11 @@ export function sinceChange(change: PeopleChange | null, time: number): number {
   return change ? time - change.at : Infinity
 }
 
+/** Progress 0..1 of a `duration`-long move that started at the change (walk-in); 1 without change. */
+export function changeProgress(change: PeopleChange | null, time: number, duration: number): number {
+  return change ? Math.min(1, Math.max(0, (time - change.at) / duration)) : 1
+}
+
 /** True while a change still needs the stage alive: its leavers are drawn until `at + FAREWELL_S`. */
 export function farewellRunning(change: PeopleChange | null, time: number): boolean {
   return change !== null && time - change.at < FAREWELL_S

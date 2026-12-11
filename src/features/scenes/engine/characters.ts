@@ -19,9 +19,20 @@ import {
   SUN_GLOW,
   WHITE,
 } from '@/domain/golden-hour'
-import type { Accessory, CharacterSpec } from '@/domain/scene-spec'
-import { pick } from '@/domain/seed'
+import type { CastMember } from '@/domain/scene-people'
+import type { CharacterSpec } from '@/domain/scene-spec'
+import { fnv1a, mulberry32, pick } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import type { Character, CharacterOptions, Side } from './scenario'
+
+/** Head or body extra; the same union as the 003 spec's, owned here so the 006 engine needs no spec. */
+export type Accessory = 'none' | 'crown' | 'bandana' | 'hat' | 'fringe'
+
+// World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; 003 T050 raised 1.35 → 1.55
+// (≈ 46 % of the free height): at 1.35 a dancer's pose did not read in a 65 px free height.
+export const CHARACTER_SCALE = 1.55
+/** Feet (about -0.03) to top of head (0.87) in chibi local units. */
+export const CHIBI_HEIGHT = 0.9
 
 /** Three toon steps (dark, mid, lit), nearest-filtered so the bands stay hard. */
 const gradientMap = (() => {
@@ -354,4 +365,208 @@ export function sceneLights(): THREE.Object3D[] {
   const key = new THREE.DirectionalLight(SUN_GLOW, 2.2)
   key.position.set(-2, 4, 6)
   return [new THREE.HemisphereLight(MUTED, MAGENTA, 1.45), key]
+}
+
+const ARM_REST = 0.15
+const HEAD_TURN = 1.1
+// Two in five go bare-headed, as in the spike.
+const ACCESSORIES: readonly Accessory[] = ['none', 'none', 'bandana', 'crown', 'hat']
+
+function armOf(c: Chibi, side: Side): THREE.Group {
+  return side === 'L' ? c.armL : c.armR
+}
+
+/** Outward z sign per arm: + raises the right arm, - the left one. */
+function outward(side: Side): number {
+  return side === 'L' ? -1 : 1
+}
+
+function wrapAngle(a: number): number {
+  return Math.atan2(Math.sin(a), Math.cos(a))
+}
+
+/**
+ * A scene character for `person` (006, spike shared/character.ts): world-unit root, named parts,
+ * absolute pose helpers. Looks are seeded by person id only, so a friend looks the same in every
+ * scene and two friends in one shirt colour still differ (R4); the shirt is the person's colour.
+ */
+export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}): Character {
+  const accessory = options.accessory ?? pick(mulberry32(fnv1a(`person:${person.personId}:accessory`)), ACCESSORIES)
+  const spec: CharacterSpec = { activity: 'stomper', x: 0, depth: 0, outfit: person.colour, attendee: index, accessory, phase: 0, speed: 1 }
+  const c = chibi(spec, mulberry32(fnv1a(`person:${person.personId}:looks`)))
+  const S = CHARACTER_SCALE
+  c.root.scale.setScalar(S)
+  // Yaw outermost, so lieDown/lean pitch happens in the character's own frame whatever it faces.
+  c.root.rotation.order = 'YXZ'
+  if (options.leaver) c.root.userData.leaver = true
+  const grips = { L: new THREE.Group(), R: new THREE.Group() }
+  grips.L.name = 'grip-L'
+  grips.R.name = 'grip-R'
+  grips.L.position.set(0, -0.2, 0)
+  grips.R.position.set(0, -0.2, 0)
+  c.armL.add(grips.L)
+  c.armR.add(grips.R)
+
+  const self: Character = {
+    id: person.personId,
+    index,
+    colour: person.colour,
+    root: c.root,
+    body: c.body,
+    head: c.head,
+    armL: c.armL,
+    armR: c.armR,
+    legL: c.legL,
+    legR: c.legR,
+    shadow: c.shadow,
+    rest() {
+      c.root.position.y = 0
+      c.root.rotation.x = 0
+      c.root.rotation.z = 0
+      c.root.visible = true
+      c.body.position.set(0, 0.2, 0)
+      c.body.rotation.set(0, 0, 0)
+      c.body.scale.set(1, 1, 1)
+      c.head.position.set(0, 0.47, 0)
+      c.head.rotation.set(0, 0, 0)
+      c.armL.rotation.set(0, 0, -ARM_REST)
+      c.armR.rotation.set(0, 0, ARM_REST)
+      c.legL.rotation.set(0, 0, 0)
+      c.legR.rotation.set(0, 0, 0)
+      c.shadow.position.set(0, 0.004, 0)
+      c.shadow.scale.set(0.24, 0.16, 1)
+      c.shadow.visible = true
+      return self
+    },
+    place(x, z) {
+      c.root.position.x = x
+      c.root.position.z = z
+      return self
+    },
+    face(angle) {
+      c.root.rotation.y = angle
+      return self
+    },
+    faceTowards(x, z, towardCamera = 0) {
+      // Blend towards 0 (the camera): a pure profile hides the far arm behind the big head.
+      c.root.rotation.y = Math.atan2(x - c.root.position.x, z - c.root.position.z) * (1 - towardCamera)
+      return self
+    },
+    faceCharacter(other, towardCamera = 0) {
+      return self.faceTowards(other.root.position.x, other.root.position.z, towardCamera)
+    },
+    lookAt(x, z) {
+      const want = Math.atan2(x - c.root.position.x, z - c.root.position.z)
+      c.head.rotation.y = THREE.MathUtils.clamp(wrapAngle(want - c.root.rotation.y), -HEAD_TURN, HEAD_TURN)
+      return self
+    },
+    walk(phase, amount = 1) {
+      const s = Math.sin(phase)
+      c.legL.rotation.x = s * 0.7 * amount
+      c.legR.rotation.x = -s * 0.7 * amount
+      c.armL.rotation.x = -s * 0.6 * amount
+      c.armR.rotation.x = s * 0.6 * amount
+      c.root.position.y += Math.abs(Math.cos(phase)) * 0.035 * amount * S
+      return self
+    },
+    bounce(time, speed = 1, amount = 1) {
+      const beat = time * 2.4 * speed
+      const s = Math.abs(Math.sin(beat))
+      c.root.position.y += s * 0.05 * amount * S
+      c.body.scale.set(1 + (1 - s) * 0.04 * amount, 1 - (1 - s) * 0.04 * amount, 1)
+      c.armL.rotation.z -= Math.sin(beat) * 0.12 * amount
+      c.armR.rotation.z -= Math.sin(beat) * 0.12 * amount
+      c.head.rotation.z += Math.sin(beat * 0.5) * 0.06 * amount
+      return self
+    },
+    stomp(time, speed = 1) {
+      const s = Math.sin(time * 2.4 * speed * Math.PI)
+      const hit = Math.abs(s)
+      c.legL.rotation.x = -Math.max(0, s) * 0.9
+      c.legR.rotation.x = -Math.max(0, -s) * 0.9
+      c.root.position.y += hit * 0.04 * S
+      c.body.rotation.x = 0.15
+      c.armL.rotation.x = -0.7 - hit * 0.3
+      c.armR.rotation.x = -0.7 - hit * 0.3
+      c.head.rotation.x = 0.1 + hit * 0.08
+      return self
+    },
+    armsUp(amount = 1, side = 'both') {
+      const lift = amount * 2.75
+      if (side !== 'R') c.armL.rotation.z = -ARM_REST - lift
+      if (side !== 'L') c.armR.rotation.z = ARM_REST + lift
+      return self
+    },
+    wave(time, side = 'R') {
+      self.armsUp(0.9, side)
+      armOf(c, side).rotation.z += Math.sin(time * 12) * 0.3 * outward(side)
+      return self
+    },
+    clap(time, speed = 1) {
+      const closed = 0.5 + 0.5 * Math.cos(time * Math.PI * 4 * speed)
+      c.armL.rotation.x = -1.25
+      c.armR.rotation.x = -1.25
+      c.armL.rotation.z = -ARM_REST + 0.85 * closed
+      c.armR.rotation.z = ARM_REST - 0.85 * closed
+      return self
+    },
+    reach(side, amount = 1) {
+      armOf(c, side).rotation.x = (-Math.PI / 2) * amount
+      armOf(c, side).rotation.z = outward(side) * 0.05
+      return self
+    },
+    armsOut(amount = 1) {
+      const a = ARM_REST + amount * (Math.PI / 2 - ARM_REST)
+      c.armL.rotation.z = -a
+      c.armR.rotation.z = a
+      return self
+    },
+    sit() {
+      c.legL.rotation.x = -Math.PI / 2
+      c.legR.rotation.x = -Math.PI / 2
+      c.root.position.y -= 0.15 * S
+      c.shadow.position.y += 0.15
+      return self
+    },
+    lieDown() {
+      c.root.rotation.x = -Math.PI / 2
+      c.root.position.y += 0.13 * S
+      c.shadow.visible = false
+      return self
+    },
+    hop(u, height = 0.5) {
+      const k = THREE.MathUtils.clamp(u, 0, 1)
+      const lift = 4 * k * (1 - k) * height
+      c.root.position.y += lift
+      const ground = k < 0.12 ? 1 - k / 0.12 : k > 0.88 ? (k - 0.88) / 0.12 : 0
+      self.squash(ground * 0.12 - (1 - ground) * 0.06)
+      self.armsUp(0.55 * Math.sin(Math.PI * k))
+      c.shadow.scale.multiplyScalar(1 - 0.5 * Math.sin(Math.PI * k))
+      c.shadow.position.y -= lift / S
+      return self
+    },
+    lean(angle) {
+      c.body.rotation.x = angle
+      return self
+    },
+    tilt(angle) {
+      c.head.rotation.z = angle
+      return self
+    },
+    squash(amount) {
+      c.body.scale.set(1 + amount * 0.5, 1 - amount, 1 + amount * 0.5)
+      return self
+    },
+    hold(object, side = 'R') {
+      grips[side].add(object)
+      return object
+    },
+    handWorld(side, target) {
+      return grips[side].getWorldPosition(target)
+    },
+    headWorld(target) {
+      return c.head.getWorldPosition(target)
+    },
+  }
+  return self.rest()
 }

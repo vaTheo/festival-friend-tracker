@@ -46,7 +46,11 @@ React so unit tests run fast; the UI is grouped by feature.
     - `renderer.ts`: one `WebGLRenderer`, per-stage viewport and scissor below the weekday header, 30 fps rAF loop.
     - `background.ts`: a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera over the free height), `stageFrame` (the ground window), `createBackground` (sky with its sun, ground), `riverWater` and the dancefloor `dust` (no renderer, unit-testable).
     - `build-scene.ts`: `buildScene(spec, size?)`, a stage's scene on its background, prop groups and characters (no renderer, unit-testable).
-    - `characters.ts`: procedural chibis, shared geometries and cached toon materials.
+    - `characters.ts`: procedural chibis, shared geometries and cached toon materials, `CHARACTER_SCALE`, and `createCharacter(person, index, options?)`, the 006 scene character (looks seeded by person id, absolute pose helpers).
+    - `scenario.ts`: the 006 scenario API (feature 006 T103): `Scenario`, `Stage`, `Character`, `Bounds`, the decor and scenario contexts (cast by person id, `ambiance`, `castHere`), `STILL_TIME`, `MAX_ACCENTS`; types only.
+    - `bounds.ts`: `makeBounds(camera, near, size)`, a stage's `Bounds` (width class, rows, bars band, `ceiling`, `project`) from the fitted background camera (no renderer).
+    - `kit.ts`, `hand-props.ts`, `marks.ts`: the 006 scene kit: `walkTo`, a leaver's `goodbye` inside `FAREWELL_S`, `swarm`; one-draw hand props; comic marks drawn over everything.
+    - `scenery.ts`, `flowers.ts`, `animals.ts`, `accents.ts`: the 006 decor kit: still-picture pieces and `mergeStatic`, flowers, small animals, and the moving accents (water, flag, bunting, smoke, flame, beam, swaying flower, animal), pure in time.
     - `props.ts`: `Piece` / `KindStage` interfaces and shared background props (lycra canopy and sails, speaker, flags, string-art mandala).
     - `activities/dancefloor.ts`: dancefloor moves (stomper, arms up, spinner, totem, DJ), the DJ `booth`, prop layout and crowd placement, the `confetti` gag.
     - `activities/circus.ts`: circus acts (juggler, poi, hoop, stilts, slackline, drums, lyra), each holding its apparatus, around the ring and big top; the `jugglerDrop` and `slacklineFall` gags.

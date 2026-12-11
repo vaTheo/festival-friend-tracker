@@ -163,7 +163,7 @@ export const BEAK = '#FF9A1F'
 export const EYE = '#1E1222'
 export const DOG_EAR = '#4A2C14'
 export const OWL_BELLY = '#E9D2A6'
-export const OWL_BEAK = '#E85F52'
+export const FROG_MOUTH = '#E85F52'
 export const BUTTERFLY_SPOT = '#FFD21F'
 export const PARROT = '#4BCE4C'
 export const DOG_CREAM = '#F4EDE0'
@@ -190,7 +190,7 @@ export const SCENE_DECOR_COLORS: readonly string[] = [
     EYE,
     DOG_EAR,
     OWL_BELLY,
-    OWL_BEAK,
+    FROG_MOUTH,
     BUTTERFLY_SPOT,
     PARROT,
     DOG_CREAM,

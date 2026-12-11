@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   TAU, angleTo, arc, circle, clamp, clickCount, clickPhase, easeInOut, lastAnyClick, lastClick, lerp, lerpAngle,
-  mixSpot, pingpong, seg, smoothstep, wrap, wrapAngle, yawTo,
+  mixSpot, pingpong, seg, smoothstep, timeline, wrap, wrapAngle, yawTo,
 } from '@/domain/motion'
 
 describe('motion helpers', () => {
@@ -117,5 +117,15 @@ describe('click timing', () => {
     expect(clickCount(clicks, 'a', 4)).toBe(1)
     expect(clickCount(clicks, 'a', 5)).toBe(2)
     expect(clickCount(clicks, 'b', 1)).toBe(0)
+  })
+
+  it('timeline finds the step, its progress and the loops done (T103)', () => {
+    expect(timeline(0, [1, 2, 1])).toEqual({ index: 0, u: 0, loop: 0 })
+    expect(timeline(2, [1, 2, 1])).toEqual({ index: 1, u: 0.5, loop: 0 })
+    expect(timeline(3.5, [1, 2, 1])).toEqual({ index: 2, u: 0.5, loop: 0 })
+    expect(timeline(9, [1, 2, 1])).toEqual({ index: 1, u: 0, loop: 2 })
+    // A zero-length step is skipped, and an empty timeline stays at its start.
+    expect(timeline(1, [1, 0, 1])).toEqual({ index: 2, u: 0, loop: 0 })
+    expect(timeline(5, [])).toEqual({ index: 0, u: 0, loop: 0 })
   })
 })

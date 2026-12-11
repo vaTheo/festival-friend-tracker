@@ -72,6 +72,19 @@ export function circle<T extends Vec3>(out: T, cx: number, cz: number, rx: numbe
   return out
 }
 
+/** Where a looping sequence of steps is at `time`: step `index`, progress `u` in it, completed `loop`s. */
+export function timeline(time: number, durations: readonly number[]): { index: number; u: number; loop: number } {
+  const total = durations.reduce((a, b) => a + b, 0)
+  if (total <= 0) return { index: 0, u: 0, loop: 0 }
+  const loop = Math.floor(time / total)
+  let r = time - loop * total
+  for (let index = 0; index < durations.length; index++) {
+    if (r < durations[index]) return { index, u: r / durations[index], loop }
+    r -= durations[index]
+  }
+  return { index: durations.length - 1, u: 1, loop }
+}
+
 /** Latest click on `id` at or before `time` (undefined if none). */
 export function lastClick(clicks: readonly TimedClick[], id: string, time: number): TimedClick | undefined {
   for (let i = clicks.length - 1; i >= 0; i--) if (clicks[i].id === id && clicks[i].time <= time) return clicks[i]

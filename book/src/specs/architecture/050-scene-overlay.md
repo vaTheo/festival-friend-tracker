@@ -146,7 +146,13 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `background.ts` | a stage's background, shared by the 003 builder and the 006 stages (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground` (sky quad then ground, `fit(size)`, `setSunX`), `riverWater` and the dancefloor `dust` |
 | `build-scene.ts` | `buildScene(spec, size?)`: the stage root (a `Group` named `stage`) of one stage on its `createBackground`, one group per prop, one chibi per `CharacterSpec`, its character instances and `retint`; the kind's layout comes from a `KindStage` |
 | `instancing.ts` | `createCharacterInstances(root)`: the opaque chibi parts drawn as `InstancedMesh` batches (see "Drawing cost") |
-| `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights |
+| `characters.ts` | procedural chibis: shared geometry table, cached toon materials, accessories, idle bounce, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants, accessory) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ |
+| `scenario.ts` | the 006 scenario API (types only, T103): `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`), `Stage`, `Character`, `Bounds` (width class instead of the spike's `days`), `DecorContext` and `ScenarioContext` with the stage seed, `ambiance`, `castHere`, the cast by person id, its leavers and the running `PeopleChange`; the farewell and clicks kept across a cast change are stage behaviour, not opt-ins |
+| `bounds.ts` | `makeBounds(camera, near, size)`: the stage's `Bounds` from the fitted background camera and `StageFrame.near` (front and back rows `Z_FRONT` / `Z_BACK`, side margin, bars band, `ceiling(z)`, `project`) |
+| `kit.ts` | `walkTo`, `goodbye` (wave, then walk off the nearest side, hidden before `FAREWELL_S`), `swarm` (one instanced draw of small things); pure timing helpers stay in `src/domain` (`timeline` in `motion.ts`, `changeProgress` in `scene-people.ts`) |
+| `hand-props.ts`, `marks.ts` | one-draw hand props in chibi units (`HAND`, `handProp`, `ball`, `club`, `poi`, `hoop`, `cup`, `drum`, `frisbee`, `backpack`); comic marks (`z`, `!`, `?`, heart) drawn last without depth test |
+| `scenery.ts`, `flowers.ts`, `animals.ts` | still-picture kit for a scene's backdrop (trees, tents, stalls, bunting, `treeline`, engine props posed at `STILL_TIME`) and `mergeStatic` (plain opaque meshes folded into one toon and one flat draw); flower patches and borders; small toon animals; colours only from `golden-hour.ts` |
+| `accents.ts` | moving accents, one draw each and pure in time: `riverStrip`, `waterfall`, `flag`, `swayingBunting`, `smoke`, `flame`, `lightBeam`, `swayingFlower`, `animalAccent` |
 | `props.ts` | the `Piece` and `KindStage` interfaces and the shared background props (`lycraFlower`, `lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `circusRing`, `festoon`, `campfire`, `tipi`, `bush`, `jetty`) |
 | `activities/dancefloor.ts` | the dancefloor kind: `A_stomper`, `A_armsUp`, `A_spinner`, `A_totem`, `A_dj`, T081's `waver` / `clapper` / `shuffler`, the DJ `booth`, prop layout, crowd placement, dust, the shared drop and the `confetti` gag |
 | `activities/circus.ts`, `activities/river.ts` | the circus and river kinds, with the `jugglerDrop` / `slacklineFall` and `cannonballSplash` gags |
@@ -356,7 +362,7 @@ geometry table (research R19, implementation note T049).
   wears a headphones group named `dj` on its head. Each `spec.props` entry gets a group named
   after the prop, which the kind fills with meshes (dancefloor since T050, circus since T051,
   river since T052).
-- **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.55` (about 46 % of the
+- **Placement.** `build-scene.ts` scales each root by `CHARACTER_SCALE = 1.55` (defined in `characters.ts` since 006 T103) (about 46 % of the
   free height, a readability deviation from R19's 40 %), maps `CharacterSpec.depth` 0 → 1 to world
   z 0.8 → −1.0 (the front row's feet stay above the stage bottom) and places characters inside
   the camera width minus a side margin of 0.4 × `CHARACTER_SCALE` (hands stayed past the edge at

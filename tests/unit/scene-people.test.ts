@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { FAREWELL_S, castOf, farewellRunning, peopleChange, peopleDiff, sinceChange } from '@/domain/scene-people'
+import { FAREWELL_S, castOf, changeProgress, farewellRunning, peopleChange, peopleDiff, sinceChange } from '@/domain/scene-people'
 import type { AppData } from '@/domain/types'
 
 const stamp = '2026-01-01T00:00:00.000Z'
@@ -100,5 +100,18 @@ describe('peopleChange and peopleDiff', () => {
     expect(diff.leftIndex).toEqual([17])
     expect(diff.previousIndex[17]).toBe(18)
     expect(diff.newcomers).toEqual([])
+  })
+})
+
+describe('changeProgress (T103)', () => {
+  // Given a walk-in of 1.5 s that started with a change at t = 4
+  // When a scene reads its progress
+  // Then it runs 0 → 1 over the walk, and is 1 (long settled) without a change
+  test('0 to 1 over the move, 1 without change', () => {
+    const change = peopleChange(['a'], ['a', 'b'], 4)
+    expect(changeProgress(change, 3, 1.5)).toBe(0)
+    expect(changeProgress(change, 4.75, 1.5)).toBeCloseTo(0.5)
+    expect(changeProgress(change, 9, 1.5)).toBe(1)
+    expect(changeProgress(null, 0, 1.5)).toBe(1)
   })
 })
