@@ -1,0 +1,124 @@
+---
+description: "Task list for feature 007 character outfits"
+---
+
+# Tasks: Character outfits
+
+**Input**: design documents in `specs/007-character-outfits/` (spec.md, plan.md, research.md, data-model.md, contracts/ui.md, contracts/storage.md, quickstart.md)
+**Prerequisites**: feature 006 finished and reported; branch `007-character-outfits` rebased onto the final `006-living-scenes` (T137).
+**Tests**: tests first for every behaviour (project rule, `tests/AGENTS.md`): write the failing test, see it fail for the expected reason, then implement.
+**Model tags (D74)**: `{opus}` for hard or reflective work (data rules, engine, items, scenes, picker logic, bench analysis, final review); `{sonnet}` for simple well-specified work, docs and every review. Each batch closes with a `{sonnet}` review; an `{opus}` agent fixes what it finds.
+
+## Format: `[ID] [P?] [Story] {model} Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1 picker, US2 outfits in the scenes, US3 recognition, US4 sync, US5 access (spec.md)
+- Rules for every task: work in `/home/tvincent/code/festival-friend-tracker-007`; distinct `FFT_DEV_PORT` / `FFT_PREVIEW_PORT` per parallel agent; Playwright with `--workers=2`; never open a visible browser window (D75); stage explicit paths only; tick the task in this file in the same commit; any scene change updates that scene's `SCENE.md` in the same commit.
+
+---
+
+## Phase 1: Setup
+
+- [ ] T137 {sonnet} Rebase `007-character-outfits` onto the final `006-living-scenes` (spec commits only, no conflict expected), then record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration).
+- [ ] T138 {sonnet} Constitution amendment (plan step 0, owner D81 approved shirts in any of the 12 colours): through the `speckit-constitution` procedure amend principle V in `.specify/memory/constitution.md` (a person MAY dress their own character's shirt in any palette colour; dots, bars and name bubbles keep `Person.color`), Sync Impact Report, version 3.0.0 → 3.1.0. No code.
+
+---
+
+## Phase 2: Foundational — outfit data and sync (plan step 1, blocks every story)
+
+**Purpose**: the stored outfit, its reading rules and its sync; unit tests only.
+
+- [ ] T139 {sonnet} Item catalogue in `src/domain/outfit.ts` per data-model.md "Item catalogue" (17 keys, place, French name, one- or two-hand) plus `NO_OUTFIT`, `resolveOutfit` and `lookKey` per data-model.md "No outfit", "Resolved outfit" and "Look key"; unit tests `tests/unit/outfit.test.ts` (order of the "Accessoire" row, 12 shirt colours in `COLOR_NAMES` order, wrap).
+- [ ] T140 {opus} Stored shape: tolerant `outfitSchema` for data-model.md `Person.outfit`, `Outfit.shirt` and `Outfit.item` (validation summary rows, unknown items ≤ 40 kept, extra keys kept) in the zod schemas; `DATA_VERSION` 4 and the reading of versions 2 and 3 per data-model.md "Versioning" and contracts/storage.md; nested `sameRecord`; `setOutfit` and `updatePerson` keeping the outfit in `src/storage/store.ts`; old-version fixtures moved 4 → 5; unit tests first (`tests/unit/store*.test.ts`, migration, unknown item round-trip, rename keeps outfit).
+- [ ] T141 {sonnet} Sync: `PersonData` and `personChange` carry `outfit` inside the person's `data` (`src/sync/**`), wire schema tolerant like T140, latest save wins on the whole person; unit tests with the fake transport (two devices, offline edits, unknown item preserved). No SQL change (confirm `supabase/migrations` untouched).
+- [ ] T142 {sonnet} Review T139-T141 (FR-001..003, FR-012 data side, FR-013..015, contracts/storage.md), typecheck and unit gates.
+
+**Checkpoint**: an outfit can be stored, read, migrated and synced; nothing visible yet.
+
+---
+
+## Phase 3: User Story 2 — items on the characters (plan step 2, P1)
+
+**Goal**: the 17 items and the three shirt kinds render on every character and follow every pose.
+**Independent Test**: quickstart section 2 rows for FR-008..FR-010 and FR-012 on the engine unit harness.
+
+- [ ] T143 [US2] {opus} `src/features/scenes/engine/outfits.ts`: the 17 items as merged vertex-colour geometries of 1 to 3 meshes each, hung on body anchors (head, face, grips, back, waist, wrists), topless torso, colours as `OUTFIT_ITEM_COLOURS` in `src/domain/golden-hour.ts` added to `tests/unit/scene-colors.test.ts` (≥ 60 RGB from every person colour); unit tests `tests/unit/scenes/outfits.test.ts` (each item attached, follows the anchor in sample poses, mesh count).
+- [ ] T144 [US2] {opus} `dress()` pass in `engine/living-stage.ts` after `stage.update` plus `Character.wear`, `busyHands(side|'both')`, `itemMoment(kind, t)`: item motions (FR-010), glow in "after", one-hand vs two-hand placement and body sockets (research R12), level flamingo ring and water float (R14), ceiling fit under the bar band, reduced motion and still mode stop motions; unit tests first in `tests/unit/scenes/dress.test.ts` and `living-stage.test.ts`; scene tests switch the bar-band check to a box over all character meshes.
+- [ ] T145 [US2] {opus} Remove the seeded accessories (`Accessory`, `ACCESSORIES`, `addAccessory`, `CharacterOptions.accessory`, spin-jam `accessoryOf`, games `lookOf`, the games "No top hats" note in its `SCENE.md`) and update the 006 tests that read them; `CastMember.look`, `sameCast` and `CardStage` keyed on `lookKey` so a save rebuilds the cast; `data-outfits` stage marker per contracts/ui.md "Calendar and card stages"; people without an outfit are plain (FR-012).
+- [ ] T146 [US2] {opus} Batching fallback kind `rim-vc` in `engine/batching.ts` (no extra draws without multi-draw) with a guard test; preview-only `portrait` scenario, `Scenario.zoom` and `StageScene` changes, and the rename `acquireCardEngine` → `acquireWarmEngine`, with unit tests.
+- [ ] T147 [US2] {sonnet} Review T143-T146 (FR-008..010, FR-012, FR-013 engine side, constitution V), gates incl. full e2e and screenshots of one scene with a full-outfit cast.
+
+---
+
+## Phase 4: User Story 2 — the seven scenes wear the outfits (plan step 3, P1)
+
+**Goal**: hand items set aside in two-hand acts, items joining acts, each `SCENE.md` updated (FR-009..FR-011, FR-020).
+**Independent Test**: per scene, the outfit sweep (tallest cast, one pass per hand item) in its unit test; plan.md "Hand rule per scene".
+
+- [ ] T148 [P] [US2] {opus} Le cercle `scenarios/dance-circle/`: busy-hand declarations and `solo` / `lead` moments per plan.md table; exported two-hand act list compared with `SCENE.md` (R28); outfit sweep in `tests/unit/scenes/dance-circle.test.ts`; "Outfit items" paragraph in its `SCENE.md`.
+- [ ] T149 [P] [US2] {opus} Le spin jam `scenarios/spin-jam/`: same, `holds` / `struct` actors, gear hand ends, the person's poi replaces the scene poi (R17).
+- [ ] T150 [P] [US2] {opus} Le camp `scenarios/camp/`: same, `music` (didgeridoo in the drum circle) and `quiet` (chai) moments, chai swap.
+- [ ] T151 [P] [US2] {opus} La récré `scenarios/games/`: same (frisbee and limbo pole ends, ribbon, caller's hands).
+- [ ] T152 [P] [US2] {opus} Le festival vivant `scenarios/living-festival/`: same, drum act, juggling, lifts, `music` and `quiet` moments, stall chai swap.
+- [ ] T153 [P] [US2] {opus} La parade `scenarios/parade/`: same (baton thrower, dragon pole side).
+- [ ] T154 [P] [US2] {opus} La baignade `scenarios/swim/`: same, every `wet` / `air` pose and the listed acts; flamingo ring floats.
+- [ ] T155 [US2] {sonnet} Before / after acts in `engine/ambiances.ts` (hammer one hand, topple and sleep pile by posture, `quiet` chai in "before") and the shared rule written once in `specs/006-living-scenes/scenes.md`; then review of T148-T155 per scene against its `SCENE.md`, gates incl. full e2e and one full-outfit capture per scene.
+
+**Checkpoint**: every scene wears outfits correctly; MVP behaviour is visible once T156-T158 add the picker.
+
+---
+
+## Phase 5: User Story 1 + User Story 5 — the picker and its entry points (plan step 4, P1/P3)
+
+**Goal**: dress up in the picker, open it from the People screen and the identity menu, with keyboard, screen reader and phone.
+**Independent Test**: quickstart rows for FR-004..FR-007, FR-016..FR-019; `f7-picker`, `f7-identity`.
+
+- [ ] T156 [US1] {opus} e2e first `tests/e2e/f7-picker.spec.ts` (desktop and phone), then `src/features/people/OutfitPicker.tsx` per contracts/ui.md "Picker": preview through the warm engine and `portrait`, rows "Haut" and "Accessoire" with wrap-around arrows, live region, "Au hasard", "Enregistrer", "Annuler", every close path = cancel, deleted person closes, no-WebGL text; draft per data-model.md "Picker draft"; component tests `tests/unit/outfit-picker.test.tsx`; captures of the picker at 1280 × 800 and 375 × 812.
+- [ ] T157 [US5] {sonnet} Entry points: "Personnage" on each person in `PeopleScreen.tsx`, "Mon personnage" in `IdentityPicker.tsx`, App wiring `onSaveOutfit` to `setOutfit`; e2e `tests/e2e/f7-identity.spec.ts`; keyboard path and 44 px targets per contracts/ui.md "Keyboard and touch".
+- [ ] T158 [US1] {sonnet} Invitation `src/features/people/OutfitInvite.tsx` per contracts/ui.md "Invitation" and data-model.md "Invitation" (derived from `fft:me`, never stored, ends on first save, never blocks); unit `tests/unit/outfit-invite.test.tsx`, e2e `tests/e2e/f7-invite.spec.ts`; contract lines merged into `specs/001-festival-calendar-ui/contracts/ui.md`.
+- [ ] T159 [US1] {sonnet} Review T156-T158 (FR-004..007, FR-016..019, FR-021, SC-001), gates incl. full e2e and screenshots of the picker, the invitation and both entry points at desktop and phone.
+
+---
+
+## Phase 6: User Story 3 + User Story 4 — recognition and sync end to end (P2)
+
+- [ ] T160 [P] [US3] {sonnet} e2e `tests/e2e/f7-outfit-scenes.spec.ts`: a save shows on every stage of that person within 1 s without reload (SC-003 local half); two friends in the same outfit keep their own dot, bar and name-bubble colours (SC-006); "Ma couleur" follows a later colour change (FR-013).
+- [ ] T161 [P] [US4] {sonnet} e2e `tests/e2e/f7-sync.spec.ts` with the fake Supabase (`page.route`): an outfit saved on one device shows on the other after a sync; offline edits on both, latest save wins; old data opens plain and unchanged (SC-007).
+- [ ] T162 {sonnet} Review T160-T161 (FR-013..015, SC-003, SC-006, SC-007), gates.
+
+---
+
+## Phase 7: Polish and proof (plan step 5)
+
+- [ ] T163 [P] {sonnet} Capture matrix per research R31 in `tests/e2e/screenshots.spec.ts` (two casts per scene covering all 17 items, three ambiances, captures 54-55) and the opt-in `@scenes` suite `tests/e2e/f7-pixels.spec.ts` (no item in the bar band, shirt pixels per shirt choice); copy captures to `/tmp/ratatouille/bootstrap-fft-t/007/` and open a sample per scene.
+- [ ] T164 {opus} SC-004 per research R32 and quickstart section 4: same-run comparison of 006 and 007 (16 festivals, every character in a costly item, one hovered), headless on the real GPU like T132, short and smart (owner D77); numbers and plain-words verdict in a new `specs/007-character-outfits/performance.md`; if over +10 %, apply the levers listed in plan.md and measure once more.
+- [ ] T165 [P] {sonnet} Docs: book pages and ADR-0010 per research R33 (index and `SUMMARY.md`), every scene's `SCENE.md` checked, `AGENTS.md` scene rules; no `docs/` folder.
+- [ ] T166 {sonnet} Dead code and size sweep (no accessory leftovers, no unused exports, no colour literal, no `any`), `scripts/check-bundle.mjs` green, `npm run build`; `scene-engine` chunk size before/after in Notes.
+- [ ] T167 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, contracts and the constitution, with fresh eyes; findings fixed, then final gates alone on the machine: typecheck, test, full e2e, screenshots, build; per-FR/SC verdict table in Notes.
+
+---
+
+## Dependencies and execution order
+
+- T137 → T138 → Phase 2 (T139 → T140 → T141 → T142) → Phase 3 (T143 → T144 → T145 → T146 → T147).
+- After T147: Phase 4 (T148-T154 in parallel, one scene folder each, then T155) and Phase 5 (T156 → T157 → T158 → T159) run in parallel; their files are disjoint (scenarios and engine/ambiances vs React files).
+- Phase 6 after Phases 4 and 5. Phase 7 last; T163 and T165 in parallel, then T164, T166, T167.
+
+## Parallel examples
+
+```text
+Phase 4: T148, T149, T150, T151, T152, T153, T154 at once (seven scene folders).
+Phase 4 with Phase 5: the scene lane and the picker lane at once.
+Phase 6: T160 and T161 at once.
+Phase 7: T163 and T165 at once.
+```
+
+## Implementation strategy
+
+1. MVP = Phases 1-3 + T156-T158: data, items on characters, the picker; outfits show in every scene with the engine's automatic rules.
+2. Then the per-scene hand rules (Phase 4), recognition and sync proof (Phase 6), polish and the cost check (Phase 7).
+3. Stop and fix at each review; never leave the app red between commits.
+
+## Notes
+
+- Session calls to list in the final report (owner may change them): constitution V amendment, invitation placement (button beside the identity button, link on "me"'s People line), saving the plain look counts as choosing, scenes look barer at release until people dress up, top hat and bandana kept as items, SC-004 compared in the same run.
