@@ -5,7 +5,7 @@ which holds the rules shared by every scene.
 
 ## The idea
 
-The lake under the waterfall: cannonballs off the jetty, splash fights, and synchronised swimming when many friends come.
+The lake under the waterfall: cannonballs off the jetty, splash fights, a shower under the waterfall, and synchronised swimming when many friends come.
 
 ## When the app picks this scene (proposal, not confirmed)
 
@@ -17,26 +17,33 @@ Drawn once, never moves, the same whoever comes.
 
 - A still lake over the whole front of the stage, with the far bank as its edge.
 - Hills and a dense line of trees and pines along the horizon.
-- On the right, a wall of rocks behind the waterfall, with pines, rocks and bushes around it.
+- A grey cliff of stacked boulders behind the waterfall, a little to the right of where the friends play (on a week width too, so they can reach it). Moss on its ledges and on top, small hanging flowers (pink, violet, white, yellow) on the ledges, a few flowers on top. Pines, rocks and bushes on both sides.
 - On the far bank, at the sides: dome tents, ridge tents and muted parasols. Behind the place where the friends play, only olive trees and bushes, so the shirts stand out.
 - A string of little flags between two poles over the far bank, on the left.
 - On the near bank: striped towels, cool boxes with a beach ball, rocks along the water's edge.
 - Reeds with brown cattails at both ends of the lake and in the front corners, with rocks in the front corners.
-- Lily pads on the water.
 - A wooden jetty going out from the left bank along the lake, with posts, a white ladder on its front side and a post at its tip.
 - A red lifebuoy on a post at the bank end of the jetty.
+- Flowers, bright on purpose (pink, yellow, blue, violet, orange, white; daisies, tulips, pompoms and bells):
+  - a big patch at each end of the near bank;
+  - small low patches along the edge of the near bank, except where the queue walks behind the jetty;
+  - a row of patches at the back of the bank, between the towels and the tents;
+  - a patch at the foot of the cliff on each side of the falling water, and one beside the lifebuoy;
+  - a little grassy island covered with flowers in each front corner of the lake;
+  - water lilies in bloom (pink, white, yellow, violet cups on lily pads) along the front of the lake, away from where the duck swims, and plain lily pads on the left.
+- Animals: a bright green frog sitting on a big lily pad next to a pink water lily, near the left edge.
 
 ## Moving parts
 
 Three. Frozen when nobody comes.
 
-- The waterfall on the right, with foam at its foot.
+- The waterfall, with foam at its foot.
 - Slow ripples sliding along the front of the lake.
-- A small mallard that paddles along the front of the lake, turns round (showing its face) and paddles back.
+- A white duck, twice the size of the first one, that paddles to and fro along the front of the lake on the right of the waterfall, rocking a little and turning round at each end.
 
-## Animals (ideas, not in the first prototype)
+## Animals
 
-Built: the paddling mallard (a moving part) and a frog sitting still on a lily pad near the left edge.
+Built: the frog on its lily pad (still) and the paddling duck (a moving part).
 
 Ideas kept:
 
@@ -46,25 +53,37 @@ Ideas kept:
 ## What the characters do
 
 - **Nobody.** The empty lake, fully still.
-- **Alone.** Climbs the ladder, walks to the tip of the jetty, dips a toe and shivers. Walks back, runs and cannonballs into the lake with a big splash. Floats on its back, drifting and spitting a little fountain. Swims back to the ladder and starts again.
-- **Two.** One tiptoes up behind the other at the tip of the jetty and pushes it in. The pushed one windmills its arms, falls, comes up spitting while the other laughs, then jumps in too. A splash fight face to face: each in turn sweeps water at the other, who flinches. Then one climbs onto the other's shoulders; they wade along the lake, the rider waving its arms and wobbling, until it tumbles off backwards. Both swim to the ladder and climb out.
-- **Three to five.** They queue on the jetty and on the bank behind it. Each in turn runs and jumps, each with a different silly jump: cannonball, spin, star jump, superman, pencil with the nose pinched. Those already in the water bob up facing us, hold a white card high to give marks, then clap. The queue cheers each landing. Then the jumper swims to the judges' place, judges the next one, swims back and climbs the ladder.
-- **Six and more.** Synchronised swimming in a wide flat ring that slowly turns. Legs up one after the other, left to right, floating on the back. Then a fan: a row facing us, the middle one lifted onto a friend's shoulders, the others leaning outwards arms up. Then a dolphin wave: they dive one after the other, left to right, and come up facing us with their arms up.
+- **Alone (a 17-second loop).** Climbs the ladder, walks to the tip of the jetty, dips a toe and shivers. Walks back, runs and cannonballs into the lake with a big splash. Floats on its back, drifting and spitting a little fountain. Swims to the waterfall and stands under it, waist-deep: first a cold shock (hunched, arms hugged, shivering), then happy, arms up scrubbing its hair, swaying, drops raining on its head and bouncing off. Swims back to the ladder and starts again.
+- **Two (a 24-second loop).** One tiptoes up behind the other at the tip of the jetty and pushes it in. The pushed one windmills its arms, falls, comes up spitting while the other laughs, then jumps in too. A splash fight face to face: each in turn sweeps water at the other, who flinches. Then one climbs onto the other's shoulders; they wade along the lake, the rider waving its arms and wobbling, until it tumbles off backwards. Both swim to the waterfall: one goes under the shower (cold shock, then happy), the other laughs beside it, then squeezes in too and they bump each other under the falling water. Both swim to the ladder and climb out.
+- **Three to five.** They queue on the jetty and on the bank behind it. Each in turn runs and jumps, each with a different silly jump: cannonball, spin, star jump, superman, pencil with the nose pinched. Those already in the water bob up facing us, hold a white card high to give marks, then clap. The queue cheers each landing. Then the jumper swims to the judges' place (between the landing spot and the waterfall), judges the next one, swims back and climbs the ladder.
+- **Six and more.** Synchronised swimming in a wide flat ring that slowly turns and passes in front of the waterfall. Legs up one after the other, left to right, floating on the back. Then a fan: a row facing us, the middle one lifted onto a friend's shoulders, the others leaning outwards arms up. Then a dolphin wave: they dive one after the other, left to right, and come up facing us with their arms up.
 
 ## Click on a character
 
 - **On the jetty or the bank, with friends.** It stumbles, windmilling its arms, and falls into the water in front of it. The nearest friend on dry land gives the push. The two nearest friends get splashed and shake the drops off their heads. It spits, then wades or climbs back.
 - **Alone on the jetty or the bank.** It slips, feet up, and falls in backwards by itself, spits, and climbs back.
-- **In the water.** It dives and glides under the surface (only the top of its head shows), comes up a little further and spits water at the nearest friend, who shakes its head. With nobody near, it spits ahead.
+- **In the water, the shower included.** It dives and glides under the surface (only the top of its head shows), comes up a little further and spits water at the nearest friend, who shakes its head. With nobody near, it spits ahead.
 - **In the air.** A belly flop flat on the water, with a bigger splash, then it rights itself.
 - **On the shoulder ride.** Clicking the one below makes it dive and the rider drops in. Clicking the rider makes it fall off backwards.
 - The latest click wins; two quick clicks never break the scene.
+- A reaction under way goes on when someone joins or leaves: the clicked friend finishes its fall or its dive, then moves to its new place. A click on the person who leaves is dropped.
 
 ## Arriving and leaving
 
 A newcomer walks in on the bank, or wades in, from the nearest side. The others turn towards it and wave; swimmers bob up while waving. Then everyone moves calmly from the old places to the new ones.
 
-A person who cancels waves goodbye where it stood, then walks or wades off to the nearest side, in about two seconds on a normal width. The others turn to that side and wave.
+A person who cancels, from any place in the group, the last one too:
+
+- It waves where it stood, turned towards the group; a swimmer bobs up waist-deep so the waving arm shows.
+- Then it leaves, waving with the arm on our side for the first part of the way, and is gone within about two and a half seconds:
+  - on the jetty, it walks back along the jetty to the bank, steps down and walks off to the nearest side;
+  - on the bank, it walks off to the nearest side;
+  - in the water, near the waterfall, it swims to it and slips behind the falling water, where the cliff hides it;
+  - in the water, far from the waterfall, it wades off to the nearest side.
+- Someone in the air or on a friend's shoulders at that moment drops into the water first.
+- The others turn towards it and wave, then walk or swim calmly to close the gap.
+- On a week width the way to the side is long, so the one leaving runs or swims fast.
+- When the last person leaves, the goodbye plays the same way, then the lake is empty and fully still.
 
 ## Before and after the festival
 
@@ -74,17 +93,19 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 ## What the characters hold or play with
 
 - White judging cards.
-- Splashes, drops, little fountains spat from the mouth, water swept at a friend, drops shaken off a head.
+- Splashes, drops, little fountains spat from the mouth, water swept at a friend, drops shaken off a head, waterfall drops raining on a head.
 - Rings on the water where someone splashed in or dives.
 
 ## Staging notes
 
-- A swimmer is sunk to the chest; the still lake hides the lower body.
+- A swimmer is sunk to the chest; the still lake hides the lower body. Under the shower and when waving, a swimmer bobs up waist-deep.
 - Nobody dives towards us: a dive tips sideways, so no body shows under the bottom edge of the stage.
 - In the dolphin wave some friends are under water at the same time, never all of them, and each for under a second.
-- Jumps, the shoulder ride and the lift stay under the festival bars.
+- Jumps, the shoulder ride, the lift and the shower drops stay under the festival bars.
+- The waterfall stands close to the landing spot, not at the far edge of a week, so the friends can use it.
+- The front flowers sit low on the water or on the corner islands, so they never hide a swimmer.
 - On a one-day width the act is narrower: at most the next jumper stands on the jetty, the others wait on the bank behind it.
-- Reviewed against the brief on 2026-12-11: still when nobody comes, same picture for the same moment, nothing under the bars.
+- Checked on 2026-12-11: still when nobody comes, the same picture for the same moment (joins, leaves, the last goodbye and clicks included), nothing under the bars at one, three and seven days up to twelve people.
 
 ## Ideas not used yet
 
@@ -92,20 +113,44 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - A mud bath on the bank.
 - A paddle board with too many people on it.
 - A towel fight.
-- A drifting rubber ring, and a rubber ring a character can sit in (the third moving part became the duck).
+- A drifting rubber ring, and a rubber ring a character can sit in (the third moving part is the duck).
+- A swaying flower as a moving part (all three slots are used).
 - A star in the water with all heads to the centre (seen from our low angle it flattens into a blob; replaced by the fan with a lift).
 - All diving and coming up together (everybody would vanish at once; replaced by the dolphin wave).
+- A group game under the waterfall for three and more (only one and two use it; the ring passes in front of it).
 
 ## As built
 
 - Prototype files: `spike/scenarios/swim.ts` and `spike/scenarios/swim/` (`layout.ts`, `decor.ts`, `acts.ts`, `pose.ts`, `effects.ts`, `check.ts`, `sheet.mjs`) on the branch `spike/scene-scenarios`.
-- Dropped and why: the rubber ring (only three moving parts, the duck reads better); the star (unreadable from this camera); the dive all together (everyone gone at once, and a dive towards us showed bodies under the stage edge).
-- Best moments at a three-day width: alone, t=3.5 shiver, t=6.0 cannonball, t=8.5 float with fountain; two, t=2.4 the push, t=7.0 splash fight, t=11 shoulder ride, t=13.1 tumble; five, t=4 a jump, t=7.5 judges with cards; eight, t=5 legs up, t=8.5 fan with lift, t=10.5 to 11.5 dolphin wave; twelve, t=9 fan with lift. Clicks: four people, click 3@6.0 then t=7.1; two people, click 0@7.0 then t=8.7.
-- Known weak points: the waterfall stays at the far right and nobody plays with it; on a week width the group stays in the middle; on a one-day width with twelve people the heads overlap. Alone, the click in the water is small at real size. When the last person leaves, nobody walks off (the harness does not rebuild for zero). A join or leave cuts a running click reaction, and crossing a group-size step replaces the act at once (characters still walk from their old places). The walk-off is longer than two seconds on a week width.
-- Draw calls at 8 people, running: 25 (picture 1, characters and props 20, moving parts 4); about 37,500 triangles. The still picture costs 6 calls and about 45,700 triangles, once.
-- Scores (1 to 5): characters play together 4; funny 3; readable at real size 3; background dense and alive 4; simple and in style 4; empty when nobody comes 5.
+- Dropped and why:
+  - the rubber ring (only three moving parts, the duck reads better);
+  - the star (unreadable from this camera);
+  - the dive all together (everyone gone at once, and a dive towards us showed bodies under the stage edge);
+  - the first hand-made mallard (too small at real size; replaced by a duck twice as big);
+  - the first red and grey rock wall (it looked like stacked red balls; replaced by a grey cliff with moss and flowers);
+  - the shared walk-off helper for the goodbye (it walks on dry ground only; this scene keeps swimmers chest-deep and sends them behind the waterfall).
+- Best moments at a three-day width:
+  - alone: t=3.5 shiver, t=6.0 cannonball, t=8.5 float with fountain, t=12.6 shower under the waterfall;
+  - two: t=2.4 the push, t=7.0 splash fight, t=11 shoulder ride, t=13.1 tumble, t=18.0 both under the waterfall;
+  - four or five: t=4 a jump, t=7.5 judges with cards;
+  - eight: t=5 legs up, t=8.5 fan with lift, t=10.5 to 11.5 dolphin wave; twelve on a week width: t=9 fan with lift;
+  - click: four people, click on person 3 at t=6.0, look at t=7.1;
+  - join: three people, the third joining at t=5, look at t=6.0;
+  - click across a join: four people, click on person 1 at t=6.0, the fourth joining at t=6.2, look at t=7.2;
+  - goodbye from the middle: three people after person 1 of four left at t=4, look at t=4.3 to 6.4;
+  - last goodbye: the only person leaves at t=2.5, look at t=2.8 to 4.6 (walks off the jetty); or leaves at t=6, look at t=6.3 to 8.4 (slips behind the waterfall).
+- Known weak points:
+  - in the queue, someone climbing the ladder overlaps for a moment the one waiting on the jetty above it;
+  - on a one-day width with twelve people the heads overlap;
+  - a click in the water is small at real size;
+  - after a click, the return can blend a swimmer up into the next jump;
+  - on a week width the one leaving runs or swims very fast to be gone in time;
+  - when the group size crosses a step (two to three, five to six), the new act starts after a short calm walk from the old places;
+  - three to five friends never use the waterfall.
+- Cost at eight people, running: 25 draw calls (picture 1, characters and props 20, moving parts 4); about 37,500 triangles. The still picture costs 6 calls and about 70,000 triangles (about 127,000 on a week width), drawn once per change, in about 100 ms on the test machine; the flowers are most of the increase.
 
 ## Change log
 
 - 2026-12-10: first version, from the brainstorm with the owner.
 - 2026-12-11: rewritten from the reviewed prototype: real decor, duck and frog, each group size step by step, clicks, arriving and leaving; the dolphin wave replaces the dive all together; "As built" filled.
+- 2026-12-11: flowers everywhere (bank, cliff, corner islands, water lilies); grey cliff; bigger duck and a bright frog; the waterfall moved near the friends, with a shower for one and for two; anyone leaving, the last one too, waves and walks, wades or slips behind the waterfall; clicks carry on across a join or a leave.
