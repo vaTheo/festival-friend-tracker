@@ -166,7 +166,11 @@ export interface Accent {
 export interface ScenarioContext extends DecorContext {
   /** People coming, in attendance order; exactly one character each. Empty only during a farewell. */
   cast: readonly CastMember[]
-  /** People of the running change who left, in `change.previous` order: build a leaver for each. */
+  /**
+   * People of the running change who left, in `change.previous` order: build a leaver for each. The
+   * leavers of a chained change still walking off are not here: the stage builds that change again
+   * on its own root and shows only them (T110).
+   */
   leavers: readonly CastMember[]
   /** The cast change still running at this build, or null (first build, size change, settled). */
   change: PeopleChange | null

@@ -436,6 +436,9 @@ The 003 attendee jump is gone (006 R2): a cast change is played by the living st
    a change still running; only the cast is rebuilt, the decor and the still picture stay.
 3. The scenario walks newcomers in and plays each leaver's goodbye (`kit.ts`: wave, then walk off
    the nearest side within `FAREWELL_S`, 2 s). The leavers are built from the previous cast and
-   hidden once the farewell is over; the last leaver keeps the stage moving until then.
+   hidden once the farewell is over; the last leaver keeps the stage moving until then. A leave
+   during an earlier change's farewell never cuts it (T110): the stage builds each chained change
+   still saying goodbye again on its own root, poses it on its own clock and shows only its leavers,
+   so the marker counts every leaver still on stage.
 4. Reduced motion or still mode swap the cast at once (no change recorded, no walk).
 

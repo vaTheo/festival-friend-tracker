@@ -2,7 +2,8 @@
 // `keepdecor`, `freedecor` and `asyncbuild` as plain behaviour): the scene graph of one festival stage
 // split in a still part (background, backdrop, accents while frozen), painted once by the renderer,
 // and a live part (the cast and the moving accents) posed at each beat. A people change rebuilds only
-// the cast; the last leaver gets its farewell; clicks are kept by person id. No renderer here.
+// the cast; the last leaver gets its farewell; an earlier change's leavers keep walking off in a
+// farewell build of their own (FR-008); clicks are kept by person id. No renderer here.
 import * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
 import { STAGE_SKIES } from '@/domain/golden-hour'
@@ -131,6 +132,34 @@ function compileDrawn(compiler: StageCompiler, root: THREE.Object3D, camera: THR
   return [...picked.values()].map((o) => compiler.compileAsync(o, camera, lights))
 }
 
+/**
+ * An earlier change still saying goodbye when a newer one came (`change.chained`): the scene is built
+ * again as it was right after it, on its own root, and only its leavers are shown, so they walk on
+ * exactly as before instead of vanishing.
+ */
+interface Farewell {
+  change: PeopleChange
+  root: THREE.Group
+  stage: Stage
+  leavers: Character[]
+}
+
+interface Chained {
+  /** The earlier change, its own chain dropped (it is built alone). */
+  change: PeopleChange
+  /** Person ids right after it: the newer change's `previous`. */
+  after: readonly string[]
+}
+
+/** The changes chained under `change` that have leavers and whose farewell still runs at `time`. */
+function runningChained(change: PeopleChange | null, time: number): Chained[] {
+  const found: Chained[] = []
+  for (let newer = change, older = change?.chained ?? null; newer && older; newer = older, older = older.chained) {
+    if (older.left.length > 0 && farewellRunning(older, time)) found.push({ change: { ...older, chained: null }, after: newer.previous })
+  }
+  return found
+}
+
 function sameCast(a: readonly CastMember[], b: readonly CastMember[]): boolean {
   return a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour)
 }
@@ -148,8 +177,10 @@ class Living implements LivingStage {
   private readonly castHere: boolean
   private readonly multiDraw: boolean
   private cast: CastMember[]
-  /** The cast before the last change: leavers are built from it. */
-  private previous = new Map<string, CastMember>()
+  /** Everyone of the cast and of the running changes, by person id: leavers are built from it. */
+  private members = new Map<string, CastMember>()
+  /** Latest scene time seen (cast change or pose): an ended farewell is not built again. */
+  private clock = -Infinity
   private size: StageSize | null = null
 
   private readonly backgroundRoot = group('background')
@@ -166,6 +197,7 @@ class Living implements LivingStage {
   private stage: Stage | null = null
   private made: Character[] = []
   private leavers: Character[] = []
+  private farewells: Farewell[] = []
   private drawer: Drawer | null = null
   private drawnMeshes = -1
   private change: PeopleChange | null = null
@@ -220,7 +252,8 @@ class Living implements LivingStage {
       return
     }
     const ids = next.map((m) => m.personId)
-    this.previous = new Map(this.cast.map((m) => [m.personId, m]))
+    this.clock = Math.max(this.clock, time)
+    for (const m of [...this.cast, ...next]) this.members.set(m.personId, m)
     this.change = instant
       ? null
       : peopleChange(
@@ -230,6 +263,7 @@ class Living implements LivingStage {
           this.change,
         )
     this.cast = next.slice()
+    this.forgetMembers()
     this.clicks = this.clicks.filter((c) => ids.includes(c.id))
     if (!this.bounds) return
     this.buildCast()
@@ -256,14 +290,17 @@ class Living implements LivingStage {
   status(time: number): StageStatus {
     const change = this.stage ? this.change : null
     const farewell = change !== null && farewellRunning(change, time)
+    const earlier = this.farewells.filter((f) => farewellRunning(f.change, time))
+    const leaving = (farewell && change.left.length > 0) || earlier.length > 0
     return {
-      leavers: farewell ? this.leavers.length : 0,
-      walking: farewell ? (change.left.length > 0 ? 'out' : 'in') : null,
+      leavers: (farewell ? this.leavers.length : 0) + earlier.reduce((n, f) => n + f.leavers.length, 0),
+      walking: leaving ? 'out' : farewell ? 'in' : null,
       reaction: this.clicksAt(time).at(-1)?.id ?? null,
     }
   }
 
   pose(time: number) {
+    this.clock = Math.max(this.clock, time)
     if (this.stage && !this.animated(time)) {
       // The last leaver is gone: the stage is still again, its accents back in the picture.
       this.disposeCast()
@@ -274,6 +311,7 @@ class Living implements LivingStage {
       this.stage.update(time, this.clicksAt(time))
       // The farewell is over: whatever the scene did, the leavers are no longer drawn.
       if (!farewellRunning(this.change, time)) for (const leaver of this.leavers) leaver.root.visible = false
+      for (const farewell of this.farewells) this.poseFarewell(farewell, time)
     }
     if (this.accentRoot.parent === this.live) for (const accent of this.accents) accent.update(time)
     this.live.updateMatrixWorld()
@@ -374,21 +412,21 @@ class Living implements LivingStage {
     const bounds = this.bounds
     if (!bounds || !this.castHere) return
     const change = this.change
-    const leavers = change ? change.left.flatMap((id) => this.previous.get(id) ?? []) : []
-    if (this.cast.length === 0 && leavers.length === 0) return
-    const ctx: ScenarioContext = {
-      ...this.decorContext(bounds),
-      cast: this.cast,
-      leavers,
-      change,
-      root: this.castRoot,
-      makeCharacter: (person, options) => this.makeCharacter(person, options),
-    }
+    const earlier = runningChained(change, this.clock)
+    if (this.cast.length === 0 && (change?.left.length ?? 0) === 0 && earlier.length === 0) return
     try {
-      const stage = this.scenario.build(ctx)
+      const stage = this.scenario.build(this.castContext(bounds, this.cast, change, this.castRoot, this.leavers))
       this.stage = stage
       if (stage.characters.length !== this.cast.length) {
         throw new Error(`stage.characters has ${stage.characters.length} entries for ${this.cast.length} people`)
+      }
+      for (const { change: older, after } of earlier) {
+        const root = group('farewell')
+        this.castRoot.add(root)
+        const leavers: Character[] = []
+        const cast = after.flatMap((id) => this.members.get(id) ?? [])
+        const built = this.scenario.build(this.castContext(bounds, cast, older, root, leavers))
+        this.farewells.push({ change: older, root, stage: built, leavers })
       }
     } catch (error) {
       this.disposeCast()
@@ -398,14 +436,49 @@ class Living implements LivingStage {
     this.syncInstances()
   }
 
-  private makeCharacter(person: CastMember, options: CharacterOptions = {}): Character {
+  /** What `build` gets for `cast` and `change`: its characters go into `root`, its leavers also into `leavers`. */
+  private castContext(bounds: Bounds, cast: readonly CastMember[], change: PeopleChange | null, root: THREE.Group, leavers: Character[]): ScenarioContext {
+    return {
+      ...this.decorContext(bounds),
+      cast,
+      leavers: change ? change.left.flatMap((id) => this.members.get(id) ?? []) : [],
+      change,
+      root,
+      makeCharacter: (person, options = {}) => this.makeCharacter(person, options, cast, change, root, leavers),
+    }
+  }
+
+  private makeCharacter(
+    person: CastMember,
+    options: CharacterOptions,
+    cast: readonly CastMember[],
+    change: PeopleChange | null,
+    root: THREE.Group,
+    leavers: Character[],
+  ): Character {
     const leaver = options.leaver === true
-    const index = leaver ? (this.change?.previous.indexOf(person.personId) ?? -1) : this.cast.findIndex((m) => m.personId === person.personId)
+    const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
     const character = createCharacter(person, index, options)
     this.made.push(character)
-    if (leaver) this.leavers.push(character)
-    this.castRoot.add(character.root)
+    if (leaver) leavers.push(character)
+    root.add(character.root)
     return character
+  }
+
+  /** An earlier change's build, posed on its own clock: only its leavers show, and only until its farewell ends. */
+  private poseFarewell({ change, root, stage, leavers }: Farewell, time: number) {
+    stage.update(time, this.clicksAt(time))
+    const running = farewellRunning(change, time)
+    for (const child of root.children) {
+      if (!running || !leavers.some((leaver) => leaver.root === child)) child.visible = false
+    }
+  }
+
+  /** Drops the members no longer in the cast nor in a change that can still be built. */
+  private forgetMembers() {
+    const kept = new Set(this.cast.map((m) => m.personId))
+    for (let c = this.change; c; c = c.chained) for (const id of c.previous) kept.add(id)
+    for (const id of this.members.keys()) if (!kept.has(id)) this.members.delete(id)
   }
 
   /** Accents move with the cast and freeze into the still picture without it; a move repaints the still. */
@@ -447,6 +520,8 @@ class Living implements LivingStage {
   private disposeCast() {
     this.stage?.dispose?.()
     this.stage = null
+    for (const farewell of this.farewells) farewell.stage.dispose?.()
+    this.farewells = []
     this.dropInstances()
     this.castRoot.clear()
     this.made = []

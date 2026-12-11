@@ -129,7 +129,10 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `f6-scenes` (remplace `f3-scenes` et `f3-hover`) couvre l'overlay, les marqueurs (`data-scene`,
   `data-cast`, `data-ambiance`, personnages par participant), l'ambiance et le segment de
   distribution selon la date du jour, les scènes vides figées, le mouvement réduit, et les clics et
-  glisser sous survol.
+  glisser sous survol. `f6-cast` (US1) couvre la distribution exacte (0, 1, 3, 12 et 15
+  participants, une seule rangée `data-cast` sur trois), l'arrivée (`data-walking="in"`), le départ
+  (`out`, un personnage de plus pendant environ 2 s), deux départs chaînés, arrivée et départ en un
+  enregistrement, et le dernier départ qui laisse une scène vide et figée.
   Lancer une seule capture par `npx playwright test … --grep` vide `test-results/` : passer
   `--output` vers un autre dossier pour garder la série complète.
 - `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet

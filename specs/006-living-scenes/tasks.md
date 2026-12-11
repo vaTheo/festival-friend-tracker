@@ -73,7 +73,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Goal**: exact cast per festival, empty = still, walk-in and walk-off.
 **Independent Test**: quickstart row "1 Cast".
 
-- [ ] T110 [US1] {opus} e2e first in `tests/e2e/f6-cast.spec.ts` (desktop and phone projects): festivals with 0, 1, 3, 12, 15 attendees give `data-characters` equal to attendees; empty stage never active; "Je viens" on → `data-walking="in"` then gone; cancel → `data-walking="out"` and one extra character for about 2 s; last cancel → empty and still; multi-row festival has exactly one `data-cast="true"` segment (FR-005); then make it pass in `src/features/scenes/useStages.ts` and `engine/living-stage.ts`.
+- [x] T110 [US1] {opus} e2e first in `tests/e2e/f6-cast.spec.ts` (desktop and phone projects): festivals with 0, 1, 3, 12, 15 attendees give `data-characters` equal to attendees; empty stage never active; "Je viens" on → `data-walking="in"` then gone; cancel → `data-walking="out"` and one extra character for about 2 s; last cancel → empty and still; multi-row festival has exactly one `data-cast="true"` segment (FR-005); then make it pass in `src/features/scenes/useStages.ts` and `engine/living-stage.ts`.
 - [ ] T111 [US1] {sonnet} Review T110 (FR-001..FR-008, edge cases join+leave at once, deleted person), gates, screenshots of empty / 1 / 5 / leaving states at 1280×800 and 375×812.
 
 **Checkpoint**: MVP: correct cast with Le cercle everywhere.

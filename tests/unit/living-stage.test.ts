@@ -25,10 +25,12 @@ interface Log {
   updates: { time: number; clicks: Click[] }[]
   accentTimes: number[]
   leavers: Character[]
+  /** Every character made by every build, leavers included. */
+  made: Character[]
 }
 
 function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus' | 'river'; accents?: number; wrongCount?: boolean } = {}) {
-  const log: Log = { backdrops: [], accents: [], builds: [], updates: [], accentTimes: [], leavers: [] }
+  const log: Log = { backdrops: [], accents: [], builds: [], updates: [], accentTimes: [], leavers: [], made: [] }
   const scenario: Scenario = {
     key: 'dance-circle',
     background: { kind: options.kind ?? 'dancefloor', water: options.water },
@@ -56,6 +58,7 @@ function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus'
       const characters = ctx.cast.map((person, i) => ctx.makeCharacter(person).place(i, 0))
       const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true }))
       log.leavers = leavers
+      log.made.push(...characters, ...leavers)
       return {
         characters: options.wrongCount ? characters.slice(1) : characters,
         update(time, clicks) {
@@ -84,6 +87,15 @@ function characterRoots(root: THREE.Object3D): THREE.Object3D[] {
     if (node.name === 'character') found.push(node)
   })
   return found
+}
+
+/** `node` is under `root` and it and every ancestor up to `root` are visible. */
+function drawn(node: THREE.Object3D, root: THREE.Object3D): boolean {
+  for (let n: THREE.Object3D | null = node; n; n = n.parent) {
+    if (!n.visible) return false
+    if (n === root) return true
+  }
+  return false
 }
 
 function onDispose(target: THREE.EventDispatcher<{ dispose: object }>): () => boolean {
@@ -290,6 +302,47 @@ describe('cast changes (keepdecor)', () => {
     const change = log.builds.at(-1)?.change
     expect(change?.joined).toEqual(['p-chloe'])
     expect(change?.chained?.joined).toEqual(['p-ben'])
+  })
+
+  // T110 (FR-008): the first leaver must not vanish when a second one leaves during its farewell.
+  test('a leave during a running farewell keeps the first leaver walking off on its own clock', () => {
+    const { living, log } = stage([ANNA, BEN, CHLOE])
+    living.setCast([ANNA, CHLOE], 10)
+    living.setCast([ANNA], 11)
+    const main = log.builds.find((ctx) => ctx.change?.at === 11)
+    // The earlier farewell is built again as it was: the cast after it, its own change, Ben leaving.
+    const earlier = log.builds.findLast((ctx) => ctx.change?.at === 10)
+    expect(main?.leavers.map((p) => p.personId)).toEqual(['p-chloe'])
+    expect(earlier?.cast.map((p) => p.personId)).toEqual(['p-anna', 'p-chloe'])
+    expect(earlier?.leavers.map((p) => p.personId)).toEqual(['p-ben'])
+    expect(earlier?.change?.chained).toBeNull()
+    expect(earlier?.root).not.toBe(main?.root)
+    expect(living.characters.map((c) => c.id)).toEqual(['p-anna'])
+    expect(living.status(11.5)).toEqual({ leavers: 2, walking: 'out', reaction: null })
+
+    living.pose(11.5)
+    // Anna, Chloé leaving, Ben leaving; the earlier build's own cast copies are hidden.
+    const visibleIds = () => log.made.filter((c) => drawn(c.root, living.live)).map((c) => c.id).sort()
+    expect(visibleIds()).toEqual(['p-anna', 'p-ben', 'p-chloe'])
+    living.pose(10 + FAREWELL_S + 0.01)
+    expect(visibleIds()).toEqual(['p-anna', 'p-chloe'])
+    expect(living.status(10 + FAREWELL_S + 0.01)).toEqual({ leavers: 1, walking: 'out', reaction: null })
+    living.pose(11 + FAREWELL_S + 0.01)
+    expect(visibleIds()).toEqual(['p-anna'])
+  })
+
+  test('a resize during chained farewells rebuilds both; an ended farewell is not built again', () => {
+    const { living, log } = stage([ANNA, BEN, CHLOE])
+    living.setCast([ANNA, CHLOE], 10)
+    living.setCast([ANNA], 11)
+    living.pose(11.5)
+    log.builds.length = 0
+    living.layout({ ...SIZE, width: 900 })
+    expect(log.builds.map((ctx) => ctx.change?.at)).toEqual([11, 10])
+    living.pose(12.5)
+    log.builds.length = 0
+    living.layout({ ...SIZE, width: 600 })
+    expect(log.builds.map((ctx) => ctx.change?.at)).toEqual([11])
   })
 })
 
