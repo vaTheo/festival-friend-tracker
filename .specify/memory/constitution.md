@@ -1,5 +1,29 @@
 <!--
 Sync Impact Report
+- Version change: 3.0.0 -> 3.1.0
+  - 3.1.0 (MINOR): principle V materially expanded: a person MAY dress their own
+    scene character's shirt in any colour of the person palette (feature
+    007-character-outfits, owner decisions D81 and D82)
+- Modified principles:
+  - V. Golden Hour Design, Meaningful Colour, Optional Motion (first rule: shirt
+    exception to "a person colour only on something that stands for that person")
+- Rationale: FR-002 lets each person choose the shirt of their character among the 12
+  app colours, so friend A's colour can sit on friend B's character. Identification
+  never relies on the shirt (SC-006): dots, bars and name bubbles keep the exact
+  `Person.color`.
+- Added sections:
+  - None
+- Removed sections:
+  - None
+- Templates requiring updates:
+  - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
+  - ✅ `.specify/templates/spec-template.md` (no change needed)
+  - ✅ `.specify/templates/tasks-template.md` (no change needed)
+  - ✅ `AGENTS.md` (CLAUDE.md symlink): no principle text copied there; no change needed
+- Follow-up TODOs:
+  - None. The 007 plan "Constitution Check" row for principle V is resolved by this amendment.
+
+Previous report (3.0.0, feature 004-multi-device-sync):
 - Version change: 2.0.1 -> 3.0.0
   - 3.0.0 (MAJOR): principle I redefined; the app is no longer network-free: it MAY
     reach exactly one endpoint, its own Supabase project, through its database
@@ -10,21 +34,6 @@ Sync Impact Report
 - Rationale: feature 004 shares one calendar between the group's devices through a
   common group code (design.md D17-D24); the backend step this principle waited for.
   The local copy stays the source the UI reads, so the app remains fully usable offline.
-- Added sections:
-  - None (Engineering Constraints: Supabase via SQL migrations tested by
-    `npm run test:sql`; Delivery gates: `npm run test:sql` before a commit touching
-    `supabase/` or `tests/sql/`)
-- Removed sections:
-  - None
-- Templates requiring updates:
-  - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
-  - ✅ `.specify/templates/spec-template.md` (no principle-specific section; no change needed)
-  - ✅ `.specify/templates/tasks-template.md` (tests-first ordering already compatible)
-  - ✅ `AGENTS.md` (CLAUDE.md symlink): structure, `npm run test:sql`, security tips
-    rewritten for the sync endpoint (feature 004, T002)
-- Follow-up TODOs:
-  - ✅ ADR-0008 (Supabase sync) written by feature 004 (T004).
-  - ✅ "Amend principle I when the backend step is specified": resolved by this amendment.
 -->
 
 # Festival Friend Tracker Constitution
@@ -90,7 +99,10 @@ pairs) MUST be named constants of `src/domain/golden-hour.ts`; code under
   `Person.color`, and a person colour MAY appear elsewhere only on something that
   stands for that person (for example a scene character for an attendee), never
   as decoration. Bar and scene colours come from palettes separate from the
-  person palette.
+  person palette. One exception: a person MAY dress their own scene character's
+  shirt in any colour of the person palette (feature 007), so a person colour can
+  sit on another person's character; the dots, bars and name bubbles keep the exact
+  `Person.color`, and nothing identifies a person by the shirt alone.
 - Every text and control MUST meet WCAG AA contrast against its actual
   background, and keyboard focus MUST stay clearly visible.
 - Motion is optional: under `prefers-reduced-motion` nothing longer than 100 ms
@@ -150,4 +162,4 @@ Amendment policy:
   - PATCH: clarifications and wording.
 - Compliance is checked in the plan's "Constitution Check" gate and in PR review.
 
-**Version**: 3.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-29
+**Version**: 3.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-12
