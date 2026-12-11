@@ -22,14 +22,15 @@ import {
 import type { CastMember } from '@/domain/scene-people'
 import { fnv1a, mulberry32, pick } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import { wear } from './outfits'
 import type { Character, CharacterOptions, Side } from './scenario'
 
 /** Head or body extra. */
 export type Accessory = 'none' | 'crown' | 'bandana' | 'hat' | 'fringe'
 
-/** What a chibi wears: the shirt colour (a person's exact colour, FR-002) and its accessory. */
+/** What a chibi wears: the shirt colour (null: topless, research R11) and its accessory. */
 interface ChibiLooks {
-  outfit: string
+  shirt: string | null
   accessory: Accessory
 }
 
@@ -279,10 +280,10 @@ function addAccessory(head: THREE.Group, body: THREE.Group, accessory: Accessory
 }
 
 /** Sleeve in the shirt colour and a skin hand, pivoting at the shoulder. */
-function arm(body: THREE.Group, side: number, outfit: string, skin: string): THREE.Group {
+function arm(body: THREE.Group, side: number, shirt: string, skin: string): THREE.Group {
   const pivot = new THREE.Group()
   pivot.position.set(side * 0.15, 0.25, 0)
-  pivot.add(mesh(G.limb, toon(outfit), 0, -0.1, 0), mesh(G.hand, toon(skin), 0, -0.2, 0))
+  pivot.add(mesh(G.limb, toon(shirt), 0, -0.1, 0), mesh(G.hand, toon(skin), 0, -0.2, 0))
   pivot.rotation.z = side * 0.15
   body.add(pivot)
   return pivot
@@ -297,19 +298,20 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 }
 
 /**
- * The shirt is strictly `looks.outfit` (an attendee's exact colour, FR-019); skin, hair, pants and
- * accessory colours come from `rng`, the scene's seeded stream, in a fixed draw order.
+ * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
+ * hair, pants and accessory colours come from `rng`, the scene's seeded stream, in a fixed draw order.
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const skin = pick(rng, SCENE_SKIN)
   const hair = pick(rng, SCENE_HAIR)
   const pants = pick(rng, SCENE_PANTS)
+  const shirt = looks.shirt ?? skin
   const root = new THREE.Group()
   root.name = 'character'
   const body = new THREE.Group()
   body.position.y = 0.2
   root.add(body)
-  const torso = mesh(G.torso, toon(looks.outfit), 0, 0.15, 0)
+  const torso = mesh(G.torso, toon(shirt), 0, 0.15, 0)
   torso.scale.set(1, 1, 0.85)
   body.add(torso)
 
@@ -323,8 +325,8 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   head.add(new THREE.Mesh(FACE_INK, inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
   addAccessory(head, body, looks.accessory, rng)
 
-  const armL = arm(body, -1, looks.outfit, skin)
-  const armR = arm(body, 1, looks.outfit, skin)
+  const armL = arm(body, -1, shirt, skin)
+  const armR = arm(body, 1, shirt, skin)
   const legL = leg(root, -1, pants)
   const legR = leg(root, 1, pants)
   const shadow = mesh(G.circle, shadowMat, 0, 0.004, 0)
@@ -366,8 +368,10 @@ function wrapAngle(a: number): number {
  * scene and two friends in one shirt colour still differ (R4); the shirt is the person's colour.
  */
 export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}): Character {
-  const accessory = options.accessory ?? pick(mulberry32(fnv1a(`person:${person.personId}:accessory`)), ACCESSORIES)
-  const c = chibi({ outfit: person.colour, accessory }, mulberry32(fnv1a(`person:${person.personId}:looks`)))
+  const { outfit } = options
+  // A chosen outfit replaces the seeded accessory (FR-012; the accessories themselves go in T145).
+  const accessory = outfit ? 'none' : (options.accessory ?? pick(mulberry32(fnv1a(`person:${person.personId}:accessory`)), ACCESSORIES))
+  const c = chibi({ shirt: outfit ? outfit.shirt : person.colour, accessory }, mulberry32(fnv1a(`person:${person.personId}:looks`)))
   const S = CHARACTER_SCALE
   c.root.scale.setScalar(S)
   // Yaw outermost, so lieDown/lean pitch happens in the character's own frame whatever it faces.
@@ -380,6 +384,7 @@ export function createCharacter(person: CastMember, index: number, options: Char
   grips.R.position.set(0, -0.2, 0)
   c.armL.add(grips.L)
   c.armR.add(grips.R)
+  if (outfit) wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, outfit.item)
 
   const self: Character = {
     id: person.personId,

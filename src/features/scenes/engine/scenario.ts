@@ -5,6 +5,7 @@
 // farewell of the last leaver and clicks kept across cast changes are the stage's own behaviour.
 import type * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
+import type { ResolvedOutfit } from '@/domain/outfit'
 import { clamp, type Spot, type TimedClick } from '@/domain/motion'
 import type { CastMember, PeopleChange } from '@/domain/scene-people'
 import type { SceneKey } from '@/domain/scene-pick'
@@ -130,6 +131,8 @@ export interface Character {
 export interface CharacterOptions {
   /** Force an accessory; default drawn from the person's seed. */
   accessory?: Accessory
+  /** The person's resolved outfit (shirt, item); given, it replaces the seeded accessory. */
+  outfit?: ResolvedOutfit
   /** A person who just left: drawn and posed, never picked, kept out of `Stage.characters`. */
   leaver?: boolean
 }
