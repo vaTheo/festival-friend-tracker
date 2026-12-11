@@ -25,7 +25,7 @@ Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement
 ## Commandes disponibles
 
 ### `npm run e2e` - suite fonctionnelle (à préférer avant un commit)
-Tous les tests sauf `@screenshots`, `@perf` et `@bench`, projets `desktop` (1280×800) et `phone` (375×812).
+Tous les tests sauf `@screenshots`, `@perf`, `@bench` et `@scenes`, projets `desktop` (1280×800) et `phone` (375×812).
 ```bash
 npm run e2e
 
@@ -85,7 +85,7 @@ npm run perf
 - Lancer une seule capture avec `npx playwright test ... --grep '<état>'` vide `test-results/` (donc les autres captures) ; passer `--output <autre dossier>` pour garder la série complète.
 - Capture d'un `card-stage` animé (31) : `shootDriven` sur horloge installée. Ordre de la carte : `MutationObserver` installé avant le clic sur `[data-testid=card-stage]`.
 - `three` est pré-bundlé (`optimizeDeps: { include: ['three'] }` dans `vite.config.ts`) : sinon le premier `import()` du moteur fait réoptimiser Vite et recharger la page en plein test. Après tout changement de dépendances (`npm install` qui touche `package-lock.json`, mise à jour de `three`), arrêter le serveur de dev, `rm -rf node_modules/.vite`, puis relancer les e2e.
-- Tags : `@screenshots`, `@perf` et `@bench` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`. `npm run bench` lance le banc des scènes (`tests/e2e/perf-scenes.spec.ts`, build servi, desktop, un worker) qui rapporte dans `test-results/perf-scenes.json` sans jamais échouer sur un chiffre.
+- Tags : `@screenshots`, `@perf`, `@bench` et `@scenes` sont dans le titre du test ; `npm run e2e` les exclut avec `--grep-invert`. `npm run bench` lance le banc des scènes (`tests/e2e/perf-scenes.spec.ts`, build servi, desktop, un worker) qui rapporte dans `test-results/perf-scenes.json` sans jamais échouer sur un chiffre. `npm run scenes` lance la suite de pixels `@scenes` (`tests/e2e/f6-pixels.spec.ts`, dev server, desktop, un worker, `deviceScaleFactor` 2, une dizaine de chargements WebGL logiciel, ~1,5 min) : rien du cast dans la bande des barres, un changement de couleur par personne qui déplace des pixels ; gros plans dans `/tmp/ratatouille/bootstrap-fft-t/006/`.
 - Installation des navigateurs : `npx playwright install chromium`. Sur une distribution que Playwright ne reconnaît pas (ici LMDE 7, détectée comme ubuntu20.04), forcer la plateforme :
   ```bash
   PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 npx playwright install chromium

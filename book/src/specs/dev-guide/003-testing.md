@@ -100,7 +100,8 @@ navigateur sur un `FakeSupabase` du processus de test.
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf ni @bench
+npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf, @bench ni @scenes
+npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server, un worker ; gros plans sous /tmp/ratatouille/bootstrap-fft-t/006/
 ```
 
 - Une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`.
