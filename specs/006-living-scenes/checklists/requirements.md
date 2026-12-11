@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — FR-004 (more than 12 attendees), asked to the owner
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-004 answered by the owner (show all, D72)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)

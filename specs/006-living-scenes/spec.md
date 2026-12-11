@@ -27,6 +27,7 @@ Sources this spec is bound to: the shared scene rules in [scenes.md](./scenes.md
 - Q: Phones? → A: Everything on phones too, tap = click (D49, D66).
 - Q: Dates? → A: The scene follows the calendar: before the festival the characters arrive and pitch tents, during it they play, after it they sleep in a pile (D50). Every viewer can switch a festival's ambiance to see all three; on load it follows the dates (D65).
 - Q: Quality? → A: Never a lower drawing resolution; smooth edges; about 100 MB of extra graphics memory for smooth character edges is accepted (D63, D69).
+- Q: More than 12 attendees on one festival? → A: Show all of them; untested above 12 is acceptable (D72).
 - Q: How to build? → A: Move the prototype's engine, scenes and measured savings into the app, remove the old scene engine, clean code (D71).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -175,7 +176,7 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 - **FR-001**: Each festival scene MUST show exactly one character per attendee and no other character, except during a walk-off (FR-007).
 - **FR-002**: A character's shirt MUST be the exact colour of its person; no other scene element may use a person colour (constitution V).
 - **FR-003**: A festival with no attendee MUST show its decor only, with every moving part frozen and nothing redrawn.
-- **FR-004**: A stage MUST show every attendee up to 12. [NEEDS CLARIFICATION: above 12 attendees on one festival, should the stage show all of them (more crowded, untested beyond 12), show 12 plus a "+N" sign, or show 12 with the rest only in the dots?]
+- **FR-004**: A stage MUST show every attendee, with no upper limit; above 12 the group act packs the characters closer but every character stays on the stage and readable as far as the width allows (owner: untested above 12 is acceptable).
 - **FR-005**: When a festival spans several week rows, the cast MUST appear on exactly one segment (rule in Edge Cases).
 
 **Arriving and leaving**
@@ -268,7 +269,7 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 
 ## Assumptions
 
-- The group stays small (about 5 to 12 people); 12 is the largest group the prototypes were tested with.
+- The group is usually 5 to 12 people; the prototypes were tested up to 12, larger groups are shown but untested.
 - "Before" and "after" acts are the same for every scene, drawn in each scene's decor (session call; the scene book listed it as a proposal).
 - The scene picking rule (FR-028) is a session proposal built from the scene files; the owner can change it later without a new feature.
 - The festival card's larger scene shows the same scene as the calendar, with the whole cast.
