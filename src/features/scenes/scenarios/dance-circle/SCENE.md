@@ -1,6 +1,6 @@
 # Le cercle (dancefloor)
 
-Status: prototype, second round done and checked · Written 2026-12-10 · Updated 2026-12-11 · Part of the
+Status: ported to the app (T107), not yet shown by the overlay (T108) · Written 2026-12-10 · Updated 2026-12-11 · Part of the
 [scene book](../../../../../specs/006-living-scenes/scenes.md), which holds the rules shared by every scene.
 
 ## The idea
@@ -124,7 +124,30 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
+- **App files** (T107), in this folder:
+  - `index.ts`: the scenario (`danceCircle`) and its stage: one character per person, leavers waving off
+    with the kit's `goodbye`, comic marks and star bursts.
+  - `layout.ts`: landmarks read from the stage bounds, the ring, the conga's figure of eight, the
+    group photo rows.
+  - `acts.ts`: what each group size does, as pure data of one frame (`actOf`, `groupActors`).
+  - `reactions.ts`: the walk of a people change and the click solo, around the act.
+  - `pose.ts`: how a character takes each pose; arms aimed at held hands.
+  - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
+  - Test: `tests/unit/scenes/dance-circle.test.ts`.
 - **Prototype files:** `spike/scenarios/dance-circle.ts` in the spike worktree (branch `spike/scene-scenarios`), one file.
+- **Changed in the port:**
+  - People are known by their id, not their shirt colour: two friends in the same colour are two
+    dancers, clicks follow the person, and each friend keeps its own beat when someone joins.
+  - The layout follows the stage's width class (narrow, medium, wide), not a number of days. A
+    "medium" stage too small for the booth (the phone card) is laid out as a narrow one.
+  - On the smallest narrow stages (a phone day, about 90 px), three to six friends also take the
+    two-row group photo: the circle had no room.
+  - Beyond twelve friends: the conga dancers stand closer so the line never laps itself; the rows
+    and the circle just get tighter. Every dancer stays on the stage.
+  - After a click, the walk back into the act takes longer when the act moved far meanwhile (a conga
+    goes on while the others watch): it was a dash of up to ten world units in under a second on a
+    wide stage.
+  - The goodbye lasts the app's 2 seconds (the prototype had 2.5).
 - **Dropped, and why:**
   - The drifting sparkles: they were the weakest moving part, and the dog took their place. The floor still has its own still sparkle dust.
   - The solo in the middle of the circle: it was hidden behind the front dancers; solos are at the front now.
@@ -145,6 +168,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - Arriving: five friends, the fifth arrives at 3; look at 3.4 and 4.2.
   - Goodbye in the middle: seven friends, the fourth of eight leaves at 4; look at 4.3 (waves), 5.0 and 5.7 (walks off, the others close the gap), 6.4 (gone).
   - Last goodbye: the last one leaves at 4; look at 4.3, 5.0, 5.8; at 6.7 the picture is still again.
+- **Best moments in the app:** the same times (the acts kept the prototype timings); three days is a medium stage, seven days a wide one, one day a narrow one.
 - **Known weak points:**
   - At real size the circle of eight to twelve still reads a bit as a chain with long rubber arms; the painted mandala helps it read as a circle.
   - Twelve in a conga on three days still bunch up in the turns (fixed on seven days only). Depth is only about 13 px, so a turn folds the line on itself.
@@ -153,9 +177,11 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - The one-day crowds are cramped, and the dog hides behind them from seven friends.
   - After the crouch at the end of a walk, the seated pose still snaps in a little.
   - If a friend arrives or leaves while someone sits on its bum after a missed leap, it stands up at once.
-  - If the soloist itself leaves in the middle of its solo, it jumps back to its place in the dance and waves from there: the test page forgets the click of a friend who left, so the scene cannot know it was at the front.
+  - If the soloist itself leaves in the middle of its solo, it jumps back to its place in the dance and waves from there: the stage forgets the click of a friend who left, so the scene cannot know it was at the front.
+  - On a wide stage, a friend who leaves from the middle rushes off: the goodbye must end within 2 seconds, whatever the distance to the edge.
+  - Only the friends of the latest change wave goodbye: if someone leaves and someone else arrives less than 2 seconds later, the first one's goodbye is cut.
   - The front flowers are small dots, kept low so the feet stay visible.
-  - Name bubbles overlap when heads are close (the test page draws them, not the scene).
+  - Name bubbles overlap when heads are close (the overlay draws them, not the scene).
   - The still picture now has about 55 thousand triangles on three days (about 103 thousand on seven days) and takes 120 to 170 ms to draw once on the test machine, depending on its load (it was 31 thousand and 126 ms); nothing more per frame.
 - **Cost:** 31 draw calls per frame at eight people (picture 1, characters 27, moving parts 3); 14 alone; 39 to 40 at twelve on seven days.
 
@@ -164,3 +190,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-10: first version, from the brainstorm with the owner.
 - 2026-12-11: second round of the prototype. Bright flowers everywhere at the edges, a dog that nods to the beat (it replaces the sparkles) and an owl on a totem, a painted mandala on the floor. The lone dancer goes to dance with the dog. Anyone who leaves, the last one too, waves and walks off while the others close the gap. A click solo goes on when someone arrives or leaves. Solos at the front of the circle, high five above the heads, a longer conga on seven days. "As built" filled in.
 - 2026-12-11: checked by a second pair of eyes. The circle turn now stops with each dancer on a friend's starting spot, so with three or five friends nobody hides behind another at the stop. The conga starts stretched across the middle instead of bunched in a turn. Back-row dancers jump a little lower and the light beams are shorter, so nothing reaches under the festival bars. A seated copycat in the one-day photo bounces up from its seat instead of standing up at once. Weak points and best moments brought up to date.
+- 2026-12-11: ported to the app (T107): split in six files, people known by id, width classes, rows on the smallest stages, packing beyond twelve, a slower walk back after a click; checked by the scene's unit test (cast, inside the stage and under the bars, same inputs same picture, acts timing, clicks, arrivals and goodbyes, a 60 Hz sampler).
