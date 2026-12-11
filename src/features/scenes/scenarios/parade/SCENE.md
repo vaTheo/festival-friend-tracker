@@ -1,6 +1,6 @@
 # La parade (the dragon)
 
-Status: prototype built and reviewed (spike) · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: prototype built and reviewed, follow-up done (spike) · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -18,11 +18,15 @@ Drawn once, never moves, the same whoever comes. A warm circus sky with sun rays
 - Low hills on the horizon.
 - A dense village of tents behind: domes, ridge tents and tipis, over the whole width.
 - Flag lines on little poles strung over the tents.
-- A full row of market stalls along the back of the alley: wooden counter, striped awning with a valance, goods on the counter.
+- A full row of market stalls along the back of the alley: wooden counter, striped awning with a valance, fruit and jars on the counter.
 - Lantern posts, barrels and crates in the gaps between the stalls.
+- A ginger cat sitting on the awning of one stall, a little right of the middle, looking down at the alley.
 - A low kerb along the back of the alley, and the paved alley itself, a warm sand band, clear across the whole width.
+- Flower beds along the back kerb, one about every two steps of the alley: pink, blue, violet, white and yellow flowers, just in front of the stalls.
 - A lantern arch at each side edge: two posts, a round top, paper lanterns hanging across it.
 - At both side edges: a lantern post, a potted plant, a bush, a barrel, a crate, a rock and tufts of grass.
+- At both side edges, three big clumps of bright flowers: a tall one by the arch, one by the pot, a low one at the front corner. They stand outside the place where the characters walk.
+- Along the front edge, a row of low flower tufts (pink, blue, violet, white, yellow daisies, balls and tulips), short enough that they never hide the feet of the front row.
 - A faint row of cobbles along the front of the alley.
 
 ## Moving parts
@@ -33,22 +37,22 @@ Three. Frozen when nobody comes.
 - One paper lantern swinging under the left arch.
 - A white goose waddling to and fro along the back kerb.
 
-## Animals (ideas, not in the first prototype)
+## Animals
 
 Built in the prototype:
 
 - A white goose that waddles along the back kerb, rocking and bobbing, and turns round at the ends. It is one of the three moving parts.
-- A ginger cat asleep, curled up on one stall counter. It is part of the still picture and never moves.
+- A ginger cat sitting on a stall awning, watching the alley. It is part of the still picture and never moves.
 
 Ideas:
 
 - A goose that walks behind the parade.
-- A cat watching from a stall roof.
+- The cat jumping off the awning when the dragon snacks at its stall.
 
 ## What the characters do
 
 - **Nobody.** The empty alley, fully still. Nothing moves, not even the goose.
-- **Alone.** A one-person band: a big drum on the belly and a cymbal in each hand. It marches slowly up and down the alley, beating the drum. Every few seconds it crashes the cymbals, then jumps with surprise at its own noise, with a "!" over its head.
+- **Alone.** A one-person band: a big drum on the belly and a cymbal in each hand. It marches up and down the alley (one way takes about nine seconds on a three-day festival), beating the drum. Every four seconds it crashes the cymbals, then jumps with surprise at its own noise, with a "!" over its head.
 - **Two.** A loop of about eight seconds.
   - Both march along the alley side by side. One beats the drum, the other twirls a baton.
   - The twirler winds up and throws the baton high.
@@ -56,8 +60,9 @@ Ideas:
   - The baton falls to the ground. The drummer turns to the thrower with a "?". The thrower looks away and whistles (a little note floats up).
   - The drummer bends, picks the baton up and tosses it back. They march on and it starts again.
 - **Three to five.** Each person carries one pole of a long fabric dragon held above the heads. The dragon's head sits on the first pole, its tail on the last, and fabric links join the pole tops. The dragon walks along a long flat loop over the whole alley and turns round at the ends. A wave runs along it: the poles rise and dip one after the other, and the carriers bob in step.
-- **Six and more.** The dragon walks a wide flat loop with its head just behind its own tail: it chases its tail while the loop drifts slowly across the alley. About every fourteen seconds it ties itself into a knot: the carriers bunch up and cross in a figure eight, heads turn left and right, two "?" appear. Then they walk back out and the chase goes on.
-- **Six and more on a one-day festival.** There is no room for a loop, so the dragon zigzags in place on two rows, head on the right, tail on the left, every head visible. It still bunches up for the knot.
+- **Three to five, the snack.** Twice a lap (once on a one-day festival), on the back side of the loop, the dragon slows down and stops in front of a market stall. The head carrier leans in and the dragon's head dives down into the stall. It comes back up with a yellow fruit in its mouth and munches it, bite by bite, under a little heart. The other carriers turn their heads to watch. After about three seconds the dragon walks on.
+- **Six and more.** The dragon walks a wide flat loop with its head just behind its own tail: it chases its tail while the loop drifts slowly across the alley. About every thirteen seconds the head runs: the dragon stretches out until the head catches its own tail and bites it. The tail carrier jumps high with a "!" and looks back at the head; a jolt runs down the dragon, each carrier hopping in turn, and they all stare at the tail. The head holds on and shakes, the tail flaps. Then it lets go, the tail runs off, a "?" pops up over a carrier in the middle, and the chase goes on.
+- **Six and more on a one-day festival.** There is no room for a loop, so the dragon zigzags in place on two rows, head on the right, tail on the left, every head visible. Every lap it bunches up, heads turning left and right with two "?", then spreads out again.
 
 ## Click on a character
 
@@ -67,13 +72,16 @@ The latest click wins, and a second click never breaks the scene.
 - **Two, click on the thrower.** It throws the baton up from wherever it is (in its hand, in the air or on the ground), finally catches it, turns to the audience and bows under a heart. The drummer claps.
 - **Two, click on the drummer.** A huge cymbal crash. The thrower jumps in fright and catches the baton by accident ("!"), then the same bow and applause.
 - **Three and more.** That carrier trips ("!", leans forward, its pole dips). The fabric link in front of it drops to the ground, so the dragon breaks in two. The back half stops dead, then runs to catch up, and the link rises back into place. A click on the head carrier makes the whole dragon pile into it, then spread out again. A click on the tail carrier drops only its own link, and it catches up alone.
+- **During a join or a leave.** With three people and more, a trip under way goes on when someone joins or leaves: the same person keeps tripping and the dragon catches up as before, also between five and six people. When the group goes from one to two, two to one, two to three or three to two, the old act's reaction ends with the change.
 
 ## Arriving and leaving
 
 - **Arriving.** The newcomer walks in from the side nearest its place. With one or two people, the others turn to it and wave. Dragon carriers have both hands on their pole, so they only turn their heads to look. In the dragon, a new fabric link grows from the old tail to the newcomer, and the tail slides onto the new last pole.
-- **Leaving.** The one who leaves waves goodbye for half a second, then hurries off to the nearest side (two seconds at most). The others look at it, and with free hands they wave back. A leaving baton thrower takes its baton along. A leaving carrier goes without its pole: the old tail link shrinks away and the tail slides onto the new last carrier.
-- When the size of the group changes the act (one to two, two to three, five to six), the old props disappear at once and the new ones grow in, while everyone walks from where they were.
-- When the last person leaves, nobody walks off: the scene simply becomes the empty alley.
+- **Everyone else walks.** At every change, the others walk from where they stood a moment before (a click reaction under way included) to their new places.
+- **Leaving, one or two people.** The one who leaves stands and waves at the friend who stays for half a second, then walks off to the nearest side, waving over its shoulder. A leaving drummer takes its drum and cymbals along, a leaving baton thrower its baton. The one who stays looks at it and waves back.
+- **Leaving the dragon.** The carrier lets go of its pole and waves at the group, then steps out to the front of the alley and walks off along the front, so it never walks through the dragon. It is gone after about two and a half seconds (a little more on a seven-day festival). The others turn their heads to watch it go. If it was the last carrier, the old tail link shrinks away and the tail slides onto the new last carrier. If it walked in the middle or at the head, its pole is pulled up into the fabric, and the link now joins its two neighbours, who close the gap by walking.
+- **The last person leaving.** The one-person band waves at the viewer, then walks off to the nearest side with its drum. About two and a half seconds later the alley is empty and fully still again.
+- **When the size of the group changes the act** (one to two, two to three, five to six), nothing vanishes. The new props grow in. The old ones fold away: a drum, cymbals or a baton left on someone shrinks away in about a second; a dragon that is no longer carried drops to the ground, its poles shrink and the fabric folds away.
 
 ## Before and after the festival
 
@@ -86,17 +94,19 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Alone, after a click: the same drum, rolling on the ground.
 - With two: a yellow baton with white knobs, twirled, thrown, lying on the ground.
 - Three and more: one wooden pole per person, teal fabric links between the pole tops with yellow knots at the joints, a teal dragon head with big eyes, yellow horns and whiskers on the first pole, a pointed tail with a yellow tuft after the last one.
+- Three to five, during the snack: a yellow fruit in the dragon's mouth.
 - Comic marks over the heads: "!", "?", a heart, a whistled note.
 
 ## Staging notes
 
 - The carriers stay fully visible under the dragon; the fabric is above their heads and below the festival bars.
 - The dragon has exactly one pole per person.
-- The dragon's head and the thrown baton stay under the festival bars at every width.
+- The dragon's head, the thrown baton and every mark stay under the festival bars at every width (highest point measured: 1.7 px under the bars line).
 - Carriers walk one step apart (a little more in the big loop), so their heads do not overlap at three to five people.
 - In the big loop the back row walks between the front ones, so the heads behind show between the heads in front.
-- The alley stays clear: everything tall stands at the back or at the side edges.
-- Checked against the brief and the test page on 2026-12-11: nobody means a fully still picture, the same moment always gives the same picture, exactly one character per person except during a goodbye.
+- The snack happens on the back side of the loop, so the head dives in front of the stalls and in front of its own carriers, where it can be seen.
+- The alley stays clear: everything tall stands at the back or at the side edges. The flowers in front are kept low so the feet of the front row always show.
+- Checked against the brief and the test page on 2026-12-11: nobody means a fully still picture, the same moment always gives the same picture (also across joins, leaves, the last goodbye and clicks), exactly one character per person except during a goodbye, nobody off stage at one, three and seven days up to twelve people.
 
 ## Ideas not used yet
 
@@ -106,37 +116,45 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Lanterns carried at night.
 - A few drifting confetti as a moving part (the goose took that place).
 - A dragon that weaves visibly towards and away from the viewer: the camera squashes depth, so the snaking shows only as the wave in pole height.
-- The characters using the stalls (buying something, the cat waking up): they only march in front of the decor.
+- A figure-eight knot for six and more: it read as a confused bunch, so the tail bite replaced it.
+- The one-person band using the decor too (drumming on a barrel, scaring the cat).
+- A click reaction that survives a change of act (a drum still rolling when a second person arrives).
 
 ## As built
 
 - **Prototype files** (spike branch `spike/scene-scenarios`): `spike/scenarios/parade.ts`, with
-  helpers in `spike/scenarios/parade/` (`common.ts`, `decor.ts`, `band.ts`, `dragon.ts`, `sheet.mjs`
-  for the contact sheet, and a short `SCENE.md`).
-- **Dropped, and why.** Confetti: the goose was more fun as the third moving part. The visible
-  front-to-back weave of the dragon: it does not read with the squashed depth. A true loop for six
-  and more on a one-day festival: not every head would show, so it zigzags in place instead.
-- **Best moments to look at** (three days):
-  - 1 person: t=3.5 (crash jump); click at 2, look at t=3 (drum rolling, chase).
-  - 2 people: t=4.2 (throw), t=5 (bonk), t=5.5 (glare and whistle); click on the thrower at 4.2, look at t=5.5 (bow).
-  - 5 people: t=3 (dragon); click on carrier 2 at 3, look at t=3.6 (break) and t=4.5 (catching up).
-  - 8 people: t=6 (chase), t=10.5 (knot).
-  - Leaving: 5 to 4 people at t=4, look at t=4.3 and t=5.5.
+  helpers in `spike/scenarios/parade/` (`common.ts`, `decor.ts`, `band.ts`, `dragon.ts`, and
+  `sheet.mjs` for the contact sheet). This file is the only description of the scene.
+- **Dropped, and why.**
+  - Confetti: the goose was more fun as the third moving part.
+  - The visible front-to-back weave of the dragon: it does not read with the squashed depth.
+  - A true loop for six and more on a one-day festival: not every head would show, so it zigzags in place instead.
+  - The figure-eight knot for six and more: it read as a confused bunch; the tail bite reads better.
+  - The sleeping cat curled on a counter: it was a few pixels of orange; the cat now sits on an awning, bigger.
+- **Best moments to look at** (three days unless said):
+  - Alone: 1 person, t=3.5 (crash jump); click on person 0 at 2, look at t=3 (drum rolling, chase).
+  - Two: t=4.2 (throw), t=5 (bonk), t=5.5 (glare and whistle); click on the thrower at 4.2, look at t=5.5 (bow).
+  - Group: 4 people, t=6 (dragon), t=12.6 (snack: fruit and heart); click on carrier 2 at 3, look at t=3.6 (break) and t=4.5 (catching up).
+  - Big group: 8 people, t=6 (chase), t=11 (bite, tail carrier jumps); 12 people on seven days, t=6.5.
+  - Join: 3 to 4 people at 4, look at t=5. A click on carrier 2 at 3.8 and a join (4 to 5) at 4: the trip carries on at t=4.6.
+  - Middle goodbye: person 2 of 5 leaves at 4, look at t=4.3 (wave), t=4.9 (front lane), t=5.6.
+  - Last goodbye: the last person leaves at 4, look at t=4.3 (wave), t=5 and t=5.8 (walking off); at t=6.6 the alley is still.
 - **Known weak points.**
-  - The knot at six and more reads as a confused bunch more than a clear figure eight.
+  - The tail bite at six and more is readable mostly by the jump and the "!": the head and the tail overlap in the middle of the bunch.
+  - In the dragon, the one leaving is hard to tell apart from the carriers during its half second of waving.
   - Twelve people on a one-day festival: the back row's heads show only in part.
-  - The single person marches slowly; it can stand near one end of the alley for a few seconds.
-  - A leaving carrier sometimes walks off through the rest of the group (the nearest side can be on the far side of the dragon).
-  - When the group size changes the act, the old props vanish at once.
-  - A join or leave cuts a click reaction under way (the test page forgets the clicks on every change).
-  - When the last person leaves, no goodbye walk can be drawn.
-  - The characters walk in front of the decor but never use it.
+  - A click reaction ends when the group size changes the act (one, two, three and more).
+  - The baton in the air when a third person arrives disappears with the duo's props; it does not fall.
+  - A click during the snack makes the back half step backwards for a moment (the head is already standing).
+  - The one-person band and the duo walk in front of the decor but do not use it; only the dragon does.
 - **Draw calls at 8 people:** 36 per frame (picture 1, characters and props 31, moving parts 4);
-  about 18,500 triangles. The still picture costs 16 calls and about 23,200 triangles, drawn once.
-- **Scores (1 to 5):** characters play together 4, funny 3, readable at real size 4, background dense
-  and alive 4, simple and in style 4, empty when nobody comes 5.
+  37 during the bite; about 18,500 triangles. The still picture costs 16 calls and about 47,000
+  triangles (about 24,000 of them flowers), drawn once.
+- **Scores (1 to 5, last review, before the follow-up):** characters play together 4, funny 3,
+  readable at real size 4, background dense and alive 4, simple and in style 4, empty when nobody comes 5.
 
 ## Change log
 
 - 2026-12-10: first version, from the brainstorm with the owner.
 - 2026-12-11: rewritten to match the reviewed prototype: decor object by object, goose and sleeping cat, every group size, clicks, arriving and leaving, staging, As built.
+- 2026-12-11: follow-up: flower beds at the back, sides and front; the cat moved onto an awning; the dragon snacks at the stalls (three to five) and bites its own tail (six and more, replacing the knot); the one-person band marches faster; leavers wave and walk off, from the middle of the dragon by the front lane and the last one too; clicks carry on across joins and leaves in the dragon; old props fold away when the act changes.
