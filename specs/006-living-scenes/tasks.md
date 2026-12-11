@@ -123,7 +123,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Goal**: "Scène" in the form, saved and synced; read mode shows it.
 **Independent Test**: quickstart row "5 Scene choice".
 
-- [ ] T126 [US5] {sonnet} e2e first in `tests/e2e/f6-scene-choice.spec.ts` (desktop and phone): the form shows "Automatique (…)" following FR-028 as fields change; choosing "La baignade" shows it after reload and in the pushed festival `data` (via `page.route`); an old festival reads Automatique; then add the native `<select name="scene">` to the festival form and its zod/react-hook-form schema (`src/features/festival/`), writing data-model.md `Festival.scene` (omitted when Automatique), and "Scène : …" in card read mode; merge the form and card parts of contracts/ui.md into `specs/001-festival-calendar-ui/contracts/ui.md`.
+- [x] T126 [US5] {sonnet} e2e first in `tests/e2e/f6-scene-choice.spec.ts` (desktop and phone): the form shows "Automatique (…)" following FR-028 as fields change; choosing "La baignade" shows it after reload and in the pushed festival `data` (via `page.route`); an old festival reads Automatique; then add the native `<select name="scene">` to the festival form and its zod/react-hook-form schema (`src/features/festival/`), writing data-model.md `Festival.scene` (omitted when Automatique), and "Scène : …" in card read mode; merge the form and card parts of contracts/ui.md into `specs/001-festival-calendar-ui/contracts/ui.md`.
 - [ ] T127 [US5] {sonnet} Review T126 (FR-027..FR-030, labels French, contract), gates, screenshots of the form at desktop and phone.
 
 ---

@@ -299,6 +299,21 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '13-edit-form')
   })
 
+  test('13b edit form scene', async ({ page }) => {
+    await openApp(page)
+    await openHellfest(page)
+    await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+    await dialog(page).getByLabel('Scène', { exact: true }).scrollIntoViewIfNeeded()
+    await shoot(page, '13b-edit-form-scene')
+  })
+
+  test('13c card scene line', async ({ page }) => {
+    await openApp(page)
+    await openHellfest(page)
+    await expect(dialog(page).getByText(/^Scène : /)).toBeVisible()
+    await shoot(page, '13c-card-scene-line')
+  })
+
   test('14 card attendee picker', async ({ page }) => {
     await pickLea(page)
     await shoot(page, '14-card-attendee-picker')

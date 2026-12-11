@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { formatDateRange } from '@/domain/dates'
+import { effectiveScene, SCENE_NAMES } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
 import { CardStage } from '@/features/festival/CardStage'
@@ -104,6 +105,8 @@ export function FestivalCard({
         {festival.musicStyle && <Row label="Style">{festival.musicStyle}</Row>}
         <Row label="Bénévoles recherchés">{yesNo(festival.volunteering)}</Row>
       </dl>
+
+      <p className="px-1 text-muted-foreground">Scène : {SCENE_NAMES[effectiveScene(festival)]}</p>
 
       {links.length > 0 && (
         <div className="flex flex-wrap gap-4 px-1">
