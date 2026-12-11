@@ -15,7 +15,7 @@ FullCalendar's month view pages by calendar month, and it has no documented
 ## Decision
 
 - Use FullCalendar 7 (`@fullcalendar/react` 7.1, plugins from its sub-paths `/daygrid` and `/interaction`, French locale, `temporal-polyfill` peer). The separate `@fullcalendar/daygrid` 6.x package must not be mixed in.
-- Render a `dayGrid` view over a long `visibleRange` (26 weeks back, 79 weeks ahead of the week of today) at natural height inside a scroll container sized to about 5 week rows.
+- Render a `dayGrid` view over a long `visibleRange` (26 weeks back, 79 weeks ahead of the week of today) at natural height inside a scroll container sized to about 4 week rows (3 on phone, feature 006).
 - Widen the range by 26 weeks when the user scrolls within 300 px of either end.
 - Scroll to the week of today on load and on "Aujourd'hui"; show the month of the top visible row in a sticky label.
 - Phone: tap a first day then a last day instead of a long-press drag (hint "Choisis le dernier jour").

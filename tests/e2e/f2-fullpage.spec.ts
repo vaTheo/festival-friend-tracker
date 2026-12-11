@@ -36,22 +36,28 @@ async function grid(page: Page): Promise<Grid> {
 }
 
 /** The app opened on the week of today, web fonts applied and rows refitted. */
-async function settledOnToday(page: Page) {
+async function settledOnToday(page: Page, testInfo: TestInfo) {
   await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
-  await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+  await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(targetWeeks(testInfo), 0)
   expect((await grid(page)).topWeek).toBe('2027-05-31')
 }
 
 const minRow = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 64 : 72)
+const maxRow = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 240 : 160)
+// FR-031: 4 week rows on desktop, 3 on phone.
+// Desktop at 1280×800 sits at the 160 px cap (4.09 weeks), hence the half-row tolerance where used.
+const targetWeeks = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 3 : 4)
 
 async function expectFullPage(page: Page, testInfo: TestInfo) {
   const g = await grid(page)
   expect(Math.abs(g.gap)).toBeLessThanOrEqual(1)
   expect(g.rowHeight).toBeGreaterThanOrEqual(minRow(testInfo) - 1)
-  expect(g.rowHeight).toBeLessThanOrEqual(161)
-  // Between the limits, 5 weeks fill the space; at a limit, the count follows.
-  if (g.rowHeight > minRow(testInfo) && g.rowHeight < 160) expect(g.weeks).toBeCloseTo(5, 1)
+  expect(g.rowHeight).toBeLessThanOrEqual(maxRow(testInfo) + 1)
+  // Between the limits, 4 weeks (3 on phone) fill the space; at a limit, the count follows.
+  if (g.rowHeight > minRow(testInfo) && g.rowHeight < maxRow(testInfo)) {
+    expect(g.weeks).toBeCloseTo(targetWeeks(testInfo), 1)
+  }
   await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeInViewport()
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -79,13 +85,13 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     // Given the calendar laid out, then the weekday header grows without the window changing (003 T019:
     // Bricolage Grotesque loads after the first layout and its line box is taller than the fallback's)
     // When the header is 20 px taller
-    // Then 5 weeks fill the space under the new header again and the week of today stays aligned on top
+    // Then 4 weeks (3 on phone) fill the space under the new header again and the week of today stays aligned on top
     await seed(page)
     await page.goto('/')
-    await settledOnToday(page)
+    await settledOnToday(page, testInfo)
     const before = await grid(page)
     await page.addStyleTag({ content: '[role=columnheader] { padding-block: 10px !important }' })
-    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(targetWeeks(testInfo), 0)
     await expectFullPage(page, testInfo)
     const g = await grid(page)
     expect(g.topWeek).toBe(before.topWeek)
@@ -98,12 +104,12 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     // Then the rows refit after each change, with no gap under the grid
     await seed(page, { data: emptyData, me: null })
     await page.goto('/')
-    await settledOnToday(page)
+    await settledOnToday(page, testInfo)
     const before = await grid(page)
     const style = await page.addStyleTag({ content: '[role=columnheader] { padding-block: 24px !important }' })
-    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(targetWeeks(testInfo), 0)
     await style.evaluate((el) => (el as Element).remove())
-    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(5, 1)
+    await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(targetWeeks(testInfo), 0)
     await expectFullPage(page, testInfo)
     await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
     const g = await grid(page)

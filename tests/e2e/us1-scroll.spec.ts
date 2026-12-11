@@ -41,7 +41,7 @@ async function wheelDown(page: Page, rows: number) {
 }
 
 test.describe('Story 1: rolling scroll calendar', () => {
-  test('opens on the week of today, highlighted, with about 5 weeks visible', async ({ page }) => {
+  test('opens on the week of today, highlighted, with about 4 weeks visible (3 on phone)', async ({ page }, testInfo) => {
     await seed(page, { data: emptyData, me: null })
     await page.goto('/')
     const calendar = page.getByTestId('calendar')
@@ -54,8 +54,10 @@ test.describe('Story 1: rolling scroll calendar', () => {
 
     const dates = await visibleDates(scroller(page))
     expect(dates[0]).toBe('2027-05-31')
-    expect(dates.length / 7).toBeGreaterThanOrEqual(4)
-    expect(dates.length / 7).toBeLessThanOrEqual(6)
+    // FR-031: 4 rows on desktop, 3 on phone, plus at most one partly visible row.
+    const target = testInfo.project.name === 'phone' ? 3 : 4
+    expect(dates.length / 7).toBeGreaterThanOrEqual(target)
+    expect(dates.length / 7).toBeLessThanOrEqual(target + 1)
     expectContinuousWeeks(dates)
 
     // First day of a month is labelled with the month name.
