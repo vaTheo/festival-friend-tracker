@@ -29,19 +29,21 @@ Drawn once, never moves, the same whoever comes. From the back to the front:
   dark terracotta caps with a sand rim, about one every 80 px (2 on 1 day, 4 on 3 days, 8 on
   7 days). They are low enough that a character standing on one keeps its head under the bars.
   They are the safe spots of chat perché.
-- Flowers at the back: a patch of 8 bright flowers between each pair of mushrooms, behind the
-  players.
+- Flowers at the back: a patch of 8 bright flowers between each pair of mushrooms and one at
+  each end of the row, behind the players.
 - The sides, outside the play area: dense meadow life on an olive patch (trees, bushes, small
   dome tents, blankets, small mushrooms, grass tufts, reeds), and in front of it big flower
   beds of 10 flowers, about one every 40 px. On 1 day there is no free side: a small bed sits
   in each front corner of the meadow instead.
 - Meadow flowers are pink, blue, violet and orange. Yellow and white were left out: they
   vanish on the sand-coloured ground.
-- The kite post at the back left (at the back right on 1 day).
+- The kite post at the back left (at the back right on 1 day, so the kite stays over the edge
+  and not over the heads).
 - The bank: a sand line, and along it a low fringe of tiny daisies and pompoms (pink, blue,
   violet, orange, white) every 35 px. They are too low to reach the feet of the front row.
-- The lake across the whole front, about 17 px tall, with rocks in both front corners, reeds at
-  the ends of the bank (more reeds and a rock on wide stages) and grass tufts on the bank.
+- The lake across the whole front, about 20 px tall, with rocks in both front corners and reeds
+  on the bank at the two ends of the play area, never inside it (more reeds and a rock near
+  the corners on 3 and 7 days).
 - Water lilies on the lake: two or three flat green pads with a pink or white flower, every
   60 px, on two rows.
 - The jetty on the right: planks over the lake, two posts at its end, a small coral flag on a
@@ -70,15 +72,16 @@ Three. Frozen when nobody comes (drawn into the still picture).
   then a "!" and a shiver. Then it spins with a long magenta ribbon, and waves.
 - **Two** (a loop of about 18 s). Frisbee back and forth: two plain throws; a high lob, the
   other sprints, jumps and catches it (a heart); a throw too high that lands behind the
-  catcher (a "?"), who fetches it sheepishly while the thrower laughs and claps. Then they walk
-  to the middle for rock-paper-scissors: fists pump three times, the two signs pop over the
-  heads, the winner spins hopping and waves, the loser flops on its back, legs kicking (a
-  "!"). They get up and walk back to their places.
+  catcher (a "?"), who fetches it sheepishly while the thrower laughs and claps; two more plain
+  throws. Then one drops the frisbee on the grass and they walk to the middle for
+  rock-paper-scissors: fists pump three times, the two signs pop over the heads, the winner
+  spins hopping and waves, the loser flops on its back, legs kicking (a "!"). It gets up, they
+  walk back to their places and the frisbee is picked up again.
 - **Three to five.** Chat perché. "It" wears a white "!", stamps, then chases one friend along a
   curve with a dodge. The tag lands every 2.7 s: the tagged one squashes, becomes "it", the
-  old "it" hops. Meanwhile, on every other round, each other friend runs to a free mushroom
-  near it, jumps on it (safe!), waves and sways at "it" from up there, then jumps down for the
-  next round. The rest dance with their arms up.
+  old "it" hops. Meanwhile the other friends run to new spots. In each round about half of them,
+  taking turns, run to a free mushroom near them instead, jump on it (safe!), wave and sway at
+  "it" from up there, then jump down for the next round. The rest dance with their arms up.
 - **Six and more, 3 and 7 days.** "1, 2, 3, soleil" (19 s), then limbo, then back, joined by a
   walk. Roles change each loop.
   - Soleil: the caller stands at the back against the counting tree, its back to everyone,
@@ -98,11 +101,12 @@ Three. Frozen when nobody comes (drawn into the still picture).
 ## Click on a character
 
 - **Alone.** It hops under a "!", looks left and right under a "?", chases its own tail in a
-  tight double loop, shakes, flops on its side with its legs kicking under a "?", gets up,
-  waves and goes back to its game. About 5 s.
+  tight double loop, shakes under a "!", flops on its back (seen from the side) with its legs
+  kicking under a "?", gets up, waves and walks back to its game. About 5 s.
 - **Two or more.** The clicked one hops under a "!" and becomes "it". The nearest friend runs
   away and dodges; it is tagged after 3 s (a heart over it), both laugh and bounce, then
-  everyone walks back to the game. With three or more, each other friend near a free mushroom
+  everyone walks back to the game. With three or more, each other friend with a free mushroom
+  within about 75 px
   runs and jumps on it and taunts from there; the rest run to their side of the field, spread
   in three rows so they never heap, and clap. Someone standing on a mushroom when clicked
   jumps down first. The frisbee falls and the limbo pole lies on the ground during the chase;
@@ -114,12 +118,14 @@ Three. Frozen when nobody comes (drawn into the still picture).
 ## Arriving and leaving
 
 - **Someone joins.** The newcomer comes from beyond the nearest side of the stage and jogs in,
-  waving, in at least 2 s (up to about 4 s on 7 days). It shows no game mark until it
+  waving, in at least 2 s (up to about 5 s on 7 days). It shows no game mark until it
   arrives. The others walk from their old places to their new ones in 2 s, turning to it and
   waving.
+- **The first one comes.** It walks in alone with its wand; its bubbles start only when it
+  has arrived, so no bubble floats over the empty meadow before it.
 - **Someone leaves, from anywhere in the group.** It waves for a moment at its place, facing
   the group, then walks off the nearest side, still waving, moving to the open strip in front
-  of the side decor so it is never hidden. About 2 s on 3 days, up to 5 s on 7 days. The others
+  of the side decor so it is never hidden. About 2 to 3 s on 3 days, up to 5 s on 7 days. The others
   close the gap by walking to their new places in 2 s, turning to it and waving.
 - **The last one leaves.** The same goodbye, done in about 2.4 s. Then the meadow is fully
   still again.
@@ -138,7 +144,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - A white limbo pole held between two hands.
 - Signs over the heads for rock-paper-scissors: a round for rock, a square for paper, a V for
   scissors, white with a dark outline. Hands are too small to read.
-- White "!" and "?" marks, a coral heart.
+- White "!" and "?" marks, a coral heart with a dark outline (without it, it vanished on the
+  pink sky).
 - Hats: none, a bandana or a crown. No top hats: in a crowd they hide the heads behind.
 
 ## Staging notes
@@ -192,6 +199,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 | Click, alone | 1 | click on 0 at 4; t 4.2, 6.3, 7.6 (the flop) |
 | Click, group | 8 | click on 3 at 6; t 6.3, 7.6 (chase and perches), 9 |
 | Join | 3 | was 2 at 4; t 4.6, 5.4 |
+| First one comes | 1 | was 0 at 4; t 5.2 (walks in, no bubbles yet), 7.5 (bubbles) |
+| Tag with the heart | 2 | click on 1 at 4; t 7.2 |
 | Click during a join | 3 | click on 0 at 3.5, was 2 at 4; t 4.6, 6.0, 7.3 (tag, heart) |
 | Goodbye from the middle | 3 | leave 1 at 4; t 4.3, 5.0, 5.8 |
 | Last goodbye | 0 | leave 0 at 4; t 4.3, 5.0, 5.8; still again at 7 |
@@ -211,9 +220,16 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   back to the game.
 - A goodbye on 7 days from the middle is a long walk (up to 5 s); the last goodbye must fit
   in 2.4 s, so on 7 days it is a fast jog.
+- A frisbee thrown to a newcomer who is still walking in flies to the edge of the stage; for
+  the first instant it can hang in the air at the edge before the newcomer shows.
+- A newcomer on 7 days walks in at its game depth and can pass behind the side bushes for a
+  moment.
+- A click with 12 people on 1 day is a heap: the chase and the perches are hard to follow.
+- On 1 day the kite still flies at head height, at the right edge.
 
 **Cost.** Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
-characters and props 26, moving parts 3); 38 to 39 at 12.
+characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
+outline).
 
 ## Change log
 
@@ -224,3 +240,11 @@ characters and props 26, moving parts 3); 38 to 39 at 12.
   The soleil caller counts against a tree with its back to us. On 7 days the two group games
   are played at the two ends. Goodbyes for anyone, the last one included. A click reaction
   survives a join or a leave. Newcomers walk in from beyond the edge. Bigger bubbles.
+- 2026-12-11: checked by a second reader against the frames and the code. The first person to
+  come now starts the bubbles when it arrives (bubbles floated over the empty meadow before).
+  The heart has a dark outline. The reeds on the bank moved to the ends of the play area (on 7
+  days they hid feet). On 1 day the kite flies over the right edge. Description corrected: back
+  flower patches at both ends, no grass tufts on the bank, the lake about 20 px, two more plain
+  throws and the dropped frisbee before rock-paper-scissors, half of the bystanders perch in
+  turns, the alone click shakes under a "!", goodbyes take 2 to 3 s on 3 days, newcomers up to
+  5 s on 7 days.
