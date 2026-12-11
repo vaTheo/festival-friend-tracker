@@ -16,7 +16,7 @@ React so unit tests run fast; the UI is grouped by feature.
   - `golden-hour.ts`: the Golden Hour colour constants, `CSS_TOKENS` (CSS token → hex, drift-tested against `index.css`) and the canvas-only palettes (`STAGE_SKIES` per background kind, water, outfits, skin, hair, pants, scene decor).
   - `contrast.ts`: WCAG `luminance`, `contrast` and `pickText` (ink, white or none on given stops).
   - `bar-colors.ts`: `BAR_PAIRS` (10 wristband gradient pairs from the Golden Hour constants) and `barColors(festivalId)` (pair `fnv1a(id) % 10`, text ink or white).
-  - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and gags; never `Math.random` for visuals, so a festival looks the same on every load.
+  - `seed.ts`: seeded randomness (`fnv1a`, `mulberry32`, `pick`, `range`, `shuffle`) for bars, scenes and clicks; never `Math.random` for visuals, so a festival looks the same on every load.
   - `stage-layout.ts`: where scenes go, from measured boxes. `coveredDays` (days inside a festival, also used to drop the weekend tint), `weekIndex` (segment number of a week row for a festival), `stageSpans` (per row, the widest run of cells a festival's bars own, dropped under 40 × 56 px, `MIN_DECOR_WIDTH`), `widthClass` and `castSegment` (the one segment that carries the cast, at least `MIN_CAST_WIDTH` 90 px).
   - `document.ts`: whole-document helpers shared by the store and the sync merge: `cleanAttendance`, `sameRecord` and `shareUnchanged` (T092 structural sharing).
 - `sync/` (feature 004, pure: no React, no `localStorage`; see [Sync Client](065-sync-client.md)):

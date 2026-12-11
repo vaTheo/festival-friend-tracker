@@ -162,6 +162,14 @@ const fireObservers = () => observers.forEach((callback) => callback())
 
 const live = (time: number) => () => time
 
+/** jsdom has no WebGL: one stand-in context per canvas, as a browser returns the same one each call. */
+const contexts = new WeakMap<HTMLCanvasElement, RenderingContext>()
+function contextOf(this: HTMLCanvasElement, kind: string): RenderingContext | null {
+  if (kind !== 'webgl2') return null
+  if (!contexts.has(this)) contexts.set(this, { canvas: this } as unknown as WebGL2RenderingContext)
+  return contexts.get(this) ?? null
+}
+
 beforeEach(() => {
   gl.sizes = []
   gl.renders = []
@@ -172,6 +180,7 @@ beforeEach(() => {
   gl.maxSamples = 4
   observers.length = 0
   vi.stubGlobal('ResizeObserver', ManualObserver)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(contextOf)
 })
 
 afterEach(() => {
@@ -192,6 +201,25 @@ describe('stage renderer quality floor (R6)', () => {
     expect(gl.options[0]).toMatchObject({ antialias: true, alpha: true })
     createStageRenderer(attached(), { antialias: false }).dispose()
     expect(gl.options[1]).toMatchObject({ antialias: false })
+  })
+
+  // Given a browser where WebGL2 is blocked (the e2e default since T108)
+  // When the renderer is created
+  // Then it throws before three runs, so three logs no console error (the overlay shows unsupported)
+  test('no WebGL2 context throws before three', () => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null)
+    expect(() => createStageRenderer(attached())).toThrow(/WebGL2/)
+    expect(gl.options).toHaveLength(0)
+  })
+
+  // Given a renderer asked without antialiasing
+  // When it is created
+  // Then three gets the context made with the renderer's own attributes
+  test('three gets the context created with the renderer attributes', () => {
+    const canvas = attached()
+    createStageRenderer(canvas, { antialias: false }).dispose()
+    expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith('webgl2', expect.objectContaining({ alpha: true, antialias: false, powerPreference: 'low-power' }))
+    expect(gl.options[0].context).toBe(canvas.getContext('webgl2'))
   })
 
   // Given a GPU with at most 2 samples

@@ -87,8 +87,8 @@ const SCENARIOS: Partial<Record<SceneKey, Scenario>> = { 'dance-circle': danceCi
 
 const scenarioOf = (key: SceneKey): Scenario => SCENARIOS[key] ?? danceCircle
 
-/** Scene seconds now, on the clock every stage shares (R9). */
-const sceneNow = () => performance.now() / 1000
+/** Scene seconds now, quantised to the ambient beat the frames are drawn on (R9): a change never sits between beats. */
+const sceneNow = () => beatTime(performance.now(), AMBIENT_FPS)
 
 const stageKey = ({ box }: SceneStage) => `${box.festivalId}:${box.segment}`
 

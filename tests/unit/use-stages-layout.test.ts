@@ -94,6 +94,7 @@ describe('useStages publishing', () => {
     measure.next = gridAt(100)
   })
   afterEach(() => {
+    vi.useRealTimers()
     document.body.innerHTML = ''
   })
 
@@ -225,5 +226,42 @@ describe('useStages publishing', () => {
     const calls = onLayout.mock.calls as [StagesLayout][]
     expect(calls).toHaveLength(2)
     expect(calls[1][0].stages[0].cast).toBe(calls[0][0].stages[0].cast)
+  })
+
+  // Given a calendar measured at 23:59 the day before the festival (ambiance "before")
+  // When midnight passes and the grid is measured again, with no data edit
+  // Then the stage takes the "during" ambiance: today is read per pass, not per data change
+  test('a pass after midnight uses the new day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 5, 14, 23, 59))
+    // One input for every render: a new array would re-derive and hide the bug.
+    const input = { festivals: [festival], people: [], attendance: [], onLayout: vi.fn() }
+    const ref = { current: scroller }
+    renderHook(() => useStages(ref, input, true))
+    await frame()
+    vi.setSystemTime(new Date(2027, 5, 15, 0, 1))
+    markStagesDirty(scroller)
+    await frame()
+    const calls = input.onLayout.mock.calls as [StagesLayout][]
+    expect(calls.map(([{ stages }]) => stages[0].ambiance)).toEqual(['before', 'during'])
+  })
+
+  // Given a calendar left open at 23:59 the day before the festival, nobody touching it
+  // When the clock reaches midnight (no scroll, no edit, no mutation)
+  // Then the stages are measured again on their own and the ambiance turns to "during"
+  test('midnight re-measures the stages by itself', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date(2027, 5, 14, 23, 59))
+    // One input for every render: a new array would re-derive and hide the bug.
+    const input = { festivals: [festival], people: [], attendance: [], onLayout: vi.fn() }
+    const ref = { current: scroller }
+    renderHook(() => useStages(ref, input, true))
+    await frame()
+    await act(async () => {
+      vi.advanceTimersByTime(2 * 60_000)
+    })
+    await frame()
+    const calls = input.onLayout.mock.calls as [StagesLayout][]
+    expect(calls.map(([{ stages }]) => stages[0].ambiance)).toEqual(['before', 'during'])
   })
 })

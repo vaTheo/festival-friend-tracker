@@ -105,7 +105,7 @@ export function clickPhase(clicks: readonly TimedClick[], id: string, time: numb
   return u >= 0 && u < 1 ? u : null
 }
 
-/** How many times `id` was clicked up to `time` (for gags that escalate). */
+/** How many times `id` was clicked up to `time` (for click reactions that escalate). */
 export function clickCount(clicks: readonly TimedClick[], id: string, time: number): number {
   let n = 0
   for (const c of clicks) if (c.id === id && c.time <= time) n++

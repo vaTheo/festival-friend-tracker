@@ -160,7 +160,12 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const governor = createGovernor()
   // Smooth edges on the characters and moving parts (FR-034, owner D69); the stills get theirs from
   // their multisampled paint.
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: opts.antialias !== false, powerPreference: 'low-power' })
+  const attributes = { alpha: true, antialias: opts.antialias !== false, powerPreference: 'low-power' } as const
+  // Three's own defaults for the rest. Created here so a blocked WebGL2 throws before three, which
+  // would log a console.error first (noise in every WebGL-off e2e run, hiding real errors).
+  const context = canvas.getContext('webgl2', { ...attributes, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false })
+  if (!context) throw new Error('WebGL2 unavailable')
+  const renderer = new THREE.WebGLRenderer({ canvas, context, ...attributes })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
   renderer.setClearColor(SCENE_CLEAR, 0)
   renderer.autoClear = false
@@ -250,8 +255,8 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     }
   }
 
-  /** Draws one visible stage in the current viewport; true when its live part was rendered. */
   let paintsLeft = 0
+  /** Draws one visible stage in the current viewport; true when its live part was rendered. */
   const drawStage = (item: DrawItem, time: number | null): boolean => {
     const { view, stillTime } = item
     const frozen = time === null

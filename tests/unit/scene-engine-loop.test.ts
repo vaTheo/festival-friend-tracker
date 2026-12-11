@@ -238,6 +238,21 @@ describe('scene engine draws', () => {
     e.dispose()
   })
 
+  // Given a stage with Anna, at 1050 ms (between two 12 fps beats)
+  // When Ben comes
+  // Then the change is stamped on the beat holding that time, the clock the frames are drawn on (R9)
+  test('a cast change time sits on the ambient beat', () => {
+    const { engine: e } = engine()
+    e.setStages([stage({ cast: [ANNA] })], 40)
+    const setCast = vi.spyOn(fake.draws[0].items[0].view as LivingStage, 'setCast')
+    now = 1050
+    e.setStages([stage({ cast: [ANNA, BEN] })], 40)
+    const time = setCast.mock.calls[0][1]
+    expect(onBeat(time, AMBIENT_FPS)).toBe(true)
+    expect(time).toBeCloseTo(1, 9)
+    e.dispose()
+  })
+
   // Given a stage that carries the cast
   // When the cast moves to another segment (castHere false here)
   // Then the stage is built again with the new flag

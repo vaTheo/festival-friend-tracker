@@ -67,7 +67,6 @@ interface Derived {
   startDates: Map<string, IsoDate>
   /** Festival id → cast, filled on first use by a visible stage. */
   casts: Map<string, readonly CastMember[]>
-  today: IsoDate
 }
 
 /** Identifies a stage across layouts, as the engine and the markers do. */
@@ -78,8 +77,12 @@ function derive({ festivals }: StagesInput): Derived {
     byId: new Map(festivals.map((f) => [f.id, f])),
     startDates: new Map(festivals.map((f) => [f.id, f.startDate])),
     casts: new Map(),
-    today: toIsoDate(new Date()),
   }
+}
+
+/** Milliseconds from `now` to the next local midnight, when ambiances and cast segments can change. */
+function msToMidnight(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()
 }
 
 const sameCast = (a: readonly CastMember[], b: readonly CastMember[]) =>
@@ -132,7 +135,9 @@ export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
 
 function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derived, shown: Map<string, readonly CastMember[]>): StagesLayout {
   const { cells, segments, barBottoms, viewTop } = measureGrid(scroller)
-  const { byId, startDates, today } = derived
+  const { byId, startDates } = derived
+  // Read per pass, not per data change: a calendar left open past midnight takes the new day.
+  const today = toIsoDate(new Date())
   // The moving festival's preview still owns its cells (no other scene slides under it), unstaged.
   const hidden = scroller.dataset.stagesHidden
   const spans = stageSpans(cells, segments, startDates).filter((box) => byId.has(box.festivalId) && box.festivalId !== hidden)
@@ -203,10 +208,18 @@ export function useStages(
     // Range growth, drag preview, "+N" and `--row-height` changes (style on the scroller itself).
     const mutations = new MutationObserver(dirty)
     mutations.observe(scroller, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
+    // An untouched calendar still turns "before" into "during" at midnight (FR-023).
+    let midnight = 0
+    const atMidnight = () => {
+      dirty()
+      midnight = window.setTimeout(atMidnight, msToMidnight(new Date()))
+    }
+    midnight = window.setTimeout(atMidnight, msToMidnight(new Date()))
     dirty()
     return () => {
       markDirty.current = () => {}
       cancelAnimationFrame(frame)
+      clearTimeout(midnight)
       scroller.removeEventListener('scroll', dirty)
       scroller.removeEventListener(STAGES_DIRTY, dirty)
       resize?.disconnect()

@@ -159,16 +159,27 @@ describe('layout', () => {
     expect(log.backdrops[0].rng('trees')()).not.toBe(a.rng('trees')())
   })
 
-  test('the same size again is a no-op; a new size rebuilds everything and forgets the change', () => {
+  // FR-014: same people, time and clicks give the same picture, so a resize mid walk-in keeps the walk.
+  test('the same size again is a no-op; a new size rebuilds everything and keeps the change', () => {
     const { living, log } = stage([ANNA])
     living.setCast([ANNA, BEN], 3)
     living.layout({ ...SIZE })
     expect(log.backdrops).toHaveLength(1)
     living.layout({ ...SIZE, width: 900 })
     expect(log.backdrops).toHaveLength(2)
-    expect(log.builds.at(-1)?.change).toBeNull()
+    expect(log.builds.at(-1)?.change).toMatchObject({ joined: ['p-ben'], at: 3 })
     expect(log.builds.at(-1)?.bounds.widthClass).toBe('wide')
     expect(living.stillDirty).toBe(true)
+  })
+
+  test('a row-height change during a farewell keeps the leaver until the farewell ends', () => {
+    const { living, log } = stage([ANNA, BEN])
+    living.setCast([ANNA], 10)
+    living.layout({ ...SIZE, height: 160, freeHeight: 90 })
+    expect(log.builds.at(-1)?.leavers.map((p) => p.personId)).toEqual(['p-ben'])
+    expect(living.status(10 + FAREWELL_S - 0.5)).toMatchObject({ leavers: 1, walking: 'out' })
+    living.pose(10 + FAREWELL_S + 0.01)
+    expect(log.leavers[0].root.visible).toBe(false)
   })
 
   test('more than MAX_ACCENTS accents or a wrong character count throws', () => {

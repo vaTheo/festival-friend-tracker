@@ -465,8 +465,8 @@ async function loadSample(page: Page): Promise<{ sample: LoadSample; stuck?: unk
 
 // Governor live (not pinned): how long a fresh page takes to draw its scenes, and how long they stay
 // animated at full detail before the governor steps down (null: still running after GOVERNOR_MS).
-// Since T090 nothing is hovered here, so the scenes also turn still when the ~2.5 s intro ends: a
-// `readyToStillMs` of null with `data-scene-state` still means the intro ended before any step down.
+// Nothing is hovered here: since T108 every stage with friends moves on the 12 fps ambient beat (30
+// only under hover), so the canvas stays running and a null `readyToStillMs` means no step down.
 // One test per sample: page.clock belongs to the context, so a second page of the same context would
 // get the fake `performance` before the bench could keep the real one.
 for (let i = 1; i <= LOAD_SAMPLES; i++) {

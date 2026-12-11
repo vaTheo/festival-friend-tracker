@@ -75,7 +75,7 @@ export interface LivingStage {
   readonly characters: readonly Character[]
   /** The still picture no longer matches `still`: paint it before the next blit. */
   readonly stillDirty: boolean
-  /** Fits to `size` (CSS px); a new size rebuilds everything and forgets the running change. */
+  /** Fits to `size` (CSS px); a new size rebuilds everything and keeps the running change. */
   layout(size: StageSize): void
   /** New cast at scene time `time`: only the cast is rebuilt. `instant` (reduced motion): no walk, no farewell. */
   setCast(cast: readonly CastMember[], time: number, instant?: boolean): void
@@ -202,7 +202,7 @@ class Living implements LivingStage {
     const last = this.size
     if (last && last.width === size.width && last.height === size.height && last.freeHeight === size.freeHeight) return
     this.size = { ...size }
-    this.change = null
+    // The change is kept: a resize mid walk-in or farewell replays the same instant (FR-014).
     const frame = this.background.fit(size)
     const width = this.camera.right - this.camera.left
     this.water?.layout(frame, WATER_FAR, (SUN_X - 0.5) * width)
