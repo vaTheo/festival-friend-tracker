@@ -6,7 +6,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { pickScene, SCENE_KEYS, SCENE_NAMES, type SceneKey } from '@/domain/scene-pick'
+import { isSceneKey, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
 import { festivalFormSchema, type FestivalFormInput, type FestivalFormValues } from '@/domain/schema'
 import type { Festival, Person } from '@/domain/types'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
@@ -151,7 +151,7 @@ export function FestivalForm({
                   name="scene"
                   className={`${FIELD} w-full border border-input px-2.5 text-base md:text-sm`}
                   value={field.value ?? ''}
-                  onChange={(e) => field.onChange(e.target.value === '' ? undefined : (e.target.value as SceneKey))}
+                  onChange={(e) => field.onChange(isSceneKey(e.target.value) ? e.target.value : undefined)}
                   onBlur={field.onBlur}
                   ref={field.ref}
                 >

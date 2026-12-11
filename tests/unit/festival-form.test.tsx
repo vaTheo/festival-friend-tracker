@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { FestivalFormValues } from '@/domain/schema'
@@ -34,7 +34,7 @@ beforeEach(() => {
   return () => vi.unstubAllGlobals()
 })
 
-async function submitEdit(edited: Festival): Promise<FestivalFormValues> {
+function renderForm(edited: Festival) {
   const onSubmit = vi.fn<(values: FestivalFormValues, attendeeIds: string[]) => void>()
   render(
     <FestivalForm
@@ -46,9 +46,17 @@ async function submitEdit(edited: Festival): Promise<FestivalFormValues> {
       onManagePeople={() => {}}
     />,
   )
+  return onSubmit
+}
+
+async function save(onSubmit: ReturnType<typeof renderForm>): Promise<FestivalFormValues> {
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
   return onSubmit.mock.calls[0][0]
+}
+
+async function submitEdit(edited: Festival): Promise<FestivalFormValues> {
+  return save(renderForm(edited))
 }
 
 // Feature 006 (R14): `updateFestival` rebuilds the record from the form values, so a scene chosen
@@ -67,5 +75,33 @@ describe('festival edit form and Festival.scene', () => {
   test('an Automatique festival submits no scene', async () => {
     expect(festivalToForm(festival)).not.toHaveProperty('scene')
     expect((await submitEdit(festival)).scene).toBeUndefined()
+  })
+})
+
+// FR-027: the first option names the FR-028 pick for the fields as they stand; faster than f6-scene-choice.
+describe('festival form scene select', () => {
+  // Given a four-day festival without scene words
+  // When notes gain "lac"
+  // Then the Automatique option follows the pick (Le festival vivant, then La baignade)
+  test('the Automatique label follows the fields', async () => {
+    renderForm(festival)
+    const select = screen.getByRole('combobox', { name: 'Scène' })
+    expect(within(select).getAllByRole('option')[0]).toHaveTextContent('Automatique (Le festival vivant)')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Informations supplémentaires' }), 'au bord du lac')
+    expect(within(select).getAllByRole('option')[0]).toHaveTextContent('Automatique (La baignade)')
+  })
+
+  // Given a festival with a chosen scene
+  // When La parade is chosen, then Automatique again
+  // Then the submitted scene is the key, then absent
+  test('choosing a scene submits its key, Automatique submits none', async () => {
+    const onSubmit = renderForm({ ...festival, scene: 'swim' })
+    const select = screen.getByRole('combobox', { name: 'Scène' })
+    await userEvent.selectOptions(select, 'La parade')
+    expect((await save(onSubmit)).scene).toBe('parade')
+    await userEvent.selectOptions(select, 'Automatique (Le festival vivant)')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2))
+    expect(onSubmit.mock.calls[1][0].scene).toBeUndefined()
   })
 })

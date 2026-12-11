@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { effectiveScene, isPsyStyle, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
+import { effectiveScene, isPsyStyle, isSceneKey, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
 import type { PickInput } from '@/domain/scene-pick'
 
 function festival(over: Partial<PickInput> = {}): PickInput {
@@ -23,6 +23,13 @@ describe('SCENE_KEYS and SCENE_NAMES', () => {
       'Le cercle', 'Le spin jam', 'Le camp', 'La récré', 'Le festival vivant', 'La baignade', 'La parade',
     ])
   })
+})
+
+describe('isSceneKey', () => {
+  // Given the value of the form's scene select
+  // Then only the seven keys narrow to SceneKey; '' (Automatique) and unknown values do not
+  test.each(SCENE_KEYS)('%s is a scene key', (key) => expect(isSceneKey(key)).toBe(true))
+  test.each(['', 'Automatique', 'Swim', 'disco'])('"%s" is not a scene key', (value) => expect(isSceneKey(value)).toBe(false))
 })
 
 describe('pickScene rules (FR-028)', () => {

@@ -11,6 +11,9 @@ export const SCENE_KEYS = [
 
 export type SceneKey = (typeof SCENE_KEYS)[number]
 
+/** Narrows a raw value (the form select, '' for Automatique) to a scene key without a cast. */
+export const isSceneKey = (value: string): value is SceneKey => (SCENE_KEYS as readonly string[]).includes(value)
+
 export const SCENE_NAMES: Record<SceneKey, string> = {
   'dance-circle': 'Le cercle',
   'spin-jam': 'Le spin jam',
