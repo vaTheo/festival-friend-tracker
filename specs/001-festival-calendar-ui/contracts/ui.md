@@ -29,7 +29,7 @@ Feature 004 (multi-device sync, [delta](../../004-multi-device-sync/contracts/ui
 
 ## Festival scenes (features 003 and 006, desktop `min-width: 768px`)
 
-Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene element is in the accessibility tree; pointer input (click, range selection, drag, stretch, "+N") always reaches the calendar; nothing is drawn above the weekday header or outside the scroller box.
+Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene element is in the accessibility tree; pointer input (click, range selection, drag, stretch, "+N") reaches the calendar everywhere except on a character (feature 006, below); nothing is drawn above the weekday header or outside the scroller box.
 
 - `<div data-testid="scene-overlay" aria-hidden="true">`: always present on the calendar at every width; always carries `data-scene-state` and `data-scenes-ready`, whether a canvas exists or not.
 - `<canvas data-testid="scene-canvas" aria-hidden="true" role="presentation">` (`pointer-events: none`): the one WebGL overlay, with the same `data-scene-state` and `data-scenes-ready` as the root plus `data-scene-detail` = `0` | `2` (governor level; level `1` removed by feature 006). Absent before load, below 768 px and when WebGL is unsupported.
@@ -45,6 +45,8 @@ Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene
   - `data-reaction` = person id while that character's click reaction plays, absent otherwise;
   - `data-stage-active` = `"true"` while the stage animates, absent otherwise.
   - Removed by feature 006: `data-scene-kind`, `data-gag-at`, `data-gag`, `data-jump`.
+- Click or tap on a character (feature 006): a press whose point falls in a drawn character's head + torso box, under the bar band and not on a bar, button or link, is consumed (no festival opened, no day selected, no drag started; native scroll kept) and plays that character's reaction (`data-reaction`; none under reduced motion); the latest click wins. Any other press reaches the calendar exactly as above.
+- Test hook (feature 006, automation only: `navigator.webdriver`): the calendar canvas's `__fftSceneInfo` function also carries `pick(x, y)` → `{ festivalId, personId }` or `null`, and `heads()` → the client-pixel head points `{ festivalId, personId, x, y }` of the characters a click would hit now, so e2e clicks a character without reading pixels.
 - Motion (feature 006): a stage with at least one person coming animates on the shared 12 pictures-a-second beat, hovered or not; a stage with nobody (or a decor-only segment) is a still picture, even under the mouse. The stage under the mouse (passive pointer listeners on the scroller; clicks and drags are untouched) wakes to 30 pictures a second in ~0.3 s and eases back in ~0.5 s on leave. A person who joins walks in, a person who leaves waves and walks off within ~2 s (instant under reduced motion).
 - Below 768 px: overlay root with `data-scene-state="off"` and `data-scenes-ready="true"`, no canvas, no stage marker, the `scene-engine` chunk (and `three`) not requested.
 - Paint order: the calendar view, cells of staged days and the scroller are transparent so the canvas shows; the sticky weekday header and the "+N" popover stay opaque.

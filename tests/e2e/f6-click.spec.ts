@@ -1,0 +1,192 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { AppData, Festival } from '../../src/domain/types'
+import { festival as festivalOf, people, seed, stamp } from './fixtures'
+import { driveUntil, sceneHeads, scenePick, sceneStages, type Point, type SceneHead } from './helpers'
+
+// 006 T120 (US3, FR-019 to FR-021, research R10): a click or tap on a character is claimed by the
+// overlay (its reaction plays, the calendar gets nothing); anywhere else the calendar behaves as in
+// 001-003. Characters are found through the calendar canvas hook `__fftSceneInfo.heads()` (webdriver
+// only, contracts/ui.md), never from pixels. Motion allowed on the paused clock: a character stays
+// where `heads()` saw it until the test moves the clock.
+
+test.use({ reducedMotion: 'no-preference' })
+
+const dialog = (page: Page) => page.getByRole('dialog')
+
+/** Mon 7 to Fri 11 June 2027: on the second week row shown at load (1 June). */
+const clickFest: Festival = { ...festivalOf({ id: 'f-click', name: 'Fête des clics', startDate: '2027-06-07', endDate: '2027-06-11' }), scene: 'dance-circle' }
+
+function clickData(coming: readonly { id: string }[]): AppData {
+  return {
+    version: 3,
+    people: [people.theo, people.lea, people.sam],
+    festivals: [clickFest],
+    attendance: coming.map((p) => ({ festivalId: clickFest.id, personId: p.id, updatedAt: stamp })),
+  }
+}
+
+async function headOf(page: Page, personId: string): Promise<SceneHead> {
+  const head = (await sceneHeads(page)).find((h) => h.personId === personId)
+  if (!head) throw new Error(`no head drawn for ${personId}`)
+  return head
+}
+
+/** `data-reaction` of the festival's cast stage. */
+async function reaction(page: Page): Promise<string | null> {
+  return (await sceneStages(page)).find((s) => s.festivalId === clickFest.id && s.cast)?.reaction ?? null
+}
+
+/** Opens the calendar with `coming` on the stage and waits until their characters are drawn. */
+async function openStage(page: Page, coming: readonly { id: string }[]) {
+  await seed(page, { clock: 'install', webgl: true, data: clickData(coming) })
+  await page.goto('/')
+  await driveUntil(page, async () => (await sceneStages(page)).find((s) => s.festivalId === clickFest.id && s.cast)?.active ?? false, true)
+  await driveUntil(page, async () => (await sceneHeads(page)).length, coming.length)
+}
+
+/**
+ * A point of the cast stage's free area (under the bars, inside one day cell) that hits no
+ * character, with the date of its cell.
+ */
+async function missOnStage(page: Page): Promise<Point & { date: string }> {
+  const stage = (await sceneStages(page)).find((s) => s.festivalId === clickFest.id && s.cast)!
+  const { x, y, width, height } = stage.box
+  for (const fx of [0.1, 0.9, 0.3, 0.7, 0.5]) {
+    for (const fy of [0.92, 0.75]) {
+      const at = { x: x + width * fx, y: y + height * fy }
+      if ((await scenePick(page, at)) !== null) continue
+      const date = await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[role=cell][data-date]')?.dataset.date ?? null,
+        at,
+      )
+      if (date) return { ...at, date }
+    }
+  }
+  throw new Error('every probed point of the stage hits a character')
+}
+
+function skipUnlessDesktop(projectName: string) {
+  test.skip(projectName !== 'desktop', 'scenes run from 768 px until US6 (T129 moves these to the phone)')
+}
+
+test.describe('click on a character (desktop)', () => {
+  test.beforeEach(({}, testInfo) => skipUnlessDesktop(testInfo.project.name))
+
+  // Given Léa alone on the Fête des clics stage
+  // When the user clicks her head
+  // Then her reaction plays (data-reaction = her id) and nothing opens: no card, no add form
+  test('clicking a character plays its reaction and opens nothing', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    expect(await scenePick(page, lea)).toEqual({ festivalId: clickFest.id, personId: people.lea.id })
+
+    await page.mouse.click(lea.x, lea.y)
+    await driveUntil(page, () => reaction(page), people.lea.id)
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+  // Given Léa alone on the stage
+  // When the user presses on her and drags to the next day
+  // Then no day range is selected: the press belongs to the character
+  test('a drag that starts on a character selects no days', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.move(lea.x, lea.y)
+    await page.mouse.down()
+    await page.mouse.move(lea.x + 120, lea.y, { steps: 3 })
+    await page.mouse.up()
+    await driveUntil(page, () => reaction(page), people.lea.id)
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+  // Given Léa and Sam on the stage
+  // When the user clicks Léa, then Sam while Léa's reaction plays
+  // Then the latest click wins: the stage reacts for Sam
+  test('a second click on another character wins', async ({ page }) => {
+    await openStage(page, [people.lea, people.sam])
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.click(lea.x, lea.y)
+    await driveUntil(page, () => reaction(page), people.lea.id)
+
+    const sam = await headOf(page, people.sam.id)
+    await page.mouse.click(sam.x, sam.y)
+    await driveUntil(page, () => reaction(page), people.sam.id)
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+  // Given Léa on the stage
+  // When the user clicks a spot of the stage no character covers
+  // Then the calendar gets it as before: that day is selected and the add form opens with it
+  test('a click elsewhere on the stage selects the day as before', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const miss = await missOnStage(page)
+    await page.mouse.click(miss.x, miss.y)
+
+    const form = dialog(page)
+    await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue(miss.date)
+    await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue(miss.date)
+    expect(await reaction(page)).toBeNull()
+  })
+
+  // Given Léa on the stage
+  // When the user drags from a spot no character covers to the next day
+  // Then the two days are selected as before
+  test('a drag from elsewhere on the stage selects days as before', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const miss = await missOnStage(page)
+    const cell = (await page.locator(`[role=cell][data-date="${miss.date}"]`).boundingBox())!
+    // One cell to the right, or to the left from the stage's last day.
+    const dx = miss.date === clickFest.endDate ? -cell.width : cell.width
+    // Read before the drag: the form's overlay covers the calendar afterwards.
+    const other = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[role=cell][data-date]')?.dataset.date ?? '',
+      { x: miss.x + dx, y: miss.y },
+    )
+    await page.mouse.move(miss.x, miss.y)
+    await page.mouse.down()
+    await page.mouse.move(miss.x + dx, miss.y, { steps: 3 })
+    await page.mouse.up()
+
+    const form = dialog(page)
+    const [start, end] = [miss.date, other].sort()
+    await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue(start)
+    await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue(end)
+  })
+
+  // Given Léa on the stage
+  // When the user clicks the festival bar above her
+  // Then its card opens as before (a bar is never claimed)
+  test('a click on the bar over a character stage opens the card', async ({ page }) => {
+    await openStage(page, [people.lea])
+    await page.locator(`[data-testid="festival-bar"][data-festival-id="${clickFest.id}"]`).first().click()
+    await expect(dialog(page).getByRole('heading', { name: clickFest.name })).toBeVisible()
+  })
+
+  // Given Léa alone on the stage
+  // When the user clicks her
+  // Then a bubble with her name shows (T121 adds the bubble layer and turns this on)
+  test.fixme('clicking a character shows its name bubble', async ({ page }) => {
+    await openStage(page, [people.lea])
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.click(lea.x, lea.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+  })
+})
+
+test.describe('tap on the calendar (phone, scenes off until T129)', () => {
+  test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'phone tap path'))
+
+  // Given Léa coming to the Fête des clics, on a phone where scenes are still off
+  // When the user taps one of its days
+  // Then the two-tap range starts as before: nothing claims the tap
+  test('tapping a festival day starts the range as before', async ({ page }) => {
+    await seed(page, { webgl: true, data: clickData([people.lea]) })
+    await page.goto('/')
+    const cell = page.locator(`[data-calendar-scroller] [role=cell][data-date="2027-06-09"]`)
+    const box = (await cell.boundingBox())!
+    // The lower part of the cell: where a stage's characters stand.
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.85)
+    await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
+    await expect(cell).toHaveClass(/range-start/)
+  })
+})

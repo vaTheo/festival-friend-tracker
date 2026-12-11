@@ -133,6 +133,12 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   participants, une seule rangée `data-cast` sur trois), l'arrivée (`data-walking="in"`), le départ
   (`out`, un personnage de plus pendant environ 2 s), deux départs chaînés, arrivée et départ en un
   enregistrement, et le dernier départ qui laisse une scène vide et figée.
+  `f6-click` (US3, T120) clique la tête d'un personnage lue par `__fftSceneInfo.heads()` (canvas du
+  calendrier, automatisation seulement) : `data-reaction` = son id et rien ne s'ouvre, un glisser
+  parti d'un personnage ne sélectionne rien, le dernier clic l'emporte ; un clic ou un glisser
+  ailleurs dans la scène (point où `pick` rend `null`) sélectionne les jours comme avant, et la
+  barre ouvre sa fiche. La bulle de nom attend T121 (`test.fixme`) ; phone : toucher un jour lance
+  la plage comme avant, scènes coupées jusqu'à T129.
   Lancer une seule capture par `npx playwright test … --grep` vide `test-results/` : passer
   `--output` vers un autre dossier pour garder la série complète.
 - `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet

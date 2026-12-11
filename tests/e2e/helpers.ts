@@ -172,6 +172,29 @@ export async function hoverStage(page: Page, festivalId: string, segment?: numbe
   return stage
 }
 
+/** A drawn character's head on the calendar canvas, client px (006 T120). */
+export interface SceneHead extends Point {
+  festivalId: string
+  personId: string
+}
+
+interface ScenePickHook {
+  heads(): SceneHead[]
+  pick(x: number, y: number): { festivalId: string; personId: string } | null
+}
+
+type HookedCanvas = HTMLCanvasElement & { __fftSceneInfo: ScenePickHook }
+
+/** Heads a click would hit now, from the calendar canvas hook (automation only), never from pixels. */
+export function sceneHeads(page: Page): Promise<SceneHead[]> {
+  return page.locator('[data-testid="scene-canvas"]').evaluate((el) => (el as HookedCanvas).__fftSceneInfo.heads())
+}
+
+/** The character a click at client point `at` would hit, or null. */
+export function scenePick(page: Page, at: Point): Promise<{ festivalId: string; personId: string } | null> {
+  return page.locator('[data-testid="scene-canvas"]').evaluate((el, { x, y }) => (el as HookedCanvas).__fftSceneInfo.pick(x, y), at)
+}
+
 type LoseContextWindow = Window & { __fftLoseContext?: WEBGL_lose_context }
 
 /** Loses the scene canvas context through `WEBGL_lose_context`. */

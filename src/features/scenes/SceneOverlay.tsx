@@ -2,7 +2,7 @@
 // mirrors the runtime state; on desktop it loads the engine lazily and mirrors each stage as an
 // invisible marker for the tests (scene, cast segment, ambiance, walk, reaction). It sits behind the
 // scroller and never takes the pointer: the stage under the pointer is found from the scroller's own
-// pointer events (T090).
+// pointer events (T090), and a press on a character is claimed there before the calendar sees it (R10).
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
@@ -33,6 +33,12 @@ const UNSUPPORTED: Status = { state: 'unsupported', ready: true }
 const IDLE_FALLBACK_MS = 200
 // A busy boot never starves the idle callback: the 5 s loader cap is not the only bound (perf R6).
 const IDLE_TIMEOUT_MS = 1500
+
+// Never claimed: bars (open, drag, stretch), "+N" and every other control keep their press (R10).
+const OWN_PRESS = '[data-testid="festival-bar"], button, a, [role="button"]'
+// What the calendar listens to after a press: FullCalendar (mousedown, touchstart, click) and React.
+const CLAIMED_EVENTS = ['mousedown', 'touchstart', 'click'] as const
+const CAPTURE = { capture: true, passive: true } as const
 
 /** Key of the stage whose day cells contain the scroller point (x, y), below the weekday header. */
 function stageAt(layout: StagesLayout | null, x: number, y: number): string | null {
@@ -222,6 +228,43 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       onLeave()
     }
   }, [scenesOn, scrollerRef, resolveHover])
+
+  // R10 claim: capture listeners on the scroller run before FullCalendar's and React's. A press on a
+  // character plays its reaction and stops this press's events (never preventDefault: native scroll
+  // stays); any other press reaches the calendar untouched (FR-021).
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scenesOn || !scroller) return
+    let claimed = false
+    const onDown = (event: PointerEvent) => {
+      claimed = false
+      const live = engine.current
+      if (!live || !event.isPrimary || (event.target as Element).closest(OWN_PRESS)) return
+      const box = scroller.getBoundingClientRect()
+      const hit = live.pick(event.clientX - box.left, event.clientY - box.top)
+      if (!hit) return
+      claimed = true
+      event.stopPropagation()
+      live.click(hit)
+    }
+    const swallow = (event: Event) => {
+      // A keyboard click (detail 0) is not part of the press, even one that never clicked.
+      if (!claimed || (event instanceof MouseEvent && event.type === 'click' && event.detail === 0)) return
+      event.stopPropagation()
+      if (event.type === 'click') claimed = false
+    }
+    const release = () => {
+      claimed = false
+    }
+    scroller.addEventListener('pointerdown', onDown, CAPTURE)
+    scroller.addEventListener('pointercancel', release, CAPTURE)
+    for (const type of CLAIMED_EVENTS) scroller.addEventListener(type, swallow, CAPTURE)
+    return () => {
+      scroller.removeEventListener('pointerdown', onDown, CAPTURE)
+      scroller.removeEventListener('pointercancel', release, CAPTURE)
+      for (const type of CLAIMED_EVENTS) scroller.removeEventListener(type, swallow, CAPTURE)
+    }
+  }, [scenesOn, scrollerRef])
 
   const shown: Status = !scenesOn ? { state: 'off', ready: true } : gaveUp ? UNSUPPORTED : status
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'

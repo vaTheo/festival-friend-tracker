@@ -30,9 +30,9 @@ markers; the rows, phone, name bubble and `pick`/`heads` lines are merged by the
   shown on hover (fine pointer) or after a click/tap on a character; `pointer-events: none`; hidden in print.
 - Click/tap on a character: consumed (no festival opened, no day selected, no drag started);
   anywhere else the calendar behaves exactly as in the base contract.
-- `window.__fftSceneInfo` (webdriver only) gains `pick(x, y)` returning `{festivalId, personId}` or
-  `null`, and `heads()` returning the projected head points of drawn characters, so e2e can click a
-  character without reading pixels.
+- The calendar canvas's `__fftSceneInfo` hook (webdriver only) gains `pick(x, y)` returning
+  `{festivalId, personId}` or `null`, and `heads()` returning the projected head points of drawn
+  characters (client px), so e2e can click a character without reading pixels (merged by T120).
 
 ## Festival card
 

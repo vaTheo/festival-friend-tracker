@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SCENE_KEYS } from '../../src/domain/scene-pick'
 import type { AppData } from '../../src/domain/types'
-import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
-import { bars, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
+import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
@@ -539,6 +539,21 @@ test.describe('screenshots @screenshots', () => {
       await page.clock.runFor(500)
       await page.mouse.move(1, 1)
       await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
+    })
+
+    // 006 T120: Sam clicked on Hellfest's stage, his reaction 0.4 s in (the bubble comes with T121).
+    test('35 scene click reaction', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'scenes are desktop only until T129')
+      await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await scrollToWeek(page, '2027-06-14')
+      const sam = seedPeople.sam.id
+      await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
+      const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
+      await page.mouse.click(head.x, head.y)
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.reaction === sam), true)
+      await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300))
     })
   })
 

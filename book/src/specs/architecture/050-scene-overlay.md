@@ -122,6 +122,14 @@ sunrise play and no jump play any more (006 R2): a stage with friends is always 
   The origin is read once per pointer entry or window resize, never on a scroll: each measure pass
   re-matches the still pointer against the new boxes (box math only), so the stage under a
   wheel-scrolled pointer takes over. The key goes to `engine.hover(key)`.
+- **Click on a character (006 T120, research R10).** Capture listeners on the scroller run before
+  FullCalendar's and React's. On `pointerdown` (primary pointer, target not inside a bar, button or
+  link) `engine.pick(x, y)` hit-tests the scroller point against the stage holding it, below its bar
+  band and `viewTop`, with the characters' last pose (`picking.ts`). A hit calls `engine.click(hit)`
+  (reaction stamped on `beatTime(now, 12)`, none under reduced motion or still mode, FR-037) and
+  stops the press's `pointerdown`, `mousedown`, `touchstart` and pointer `click` (never
+  `preventDefault`, so native scroll stays); the claim ends on that click, `pointercancel` or the
+  next press. A miss reaches the calendar untouched (FR-021).
 - **Rates (006 T105, research R8).** A moving stage draws on the shared 12 fps beat (its scene time
   is `beatTime(now, 12)`, the start of the beat `floor(now / 83.33 ms)`); the hovered one eases its
   rate up to 30 over 0.3 s (wake) and back down over 0.5 s (settle), with `smoothstep` of a per-key
@@ -147,6 +155,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost") |
 | `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour and accessory): shared geometry table, cached toon materials, accessories, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants, accessory) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ |
 | `scenario.ts` | the 006 scenario API (types only, T103): `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`), `Stage`, `Character`, `Bounds` (width class instead of the spike's `days`), `DecorContext` and `ScenarioContext` with the stage seed, `ambiance`, `castHere`, the cast by person id, its leavers and the running `PeopleChange`; the farewell and clicks kept across a cast change are stage behaviour, not opt-ins |
+| `picking.ts` | hit areas (T120, R10): `characterTarget(character, bounds)` projects the head and the hips (body origin) of the last pose into a head + torso box in stage px, none while the scene hides the character; `pick(targets, x, y, radius?)` keeps the front-most hit (feet z), then the nearest head; the card stage (segment -1) uses `CARD_PICK_RADIUS` (34 px) around the head instead of the box |
 | `bounds.ts` | `makeBounds(camera, near, size)`: the stage's `Bounds` from the fitted background camera and `StageFrame.near` (front and back rows `Z_FRONT` / `Z_BACK`, side margin, bars band, `ceiling(z)`, `project`) |
 | `still-picture.ts` | a stage's still picture (T104, research R6): `createStillPicture()` paints once into a throw-away 4× multisampled colour + depth target, copies it (no blending) into the kept colour + depth target and frees the samples; `blit(renderer, origin)` copies the kept picture WITH its depth into the stage's viewport, `uOrigin` being the viewport's device-pixel origin on the single surface; one shared `blitMaterial()` and `blitScene()` |
 | `living-stage.ts` | one living stage (T104, research R3, R7-R9): `createLivingStage({scenario, seed, ambiance, castHere, cast})` splits the graph into `still` (background with water or dust, merged backdrop, accents while frozen) and `live` (cast, its `cast-draw` batch or instances, moving accents; `multiDraw` input from `hasMultiDraw`, default the instanced fallback); `layout(size)` rebuilds all and keeps the running change (a resize mid walk-in or farewell replays the same instant, FR-014); `setCast(cast, time, instant?)` rebuilds only the cast (leavers from the previous cast, a change during a running one chains it); the last leaver keeps the stage `animated` for `FAREWELL_S`, then the accents freeze back into the still; `click(personId, time)` keeps clicks by person id for `CLICK_KEEP_S` (9 s), dropped when the person leaves; `paintStill(draw)` frees the merged decor buffers after the paint; `compile(renderer, lights)` asks for the still, live and blit programs, capped at `COMPILE_CAP_MS` (3 s); `status(time)` gives the markers its leavers still drawn, `walking` (`out` during a farewell, `in` during a join alone) and `reaction` (the latest kept click) |
@@ -291,7 +300,8 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
   the visible count per items, `viewTop` and size.
 - **Bench hook.** One `drawAll` is one frame for `renderer.info` (`autoReset` off, reset at the
   start of each draw). Only under automation (`navigator.webdriver`) the canvas gets
-  `__fftSceneInfo()`, read by `tests/e2e/perf-scenes.spec.ts` (`npm run bench`).
+  `__fftSceneInfo()`, read by `tests/e2e/perf-scenes.spec.ts` (`npm run bench`); the engine adds
+  `__fftSceneInfo.pick(x, y)` and `.heads()` in client px (T120), used by `tests/e2e/f6-click.spec.ts`.
 
 ## Frame loop and governor
 

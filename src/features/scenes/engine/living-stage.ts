@@ -15,6 +15,7 @@ import { makeBounds } from './bounds'
 import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
 import { disposeFarewell, poseFarewells, runningChained, type Farewell } from './farewells'
+import { characterTarget, type PickTarget } from './picking'
 import { flat } from './props'
 import {
   MAX_ACCENTS,
@@ -85,6 +86,8 @@ export interface LivingStage {
   setAmbiance(ambiance: Ambiance): void
   /** A click on a cast member at scene time `time`; false for anyone else (leavers included). */
   click(personId: string, time: number): boolean
+  /** Hit areas of the cast members shown in the last pose, stage CSS px (leavers never). */
+  targets(): PickTarget[]
   /** True while something moves: a cast, or the last leaver's farewell. */
   animated(time: number): boolean
   status(time: number): StageStatus
@@ -265,6 +268,12 @@ class Living implements LivingStage {
     this.clicks = this.clicks.filter((c) => time - c.time <= CLICK_KEEP_S)
     this.clicks.push({ id: personId, time })
     return true
+  }
+
+  targets(): PickTarget[] {
+    const bounds = this.bounds
+    if (!bounds) return []
+    return this.characters.flatMap((character) => characterTarget(character, bounds) ?? [])
   }
 
   animated(time: number): boolean {

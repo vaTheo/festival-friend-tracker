@@ -18,6 +18,7 @@ import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { createLivingStage, type LivingStage, type StageStatus } from './living-stage'
+import { CARD_PICK_RADIUS, pick, type PickedPerson, type SceneHead } from './picking'
 import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
 import { STILL_TIME, type Scenario } from './scenario'
 
@@ -61,9 +62,19 @@ export interface SceneEngineOptions {
   onLoss?(step: Exclude<LossStep, 'restore'>): void
 }
 
+/** A character under a point (R10): its stage key, who it is and its head, scroller coordinates. */
+export interface SceneHit extends PickedPerson {
+  key: string
+  head: { x: number; y: number }
+}
+
 export interface SceneEngine {
   /** Stages in scroller coordinates; `viewTop` is the weekday header bottom (nothing drawn above). */
   setStages(stages: SceneStage[], viewTop: number): void
+  /** The character drawn under scroller point (x, y), as last posed; null in a bar band or above `viewTop`. */
+  pick(x: number, y: number): SceneHit | null
+  /** Plays the click reaction of `hit`; false (nothing plays) under reduced motion or still mode (FR-037). */
+  click(hit: SceneHit): boolean
   redraw(): void
   setMode(mode: EngineMode): void
   dispose(): void
@@ -95,6 +106,8 @@ const SCENARIOS: Record<SceneKey, Scenario> = { 'dance-circle': danceCircle, cam
 const sceneNow = () => beatTime(performance.now(), AMBIENT_FPS)
 
 const stageKey = ({ box }: SceneStage) => `${box.festivalId}:${box.segment}`
+// The card stage's segment (data-model "Stage"): picked by head radius, it has no bar band.
+const CARD_SEGMENT = -1
 
 /** One built stage and what it was built from. */
 interface Built {
@@ -158,6 +171,25 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     },
     onResize() {
       refresh()
+    },
+    info: {
+      pick(x, y) {
+        const origin = canvas.getBoundingClientRect()
+        const hit = pickAt(x - origin.left, y - origin.top)
+        return hit && { festivalId: hit.festivalId, personId: hit.personId }
+      },
+      heads() {
+        const origin = canvas.getBoundingClientRect()
+        return items.flatMap(({ key, box }): SceneHead[] =>
+          (stages.get(key)?.view.targets() ?? []).flatMap(({ personId, head }) => {
+            const x = box.left + head.x
+            const y = box.top + head.y
+            // Only heads a click would reach: not covered by a nearer character, the header or a bar band.
+            if (pickAt(x, y)?.personId !== personId) return []
+            return [{ festivalId: box.festivalId, personId, x: origin.left + x, y: origin.top + y }]
+          }),
+        )
+      },
     },
   })
   const losses = opts.losses ?? createLossHistory()
@@ -324,6 +356,20 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     report()
   }
 
+  /** The character under scroller point (x, y): only in the stage holding it, below its bar band (R10). */
+  const pickAt = (x: number, y: number): SceneHit | null => {
+    if (lost || y < viewTop) return null
+    const item = items.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom)
+    const view = item && stages.get(item.key)?.view
+    if (!item || !view) return null
+    const { box } = item
+    const card = box.segment === CARD_SEGMENT
+    if (!card && y - box.top < box.bottom - box.top - item.freeHeight) return null
+    const hit = pick(view.targets(), x - box.left, y - box.top, card ? CARD_PICK_RADIUS : undefined)
+    if (!hit) return null
+    return { key: item.key, festivalId: box.festivalId, personId: hit.personId, head: { x: box.left + hit.head.x, y: box.top + hit.head.y } }
+  }
+
   /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op, P04). */
   const build = (stage: SceneStage): Built => {
     const { box, freeHeight, scene, castHere, cast, ambiance } = stage
@@ -416,6 +462,14 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     redraw() {
       stillItems = null
       refresh()
+    },
+    pick: pickAt,
+    click(hit) {
+      const view = stages.get(hit.key)?.view
+      if (!view || !allowed() || !view.click(hit.personId, sceneNow())) return false
+      // The loop draws the reaction at its next beat; the marker reports it now.
+      report()
+      return true
     },
     setMode(next) {
       mode = next

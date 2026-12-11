@@ -9,6 +9,7 @@ import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/featu
 import { SCENE_CLEAR } from '@/domain/golden-hour'
 import type { StageSize } from './background'
 import { hasMultiDraw } from './batching'
+import type { PickHooks } from './picking'
 import { sceneLights } from './characters'
 import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES, type StillPicture } from './still-picture'
 
@@ -76,6 +77,8 @@ export interface StageRendererOptions {
   onDetail?(level: DetailLevel): void
   /** The canvas changed size (its buffer is cleared): draw again. */
   onResize?(): void
+  /** Picking added to the `__fftSceneInfo` hook (automation only). */
+  info?: PickHooks
 }
 
 export interface FrameLoop {
@@ -172,11 +175,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   // One drawAll is one frame for the perf bench, whatever number of render calls it makes.
   renderer.info.autoReset = false
   if (navigator.webdriver) {
-    // Read by tests/e2e/perf-scenes.spec.ts only; absent outside automation.
-    Object.defineProperty(canvas, '__fftSceneInfo', {
-      configurable: true,
-      value: () => ({ ...renderer.info.render, programs: renderer.info.programs?.length ?? 0, ...renderer.info.memory }),
-    })
+    // Read by tests/e2e/perf-scenes.spec.ts (call) and f6-click.spec.ts (pick, heads); absent outside automation.
+    const info = () => ({ ...renderer.info.render, programs: renderer.info.programs?.length ?? 0, ...renderer.info.memory })
+    Object.defineProperty(canvas, '__fftSceneInfo', { configurable: true, value: Object.assign(info, opts.info) })
   }
   const samples = Math.min(STILL_SAMPLES, renderer.capabilities.maxSamples)
   // One scene holds the lights for every stage (G2): each stage scene had its own lights state, so

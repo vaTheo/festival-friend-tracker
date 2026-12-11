@@ -30,6 +30,8 @@ function fakeModule(fail = false): EngineModule {
       },
       redraw() {},
       setMode() {},
+      pick: () => null,
+      click: () => false,
       dispose() {
         engine.disposed = true
         // The real renderer loses its context on dispose.
