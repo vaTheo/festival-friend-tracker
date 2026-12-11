@@ -331,6 +331,43 @@ describe('cast changes (keepdecor)', () => {
     expect(visibleIds()).toEqual(['p-anna'])
   })
 
+  // T110 review: the earlier farewell's own cast copies only place its leavers; they are never drawn
+  // nor counted in the cast batch (only Anna, Chloé leaving and Ben leaving are).
+  test('the cast copies of a chained farewell build stay out of the cast graph and its batch', () => {
+    const { living } = stage([ANNA, BEN, CHLOE], {}, true, true)
+    living.setCast([ANNA, CHLOE], 10)
+    living.setCast([ANNA], 11)
+    living.pose(11.5)
+    const castRoot = living.live.getObjectByName('cast')!
+    expect(characterRoots(castRoot)).toHaveLength(3)
+    let parts = 0
+    castRoot.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(1) && !(o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.transparent) parts++
+    })
+    let batch: THREE.BatchedMesh | undefined
+    living.live.traverse((o) => {
+      if ((o as THREE.BatchedMesh).isBatchedMesh) batch = o as THREE.BatchedMesh
+    })
+    expect(batch?.instanceCount).toBe(parts)
+  })
+
+  // Spec edge case (spec.md, "a person deleted from the People screen while attending"): the stage
+  // only sees a smaller cast; the leaver keeps the name and colour it had, even after a second change.
+  test('a person gone from the document walks off with the look they had', () => {
+    const { living, log } = stage([ANNA, BEN, CHLOE])
+    living.setCast([ANNA, CHLOE], 10)
+    expect(log.builds.at(-1)?.leavers).toEqual([BEN])
+    living.setCast([ANNA], 11)
+    expect(log.builds.findLast((ctx) => ctx.change?.at === 10)?.leavers).toEqual([BEN])
+    expect(log.builds.findLast((ctx) => ctx.change?.at === 11)?.leavers).toEqual([CHLOE])
+    expect(living.status(11.5)).toEqual({ leavers: 2, walking: 'out', reaction: null })
+    living.pose(11 + FAREWELL_S + 0.01)
+    expect(living.status(11 + FAREWELL_S + 0.01)).toEqual({ leavers: 0, walking: null, reaction: null })
+    expect(log.made.filter((c) => drawn(c.root, living.live)).map((c) => c.id)).toEqual(['p-anna'])
+    // The ended farewell build is gone from the graph, not only hidden (nothing posed for it any more).
+    expect(living.live.getObjectByName('farewell')).toBeUndefined()
+  })
+
   test('a resize during chained farewells rebuilds both; an ended farewell is not built again', () => {
     const { living, log } = stage([ANNA, BEN, CHLOE])
     living.setCast([ANNA, CHLOE], 10)

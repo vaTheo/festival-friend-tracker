@@ -3,7 +3,7 @@
 // split in a still part (background, backdrop, accents while frozen), painted once by the renderer,
 // and a live part (the cast and the moving accents) posed at each beat. A people change rebuilds only
 // the cast; the last leaver gets its farewell; an earlier change's leavers keep walking off in a
-// farewell build of their own (FR-008); clicks are kept by person id. No renderer here.
+// farewell build of their own (FR-008, farewells.ts); clicks are kept by person id. No renderer here.
 import * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
 import { STAGE_SKIES } from '@/domain/golden-hour'
@@ -13,6 +13,7 @@ import { createBackground, dust, riverWater, type Background, type Dust, type Ri
 import { makeBounds } from './bounds'
 import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
+import { disposeFarewell, poseFarewells, runningChained, type Farewell } from './farewells'
 import { flat } from './props'
 import {
   MAX_ACCENTS,
@@ -132,32 +133,14 @@ function compileDrawn(compiler: StageCompiler, root: THREE.Object3D, camera: THR
   return [...picked.values()].map((o) => compiler.compileAsync(o, camera, lights))
 }
 
-/**
- * An earlier change still saying goodbye when a newer one came (`change.chained`): the scene is built
- * again as it was right after it, on its own root, and only its leavers are shown, so they walk on
- * exactly as before instead of vanishing.
- */
-interface Farewell {
-  change: PeopleChange
+/** Where one `build` goes: its characters into `root`, its leavers also into `leavers`. */
+interface BuildTarget {
+  cast: readonly CastMember[]
+  change: PeopleChange | null
   root: THREE.Group
-  stage: Stage
   leavers: Character[]
-}
-
-interface Chained {
-  /** The earlier change, its own chain dropped (it is built alone). */
-  change: PeopleChange
-  /** Person ids right after it: the newer change's `previous`. */
-  after: readonly string[]
-}
-
-/** The changes chained under `change` that have leavers and whose farewell still runs at `time`. */
-function runningChained(change: PeopleChange | null, time: number): Chained[] {
-  const found: Chained[] = []
-  for (let newer = change, older = change?.chained ?? null; newer && older; newer = older, older = older.chained) {
-    if (older.left.length > 0 && farewellRunning(older, time)) found.push({ change: { ...older, chained: null }, after: newer.previous })
-  }
-  return found
+  /** A farewell copy (farewells.ts): its cast only places its leavers, never attached nor drawn. */
+  leaversOnly: boolean
 }
 
 function sameCast(a: readonly CastMember[], b: readonly CastMember[]): boolean {
@@ -311,7 +294,7 @@ class Living implements LivingStage {
       this.stage.update(time, this.clicksAt(time))
       // The farewell is over: whatever the scene did, the leavers are no longer drawn.
       if (!farewellRunning(this.change, time)) for (const leaver of this.leavers) leaver.root.visible = false
-      for (const farewell of this.farewells) this.poseFarewell(farewell, time)
+      this.farewells = poseFarewells(this.farewells, time, this.clicksAt(time))
     }
     if (this.accentRoot.parent === this.live) for (const accent of this.accents) accent.update(time)
     this.live.updateMatrixWorld()
@@ -415,7 +398,8 @@ class Living implements LivingStage {
     const earlier = runningChained(change, this.clock)
     if (this.cast.length === 0 && (change?.left.length ?? 0) === 0 && earlier.length === 0) return
     try {
-      const stage = this.scenario.build(this.castContext(bounds, this.cast, change, this.castRoot, this.leavers))
+      const target: BuildTarget = { cast: this.cast, change, root: this.castRoot, leavers: this.leavers, leaversOnly: false }
+      const stage = this.scenario.build(this.castContext(bounds, target))
       this.stage = stage
       if (stage.characters.length !== this.cast.length) {
         throw new Error(`stage.characters has ${stage.characters.length} entries for ${this.cast.length} people`)
@@ -423,10 +407,10 @@ class Living implements LivingStage {
       for (const { change: older, after } of earlier) {
         const root = group('farewell')
         this.castRoot.add(root)
-        const leavers: Character[] = []
         const cast = after.flatMap((id) => this.members.get(id) ?? [])
-        const built = this.scenario.build(this.castContext(bounds, cast, older, root, leavers))
-        this.farewells.push({ change: older, root, stage: built, leavers })
+        const target: BuildTarget = { cast, change: older, root, leavers: [], leaversOnly: true }
+        const built = this.scenario.build(this.castContext(bounds, target))
+        this.farewells.push({ change: older, root, stage: built, leavers: target.leavers })
       }
     } catch (error) {
       this.disposeCast()
@@ -436,42 +420,31 @@ class Living implements LivingStage {
     this.syncInstances()
   }
 
-  /** What `build` gets for `cast` and `change`: its characters go into `root`, its leavers also into `leavers`. */
-  private castContext(bounds: Bounds, cast: readonly CastMember[], change: PeopleChange | null, root: THREE.Group, leavers: Character[]): ScenarioContext {
+  /** What `build` gets for `target`. */
+  private castContext(bounds: Bounds, target: BuildTarget): ScenarioContext {
+    const { cast, change, root } = target
     return {
       ...this.decorContext(bounds),
       cast,
       leavers: change ? change.left.flatMap((id) => this.members.get(id) ?? []) : [],
       change,
       root,
-      makeCharacter: (person, options = {}) => this.makeCharacter(person, options, cast, change, root, leavers),
+      makeCharacter: (person, options = {}) => this.makeCharacter(person, options, target),
     }
   }
 
-  private makeCharacter(
-    person: CastMember,
-    options: CharacterOptions,
-    cast: readonly CastMember[],
-    change: PeopleChange | null,
-    root: THREE.Group,
-    leavers: Character[],
-  ): Character {
+  private makeCharacter(person: CastMember, options: CharacterOptions, target: BuildTarget): Character {
     const leaver = options.leaver === true
-    const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
+    const index = leaver
+      ? (target.change?.previous.indexOf(person.personId) ?? -1)
+      : target.cast.findIndex((m) => m.personId === person.personId)
     const character = createCharacter(person, index, options)
+    if (leaver) target.leavers.push(character)
+    // A farewell copy's cast is posed by its scene but never drawn: kept out of the graph and batch.
+    if (target.leaversOnly && !leaver) return character
     this.made.push(character)
-    if (leaver) leavers.push(character)
-    root.add(character.root)
+    target.root.add(character.root)
     return character
-  }
-
-  /** An earlier change's build, posed on its own clock: only its leavers show, and only until its farewell ends. */
-  private poseFarewell({ change, root, stage, leavers }: Farewell, time: number) {
-    stage.update(time, this.clicksAt(time))
-    const running = farewellRunning(change, time)
-    for (const child of root.children) {
-      if (!running || !leavers.some((leaver) => leaver.root === child)) child.visible = false
-    }
   }
 
   /** Drops the members no longer in the cast nor in a change that can still be built. */
@@ -520,7 +493,7 @@ class Living implements LivingStage {
   private disposeCast() {
     this.stage?.dispose?.()
     this.stage = null
-    for (const farewell of this.farewells) farewell.stage.dispose?.()
+    for (const farewell of this.farewells) disposeFarewell(farewell)
     this.farewells = []
     this.dropInstances()
     this.castRoot.clear()

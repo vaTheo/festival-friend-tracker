@@ -73,7 +73,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Goal**: exact cast per festival, empty = still, walk-in and walk-off.
 **Independent Test**: quickstart row "1 Cast".
 
-- [x] T110 [US1] {opus} e2e first in `tests/e2e/f6-cast.spec.ts` (desktop and phone projects): festivals with 0, 1, 3, 12, 15 attendees give `data-characters` equal to attendees; empty stage never active; "Je viens" on → `data-walking="in"` then gone; cancel → `data-walking="out"` and one extra character for about 2 s; last cancel → empty and still; multi-row festival has exactly one `data-cast="true"` segment (FR-005); then make it pass in `src/features/scenes/useStages.ts` and `engine/living-stage.ts`.
+- [x] T110 [US1] {opus} e2e first in `tests/e2e/f6-cast.spec.ts` (desktop and phone projects): festivals with 0, 1, 3, 12, 15 attendees give `data-characters` equal to attendees; empty stage never active; "Je viens" on → `data-walking="in"` then gone; cancel → `data-walking="out"` and one extra character for about 2 s; last cancel → empty and still; multi-row festival has exactly one `data-cast="true"` segment (FR-005); then make it pass in `src/features/scenes/useStages.ts` and `engine/living-stage.ts`. Phone: only a toggle-with-scenes-off test; the cast tests skip non-desktop projects (`skipUnlessDesktop`) and move to phone in T129.
 - [ ] T111 [US1] {sonnet} Review T110 (FR-001..FR-008, edge cases join+leave at once, deleted person), gates, screenshots of empty / 1 / 5 / leaving states at 1280×800 and 375×812.
 
 **Checkpoint**: MVP: correct cast with Le cercle everywhere.
@@ -134,7 +134,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Independent Test**: quickstart row "6 Rows, phone".
 
 - [ ] T128 [US6] {sonnet} Rows: tests first in `tests/unit/rows.test.ts`, `tests/e2e/f2-fullpage.spec.ts`, `tests/e2e/us1-scroll.spec.ts`; then `src/domain/rows.ts` `TARGET_WEEKS` 4, `TARGET_WEEKS_PHONE` 3, phone max 240 (research R16); update `specs/001-festival-calendar-ui/contracts/ui.md:21` and ADR-0001.
-- [ ] T129 [US6] {opus} Phones: remove the `SCENES_QUERY` gate (overlay, `RollingCalendar.tsx` transparent cells, `CardStage.tsx`, `PageLoader.tsx`), keep narrow-stage rules (decor-only, cast in card), tap path verified on the phone project; update `tests/e2e/perf.spec.ts:105`, `screenshots.spec.ts` phone states, the specs that skip non-desktop projects, contract line ui.md:40 and ADR-0006's phone rule; card stage 220 px with the whole cast (`CardStage.tsx`, `card-engine.ts` without governor coupling, research R18).
+- [ ] T129 [US6] {opus} Phones: remove the `SCENES_QUERY` gate (overlay, `RollingCalendar.tsx` transparent cells, `CardStage.tsx`, `PageLoader.tsx`), keep narrow-stage rules (decor-only, cast in card), tap path verified on the phone project; update `tests/e2e/perf.spec.ts:105`, `screenshots.spec.ts` phone states, the specs that skip non-desktop projects (including `tests/e2e/f6-cast.spec.ts` `skipUnlessDesktop`), contract line ui.md:40 and ADR-0006's phone rule; card stage 220 px with the whole cast (`CardStage.tsx`, `card-engine.ts` without governor coupling, research R18).
 - [ ] T130 [US6] {sonnet} Review T128-T129 (FR-031..FR-033, SC-008), gates, screenshots at 375×812 and 1280×800 of calendar and card, no horizontal scroll.
 
 ---

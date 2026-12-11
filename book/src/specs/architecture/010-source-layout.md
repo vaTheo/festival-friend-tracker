@@ -48,6 +48,7 @@ React so unit tests run fast; the UI is grouped by feature.
     - `still-picture.ts`: a stage's still picture (feature 006 T104): painted once through a throw-away multisampled target into a colour + depth target, blitted with its depth at the stage's viewport origin.
     - `batching.ts`: how a cast is drawn (feature 006 T106): one `BatchedMesh` for every plain opaque part plus instanced transparent character parts where `WEBGL_multi_draw` exists, the 003 character instancing otherwise (replaces `instancing.ts`).
     - `living-stage.ts`: one living stage (feature 006 T104): still part and live part of the graph, cast-only rebuild on a people change, the last leaver's farewell, clicks kept by person id, decor buffers freed after the still paint, capped async compile (no renderer).
+    - `farewells.ts`: chained farewells (feature 006 T110): an earlier change's leavers keep walking off in a build of their own, dropped when their farewell ends.
     - `kit.ts`, `hand-props.ts`, `marks.ts`: the 006 scene kit: `walkTo`, a leaver's `goodbye` inside `FAREWELL_S`, `swarm`; one-draw hand props; comic marks drawn over everything.
     - `scenery.ts`, `flowers.ts`, `animals.ts`, `accents.ts`: the 006 decor kit: still-picture pieces and `mergeStatic`, flowers, small animals, and the moving accents (water, flag, bunting, smoke, flame, beam, swaying flower, animal), pure in time.
     - `props.ts`: the `Piece` interface and the 003 background props the scenery reuses (lycra sails, speaker, flags, string-art mandala, tents, festoon, campfire, tipi, bush).

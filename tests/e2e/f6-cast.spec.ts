@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PERSON_COLORS } from '../../src/domain/palette'
 import type { AppData, Festival, Person } from '../../src/domain/types'
-import { people, seed, stamp } from './fixtures'
+import { festival as festivalOf, people, seed, stamp } from './fixtures'
 import { bars, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, type SceneStageMarker } from './helpers'
 
 // 006 T110 (US1, FR-001 to FR-008): one character per attendee on exactly one segment, an empty stage
@@ -11,7 +11,7 @@ import { bars, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, typ
 
 const dialog = (page: Page) => page.getByRole('dialog')
 
-/** Théo, Léa, Sam, then twelve more friends: 15 people, palette colours repeating (FR-004). */
+/** Théo, Léa, Sam, then twelve more friends: 15 people. */
 const crowd: Person[] = [
   people.theo,
   people.lea,
@@ -19,24 +19,7 @@ const crowd: Person[] = [
   ...Array.from({ length: 12 }, (_, i) => ({ id: `p-ami-${i + 4}`, name: `Ami ${i + 4}`, color: PERSON_COLORS[i], updatedAt: stamp })),
 ]
 
-function festival(id: string, name: string, startDate: string, endDate: string): Festival {
-  return {
-    id,
-    name,
-    startDate,
-    endDate,
-    startTime: null,
-    endTime: null,
-    camping: false,
-    musicStyle: '',
-    volunteering: false,
-    eventUrl: null,
-    ticketUrl: null,
-    notes: '',
-    createdAt: stamp,
-    updatedAt: stamp,
-  }
-}
+const festival = (id: string, name: string, startDate: string, endDate: string): Festival => festivalOf({ id, name, startDate, endDate })
 
 /** A document of `festivals`, each with the first `counts[i]` people of the crowd coming. */
 function castData(festivals: Festival[], counts: number[]): AppData {
@@ -185,6 +168,10 @@ test.describe('cast changes (motion allowed)', () => {
     await dialog(page).getByTestId('attendee-picker').getByRole('checkbox', { name: 'Léa' }).click()
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
     await driveUntil(page, () => castOf(page, three.id), { walking: 'out', characters: 3, attendees: 1, active: true })
+    // Still both walking off well after the second change: Théo's goodbye was not cut by Léa's.
+    await page.clock.fastForward(1500)
+    await page.clock.runFor(100)
+    expect(await castOf(page, three.id)).toEqual({ walking: 'out', characters: 3, attendees: 1, active: true })
     // Both farewells over: Sam alone.
     await page.clock.fastForward(2100)
     await page.clock.runFor(100)
@@ -206,6 +193,25 @@ test.describe('cast changes (motion allowed)', () => {
     await picker.getByRole('checkbox', { name: 'Léa' }).click()
     await picker.getByRole('checkbox', { name: 'Sam' }).click()
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await driveUntil(page, () => castOf(page, three.id), { walking: 'out', characters: 3, attendees: 2, active: true })
+    await page.clock.fastForward(2100)
+    await page.clock.runFor(100)
+    expect(await castOf(page, three.id)).toEqual({ walking: null, characters: 2, attendees: 2, active: true })
+  })
+
+  // Given Théo, Léa and Sam coming, motion allowed
+  // When Léa is deleted from the People screen
+  // Then her attendance goes with her and her character walks off like a cancel (spec edge case)
+  test('a person deleted from the People screen walks off', async ({ page }) => {
+    const three = sized[2]
+    await seed(page, { clock: 'install', webgl: true, data: castData([three], [3]) })
+    await page.goto('/')
+    await driveUntil(page, () => castOf(page, three.id), { walking: null, characters: 3, attendees: 3, active: true })
+
+    await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Personnes' })
+    await sheet.getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) }).getByRole('button', { name: 'Supprimer' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click()
     await driveUntil(page, () => castOf(page, three.id), { walking: 'out', characters: 3, attendees: 2, active: true })
     await page.clock.fastForward(2100)
     await page.clock.runFor(100)

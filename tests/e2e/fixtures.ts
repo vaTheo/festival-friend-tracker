@@ -14,7 +14,8 @@ export const people = {
   sam: { id: 'p-sam', name: 'Sam', color: '#EA580C', updatedAt: stamp },
 } as const
 
-function festival(fields: Partial<Festival> & Pick<Festival, 'id' | 'name' | 'startDate' | 'endDate'>): Festival {
+/** A festival with every optional field empty, then `fields`. */
+export function festival(fields: Partial<Festival> & Pick<Festival, 'id' | 'name' | 'startDate' | 'endDate'>): Festival {
   return {
     startTime: null,
     endTime: null,
