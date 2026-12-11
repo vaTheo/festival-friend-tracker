@@ -85,7 +85,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Goal**: the six remaining scenes ported, each as its `SCENE.md` describes.
 **Independent Test**: each `tests/unit/scenes/<key>.test.ts` green; quickstart row "2 Acts".
 
-- [ ] T112 [P] [US2] {opus} Port Le spin jam into `src/features/scenes/scenarios/spin-jam/` with `tests/unit/scenes/spin-jam.test.ts` (same check list as T107; accessory by person id, not by colour), "As built" in its `SCENE.md`.
+- [x] T112 [P] [US2] {opus} Port Le spin jam into `src/features/scenes/scenarios/spin-jam/` with `tests/unit/scenes/spin-jam.test.ts` (same check list as T107; accessory by person id, not by colour), "As built" in its `SCENE.md`.
 - [x] T113 [P] [US2] {opus} Port Le camp into `src/features/scenes/scenarios/camp/` with `tests/unit/scenes/camp.test.ts`, "As built" in its `SCENE.md`.
 - [ ] T114 [P] [US2] {opus} Port La récré into `src/features/scenes/scenarios/games/` with `tests/unit/scenes/games.test.ts`, "As built" in its `SCENE.md`.
 - [x] T115 [P] [US2] {opus} Port Le festival vivant into `src/features/scenes/scenarios/living-festival/` with `tests/unit/scenes/living-festival.test.ts`, "As built" in its `SCENE.md`.

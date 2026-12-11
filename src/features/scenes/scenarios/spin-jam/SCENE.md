@@ -1,6 +1,6 @@
 # Le spin jam (circus and flow arts)
 
-Status: prototype in progress · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T112) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -130,48 +130,77 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
-**Prototype files** (throwaway spike, worktree `festival-friend-tracker-spike`, branch
-`spike/scene-scenarios`): `spike/scenarios/spin-jam.ts` (people, clicks, arriving and leaving),
-`spike/scenarios/spin-jam/acts.ts` (the acts for each group size), `spike/scenarios/spin-jam/decor.ts`
-(landmarks, still decor, flowers, animals, moving parts).
-
-**Dropped, and why**
-- The turning windmill sails: the dog is livelier, and only three parts may move.
-- The pyramid on all fours: it read as a heap of heads. It is a standing shoulder stand now.
-- Magenta poi and balls: they vanished against the pink sky.
-- Accessories given by place in the group: they changed when someone in front left. They now follow the person.
-- The plain "fumble" for people holding nothing: there was nothing to drop. They do a cartwheel now.
-
-**Best moments to look at** (three days, 150 px row; time in seconds):
-- Nobody: any time.
-- Alone: cascade at 2.0; ball chase at 6.5 and 7.6; digging in the prop box at 13.9; poi with trails at 16.3; hula hoop at 36.
-- Two: club pass at 2.25; sky-high throw and spin at 6.1; partner poi at 9.5; poi drop and laugh at 11.6.
-- Three to five: club ring at 3.4 with four; bonk at 5.8, sitting dazed at 6.0 to 6.5; acro bird with spotter and slackline at 12.5.
-- Six and more: ta-da on top at 5.0; shoulder stand at 5.5; wobble at 7.0; collapse and catch at 9.5; bow at 11.5; hoop chain at 17.2 (twelve people, seven days).
-- Click while walking: one person, click at 6.6 during the ball chase, look at 7.1 (hiding its face where it was clicked) and 8.7 (walking back). One person, click at 13.6 at the prop box, look at 14.3 (cartwheel), 14.7 (ta-da), 15.8 (dizzy back at home).
-- Click on someone off their feet: eight people, click on the sixth (the top) at 7.55, look at 7.6 and 7.8 (wriggles up on the pyramid); click on the second at 8.65 in the pile, look at 8.75 and 9.4. Four people, click on the fourth on the slackline at 11.0, look at 11.2 and 12.0.
-- Click: two people, click on the first at 2.3, look at 2.9 and 3.4 (throw and catch). Eight people, click on the eighth at 3.0, look at 3.5 to 5.3 (cartwheel, upside down at 4.8, dizzy at 5.3). Eight people, click on the second at 5.0, look at 5.15 and 6.4 (flail, early collapse).
-- Arriving: four people, the fourth arrived at 4.0; look at 4.3 to 5.8.
-- Click during an arrival: click at 4.0, the fourth arrives at 4.4; look at 4.8 and 5.4.
-- Leaving from the middle: the second of four leaves at 4.0; look at 4.3 (waves), 4.9, 5.6 (walks off left), 6.6 (gone, the three regrouped).
-- The last one leaving: look at 4.3, 4.9, 5.8; empty and still from 6.5.
-
-**Known weak points**
-- Poi trails show one at a time: the other arc often passes behind the body.
-- The collapse pile is still a jumble of bodies.
-- The acro lift still reads as one person lying on another; the base's stretched legs carry it.
-- Twelve people on one day is crowded: the spotters stand close beside the pyramid.
-- The "!" of a pyramid click is small, high above the structure.
-- The leaver and the others start from where the old act had them at the moment of the change; the props they held vanish at that moment.
-- When the last friend has left (and when the first one arrives), the dog jumps from where it was trotting to its resting place: the test page freezes the moving parts at a fixed moment when nobody is there. This is a limit of the test page, not of the scene.
-- Only one mark of each kind shows at a time: when a throw's "!" and the bonk's "!" fall in the same moment, only one is drawn.
-- The wriggle on the pile is small at real size; the pile is already a jumble.
-- When people change, the act restarts from its beginning for the new group size.
-
-**Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
+- **App files** (T112), in this folder:
+  - `index.ts`: the scenario (`spinJam`) and its stage: one character per person (its accessory drawn
+    from its person id), leavers waving off with the kit's `goodbye`, comic marks.
+  - `layout.ts`: landmarks read from the stage bounds; the travelling stations on seven days.
+  - `act-kit.ts`: what a frame is (places, poses, props in the air, marks) and the shared moves
+    (walking between phases, the cascade, laughing, the bow).
+  - `small-acts.ts` (alone, two), `group-acts.ts` (three to five), `big-acts.ts` (six and more), and
+    `acts.ts`, which picks the act for a group size and keeps every foot on the stage.
+  - `change.ts`: the walk of a people change, a chained change included, and coming down from a height.
+  - `reactions.ts`: the five click reactions (throw, fumble, cartwheel, early collapse, wriggle).
+  - `gear.ts`: poi with their trails, hoops, and the clubs and balls (one draw per kind).
+  - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
+  - Test: `tests/unit/scenes/spin-jam.test.ts`.
+- **Prototype files:** `spike/scenarios/spin-jam.ts` (people, clicks, arriving and leaving),
+  `spike/scenarios/spin-jam/acts.ts` (the acts), `spike/scenarios/spin-jam/decor.ts` (landmarks, decor,
+  moving parts), in the spike worktree (branch `spike/scene-scenarios`).
+- **Changed in the port:**
+  - The accessory (bandana, crown or nothing) follows the person id, not the shirt colour: two
+    friends in the same colour can differ, and a friend keeps its look when someone in front leaves.
+  - The layout follows the stage's width class, not a number of days. A "medium" stage too small for
+    the full meadow (the phone card, a short three-day row) gets the one-day meadow.
+  - Every foot is kept on the stage: on the smallest phone day (about 90 px) the acts squeeze
+    instead of walking off the edges. Beyond twelve friends the hoop line keeps at most three rows
+    and its people stand closer; the spotters stay in three ranks.
+  - A change made while an earlier one still walks starts from that walk, so nobody jumps.
+  - The pyramid ends with everyone in the bow line and the slackliner where it jumped off: the next
+    act now walks from there (it used to snap back to the start spots).
+  - On seven days the walk to the next station takes 2 seconds (it was a dash in 1 to 1.5 seconds).
+  - The cartwheel back goes no further than the one out; the dizzy walk covers the rest.
+  - A click on a second friend no longer cuts a reaction running on the first one: the latest click
+    wins only over the reactions of the people it poses.
+  - The goodbye lasts the app's 2 seconds (the prototype had 2.5).
+  - Flower colours come from the shared flower palette (no orange), the parrot from the shared parrot green.
+- **Dropped, and why:**
+  - The turning windmill sails: the dog is livelier, and only three parts may move.
+  - The pyramid on all fours: it read as a heap of heads. It is a standing shoulder stand now.
+  - Magenta poi and balls: they vanished against the pink sky.
+  - Accessories given by place in the group: they changed when someone in front left. They now follow the person.
+  - The plain "fumble" for people holding nothing: there was nothing to drop. They do a cartwheel now.
+- **Best moments to look at** (three days, 150 px row; time in seconds; the same in the app, three days being a medium stage; on seven days, three to five start 1 s later and six and more 0.5 s later, for the longer walk between stations):
+  - Nobody: any time.
+  - Alone: cascade at 2.0; ball chase at 6.5 and 7.6; digging in the prop box at 13.9; poi with trails at 16.3; hula hoop at 36.
+  - Two: club pass at 2.25; sky-high throw and spin at 6.1; partner poi at 9.5; poi drop and laugh at 11.6.
+  - Three to five: club ring at 3.4 with four; bonk at 5.8, sitting dazed at 6.0 to 6.5; acro bird with spotter and slackline at 12.5.
+  - Six and more: ta-da on top at 5.0; shoulder stand at 5.5; wobble at 7.0; collapse and catch at 9.5; bow at 11.5; hoop chain at 17.2 (twelve people, seven days).
+  - Click while walking: one person, click at 6.6 during the ball chase, look at 7.1 (hiding its face where it was clicked) and 8.7 (walking back). One person, click at 13.6 at the prop box, look at 14.3 (cartwheel), 14.7 (ta-da), 15.8 (dizzy back at home).
+  - Click on someone off their feet: eight people, click on the sixth (the top) at 7.55, look at 7.6 and 7.8 (wriggles up on the pyramid); click on the second at 8.65 in the pile, look at 8.75 and 9.4. Four people, click on the fourth on the slackline at 11.0, look at 11.2 and 12.0.
+  - Click: two people, click on the first at 2.3, look at 2.9 and 3.4 (throw and catch). Eight people, click on the eighth at 3.0, look at 3.5 to 5.3 (cartwheel, upside down at 4.8, dizzy at 5.3). Eight people, click on the second at 5.0, look at 5.15 and 6.4 (flail, early collapse).
+  - Arriving: four people, the fourth arrived at 4.0; look at 4.3 to 5.8.
+  - Click during an arrival: click at 4.0, the fourth arrives at 4.4; look at 4.8 and 5.4.
+  - Leaving from the middle: the second of four leaves at 4.0; look at 4.3 (waves), 4.9, 5.6 (walks off left), 6.6 (gone, the three regrouped).
+  - The last one leaving: look at 4.3, 4.9, 5.8; empty and still from 6.5.
+- **Known weak points:**:
+  - Poi trails show one at a time: the other arc often passes behind the body.
+  - The collapse pile is still a jumble of bodies.
+  - The acro lift still reads as one person lying on another; the base's stretched legs carry it.
+  - Twelve people on one day is crowded: the spotters stand close beside the pyramid.
+  - The "!" of a pyramid click is small, high above the structure.
+  - The leaver and the others start from where the old act had them at the moment of the change; the props they held vanish at that moment.
+  - When the last friend has left (and when the first one arrives), the dog jumps from where it was trotting to its resting place: the moving parts freeze at a fixed moment when nobody is there.
+  - Only one mark of each kind shows at a time: when a throw's "!" and the bonk's "!" fall in the same moment, only one is drawn.
+  - The wriggle on the pile is small at real size; the pile is already a jumble.
+  - When people change, the act restarts from its beginning for the new group size.
+  - A structure click during the climb (pyramid) or the lift (acro) jumps the act clock to the
+    wobble: the climbers pop up to the built structure instead of coming down softly.
+  - A second click on the same friend restarts its reaction from where its act has it, which can jump.
+- **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
 
 ## Change log
 
 - 2026-12-10: first version, from the brainstorm with the owner.
 - 2026-12-11: follow-up on the prototype. Added the flower beds, the parrot and the trotting dog (the windmill sails stopped turning to make room). People who leave now wave and walk off, from anywhere in the group, and the last one too. Clicks carry on when someone arrives or leaves. New click for empty hands (cartwheel) and a flail on structure clicks. Poi show trails. The lone juggler fetches its poi and hoop from the prop box. The bonk is bigger: the bonked one sits down dazed. People walking to new places use two lanes and come down from the pyramid first. The big top is smaller. "As built" filled in.
 - 2026-12-11: checked against the code and the frames. A fumble and a cartwheel now happen where the character stood at the click, so it no longer glides while its act walks on, and it walks back during the shrug or the dizzy spell. A click on someone up high, lying or sitting (pyramid top late in the wobble, the pile, the acro base, the slackliner, the bonked one) used to stand it on the ground at once; it now wriggles in place. Description corrected: prop box place, what one day leaves out, the slackline on one day, the thrower's clap, the fumble's balls, and new weak points.
+- 2026-12-11: ported to the app (T112): split in eleven files, accessory by person id, width classes, feet kept on the smallest stages, packing beyond twelve, chained changes walked, no snap between acts, longer walks between stations on seven days, a click on a second friend no longer cuts the first one's reaction; checked by the scene's unit test (cast and accessories, inside the stage and under the bars, same inputs same picture, the acts' key moments, the five reactions, arrivals, goodbyes and a chained change, a 60 Hz sampler). Not yet shown in the calendar (T118 wires the seven scenes).
