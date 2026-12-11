@@ -13,30 +13,30 @@ Only the differences are listed.
   ```json
   {
     "id": "p1", "name": "Théo", "color": "#16A34A", "updatedAt": "2026-12-11T20:00:00.000Z",
-    "outfit": {
-      "shirt": "bare",
-      "head": "elf-hat", "face": "none", "hand": "totem",
-      "back": "none", "waist": "none", "wrists": "glow-bracelets"
-    }
+    "outfit": { "shirt": "bare", "item": "elf-hat" }
   }
   ```
 
   - `shirt`: `"own"` | `"bare"` | one of the 12 `PERSON_COLORS` hex strings.
-  - Each place: an item key of `data-model.md` or `"none"`.
-  - Writers MUST write all seven known keys when they write an outfit, and MUST omit `outfit` when the
-    person has none (no `null`, no explicit `undefined`).
+  - `item`: an item key of `data-model.md` or `"none"`. One item per person (D81).
+  - Writers MUST write both known keys when they write an outfit, MUST carry unknown extra keys read
+    from the stored outfit through unchanged, and MUST omit `outfit` when the person has none (no
+    `null`, no explicit `undefined`).
   - Writers MUST store `"own"` for "Ma couleur", never the hex the person had at save time.
-  - The surprise look MUST NOT be written.
+  - A person without `outfit` is a plain character; nothing derived (look, invitation) is written.
 - `updatePerson` (rename, recolour) MUST keep `outfit` unchanged.
 - `setOutfit` with an outfit equal to the stored one, or for an unknown person id, MUST leave the
-  document unchanged (no write, no sync change).
+  document unchanged (no write, no sync change). `setOutfit` with `{ "shirt": "own", "item": "none" }`
+  for a person without outfit MUST write it (it ends the invitation, FR-021).
+- `fft:me` is unchanged; the invitation is derived from it.
 
 ## Reading old and unknown data
 
-- A version 2 or 3 document has no `outfit`: every person shows the surprise look; nothing is written.
-- Readers MUST keep an unknown slot value (a string ≤ 40 chars) unchanged, and MUST keep unknown extra
-  places (string values ≤ 40 chars, at most 16 extras). Display shows "Rien" for them.
-- A non-string slot reads as `"none"` (`shirt` as `"own"`); a non-object `outfit` reads as absent.
+- A version 2 or 3 document has no `outfit`: every person shows as a plain character in their own
+  colour; nothing is written (SC-007).
+- Readers MUST keep an unknown `item` value (a string ≤ 40 chars) unchanged, and MUST keep unknown
+  extra keys (string values ≤ 40 chars, at most 16 extras). Display shows "Rien" for an unknown item.
+- A non-string `shirt` / `item` reads as `"own"` / `"none"`; a non-object `outfit` reads as absent.
 - An outfit MUST NEVER invalidate a person, back up the document, or make a pulled person be skipped.
 - Structural sharing: two parses of the same person with an outfit MUST compare equal (`sameRecord`
   compares one nested level), so an unchanged pull writes nothing.
@@ -54,4 +54,4 @@ Only the differences are listed.
 
 ## Not stored
 
-- The picker draft, the surprise look, the resolved outfit and the look key (memory only).
+- The picker draft, the resolved outfit, the look key and the invitation (memory only).

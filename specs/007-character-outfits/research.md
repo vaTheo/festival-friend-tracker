@@ -6,14 +6,19 @@ hands, data and sync, the picker UI, and tests and cost. Their full reports are 
 was weighed. Where two reports disagreed, the decision says which one was kept and why. Paths are
 relative to the repository; line numbers are at the branch base `43babe5`.
 
+**D81 applies.** The research notes were written before the owner's answer D81 (spec, Clarifications):
+one item per person chosen from all 17, no outfit until chosen (plain character, the seeded
+accessories removed), and an invitation for "me". The decisions below are written for D81; where a
+research note assumes one item per place or a surprise look, the decision here wins. R35 is new.
+
 ## Data and sync
 
 ### R1. Outfit shape on `Person`
 
-- **Decision**: one optional nested object `Person.outfit`, absent = surprise look. Keys are stable
-  ASCII, never the French labels: `shirt` (`'own'` | `'bare'` | a palette hex) and one key per place
-  (`head`, `face`, `hand`, `back`, `waist`, `wrists`), each an item key or `'none'`. When present, all
-  seven known keys are written. Item keys: `elf-hat`, `mushroom-hat`, `bucket-hat`, `flower-crown`,
+- **Decision**: one optional nested object `Person.outfit = { shirt, item }`, absent = plain character
+  (FR-012). Keys are stable ASCII, never the French labels: `shirt` (`'own'` | `'bare'` | a palette hex)
+  and `item` (an item key or `'none'`). When present, both known keys are written. The body place is a
+  property of the item in the catalogue, not a data key. Item keys: `elf-hat`, `mushroom-hat`, `bucket-hat`, `flower-crown`,
   `led-cat-ears`, `alien-antennae`, `top-hat`, `bandana`, `kaleido-glasses`, `totem`, `poi`, `chai`,
   `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`. New pure module
   `src/domain/outfit.ts` holds the catalogue, places, keys, schema and helpers.
@@ -21,8 +26,10 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   US4-2); an optional key gives exactly that and rewrites nothing. Keys survive a reworded label. The
   shirt hex has the same form as `Person.color` (`src/domain/palette.ts:5-18`), so `isPaletteColor`
   (`palette.ts:38`) checks it.
-- **Alternatives**: seven flat fields on `Person` (clutters the type, form and payload); one encoded
-  string (opaque, hard to keep unknown parts); a palette name instead of hex (two forms for colours).
+- **Alternatives**: two flat fields on `Person` (outfit rules spread over the person form and payload,
+  no place for a newer app's extra keys); one key per place (the pre-D81 model, superseded: D81 allows
+  one item in total); one encoded string (opaque, hard to keep unknown parts); a palette name instead of
+  hex (two forms for colours).
 
 ### R2. Version 3 → 4
 
@@ -40,9 +47,9 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 
 ### R3. Tolerant schema that keeps unknown values (FR-015)
 
-- **Decision**: each place is `z.string().max(40).catch('none')`; `shirt` is
+- **Decision**: `item` is `z.string().max(40).catch('none')`; `shirt` is
   `z.string().max(40).catch('own')`. Any string is kept, including an item this version does not know.
-  Extra unknown places from a newer app are kept when their value is a string of at most 40 chars, at
+  Extra unknown keys from a newer app are kept when their value is a string of at most 40 chars, at
   most 16 extra keys; anything else is dropped. The whole field is `outfitSchema.optional().catch(undefined)`,
   and the person schema ends with `withoutAbsentOutfit`, the twin of `withoutAutoScene`
   (`src/domain/schema.ts:99-107`, `:150`). Display maps unknown keys to "Rien" (`resolveOutfit`); data
@@ -104,28 +111,23 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 - **Note**: a shirt in another person's colour is the constitution V tension recorded in the plan's
   Complexity Tracking; identification never relies on the shirt (SC-006).
 
-### R8. Surprise look (FR-012)
+### R8. No outfit = plain character; seeded accessories removed (FR-012, D81)
 
-- **Decision**: `surpriseOutfit(personId)` in `src/domain/outfit.ts`, pure, one seeded stream per place
-  so a change to one list never reshuffles another: `mulberry32(fnv1a('person:<id>:wear:<place>'))`.
-  - Head keeps continuity with 006: first draw today's stream `person:<id>:accessory` over
-    `['none', 'none', 'bandana', 'crown', 'hat']` (`src/features/scenes/engine/characters.ts:347`,
-    `:369`). Bandana, crown and hat map to `bandana`, `flower-crown`, `top-hat`. On `none`, the head
-    stream picks one of the 8 head items, with one chance in three of staying bare-headed.
-  - Other places: face 20 %, hand 20 %, back 15 %, waist 5 %, wrists 25 % chance of an item, then an
-    even pick in that place's list.
-  - Shirt: always `'own'`, so scenes look as in 006.
-  - Skin, hair and pants keep drawing first from `person:<id>:looks` (`characters.ts:304-306`), then the
-    bandana colour, so nobody's face changes.
-  - The surprise look is never stored (FR-015, SC-007).
-- **Rationale**: `fnv1a` and `mulberry32` are the app's cross-platform seeded randomness
-  (`src/domain/seed.ts:8-29`), so the look is the same on every device and reload. Reusing the old
-  stream honours the session call "the top hat and the bandana ... stay, so nobody loses a look". Low
-  odds for big items keep a 12-person scene readable.
-- **Reconciled**: research-notes/data-sync.md proposed one stream `person:<id>:outfit`; the per-place
-  streams of research-notes/characters.md Q6 were kept for continuity and stability.
-- **Alternatives**: one stream for the whole outfit (a new item reshuffles everyone); every place
-  filled (noisy scenes, slot budget spent on people who chose nothing).
+- **Decision**: a person without `Person.outfit` wears `NO_OUTFIT = { shirt: 'own', item: 'none' }`:
+  their own colour, no item. The 003/006 seeded accessories go: `Accessory`, `ACCESSORIES` and
+  `addAccessory` in `src/features/scenes/engine/characters.ts` (`:30-33`, `:248-275`, `:369`), the
+  `CharacterOptions.accessory` override (`engine/scenario.ts:131-132`), the spin-jam list and
+  `accessoryOf` (`scenarios/spin-jam/index.ts:23`, `:46-61`), the games `lookOf` override
+  (`scenarios/games/index.ts:17`, `:27-35`), and the "No top hats" note of `games/SCENE.md`. Skin, hair
+  and pants keep drawing first from `person:<id>:looks` (`characters.ts:370`), so faces do not change.
+  Tests that read accessories (`tests/unit/scene-characters.test.ts`) assert their absence instead.
+- **Rationale**: D81: "PPl that does not chose get no outfit, they must chose". A constant needs no seed,
+  is the same on every device, and is never stored (SC-007). The invitation (R35) asks "me" to dress up
+  without blocking anything.
+- **Superseded**: the pre-D81 "surprise look" (per-place seeded streams, research-notes/characters.md
+  Q6 and data-sync.md) is dropped.
+- **Alternatives**: keep the seeded accessories until a first save (against D81); one random item per
+  person (same).
 
 ## Characters and items
 
@@ -160,13 +162,14 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 - **Decision**: each rigid piece is ONE shared geometry built at module load from a few primitives with
   per-vertex colour, drawn with `toonVertexColors()` like `bakeParts` (`characters.ts:76-155`). A piece
   that moves on its own (elf-hat tip, wings, poi ball) is its own mesh on a pivot. Colours are fixed per
-  item (the bandana keeps its seeded `SCENE_OUTFITS` colour, `characters.ts:258-261`), named in a new
+  item, named in a new
   `OUTFIT_ITEM_COLOURS` list in `src/domain/golden-hour.ts`, each at least 60 RGB from every person
   colour (same metric as `tests/unit/scene-colors.test.ts`, which gains the list). Today's crown (7 meshes)
   and top hat (3) are merged into one each (`characters.ts:249-269`). Shapes per item: table in
   research-notes/characters.md Q2. Head items top out at 0.36 local above the head centre. Vertex
   colours are built through `THREE.Color` so they are stored linear (`characters.ts:122`). Wings are
-  opaque.
+  opaque. The bandana gets one fixed colour from `OUTFIT_ITEM_COLOURS` (no more seeded colour), so every
+  wearer shares its geometry.
 - **Rationale**: one geometry per piece = one batch slot; fixed colours let all wearers share it, which
   matters for the fallback path (R19). Chibi style is spheres, capsules and cones (`characters.ts:171-190`).
   Transparent parts sort by centre only (`engine/batching.ts:240-244`) and would cross the body.
@@ -187,8 +190,9 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 - **Decision**: per frame, `rest()` clears busy flags; the scene calls
   `c.busyHands(side: Side | 'both' = 'both')` where a hand is used without a held prop; the engine also
   marks a hand busy by itself when its grip holds a visible scene prop (any grip child that is not an
-  outfit item). Placement of the hand item: in the LEFT hand if free, else the right hand if free, else
-  its socket on the body (set aside). Sockets are children of `body`: totem and didgeridoo slung across
+  outfit item). Placement of a one-hand item (totem, chai): in the LEFT hand if free, else the right
+  hand if free, else its socket on the body (set aside). A two-hand item (poi: one in each hand;
+  didgeridoo: held in both) shows in the hands only when both are free, else goes to its socket. Sockets are children of `body`: totem and didgeridoo slung across
   the back with the topper below the head top, chai cup and poi clipped at the hip (x 0.12, y 0.02). Each
   hand item has a held copy per grip and a socket copy, made once; `dress` only sets `visible`. Optional
   `busyHands('both', { plant: true })` plants the totem upright beside a seated, still character (camp
@@ -281,9 +285,7 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   `castOf` fills it (`src/domain/scene-people.ts:40-46`); `sameCast` compares it
   (`living-stage.ts:150-152`); `CardStage` keys its cast on it (`CardStage.tsx:50-52`). A save then
   rebuilds the cast batch through `setCast` without a walk-in (`living-stage.ts:236-257`). The per-stage
-  accessory overrides in spin jam (`scenarios/spin-jam/index.ts:23`, `:46-61`) and games
-  (`scenarios/games/index.ts:17`, `:27-35`) are removed, and the "No top hats" note in `games/SCENE.md`
-  is rewritten.
+  accessory overrides are removed with the seeded accessories (R8).
 - **Rationale**: today an outfit change alone would not rebuild anything. One string compares cheaply.
   FR-008 asks for the same outfit in every scene.
 - **Alternatives**: compare the outfit object (needs nested equality in the hot path).
@@ -294,12 +296,16 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   draw). Without it, add a `'rim-vc'` kind to `createCharacterInstances` (`batching.ts:131-150`): an
   `InstancedMesh` with a white vertex-colour toon times the per-instance colour, so each item geometry
   costs one draw per stage, not one per wearer. Cost guard in `tests/unit/scene-batching.test.ts`: 8
-  people in full outfits add no draw with multi-draw, at most one per item kind without, and at most two
-  scene-graph nodes per item per character. If SC-004 fails, levers in order: skip socket copies whose
+  and 15 people each wearing a costly item (wings, totem, poi) add no draw with multi-draw, at most one
+  per item kind without, and at most six scene-graph nodes per character for its item (held and socket
+  copies included). If SC-004 fails, levers in order: skip socket copies whose
   stow is "hide", bake body-attached rigid items with the torso.
 - **Rationale**: 006 R7 cut 35 → 9 draws per scene (`specs/006-living-scenes/research.md:95-102`); the
-  batch's cost is per slot on the CPU (`batching.ts:383-407`). Worst page: 16 stages × 12 characters × about
-  10 new slots ≈ 1,920 more slot syncs per synced frame. Hidden slots are skipped (`batching.ts:395-405`).
+  batch's cost is per slot on the CPU (`batching.ts:383-407`). With one item per person (D81), the worst
+  page is 16 stages × 12 characters × at most about 3 visible new slots (wings: 2 wings + joint; poi: 2
+  handles + 2 balls, of which the stowed copies are hidden) ≈ 580 more slot syncs per synced frame,
+  minus the removed accessories (crown 7 meshes, top hat 3, fringe 11). Hidden slots are skipped
+  (`batching.ts:395-405`).
 - **Alternatives**: bake each character into one geometry (no sharing, moving parts cannot bake).
 
 ## Picker
@@ -312,7 +318,7 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   pinned.
 - **Rationale**: it opens over the People sheet and from the header popover alike; dialogs over sheets
   already exist (`src/features/people/PeopleScreen.tsx:182-207`). Default `sm:max-w-sm` (`dialog.tsx:62`)
-  is too narrow. Phone budget at 375 × 812: 52 + 200 + 388 + 68 + 32 = 740 px.
+  is too narrow. Phone budget at 375 × 812 with two rows: 580 px (R24), so nothing scrolls.
 - **Alternatives**: a second Sheet (85svh, sheet on sheet); inline in People (cannot open from the
   identity menu); a route (no router).
 
@@ -334,8 +340,10 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   (`src/features/festival/card-engine.ts`). It draws one stage (`segment = -1`, `festivalId =
   'outfit-preview'`, cast of one with the draft, ambiance `during`) with a new preview-only scenario
   `portrait` (`engine/portrait.ts`): one character centred, slight three-quarter view, gentle sway,
-  zoom ×1.6 through a new optional `Scenario.zoom`. When the back row changes, the character turns to
-  show its back for about 1.2 s; under reduced motion it stands still in three-quarter view. The engine
+  zoom ×1.6 through a new optional `Scenario.zoom`. When the "Accessoire" row lands on a back item
+  (wings, unicorn backpack), the character turns to show its back for about 1.2 s; under reduced motion
+  it stands still in three-quarter view. `portrait.ts`, `Scenario.zoom` and `StageScene` are engine
+  files and ship with the items (plan step 2); the React side only leases the engine. The engine
   side uses `StageScene = SceneKey | 'portrait'`, so `portrait` never appears in the festival form
   (`src/domain/scene-pick.ts:8-17`). While open, the preview is driven like a hovered stage (30 fps),
   which meets 100 ms (FR-005). `afterOpenAnimation` (`CardStage.tsx:31-35`) moves to a shared module and
@@ -351,35 +359,42 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 ### R23. No WebGL (FR-018)
 
 - **Decision**: when the engine import or lease fails (same path as `CardStage.tsx:69`, `:84-86`), the
-  preview keeps the sunset gradient and shows the person's dot and name, then one line per place
-  ("T-shirt : Torse nu · Tête : Bonnet de lutin · …"), `aria-hidden`, `data-preview="text"`. Rows and
-  buttons work the same.
+  preview keeps the sunset gradient and shows the person's dot and name, then
+  "Haut : Torse nu · Accessoire : Bonnet de lutin" and one short plain-text description of the item
+  (spec edge case "a short plain-text description"), `aria-hidden`, `data-preview="text"`. Rows and
+  buttons work the same. The 17 descriptions live in the catalogue next to the French names.
 - **Rationale**: the spec edge case; e2e runs with WebGL off by default, so most picker specs use this
   mode.
 - **Alternatives**: hide the preview (empty half screen on phone).
 
 ### R24. Rows, arrows, wrap-around
 
-- **Decision**: seven rows: T-shirt, Tête, Visage, Main, Dos, Taille, Poignets. Each row is
-  `[‹] [place label over choice name] [›]`, arrows `size-11` (44 × 44) outline buttons with lucide
-  chevrons. Index `(i ± 1 + n) % n`; "Rien" is index 0 for item places, then the FR-003 order. T-shirt
-  options: "Ma couleur", the 12 `COLOR_NAMES` in palette order (`palette.ts:23-36`), "Torse nu"; no
-  "Rien". The T-shirt row shows a `PersonDot` swatch. An unknown stored value shows "Rien" ("Ma couleur"
-  for the shirt); next goes to the first item, previous to the last; an untouched row saves its stored
-  value unchanged (FR-015).
+- **Decision**: two rows, "Haut" and "Accessoire" (US1, FR-004). Each row is
+  `[‹] [label over choice name] [›]`, arrows `size-11` (44 × 44) outline buttons with lucide chevrons.
+  Index `(i ± 1 + n) % n`. "Haut" options: "Ma couleur", the 12 `COLOR_NAMES` in palette order
+  (`palette.ts:23-36`), "Torse nu"; it shows a `PersonDot` swatch. "Accessoire" options: "Rien" at index
+  0, then the 17 items in the FR-003 order, so three nexts from "Rien" give the third item and next from
+  the last item wraps to "Rien" (US1-1, US1-2). An unknown stored value shows "Rien" ("Ma couleur" for
+  the shirt); next goes to the first item, previous to the last; an untouched row saves its stored value
+  unchanged (FR-015).
 - **Rationale**: label above name leaves about 207 px for the longest name at 375 px
-  ("Oreilles de chat lumineuses", about 190 px at 14 px). Acceptance 1.2 asks for the wrap.
-- **Alternatives**: a label column (names squeezed to 135 px); thumbnails (17 extra renders, not "arrows").
+  ("Oreilles de chat lumineuses", about 190 px at 14 px). Two rows free height on phones: the preview
+  can be about 300 px tall at 375 × 812 (52 title + 300 preview + 2 × 64 rows + 68 footer + 32 gaps =
+  580 px), so the item reads at that size.
+- **Superseded**: the pre-D81 seven rows (one per place, research-notes/picker-ui.md).
+- **Alternatives**: a label column (names squeezed to 135 px); thumbnails (17 extra renders, not
+  "arrows"); one row per place (against D81).
 
 ### R25. Footer and closing
 
 - **Decision**: footer row: "Au hasard" (outline, lucide `Dices`, left), "Annuler" (outline) and
-  "Enregistrer" (primary) right, all `h-11`. "Au hasard" draws each row uniformly from its own list,
+  "Enregistrer" (primary) right, all `h-11`. "Au hasard" draws both rows uniformly from their lists,
   "Rien" and "Ma couleur" included, with `Math.random`, redrawing once if the result equals the draft;
   nothing is saved. "Enregistrer" closes on `true`, stays open on `false` (the app banner explains, as
   `PeopleScreen.tsx:196-197`). "Annuler", Escape, "Fermer" and an overlay click go through
   `onOpenChange(false)` and drop the draft. A sync change to the person keeps the draft; "Ma couleur" in
-  the preview reads the live colour.
+  the preview reads the live colour. "Enregistrer" with the untouched `NO_OUTFIT` draft for a person
+  without outfit still writes it: choosing the plain look is a choice and ends the invitation (R35).
 - **Rationale**: FR-006 and acceptance 1.3, 1.5. `Math.random` is fine here: the random outfit is a user
   action, not a seeded look (`src/domain/seed.ts:1-2` concerns derived visuals); component tests stub it.
 - **Alternatives**: a confirm before discarding (not asked, adds a step).
@@ -388,12 +403,14 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 
 - **Decision**: `DialogTitle` "Personnage de <nom>", `aria-describedby={undefined}` as
   `FestivalPanel.tsx:28`. Each row `role="group"` labelled by its place label; arrows named
-  "<Ligne> : précédent" / "<Ligne> : suivant". One visually hidden `role="status"` live region:
-  "<Ligne> : <choix>" after an arrow, "Tenue au hasard" after "Au hasard". Focus opens on
-  "T-shirt : précédent"; tab order rows, footer, "Fermer". On close, focus returns to the opener; from the
+  "<Ligne> : précédent" / "<Ligne> : suivant" ("Haut : suivant", "Accessoire : précédent"). One
+  visually hidden `role="status"` live region: "<Ligne> : <choix>" after an arrow, "Tenue au hasard :
+  <haut>, <accessoire>" after "Au hasard". Focus opens on "Haut : précédent"; tab order rows, footer,
+  "Fermer". On close, focus returns to the opener; from the
   identity menu, `onCloseAutoFocus` focuses the identity button (`App.tsx:122-127`). The magenta focus
   ring of buttons (`button.tsx:10`). No extra Left/Right key handling.
-- **Rationale**: acceptance 5.3. One live region avoids seven announcements after "Au hasard".
+- **Rationale**: acceptance 5.3 (its example label "Tête : suivant" predates D81 and was corrected in
+  the spec to "Accessoire : suivant"). One live region avoids two announcements after "Au hasard".
 - **Alternatives**: `role="spinbutton"` per row (weak mobile support, no wrap by convention, hides the
   named buttons).
 
@@ -410,20 +427,37 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 
 ## Tests, proof and docs
 
+### R35. Invitation to dress "me" (FR-021)
+
+- **Decision**: a small `OutfitInvite` button "Habille ton personnage", shown while an identity is
+  chosen and that person has no `outfit`: in the header right after the identity button (same chip
+  style; icon only below 640 px, accessible name kept), and as a link-style button under the name on
+  "me"'s People line. Both open the picker for "me". Nothing opens by itself, nothing is modal. It is
+  derived (`me` + `person.outfit === undefined`), so a pulled outfit hides it too. `App.tsx` renders the
+  header one (it already holds `person` for `IdentityPicker`, `App.tsx:252-256`) and passes `me` to
+  `PeopleScreen`.
+- **Rationale**: FR-021 asks for the invitation on "the identity button and that person's line on the
+  People screen". A button nested inside the identity button would be invalid HTML (button in button),
+  so the header one sits right after it. The People one cannot be the "Personnage" button itself, which
+  every line already has and which carries no invitation text.
+- **Alternatives**: a badge only (no French text, FR-021 names the text); a toast on load (blocks
+  attention, comes back every reload); opening the picker on first visit (blocks, against D81).
+
 ### R28. Unit tests: one shared outfit check in every scene sweep
 
 - **Decision**: new helper `tests/unit/scenes/outfit-checks.ts` taking posed characters, bounds and the
-  act; it checks: (1) each worn item is under the right body group with a fixed anchor offset; (2) its
+  act; it checks: (1) the worn item is under the right body group with a fixed anchor offset; (2) its
   world box stays inside the stage (`b.left - SIDE_MARGIN`, `b.right + SIDE_MARGIN`); (3) the top of the
   character's world box, items included, stays under `b.ceiling(z) + 0.02`; (4) no visible hand item sits
-  in a busy hand; when both hands are busy it is in its socket. Each scene's existing sweep runs a second
-  cast in the tallest and widest outfit (elf hat or antennae, totem or didgeridoo, wings, ring, bracelets,
-  glasses), same sizes, group sizes (1, 2, 5, 8, 12, 15) and quarter-second steps, plus one pass per hand
-  item over a whole act cycle. Each scenario exports its two-hand acts; a test compares them with a list
+  in a busy hand; a two-hand item is in its socket when either hand is busy, a one-hand item when both
+  are. Each scene's existing sweep runs a second cast where each person wears one of the tallest or
+  widest items in turn (elf hat, antennae, mushroom hat, totem, didgeridoo, wings, ring), same sizes,
+  group sizes (1, 2, 5, 8, 12, 15) and quarter-second steps, plus one pass per hand item (all four, worn
+  by everyone) over a whole act cycle. Each scenario exports its two-hand acts; a test compares them with a list
   copied from its `SCENE.md` (FR-020). `tests/unit/scenes/outfits.test.ts`: the 17 items build on the
   right place and parent; motion differs between two times and stops in still mode; glow only in "after";
-  topless; "Ma couleur" follows; surprise look stable and every item seen over 200 ids; unknown id draws
-  as nothing. `living-stage.test.ts`: same look rebuilds nothing, a new look rebuilds the cast only.
+  topless; "Ma couleur" follows; a person without outfit wears no item and no accessory; an unknown item
+  key draws as nothing. `living-stage.test.ts`: same look rebuilds nothing, a new look rebuilds the cast only.
   Tests that read the shirt from the first torso mesh (`living-festival.test.ts:253-256`) and looks from
   toon colours (`tests/unit/scene-characters.test.ts:15-21`, `:36-50`) move to a looks reader.
 - **Rationale**: every scene already sweeps `problems()` per frame and size
@@ -434,7 +468,10 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 
 ### R29. E2E: picker, scenes, identity, sync
 
-- **Decision**: `f7-picker.spec.ts` (both projects, WebGL off): both entry points, arrows and wrap,
+- **Decision**: `f7-invite.spec.ts` (both projects, WebGL off): the invitation for "me" without
+  outfit in the header and on the People line, absent without identity and for others, opens the
+  picker, gone after a save and after a pulled outfit. `f7-picker.spec.ts` (both projects, WebGL off):
+  both entry points, arrows and wrap,
   "Au hasard" saves nothing, cancel paths save nothing, save writes the person, keyboard names and live
   region, phone fit and 44 px boxes, no-WebGL text, person deleted in a second tab closes the picker. One
   WebGL test checks `data-outfit` follows a change within 100 ms of page time and the context count stays
@@ -452,7 +489,8 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 ### R30. Pixels: SC-005 per scene
 
 - **Decision**: `tests/e2e/f7-pixels.spec.ts`, tag `@scenes`, desktop, 2x, reduced motion: per scene, 8
-  friends in the tallest outfit against the same 8 with every place on "Rien", bars hidden; changed pixels
+  friends each wearing one of the tallest items (elf hat, antennae, mushroom hat, top hat, totem,
+  didgeridoo, wings, poi) against the same 8 with "Rien", bars hidden; changed pixels
   in the bar band = 0 (minus the 2 px edge), changed pixels on the stage above a floor. One more test: a
   fixed shirt colour does not move when the person is recoloured (FR-013).
 - **Rationale**: same method as `tests/e2e/f6-pixels.spec.ts:8-12`, `:96-112`.
@@ -461,14 +499,18 @@ relative to the repository; line numbers are at the branch base `43babe5`.
 ### R31. Captures
 
 - **Decision**: through `shoot()` / `shootDriven()`, at most three captures per test:
-  A `50-outfit-<scene>` (7 scenes, 8 friends covering all 17 items and the 3 shirt kinds, both projects +
-  1920 copy); B `51-item-<item>` (17 preview cut-outs at 2x, 6 tests); C `52-outfit-camp-<ambiance>`
-  (before, during, after; the sleep pile shows the glow; both projects); D `53-picker`,
-  `53b-picker-elf-hat-topless`, `53c-picker-no-webgl`, `53d-people-personnage`,
-  `53e-identity-mon-personnage` (both projects); E `54-totem-set-aside` (a totem wearer in a two-hand
-  act, driven clock). Group A outfit split: research-notes/tests-perf.md Q4. About 37 tests, 60 pictures.
+  A `50-outfit-<scene>-a` and `50-outfit-<scene>-b` (7 scenes; cast a: 9 friends with the 9 head and
+  face items, cast b: 8 friends with the 8 other items; each cast mixes "Ma couleur", a fixed colour
+  and "Torse nu"; both projects + 1920 copy: narrow, medium and wide stages, SC-002); B `51-item-<item>`
+  (17 preview cut-outs at 2x, 6 tests); C `52-outfit-<ambiance>` (before, during, after; the shared
+  ambiance stages are the same for every scene, so one capture each covers SC-002's three ambiances;
+  the sleep pile shows the glow; both projects); D `53-picker`, `53b-picker-elf-hat-topless`,
+  `53c-picker-no-webgl`, `53d-people-personnage` (both projects); E `54-invite-header`,
+  `54b-invite-people` (both projects); F `54c-totem-set-aside` (a totem wearer in a two-hand act,
+  driven clock); G `55-crowd-costly` (15 friends in wings, totems and poi on one stage, desktop and
+  phone). About 45 tests, 75 pictures.
 - **Rationale**: items look the same in every scene; poses change. Constitution IV and the three-capture
-  rule (`tests/AGENTS.md:60`).
+  rule (`tests/AGENTS.md:60`). With one item per person, covering the 17 items needs two casts per scene.
 - **Alternatives**: the full 17 × 7 × 3 = 357 matrix.
 
 ### R32. SC-004 measurement
@@ -477,7 +519,9 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   `specs/007-character-outfits/measurements/app/`. "Old" = the exact 006 head 007 starts from; "new" = the
   007 build; both production builds on two `vite preview` ports, each seeded with a document it reads
   without a banner. Same page as T132 (16 festivals, 1-8 friends, 10 people, 1280 × 800 at 2x). New flag
-  `--outfits full`. Cases ambient and hover; optional "new, surprise looks only". `--reps 2 --window
+  `--outfits costly`: every person gets an outfit whose item is wings, a totem or poi, in turn (SC-004's
+  costliest items). Cases ambient and hover; optional "new, no outfits" to show the gain from the
+  removed accessories. `--reps 2 --window
   15000 --settle 3000`, interleaved; rerun with `--reps 4 --window 25000` if the result lands between +7
   and +13 %. Abort a cell if the renderer is not the Intel GPU. Pass: new ≤ 1.10 × old on main thread
   and graphics process, from the same run. Headless, run alone, check `lib.mjs` still exists
@@ -493,7 +537,8 @@ relative to the repository; line numbers are at the branch base `43babe5`.
   (version 4, `Person.outfit`), `065-sync-client.md` and `060-multi-device-sync.md` (person data carries
   `outfit`), `050-scene-overlay.md` (outfits, `dress`, busy hands, preview owner), `040-golden-hour-tokens.md`
   (`OUTFIT_ITEM_COLOURS`), `030-ui-contract.md`; new ADR-0010 "Outfit items in the scene engine"
-  (engine-owned items, busy hands, sockets) declared in `book/src/SUMMARY.md`. The shared rule goes once
+  (engine-owned items, one item per person, busy hands, sockets, seeded accessories removed) declared
+  in `book/src/SUMMARY.md` and the ADR index `700-adr/README.md`. The shared rule goes once
   into `specs/006-living-scenes/scenes.md`; each scene's `SCENE.md` gets an "Outfit items" paragraph
   under "What the characters hold" (Le cercle's "Nothing in the hands" line,
   `scenarios/dance-circle/SCENE.md:102-104`, is rewritten). Contract deltas merge into

@@ -55,7 +55,7 @@ The chosen items show on the character in every scene, at every stage size, in t
 
 **Why this priority**: an outfit that does not show, or looks stiff, makes the picker pointless.
 
-**Independent Test**: give each of the 15 items to someone in turn and look at every scene with that person, alone and in a group of 8, on desktop and phone.
+**Independent Test**: give each of the 17 items to someone in turn and look at every scene with that person, alone and in a group of 8, on desktop and phone.
 
 **Acceptance Scenarios**:
 
@@ -111,7 +111,7 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 
 1. **Given** the People screen, **When** the person presses "Personnage" on Léa's line, **Then** the picker opens for Léa.
 2. **Given** the identity button shows "Je suis : Théo", **When** the person opens its menu and chooses "Mon personnage", **Then** the picker opens for Théo.
-3. **Given** the keyboard only, **When** the person tabs through the picker, **Then** each arrow is a button with a label such as "Tête : suivant", the current choice is announced, and Escape cancels.
+3. **Given** the keyboard only, **When** the person tabs through the picker, **Then** each arrow is a button with a label such as "Accessoire : suivant", the current choice is announced, and Escape cancels.
 4. **Given** a phone at 375 × 812, **When** the picker is open, **Then** the preview and all rows fit without horizontal scroll and each arrow is at least 44 × 44 px.
 
 ### Edge Cases
