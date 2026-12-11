@@ -122,8 +122,41 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
-- Prototype files: `spike/scenarios/swim.ts` and `spike/scenarios/swim/` (`layout.ts`, `decor.ts`, `acts.ts`, `pose.ts`, `effects.ts`, `check.ts`, `sheet.mjs`) on the branch `spike/scene-scenarios`.
-- Dropped and why:
+- **App files** (T116), in this folder:
+  - `index.ts`: the scenario (`swim`) and its stage: one character per person with a white judging
+    card in its hand, the leavers, the water effects.
+  - `layout.ts`: the landmarks read from the stage bounds (jetty, ladder, landing spot, waterfall,
+    duck lane, synchro ring), one-day or week lake.
+  - `acts.ts`: alone and two, as pure poses of one instant (`base`, `actOf`).
+  - `groups.ts`: three to five (the queue and the judges) and six and more (synchronised swimming).
+  - `pose.ts`: a pose as plain data and the small moves the acts share (walk, flight, climb, spit).
+  - `body.ts`: how a character takes a pose.
+  - `change.ts`: arriving and leaving, a change during a running one included.
+  - `reactions.ts`: the clicks.
+  - `effects.ts`: splashes, fountains, drops and rings (two draws).
+  - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
+  - Test: `tests/unit/scenes/swim.test.ts`.
+- **Prototype files:** `spike/scenarios/swim.ts` and `spike/scenarios/swim/` (`layout.ts`, `decor.ts`,
+  `acts.ts`, `pose.ts`, `effects.ts`, `check.ts`, `sheet.mjs`) on the branch `spike/scene-scenarios`.
+  The checks of `check.ts` are in the unit test now.
+- **Changed in the port:**
+  - People are known by their id, not their shirt colour: clicks follow the person; a click on the
+    person who leaves is dropped.
+  - The lake follows the stage's width, not a number of days: the one-day lake on narrow stages and on
+    any stage too small for the week jetty (under about 320 px at the usual height, the phone card
+    included). On the smallest stages (a phone day, about 90 px) the one-day lake is squeezed
+    sideways so the jetty, the landing spot and the waterfall stay on the stage.
+  - On a two-day width the duck paddles at least 1.5 units, starting closer to the waterfall.
+  - The goodbye lasts the app's 2 seconds (the prototype had 2.5): the walk or swim off is shorter.
+  - A second join or leave while the first is still running no longer cuts the first: the first
+    newcomer goes on walking in, the first leaver goes on with its goodbye (when the stage draws it).
+  - A newcomer stays off stage at times before its arrival (the replay of a click made before it);
+    in the prototype it stood at its place.
+  - Only the six latest clicks of the last nine seconds count: each reaction looks only at the ones
+    before it, so a burst of clicks never makes the scene slow.
+  - Water lilies and cliff flowers take the shared flower colours (pink and violet nudged away from
+    the friends' colours), the cliff the shared stone greys.
+- **Dropped, and why:**
   - the rubber ring (only three moving parts, the duck reads better);
   - the star (unreadable from this camera);
   - the dive all together (everyone gone at once, and a dive towards us showed bodies under the stage edge);
@@ -131,26 +164,35 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - the first red and grey rock wall (it looked like stacked red balls; replaced by a grey cliff with moss and flowers);
   - the shared walk-off helper for the goodbye (it walks on dry ground only; this scene keeps swimmers chest-deep and sends them under the waterfall);
   - slipping behind the falling water (the big head did not fit between the water and the cliff: it showed in front of the falling water, then vanished; the swimmer now ducks under the foam).
-- Best moments at a three-day width:
-  - alone: t=3.5 shiver, t=6.0 cannonball, t=8.5 float with fountain, t=12.6 shower under the waterfall;
-  - two: t=2.4 the push, t=7.0 splash fight, t=11 shoulder ride, t=13.1 tumble, t=18.0 both under the waterfall;
-  - four or five: t=4 a jump, t=7.5 judges with cards;
-  - eight: t=5 legs up, t=8.5 fan with lift, t=10.5 to 11.5 dolphin wave; twelve on a week width: t=9 fan with lift;
-  - click: four people, click on person 3 at t=6.0, look at t=7.1;
-  - join: three people, the third joining at t=5, look at t=6.0;
-  - click across a join: four people, click on person 1 at t=6.0, the fourth joining at t=6.2, look at t=7.2;
-  - goodbye from the middle: three people after person 1 of four left at t=4, look at t=4.3 to 6.3 (waves, swims to the waterfall, ducks under at about t=6.1);
-  - last goodbye: the only person leaves at t=2.5, look at t=2.8 to 4.6 (walks off the jetty); or leaves at t=6, look at t=6.3 to 8.3 (swims to the waterfall and ducks under it).
-- Known weak points:
+- **Best moments to look at** (three days wide, a medium stage, unless said; time in seconds):
+  - alone: 3.5 shiver, 6.0 cannonball, 8.5 float with fountain, 12.6 shower under the waterfall;
+  - two: 2.4 the push, 7.0 splash fight, 11 shoulder ride, 13.1 tumble, 18.0 both under the waterfall;
+  - four or five: 4 a jump, 7.5 judges with cards;
+  - eight: 5 legs up, 8.5 fan with lift, 10.5 to 11.5 dolphin wave; twelve on seven days (wide): 9 fan with lift;
+  - click: four people, click on the fourth at 6.0, look at 7.1;
+  - join: three people, the third joining at 5, look at 6.0;
+  - click across a join: four people, click on the second at 6.0, the fourth joining at 6.2, look at 7.2;
+  - goodbye from the middle: three people after the second of four left at 4, look at 4.3 to 5.9;
+  - last goodbye: the only person leaves at 2.5, look at 2.8 to 4.4 (walks off the jetty); or leaves
+    at 6, look at 6.3 to 7.9 (swims off or ducks under the waterfall).
+- **Known weak points:**
   - in the queue, someone climbing the ladder overlaps for a moment the one waiting on the jetty above it;
-  - on a one-day width with twelve people the heads overlap;
+  - on a one-day width with twelve people the heads overlap; on the smallest stages everyone is
+    squeezed together;
   - a click in the water is small at real size;
   - after a click, the return can blend a swimmer up into the next jump;
-  - on a week width someone leaving from the jetty or the bank runs very fast to the side to be gone in time (a swimmer goes to the nearby waterfall instead);
-  - someone who leaves in the middle of a click reaction (falling in, diving) jumps back to its usual place at the moment it leaves, because the test page forgets that person's click;
+  - on a seven-day width someone leaving from the jetty or the bank sprints to the side to be gone
+    within 2 seconds (a swimmer goes to the nearby waterfall instead);
+  - someone who leaves in the middle of a click reaction (falling in, diving) jumps back to its usual
+    place at the moment it leaves: the stage forgets the click of a friend who left;
+  - the stage only draws the leavers of the latest change: if someone leaves and someone else
+    arrives less than 2 seconds later, the first goodbye is cut by the stage (the scene would play it);
   - when the group size crosses a step (two to three, five to six), the new act starts after a short calm walk from the old places;
   - three to five friends never use the waterfall.
-- Cost at eight people, running: 25 draw calls (picture 1, characters and props 20, moving parts 4); about 37,500 triangles. The still picture costs 6 calls and about 70,000 triangles (about 127,000 on a week width), drawn once per change, in about 100 ms on the test machine; the flowers are most of the increase.
+- **Cost:** not measured in the app yet (the scene shows on the calendar from T118). In the
+  prototype at eight people: 25 draw calls (picture 1, characters and props 20, moving parts 4),
+  about 37,500 triangles; the still picture about 70,000 triangles (127,000 on a week width), drawn
+  once per change.
 
 ## Change log
 
@@ -158,3 +200,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: rewritten from the reviewed prototype: real decor, duck and frog, each group size step by step, clicks, arriving and leaving; the dolphin wave replaces the dive all together; "As built" filled.
 - 2026-12-11: flowers everywhere (bank, cliff, corner islands, water lilies); grey cliff; bigger duck and a bright frog; the waterfall moved near the friends, with a shower for one and for two; anyone leaving, the last one too, waves and walks, wades or slips behind the waterfall; clicks carry on across a join or a leave.
 - 2026-12-11: checked by someone who did not build it. A swimmer leaving by the waterfall now ducks under the foam with a splash (it used to show in front of the falling water and vanish). The dolphin wave is spread out more, so it runs visibly along the row and at most about half are under water at once (four of six were hidden together). Decor, click and goodbye sentences made true to the prototype.
+- 2026-12-11: ported to the app (T116): split in ten files, people known by id, the lake follows the width class (squeezed on the smallest stages), a change during a running one walked to its end, at most six clicks count; checked by the scene's unit test (cast, on the stage and under the bars, same inputs same picture, acts, clicks, arrivals and goodbyes, chained changes, a 60 Hz sampler).
