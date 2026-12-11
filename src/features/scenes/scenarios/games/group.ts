@@ -5,9 +5,9 @@
 // Without room for soleil, limbo only. On a wide stage soleil is at the left end, limbo at the right.
 import { clamp, easeInOut, lerp, wrap, yawTo, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
-import type { Character } from '@/features/scenes/engine/scenario'
+import { camSide, type Character } from '@/features/scenes/engine/scenario'
 import { flop, kick, statue, travel, type Act, type Frame, type Plan, type Pose } from './acts'
-import { camSide, shiftL, type Layout } from './layout'
+import { shiftL, type Layout } from './layout'
 
 /** Soleil: rounds, the counting part of a round, a round, the final tap. */
 const ROUNDS = 4

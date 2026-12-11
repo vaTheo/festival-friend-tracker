@@ -7,11 +7,11 @@ import { clamp, easeInOut, lerp, yawTo, type Spot, type TimedClick } from '@/dom
 import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import type { Rng } from '@/domain/seed'
 import { GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
-import type { Character } from '@/features/scenes/engine/scenario'
+import { camSide, type Character } from '@/features/scenes/engine/scenario'
 import { EMPTY, travel, type Act, type End, type Frame, type Plan } from './acts'
 import { clickFrame, CLICK, ALONE_BACK, type IndexedClick } from './clicks'
 import { groupPlan } from './group'
-import { camSide, type Layout } from './layout'
+import type { Layout } from './layout'
 import { bubblesPlan, frisbeePlan } from './small'
 import { tagPlan } from './tag'
 
@@ -32,8 +32,6 @@ const MAX_DEPTH = 8
 /** What every group of one stage shares: the layout and the plans, one per group size. */
 export interface World {
   L: Layout
-  /** Per-stage seed of the rock-paper-scissors draws. */
-  seed: number
   rng(label: string): Rng
   plans: Map<number, Plan>
 }
@@ -41,7 +39,7 @@ export interface World {
 function planFor(W: World, count: number): Plan {
   const cached = W.plans.get(count)
   if (cached) return cached
-  const p = count === 1 ? bubblesPlan(W.L) : count === 2 ? frisbeePlan(W.L, W.seed) : count <= 5 ? tagPlan(W.L, count, W.rng(`tag${count}`)) : groupPlan(W.L, count, W.rng(`group${count}`))
+  const p = count === 1 ? bubblesPlan(W.L) : count === 2 ? frisbeePlan(W.L, W.rng('frisbee')) : count <= 5 ? tagPlan(W.L, count, W.rng(`tag${count}`)) : groupPlan(W.L, count, W.rng(`group${count}`))
   W.plans.set(count, p)
   return p
 }
@@ -191,11 +189,15 @@ function baseFrame(G: Group, time: number, clicks: readonly TimedClick[]): Frame
   })
   const props = held ? remapProps(G, held) : f
   // No game mark over a newcomer still walking in.
-  const arriving = (i: number) => walkIn < 1 && G.entries.some((e) => e.i === i)
-  const marks = props.marks.filter((mk) => !arriving(mk.i))
+  const marks = props.marks.filter((mk) => !arriving(G, mk.i, walkIn))
   // Nor bubbles or a ribbon before the lone newcomer has arrived (it carries its wand in).
-  const solo = G.n === 1 && arriving(0)
+  const solo = G.n === 1 && arriving(G, 0, walkIn)
   return { ...props, marks, acts, bubbles: solo ? undefined : props.bubbles, ribbon: solo ? undefined : props.ribbon }
+}
+
+/** Is cast index i a newcomer still walking in (walk-in progress u)? */
+function arriving(G: Group, i: number, u: number): boolean {
+  return u < 1 && G.entries.some((e) => e.i === i)
 }
 
 /** A newcomer jogging in from beyond the side, waving, to its place in the game. */
@@ -230,12 +232,11 @@ function stayer(from: Act, to: Act, u: number, there: Spot | null, time: number,
 
 /** Old-group props and marks with the new indices (a leaver's hand becomes the ground under it). */
 function remapProps(G: Group, f: Frame): Frame {
-  const end = (e: End): End => remapEnd(G, f, e)
   return {
     acts: [],
     marks: f.marks.flatMap((mk) => (G.newOf[mk.i] >= 0 ? [{ ...mk, i: G.newOf[mk.i] }] : [])),
-    frisbee: f.frisbee && { ...f.frisbee, a: end(f.frisbee.a), b: end(f.frisbee.b) },
-    pole: f.pole && { a: end(f.pole.a), b: end(f.pole.b) },
+    frisbee: f.frisbee && { ...f.frisbee, a: remapEnd(G, f, f.frisbee.a), b: remapEnd(G, f, f.frisbee.b) },
+    pole: f.pole && { a: remapEnd(G, f, f.pole.a), b: remapEnd(G, f, f.pole.b) },
     bubbles: f.bubbles,
     ribbon: f.ribbon && G.newOf[f.ribbon.i] >= 0 ? { ...f.ribbon, i: G.newOf[f.ribbon.i] } : undefined,
     rps: f.rps?.flatMap((r) => (G.newOf[r.i] >= 0 ? [{ ...r, i: G.newOf[r.i] }] : [])),

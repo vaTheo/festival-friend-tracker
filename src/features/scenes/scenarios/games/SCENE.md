@@ -12,6 +12,9 @@ mushrooms, and "1, 2, 3, soleil".
 
 Small or family-style festivals, daytime festivals, and festivals with no camping and no clear music style. The creator of the festival can always choose another scene.
 
+Width classes below: narrow is a one-day cell (a phone day included), medium about three days,
+wide about seven days or more. The layout reads the class, never a number of days.
+
 ## Still decor
 
 Drawn once, never moves, the same whoever comes. From the back to the front:
@@ -22,28 +25,28 @@ Drawn once, never moves, the same whoever comes. From the back to the front:
   tents. No bright tent: an orange tent hid the orange shirt.
 - Picnic blankets (terracotta, berry, grey-mauve) with a basket, some with a ball.
 - Small still flags on poles at the back, about one every 130 px.
-- Bunting on two poles over the back of the play area (3 and 7 days only).
+- Bunting on two poles over the back of the play area (medium and wide only).
 - The counting tree: one tree at the back, at the right end of the soleil field. The soleil
   caller counts against it.
 - The mushroom stools: a row of wide, low mushrooms along the back edge of the play area,
-  dark terracotta caps with a sand rim, about one every 80 px (2 on 1 day, 4 on 3 days, 8 on
-  7 days). They are low enough that a character standing on one keeps its head under the bars.
+  dark terracotta caps with a sand rim, about one every 80 px (2 when narrow, 4 when medium, 8
+  when wide). They are low enough that a character standing on one keeps its head under the bars.
   They are the safe spots of chat perché.
 - Flowers at the back: a patch of 8 bright flowers between each pair of mushrooms and one at
   each end of the row, behind the players.
 - The sides, outside the play area: dense meadow life on an olive patch (trees, bushes, small
   dome tents, blankets, small mushrooms, grass tufts, reeds), and in front of it big flower
-  beds of 10 flowers, about one every 40 px. On 1 day there is no free side: a small bed sits
+  beds of 10 flowers, about one every 40 px. When narrow there is no free side: a small bed sits
   in each front corner of the meadow instead.
 - Meadow flowers are pink, blue, violet and orange. Yellow and white were left out: they
   vanish on the sand-coloured ground.
-- The kite post at the back left (at the back right on 1 day, so the kite stays over the edge
+- The kite post at the back left (at the back right when narrow, so the kite stays over the edge
   and not over the heads).
 - The bank: a sand line, and along it a low fringe of tiny daisies and pompoms (pink, blue,
   violet, orange, white) every 35 px. They are too low to reach the feet of the front row.
 - The lake across the whole front, about 20 px tall, with rocks in both front corners and reeds
   on the bank at the two ends of the play area, never inside it (more reeds and a rock near
-  the corners on 3 and 7 days).
+  the corners when medium or wide).
 - Water lilies on the lake: two or three flat green pads with a pink or white flower, every
   60 px, on two rows.
 - The jetty on the right: planks over the lake, two posts at its end, a small coral flag on a
@@ -57,7 +60,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
 - Ripples sliding slowly along the lake.
 - A kite swaying in the sky, its tail waving, its string tied to the post. Nobody holds it.
 - A duck paddling slowly along the lake, out and back, rocking a little. One length of a
-  3-day lake takes about 26 s.
+  medium lake takes about 26 s.
 
 ## Animals
 
@@ -82,7 +85,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
   old "it" hops. Meanwhile the other friends run to new spots. In each round about half of them,
   taking turns, run to a free mushroom near them instead, jump on it (safe!), wave and sway at
   "it" from up there, then jump down for the next round. The rest dance with their arms up.
-- **Six and more, 3 and 7 days.** "1, 2, 3, soleil" (19 s), then limbo, then back, joined by a
+- **Six and more, medium and wide.** "1, 2, 3, soleil" (19 s), then limbo, then back, joined by a
   walk. Roles change each loop.
   - Soleil: the caller stands at the back against the counting tree, its back to everyone,
     hands over its eyes. The others sneak in from the left in two or three staggered rows.
@@ -94,9 +97,9 @@ Three. Frozen when nobody comes (drawn into the still picture).
     pass one by one, leaning far back, then hop out in front. The second round has a lower
     pole: one of them falls flat on its back, legs kicking (a "!"), while the holders laugh;
     it gets up and finishes.
-  - On 7 days the soleil field is at the left and the limbo at the right: the whole group
+  - When wide the soleil field is at the left and the limbo at the right: the whole group
     walks across the stage between the two games.
-- **Six and more, 1 day.** Limbo only.
+- **Six and more, narrow.** Limbo only (thirteen and more too).
 
 ## Click on a character
 
@@ -118,13 +121,13 @@ Three. Frozen when nobody comes (drawn into the still picture).
 ## Arriving and leaving
 
 - **Someone joins.** The newcomer comes from beyond the nearest side of the stage and jogs in,
-  waving, in 2 s (a run on 7 days). It shows no game mark until it arrives. The others walk from their old places to their new ones in 2 s, turning to it and
+  waving, in 2 s (a run when wide). It shows no game mark until it arrives. The others walk from their old places to their new ones in 2 s, turning to it and
   waving.
 - **The first one comes.** It walks in alone with its wand; no bubble or ribbon shows until it
   has arrived, so nothing floats over the empty meadow before it.
 - **Someone leaves, from anywhere in the group.** It waves for a moment at its place, facing
   the group, then walks off the nearest side, still waving, moving to the open strip in front
-  of the side decor so it is never hidden. Gone in under 2 s (a run on 7 days). The others
+  of the side decor so it is never hidden. Gone in under 2 s (a run when wide). The others
   close the gap by walking to their new places in 2 s, turning to it and waving.
 - **The last one leaves.** The same goodbye. Then the meadow is fully still again.
 - For those seconds there is one more character than people.
@@ -157,7 +160,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   ones in front are tiny or float on the water.
 - There is little height with the lake in front: the bubble jump is small, and a character
   on a mushroom only rises about 11 px.
-- On 1 day the running catch goes into depth instead of past the edge.
+- When narrow the running catch goes into depth instead of past the edge.
 
 ## Ideas not used yet
 
@@ -216,10 +219,10 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - A butterfly: two animals is enough.
 - Limbo crossed sideways: see the ideas above.
 
-**Best moments to look at** (3 days, row 150 unless said).
+**Best moments to look at** (medium stage, row 150 unless said).
 
-Times kept from the prototype; three days is a medium stage, seven days a wide one, one day a
-narrow one.
+Times kept from the prototype (its three days are a medium stage, seven days a wide one, one day
+a narrow one).
 
 | What | People | Time and settings |
 |---|---|---|
@@ -228,8 +231,8 @@ narrow one.
 | Two | 2 | t 4.3 (running catch), 13.9 (signs up), 14.6 (winner spins, loser flops) |
 | Group | 4 | t 1.6 (chase), 7.2 (friends on the mushrooms) |
 | Big group | 8 | t 1 (sneaking), 2.6 (caller turned, "?"), 7.4 (wobbler sent back), 17.3 (tap on the caller), 23 (limbo pass), 31.5 (limbo fall) |
-| Big group, 7 days | 12 | t 3.5 (soleil at the left), 45 (limbo at the right) |
-| One day | 6 | t 5, 9 (limbo) |
+| Big group, wide | 12 | t 3.5 (soleil at the left), 45 (limbo at the right) |
+| Narrow | 6 | t 5, 9 (limbo) |
 | Click, alone | 1 | click on 0 at 4; t 4.2, 6.3, 7.6 (the flop) |
 | Click, group | 8 | click on 3 at 6; t 6.3, 7.6 (chase and perches), 9 |
 | Join | 3 | was 2 at 4; t 4.6, 5.4 |
@@ -242,26 +245,27 @@ narrow one.
 **Known weak points.**
 - Limbo: the pass under the pole is a move in depth of only about 12 px; the lean-back pose
   and the white pole carry the idea.
-- Twelve people on 1 day make a wall of people, though every head shows.
+- Twelve people on a narrow stage make a wall of people, though every head shows.
 - A character on a mushroom rises only about 11 px: chat perché reads best while they jump.
 - Flowers are 4 to 5 px dots of colour; they read as a colourful frame, not as single flowers.
-- The still picture is heavier: about 55 000 triangles on 3 days (more than half of it
-  flowers) and 116 000 on 7 days, about 0.15 to 0.2 s to draw once in software rendering.
+- The still picture is heavier: about 55 000 triangles on a medium stage (more than half
+  of it flowers) and 116 000 on a wide one, about 0.15 to 0.2 s to draw once in software rendering.
   Nothing per frame.
 - When people change, the frisbee, pole or ribbon jump to the new game as the group starts
   walking (only the props, never a character).
 - If the clicked person leaves, its reaction stops at once and the friends it involved jump
   back to the game.
-- A click reaction running at a change delays the others' walk until its laugh (up to 4 s); a
-  second change in that time no longer finds the first one (the cast change drops it after 2 s),
-  and the others can jump to the game.
-- A goodbye or an arrival on 7 days from the middle is a run: it must fit in 2 s.
+- A click reaction running at a change delays the others' walk until its laugh (up to 4 s). A
+  change within 2 s of the first is chained and walked; a second change made later, while the
+  others still wait for the laugh, no longer finds the first one (the stage keeps a running
+  change for 2 s only), and the others can jump to the game.
+- A goodbye or an arrival on a wide stage from the middle is a run: it must fit in 2 s.
 - A frisbee thrown to a newcomer who is still walking in flies to the edge of the stage; for
   the first instant it can hang in the air at the edge before the newcomer shows.
-- A newcomer on 7 days runs in at its game depth and can pass behind the side bushes for a
+- A newcomer on a wide stage runs in at its game depth and can pass behind the side bushes for a
   moment.
-- A click with 12 people on 1 day is a heap: the chase and the perches are hard to follow.
-- On 1 day the kite still flies at head height, at the right edge.
+- A click with 12 people on a narrow stage is a heap: the chase and the perches are hard to follow.
+- On a narrow stage the kite still flies at head height, at the right edge.
 
 **Cost** (measured on the prototype; to measure again once the scene is on the calendar). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
 characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
@@ -290,3 +294,7 @@ outline).
   and under the bars, same inputs same picture, frisbee hand to hand, signs, tag and perches, soleil
   caller, limbo pole, clicks, arrivals and goodbyes, a 60 Hz sampler with chained changes). Not on the
   calendar yet (T118).
+- 2026-12-11: review fixes (T114): decor and staging restated with width classes instead of days;
+  the weak point on a second change narrowed to the click-reaction delay; the rock-paper-scissors
+  draws come from the stage seed (eight draws replayed in turn); the test now covers clicks, walk-ins
+  and goodbyes at every width, bounds on every frame of a reaction, nobody, and fifteen people.

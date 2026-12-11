@@ -1,8 +1,8 @@
 // La récré, where things stand (spike scenarios/games.ts): the play area of the meadow, the lake in
 // front, the mushroom stools of chat perché on its back edge, the soleil caller's tree and the kite,
 // all read from the stage bounds; plus the small pure helpers every game shares. No three.js.
-import { clamp, lerp, wrap, type Spot } from '@/domain/motion'
-import type { Bounds, Side } from '@/features/scenes/engine/scenario'
+import { clamp, lerp, type Spot } from '@/domain/motion'
+import type { Bounds } from '@/features/scenes/engine/scenario'
 
 /** Back and front rows of the play area (the lake starts just in front of it). */
 export const Z_BACK = -0.85
@@ -91,12 +91,6 @@ export function gameOf(L: Layout, n: number): Game {
   return L.roomy ? 'soleil' : 'limbo'
 }
 
-/** The arm on the camera side for a body turned by `yaw`. */
-export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
-/** The other hand. */
-export const otherSide = (side: Side): Side => (side === 'L' ? 'R' : 'L')
-/** Stable pseudo-random 0..1 from a number (per-loop choices). */
-export const hash = (x: number) => wrap(Math.sin(x * 127.1 + 311.7) * 43758.5453, 1)
 /** The same layout with the play zone moved by dx (wide stage: each game at its own end). */
 export const shiftL = (L: Layout, dx: number): Layout => (dx ? { ...L, mid: L.mid + dx, x0: L.x0 + dx, x1: L.x1 + dx } : L)
 

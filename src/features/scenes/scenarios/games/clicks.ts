@@ -4,10 +4,10 @@
 // everyone walks back to the game. Alone: a "!", a look round under a "?", a tight tail chase, a
 // shake, a flop on the back with legs kicking, then a wave. The frisbee drops and the limbo pole
 // lies on the ground during the chase. Pure in (start frame, time since the click).
-import { angleTo, clamp, easeInOut, lerp, seg, TAU, yawTo, type Spot } from '@/domain/motion'
-import type { Character } from '@/features/scenes/engine/scenario'
-import { flop, glide, kick, perchAct, travel, type Act, type End, type Frame } from './acts'
-import { camSide, shroomFoot, spreadX, type Layout } from './layout'
+import { angleTo, clamp, easeInOut, lerp, mixSpot, seg, TAU, yawTo, type Spot } from '@/domain/motion'
+import { camSide, type Character } from '@/features/scenes/engine/scenario'
+import { flop, kick, perchAct, travel, type Act, type End, type Frame } from './acts'
+import { shroomFoot, spreadX, type Layout } from './layout'
 
 /** A click on cast index `index` at scene time `time`. */
 export interface IndexedClick {
@@ -133,7 +133,7 @@ interface Chase {
 
 /** The fleeing friend: runs away, then dodges back across. */
 function jPath(C: Chase, t: number): Spot {
-  return t < 1.4 ? glide(C.S0[C.j], C.F, seg(0.25, 1.4, t)) : glide(C.F, C.D, seg(1.4, 2.8, t))
+  return t < 1.4 ? mixSpot(C.S0[C.j], C.F, easeInOut(seg(0.25, 1.4, t))) : mixSpot(C.F, C.D, easeInOut(seg(1.4, 2.8, t)))
 }
 
 /** "It": closes in on the fleeing friend, the tag lands at CLICK.tag. */
@@ -147,8 +147,8 @@ function kPath(C: Chase, t: number): Spot {
 function pos(C: Chase, i: number, t: number): Spot {
   if (i === C.k) return kPath(C, t)
   if (i === C.j) return jPath(C, t)
-  if (C.perch[i] >= 0) return t < 1.0 ? glide(C.S0[i], shroomFoot(C.L, C.perch[i]), seg(0.25, 1.0, t)) : shroomFoot(C.L, C.perch[i])
-  return glide(C.S0[i], C.fleeTo.get(i) ?? C.S0[i], seg(0.25, 1.1, t))
+  if (C.perch[i] >= 0) return t < 1.0 ? mixSpot(C.S0[i], shroomFoot(C.L, C.perch[i]), easeInOut(seg(0.25, 1.0, t))) : shroomFoot(C.L, C.perch[i])
+  return mixSpot(C.S0[i], C.fleeTo.get(i) ?? C.S0[i], easeInOut(seg(0.25, 1.1, t)))
 }
 
 /** Side of "it" friend i runs to (a tie alternates). */

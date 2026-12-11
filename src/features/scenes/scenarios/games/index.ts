@@ -33,7 +33,7 @@ function build(ctx: ScenarioContext): Stage {
   const characters = ctx.cast.map((person) => ctx.makeCharacter(person, { accessory: lookOf(ctx, person.personId) }))
   // Who left (any person, the last one too): drawn, waving, walking off; never in `characters`.
   const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true, accessory: lookOf(ctx, person.personId) }))
-  const world: World = { L, seed: ctx.rng('seed')() * 100, rng: ctx.rng, plans: new Map() }
+  const world: World = { L, rng: ctx.rng, plans: new Map() }
   const group = makeGroup(
     world,
     ctx.cast.map((m) => m.personId),

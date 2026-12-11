@@ -119,11 +119,12 @@ function spots(characters: readonly Character[]) {
 
 const head = new THREE.Vector3()
 
-/** Problems of the current pose: feet off stage or off the rows, a head top in the bars band. */
-function problems(d: Direct, time: number, tag: string): string[] {
+/** Problems of the current pose: feet off stage or off the rows, a head top in the bars band (`skip`: a newcomer walking in). */
+function problems(d: Direct, time: number, tag: string, skip?: string): string[] {
   const found: string[] = []
   const b = d.bounds
   d.characters.forEach((c, i) => {
+    if (c.id === skip) return
     const { x, z } = c.root.position
     if (x < b.left - 0.05 || x > b.right + 0.05) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (z < b.back - 0.15 || z > b.front + 0.1) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
@@ -136,6 +137,17 @@ function problems(d: Direct, time: number, tag: string): string[] {
 /** Visible objects of the scene's own (not a character's) named `name`. */
 function shown(d: Direct, name: string): THREE.Object3D[] {
   return d.root.children.filter((o) => o.name === name && o.visible)
+}
+
+/** Instances of a swarm drawn at a non-zero size (hidden ones are scaled to 0). */
+function floating(swarm: THREE.InstancedMesh): number {
+  const m = new THREE.Matrix4()
+  let count = 0
+  for (let k = 0; k < swarm.count; k++) {
+    swarm.getMatrixAt(k, m)
+    if (new THREE.Vector3().setFromMatrixScale(m).x > 0) count++
+  }
+  return count
 }
 
 describe('cast', () => {
@@ -197,6 +209,52 @@ describe('width classes and games', () => {
     // Only a wide stage plays the two games at its two ends.
     expect(L(SIZES.wide).shift).toBeGreaterThan(0)
     expect(L(SIZES.medium).shift).toBe(0)
+  })
+
+  // Given a narrow (one-day phone) stage
+  // When the game is chosen for nobody, three to five, thirteen and more
+  // Then nobody plays nothing, three to five play tag, thirteen and more play limbo
+  test('narrow: 0, 3-5 and 13+ people', () => {
+    const L = layout(direct([], SIZES.narrow).bounds)
+    expect([0, 3, 4, 5, 13, 15].map((n) => gameOf(L, n))).toEqual(['none', 'tag', 'tag', 'tag', 'limbo', 'limbo'])
+  })
+
+  // Given fifteen friends on a wide stage
+  // When the loop plays
+  // Then soleil is played at the left end (the caller there) and limbo at the right end (the pole there)
+  test('wide, 15 people: soleil at the left end, limbo at the right end', () => {
+    const d = direct(castOf(15), SIZES.wide)
+    const L = layout(d.bounds)
+    expect(gameOf(L, 15)).toBe('soleil')
+    d.pose(1)
+    const caller = d.characters.find((c) => Math.abs(c.root.position.x - L.callTree.x) < 0.05 && c.root.position.z < -0.8)
+    expect(caller?.root.position.x).toBeLessThan(L.mid)
+    let pole: THREE.Object3D | undefined
+    for (let t = 1; t < LOOP && !pole; t += 0.5) {
+      d.pose(t)
+      pole = shown(d, 'games-pole')[0]
+    }
+    expect(pole?.getWorldPosition(new THREE.Vector3()).x).toBeGreaterThan(L.mid)
+  })
+
+  // Given fifteen friends on a narrow stage
+  // When posed
+  // Then they play limbo: the pole is held from the start
+  test('narrow, 15 people: limbo', () => {
+    const d = direct(castOf(15), SIZES.narrow)
+    expect(gameOf(layout(d.bounds), 15)).toBe('limbo')
+    d.pose(3)
+    expect(shown(d, 'games-pole')).toHaveLength(1)
+  })
+
+  // Given nobody here on every stage size
+  // When posed
+  // Then there is no character and no game prop, only the decor
+  test.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('%s: nobody, no props', (name) => {
+    const d = direct([], SIZES[name])
+    d.pose(2)
+    expect(d.characters).toHaveLength(0)
+    expect(d.root.children.filter((o) => o.visible && !(o instanceof THREE.InstancedMesh && floating(o) === 0)).map((o) => o.name)).toEqual([])
   })
 
   // Given every stage size
@@ -292,14 +350,7 @@ describe('games', () => {
   test('alone: bubbles, then the ribbon', () => {
     const d = direct(castOf(1), SIZES.medium)
     d.pose(2)
-    const bubbles = shown(d, 'swarm')[0] as THREE.InstancedMesh
-    const m = new THREE.Matrix4()
-    let floating = 0
-    for (let k = 0; k < bubbles.count; k++) {
-      bubbles.getMatrixAt(k, m)
-      if (new THREE.Vector3().setFromMatrixScale(m).x > 0) floating++
-    }
-    expect(floating).toBeGreaterThan(0)
+    expect(floating(shown(d, 'swarm')[0] as THREE.InstancedMesh)).toBeGreaterThan(0)
     expect(shown(d, 'games-ribbon')).toHaveLength(0)
     d.pose(7)
     expect(shown(d, 'games-ribbon')).toHaveLength(1)
@@ -383,12 +434,12 @@ describe('games', () => {
 })
 
 describe('clicks', () => {
-  // Given four friends and a click on one at 2
+  // Given four friends and a click on one at 2, on every row width (the phone minimum too)
   // When posed during the chase and long after
   // Then "it" chases with a "!", the nearest is tagged (a heart), and 6 s later all is as without the click
-  test('a click makes "it", then the game resumes', () => {
-    const plain = direct(castOf(4), SIZES.medium)
-    const clicked = direct(castOf(4), SIZES.medium)
+  test.each(['tiny', 'narrow', 'medium', 'wide'] as const)('%s: a click makes "it", then the game resumes', (name) => {
+    const plain = direct(castOf(4), SIZES[name])
+    const clicked = direct(castOf(4), SIZES[name])
     const clicks = [{ id: 'p1', time: 2 }]
     plain.pose(3)
     clicked.pose(3, clicks)
@@ -428,16 +479,16 @@ describe('clicks', () => {
 })
 
 describe('arriving and leaving', () => {
-  // Given four friends and a fifth arriving at 3
+  // Given four friends and a fifth arriving at 3, on narrow, medium and wide stages
   // When posed at the change and once the walk is over
   // Then the newcomer starts off stage and ends at its place in the game
-  test('walk-in: from off stage to its place', () => {
+  test.each(['narrow', 'medium', 'wide'] as const)('%s: walk-in from off stage to its place', (name) => {
     const { cast, change, previous } = joining(5, 3)
-    const d = direct(cast, SIZES.medium, change, previous)
+    const d = direct(cast, SIZES[name], change, previous)
     d.pose(3)
     expect(Math.abs(d.characters[4].root.position.x)).toBeGreaterThan(d.bounds.width / 2)
     d.pose(5.5)
-    const settled = direct(cast, SIZES.medium)
+    const settled = direct(cast, SIZES[name])
     settled.pose(5.5)
     expect(spots(d.characters).map((s) => [s.x, s.z])).toEqual(spots(settled.characters).map((s) => [s.x, s.z]))
   })
@@ -450,21 +501,16 @@ describe('arriving and leaving', () => {
     const d = direct(cast, SIZES.medium, change, previous)
     d.pose(5)
     expect(Math.abs(d.characters[0].root.position.x)).toBeGreaterThan(0.5)
-    const bubbles = shown(d, 'swarm')[0] as THREE.InstancedMesh
-    const m = new THREE.Matrix4()
-    for (let k = 0; k < bubbles.count; k++) {
-      bubbles.getMatrixAt(k, m)
-      expect(new THREE.Vector3().setFromMatrixScale(m).x).toBe(0)
-    }
+    expect(floating(shown(d, 'swarm')[0] as THREE.InstancedMesh)).toBe(0)
     expect(shown(d, 'mark-!').concat(shown(d, 'mark-?'))).toHaveLength(0)
   })
 
-  // Given eight friends and the fourth leaving at 4
+  // Given eight friends and the fourth leaving at 4, on narrow, medium and wide stages
   // When posed through the farewell
   // Then it waves at its place, walks off, is gone before FAREWELL_S, and the others close the gap
-  test('goodbye in the middle', () => {
+  test.each(['narrow', 'medium', 'wide'] as const)('%s: goodbye in the middle', (name) => {
     const { cast, change, previous } = leaving(7, 3, 4)
-    const d = direct(cast, SIZES.medium, change, previous)
+    const d = direct(cast, SIZES[name], change, previous)
     expect(d.leavers).toHaveLength(1)
     expect(d.characters).toHaveLength(7)
     d.pose(4.3)
@@ -475,7 +521,7 @@ describe('arriving and leaving', () => {
     d.pose(4 + FAREWELL_S - 0.05)
     expect(leaver.root.visible).toBe(false)
     d.pose(7)
-    const settled = direct(cast, SIZES.medium)
+    const settled = direct(cast, SIZES[name])
     settled.pose(7)
     expect(spots(d.characters).map((s) => [s.x, s.z])).toEqual(spots(settled.characters).map((s) => [s.x, s.z]))
   })
@@ -505,13 +551,17 @@ describe('arriving and leaving', () => {
 })
 
 describe('60 Hz sampler', () => {
-  /** Horizontal step of every visible cast member between frames 1/60 s apart, over [from, to]. */
-  function jumps(d: Direct, from: number, to: number, tag: string, clicks: readonly TimedClick[] = []): string[] {
+  /**
+   * Horizontal step of every visible cast member between frames 1/60 s apart, over [from, to], and
+   * every frame's bounds problems (feet on stage, heads under the bars) except for `walking` (a newcomer).
+   */
+  function jumps(d: Direct, from: number, to: number, tag: string, clicks: readonly TimedClick[] = [], walking?: string): string[] {
     const found: string[] = []
     let last: ReturnType<typeof spots> | null = null
     for (let k = 0; from + k / 60 <= to; k++) {
       const t = from + k / 60
       d.pose(t, clicks)
+      found.push(...problems(d, t, tag, walking))
       const now = spots(d.characters)
       if (last) {
         now.forEach((p, i) => {
@@ -535,7 +585,7 @@ describe('60 Hz sampler', () => {
 
   // Given joins, goodbyes and clicks (alone, two, in tag, in the big game)
   // When posed 60 times a second around them
-  // Then the cast never jumps, and stays on stage and under the bars once settled
+  // Then the cast never jumps and stays on stage and under the bars on every frame (a newcomer once arrived)
   test('changes and clicks', () => {
     const found: string[] = []
     for (const name of ['narrow', 'medium', 'wide'] as const) {
@@ -548,7 +598,10 @@ describe('60 Hz sampler', () => {
         [8, 23],
       ]) {
         const join = joining(n, at)
-        found.push(...jumps(direct(join.cast, size, join.change, join.previous), at - 0.5, at + 4, `${name} join n=${n} at=${at}`))
+        const joined = direct(join.cast, size, join.change, join.previous)
+        found.push(...jumps(joined, at - 0.5, at + 4, `${name} join n=${n} at=${at}`, [], `p${n - 1}`))
+        joined.pose(at + 4)
+        found.push(...problems(joined, at + 4, `${name} after join n=${n}`))
         const leave = leaving(n, Math.min(1, n), at)
         const d = direct(leave.cast, size, leave.change, leave.previous)
         found.push(...jumps(d, at - 0.5, at + 4, `${name} leave n=${n} at=${at}`))
@@ -562,7 +615,7 @@ describe('60 Hz sampler', () => {
       [4, [{ id: 'p1', time: 3.7 }, { id: 'p3', time: 6.0 }, { id: 'p2', time: 6.5 }]],
       [8, [{ id: 'p3', time: 2.0 }, { id: 'p3', time: 2.3 }, { id: 'p4', time: 23.0 }]],
     ] as const) {
-      for (const name of ['narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 30, `${name} click n=${n}`, clicks))
+      for (const name of ['tiny', 'narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 30, `${name} click n=${n}`, clicks))
     }
     expect(found.slice(0, 8)).toEqual([])
   })

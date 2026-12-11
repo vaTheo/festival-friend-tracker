@@ -25,6 +25,11 @@ export type Click = TimedClick
 /** Hand of a character: L is the character's own left (screen right when it faces the camera). */
 export type Side = 'L' | 'R'
 
+/** The arm on the camera side for a body turned by `yaw` (facing right, its own left arm is in front). */
+export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
+/** The other hand. */
+export const otherSide = (side: Side): Side => (side === 'L' ? 'R' : 'L')
+
 /**
  * World-unit layout of a stage. x: left (-) to right (+) on screen. y: up, ground at 0. z: depth,
  * + towards the camera. The camera looks down -z, tilted 0.25 rad.

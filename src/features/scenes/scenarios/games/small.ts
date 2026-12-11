@@ -3,9 +3,10 @@
 // and forth (two plain throws, a running catch, a throw too high and a fetch, two plain throws), then
 // rock-paper-scissors (the winner spins, the loser flops) and back to the frisbee. Pure in time.
 import { clamp, lerp, seg, TAU, wrap, yawTo, type Spot } from '@/domain/motion'
-import type { Side } from '@/features/scenes/engine/scenario'
+import type { Rng } from '@/domain/seed'
+import { camSide, otherSide, type Side } from '@/features/scenes/engine/scenario'
 import { along, flop, idle, kick, travel, type Act, type End, type Frame, type Plan } from './acts'
-import { camSide, hash, otherSide, type Layout } from './layout'
+import type { Layout } from './layout'
 
 /** Seconds of one bubbles-and-ribbon loop. */
 export const BUBBLES_CYCLE = 9.4
@@ -150,10 +151,13 @@ const LEGS: readonly { t: 0 | 1; kind: Throw; dur: number }[] = [
 const FRISBEE_S = LEGS.reduce((a, l) => a + l.dur, 0)
 const RPS_S = 6.2
 export const FRISBEE_CYCLE = FRISBEE_S + RPS_S
+/** Rock-paper-scissors draws per stage, replayed in turn loop after loop. */
+const RPS_DRAWS = 8
 
 interface Duo {
   L: Layout
-  seed: number
+  /** Per loop (mod RPS_DRAWS): who wins and the winner's sign (0 rock, 1 paper, 2 scissors). */
+  draws: { winner: number; sign: number }[]
   home: Spot[]
   yaw: number[]
   side: Side[]
@@ -163,7 +167,7 @@ interface Duo {
 }
 
 /** 2 people: frisbee back and forth (a running catch, a miss and a fetch), then rock-paper-scissors. */
-export function frisbeePlan(L: Layout, seed: number): Plan {
+export function frisbeePlan(L: Layout, rng: Rng): Plan {
   const d = Math.max(0.45, Math.min(L.hw - 0.55, 2.3))
   const home: Spot[] = [
     { x: L.mid - d, z: 0.05 },
@@ -174,7 +178,7 @@ export function frisbeePlan(L: Layout, seed: number): Plan {
   const runTo: Spot = { x: clamp(home[1].x + 1.0, L.x0, Math.min(L.x1, L.bounds.right) - 0.25), z: home[1].z - (L.roomy ? 0.35 : 0.6) }
   const D: Duo = {
     L,
-    seed,
+    draws: Array.from({ length: RPS_DRAWS }, () => ({ winner: rng() < 0.5 ? 0 : 1, sign: Math.floor(rng() * 3) })),
     home,
     yaw,
     side: [camSide(yaw[0]), camSide(yaw[1])],
@@ -295,9 +299,8 @@ function leg(D: Duo, kind: Throw, T: 0 | 1, s: number, time: number): Frame {
 /** Rock-paper-scissors at r s into it: walk to the middle, pump three times, signs, a winner and a loser, back. */
 function rps(D: Duo, r: number, time: number, loop: number): Frame {
   const { L, home } = D
-  const winner = hash(loop + D.seed) < 0.5 ? 0 : 1
+  const { winner, sign: wThrow } = D.draws[loop % RPS_DRAWS]
   const loser = 1 - winner
-  const wThrow = Math.floor(hash(loop * 3.1 + D.seed + 7) * 3)
   const throws = [0, 0]
   throws[winner] = wThrow
   throws[loser] = (wThrow + 2) % 3

@@ -4,8 +4,8 @@
 // the frozen statues of soleil, and chat perché on a mushroom. Pure in time.
 import { angleTo, clamp, easeInOut, lerp, seg, yawTo, type Spot } from '@/domain/motion'
 import { S } from '@/features/scenes/engine/scenery'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
-import { camSide, shroomFoot, type Layout } from './layout'
+import { camSide, type Character, type Side } from '@/features/scenes/engine/scenario'
+import { shroomFoot, type Layout } from './layout'
 
 export type Pose = (c: Character) => void
 
@@ -49,12 +49,6 @@ export function travel(a: Spot, b: Spot, u: number, time: number, fast = true): 
   if (k <= 0 || k >= 1 || d < 0.05) return { x, z, yaw: 0 }
   const yaw = angleTo(a.x, a.z, b.x, b.z) * 0.78
   return { x, z, yaw, moving: true, pose: (c) => c.walk(time * (fast ? 16 : 9), 1).lean(fast ? 0.22 : 0.05) }
-}
-
-/** Eased point from a to b. */
-export function glide(a: Spot, b: Spot, u: number): Spot {
-  const k = easeInOut(u)
-  return { x: lerp(a.x, b.x, k), z: lerp(a.z, b.z, k) }
 }
 
 /** Position along keyframes [(t, x)] (linear), and its speed there. */

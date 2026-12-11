@@ -4,8 +4,9 @@
 // of them, taking turns, jump on a free mushroom near them (safe) and taunt "it" from up there.
 import { angleTo, clamp, easeInOut, lerp, seg, wrap, yawTo, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
+import { camSide } from '@/features/scenes/engine/scenario'
 import { perchAct, type Act, type Frame, type Plan } from './acts'
-import { camSide, shroomFoot, Z_BACK, Z_FRONT, type Layout } from './layout'
+import { shroomFoot, Z_BACK, Z_FRONT, type Layout } from './layout'
 
 /** Seconds of one leg of the chase. */
 export const TAG_LEG = 2.7
