@@ -129,6 +129,7 @@ items marked * come from general knowledge, not from a source):
 
 ## Open points
 
+- Performance: what the scenes cost, what was tried and the settings to choose, see [performance.md](performance.md).
 - A real-laptop measurement of power, needed before "all scenes move slowly" is final.
 - A real-phone test, needed before phone scenes are final.
 - Whether "before" and "after" the festival are shared by all scenes or differ.

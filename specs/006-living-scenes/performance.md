@@ -1,0 +1,220 @@
+# Living scenes: what they cost and how to make them cheaper (feature 006)
+
+Status: optimisation study done on the prototypes, nothing in the real app yet · 2026-12-11 · Owner: Theo
+
+This page sums up the optimisation study of the scene prototypes, in plain words.
+Every number says which file it comes from. "Not measured" means nobody measured it.
+
+Words used on this page:
+- **Ambient scene**: a scene the mouse is NOT over. It moves slowly in the background.
+- **Hovered scene**: the scene under the mouse. It moves at full speed (30 pictures a second).
+- **Main thread**: the part of the browser that runs the page's code. "6 % of one core" means
+  the page keeps one processor core busy 6 % of the time.
+- **Graphics process**: the part of the browser that talks to the graphics card.
+- **Draw call**: one order sent to the graphics card ("draw this shape"). Fewer is better.
+- **Drawing surface (WebGL context)**: one area where the browser lets 3D be drawn.
+
+All timings were taken on the owner's laptop, with its real graphics card
+(Intel Iris Xe), on a 16-scene test page called "the wall".
+
+## What costs power in these scenes
+
+- Most of the cost is the 3D library (three.js) keeping every small object up to date
+  on every picture: about 50 % of the busy time. The scenes' own animation code is
+  only about 8 %. Source: `/tmp/claude-1000/s/502067865927/scratchpad/wf4/baseline.md`,
+  "Where time goes on the wall".
+- The graphics card itself is not the limit on this laptop.
+- So the cost grows with: how many scenes draw, how often they draw, and how many
+  separate objects each scene sends to the card.
+- A scene that does not move costs nothing (idle wall: 0.08 % of one core).
+
+## The starting point (baseline)
+
+Source: `/tmp/claude-1000/s/502067865927/scratchpad/wf4/baseline.md` (real graphics card, 2 repeats).
+
+| Case (16 scenes) | Pictures a second | Main thread | Graphics process |
+|---|---|---|---|
+| All ambient at 12 a second | 162 | 16.2 % | 24 % |
+| Same, one hovered at 30 | 175 | 19.1 % | 39 % |
+| All at 30 (worst case) | 331 | 30.5 % | 49 % |
+| Nothing moving | 0 | 0.08 % | 0 % |
+
+- One scene alone at 30 a second: about 8 % main thread, 23 to 36 draw calls per picture.
+- An "ambient 12" setting really gave only 10.8 pictures a second (a timing margin problem).
+- Start-up of 16 scenes: everything drawn after about 2.9 s.
+- Noise rule: on this laptop a difference under 10 % in main thread, or under 20 %
+  in graphics process, is noise.
+
+## The hard requirement: one drawing surface
+
+- Browsers allow about **16 drawing surfaces per page**. The prototype wall uses one
+  per scene. With 40 scenes, the browser takes away the 24 oldest ones: they turn into
+  white boxes and never come back (baseline.md, "WebGL contexts: what breaks").
+- On phones the limit is probably lower (about 8 on Android, not measured).
+- The real app already draws every scene on **one shared surface** (ADR-0006,
+  `book/src/specs/architecture/700-adr/ADR-0006-webgl-scene-overlay.md`). This must stay.
+  Any new scene work must fit that one surface.
+
+## The seven families of optimisation
+
+Each family was tried by one agent and checked by a second one (the "judge").
+Every technique is behind a switch that is off by default.
+
+### 1. Smart frame scheduling (when a scene draws)
+- **What it is:** draw ambient scenes less often, stop scenes that are off screen,
+  ease the hovered scene from 30 back down, freeze scenes under "reduced motion".
+- **Gain:** pausing off-screen scenes cut scrolling cost by about a third
+  (40-scene scroll: main thread 15.0 % → 10.0 %, combined `hw-rest-*.json`).
+  Ambient rate 8 instead of 12: about −13 %; 6 instead of 12: about −27 %
+  (`combined/bench/hw-wall-dpr2-turn2.md`).
+- **Picture:** identical (0 of 86 reference pictures differ). Only the motion has fewer steps.
+- **Verdict:** keep off-screen pause, hover at 30 with a soft slow-down, and the ambient rate.
+- **Effort in the app:** very small. The app already pauses hidden scenes and
+  handles reduced motion. The rate is one constant.
+
+### 2. Fewer drawing operations (batching)
+- **What it is:** send each scene's shapes to the card in one batch, and draw all
+  shadows and cheek blush in one go (switches `batchall` + `fxinst`).
+- **Gain:** draw calls per scene 35 → 9 (camp, 8 people). On the wall, about 3 times
+  fewer draw calls a second (4,905 → 1,436) and main thread 12.4 % → 11.1 %
+  (`combined/bench/hw-wall-dpr2-turn2.md`).
+- **Picture:** identical (0 of 86 differ).
+- **Verdict:** keep.
+- **Effort in the app:** medium. It needs a browser feature (WEBGL_multi_draw).
+  Firefox lacks it and gets *worse* (draw calls 35 → 101), so the app must fall back
+  to today's path when it is missing (`opt/batching/judge/firefox/ff.log`).
+
+### 3. One drawing surface for all scenes (one-canvas)
+- **What it is:** one surface for the whole wall, plus all scenes drawing on the same tick
+  (`alignticks`), plus shared lights.
+- **Gain:** the shared surface alone cost *more* in the prototype. `alignticks` gave every
+  scene its full 12 pictures a second (wall 165 → 186 pictures a second) for no extra
+  processor cost (combined summary).
+- **Picture:** invisible difference (half-pixel placement).
+- **Verdict:** keep `alignticks`. The shared surface is not needed: the app already has it.
+- **Effort in the app:** small for `alignticks`.
+
+### 4. Fewer pixels (pixels)
+- **What it is:** lower resolution for ambient scenes (`dpr1`, `dpr125`), redraw only the
+  box around what moves (`scissor`), smooth edges (`msaa`).
+- **Gain:** lower resolution saved real work on a weak device, but see the owner's
+  decision below. `scissor` gave no gain on the real card (9.02 %, `hw-wall-dpr2.md`).
+- **Verdict:** lower resolution **rejected by the owner**. `scissor` rejected.
+  Edge smoothing turned into a quality setting (see below).
+
+### 5. Lighter characters and decor (materials)
+- **What it is:** prepare shaders in parallel at start-up, rebuild only the characters
+  when people change (`keepdecor`), free the decor's graphics memory once its still
+  picture is painted (`freedecor`), lighter shapes for calm scenes (`lod`).
+- **Gain:** painting the still pictures at start-up about 3 times faster (571 → 192 ms);
+  a change of people rebuilds in 10 to 12 ms instead of 141 to 168 ms
+  (`opt/materials`, batchA.json); 24.2 MB of graphics memory freed on 16 scenes.
+- **Picture:** identical for those three.
+- **Verdict:** keep `keepdecor`, parallel start-up, `freedecor`.
+- **Effort in the app:** small to medium. Add an error fallback if shader preparation fails.
+
+### 6. Less work in JavaScript and faster start (runtime)
+- **What it is:** a leaner draw loop, off-screen pause, freeing far still pictures,
+  one scene per start-up task, loading all scene code at once.
+- **Gain:** the off-screen pause (same as family 1). The rest was within the noise.
+- **Verdict:** keep the start-up split (`asyncbuild`, smoother start). The app already has most of it.
+
+### 7. Bolder ideas (radical)
+- **What it is:** record 2 seconds of each ambient scene and replay it like a flip-book;
+  cross-fade between pictures; draw in a background worker.
+- **Gain:** the flip-book cut main thread by about 70 %, but see below.
+- **Verdict:** all three rejected (reasons below).
+
+## Rejected or useless: do not try again
+
+| Technique | Why it was dropped | Source |
+|---|---|---|
+| Lower resolution (`dpr1`, `dpr125`) | Owner saw pixelation on a 2x screen | owner's eye check |
+| Flip-book (`flip`) | The scene visibly jumps back every 2 s; 143 MB of recorded pictures | `opt/radical` judge |
+| Cross-fade (`xfade`) | Slower (main thread 15.9 % → 57.4 %) and characters show double | `opt/radical/bench/hw-wall-xfade.md` |
+| Background worker (`worker`) | Main thread freed, but total cost and start-up worse (1.3 s → 3.1 s) | `opt/radical` judge |
+| Shared timer loop with sleeps (`sched` + `nap`) | Costs more: 10.5 % against 6.5 % | `combined/bench/hw-wall-dpr2.md` |
+| Turn-taking with a time budget (`rr`) | Costs more: 8.4 % | same |
+| Redraw only what moves (`scissor`) | No gain on the real card | same |
+| One surface in the prototype, shared lights | No gain (8.2 %, 7.2 %); the app already has one surface | same |
+| Lean draw loop (`lean`) | No gain over the noise (6.54 % vs 6.51 %) | same |
+| Lighter shapes (`lod`) | 26 % fewer triangles but no time gain; hovered scene never gets full shapes back | same |
+| Lighting table (`ramp`), one colour encoding (`onecs`) | Visible colour change, no gain | `opt/materials` judge |
+| Smaller depth memory (`depth16`) | Tiny memory saving, no time gain, flicker risk | `opt/pixels` judge |
+| Matrix tricks (`mwonce`, `statics`, `mwvisible`) | No gain; `statics` caused a bug | `opt/runtime` judge |
+| Self-adjusting rate (`gov`) | Steps down too eagerly; must be reworked first | `opt/scheduling` judge |
+| Load all scene code at once (`prefetch`) | The app loads one file for all scenes anyway | `opt/runtime` judge |
+| Free far still pictures (`farfree`) | Never measured on a long calendar | `opt/runtime` judge |
+
+## Combined result, before and after
+
+16 scenes, one hovered at 30, 2x screen, real graphics card. Two turns; the machine's
+level changed between turns, so compare only within a turn.
+Source: `/tmp/ratatouille/bootstrap-fft-t/opt/combined/bench/hw-wall-dpr2.md` and `hw-wall-dpr2-turn2.md`.
+
+| Measure | Before | After | Change |
+|---|---|---|---|
+| Pictures a second (whole wall) | 165.5 / 166.9 | 186.8 / 185.5 | +12 %: every scene really gets 12 |
+| Draw calls a second | 4,336 / 4,371 | 1,464 / 1,436 | 3 times fewer |
+| Main thread (% of one core) | 6.34 / 11.45 | 6.51 / 11.08 | the same |
+| Graphics process | 12.2 / 20.25 | 13.7 / 19.5 | the same |
+
+In plain words: the same power as today, but 12 % more pictures, 3 times fewer draw
+calls, and smooth edges. Most of the saving comes from pausing off-screen scenes and
+the slower ambient rate.
+
+Other results (`combined/bench/hw-rest-*.json`):
+- Scrolling 40 scenes: main thread 15.0 % → 10.0 %, a third less.
+- One scene alone: draw calls per picture 35 → 9.
+- Start-up: first full picture about 2.2 s → 2.3 s (no change); still pictures painted
+  in 192 ms instead of 571 ms; longest freeze 461 → 406 ms.
+- Download size: unchanged (275 KB compressed).
+
+Tests: 110 of 112 passed with everything on; the 2 failures were pixel-counting edge
+effects caused by smoothing, then given an allowance (`combined/suite-on.log`).
+
+## Smooth edges: the owner's choice and its cost
+
+- The owner **rejected lower resolution**: on a 2x screen the pixels were visible.
+- Instead, the scenes now draw at full 2x and smooth their edges (`dpr2`, `stillmsaa`, `msaa`).
+  Today's picture looked blurry; the new one is sharp and smooth
+  (`/tmp/ratatouille/bootstrap-fft-t/opt/combined/edges/`).
+- **Time cost:** too small to measure, at most about 2 points of graphics process.
+- **Memory cost:** about +15 MB for the 2x pictures and about +91 MB for smoothing the
+  characters, on 16 surfaces. That 91 MB is the benchmark's own estimate, not a browser reading.
+- For the app's single surface at 2x, about 130 MB is estimated, **not measured**.
+- A cheaper edge pass (FXAA) would remove most of that memory. Not built.
+
+## Recommended settings
+
+| Setting | Recommendation |
+|---|---|
+| Ambient rate (mouse not over the scene) | 12, 8 or 6 pictures a second: **owner's choice**. 8 saves about 13 %, 6 about 27 %. Watch `/tmp/ratatouille/bootstrap-fft-t/opt/combined/media/dance-circle-ambient-rates.mp4` to choose. |
+| All ambient scenes | Draw on the same tick (`alignticks`) |
+| Hovered scene | 30 pictures a second, with a soft slow-down when the mouse leaves |
+| Off-screen scenes | Paused, nothing drawn (the app already does this) |
+| Phones | Not tested. Keep the app's current rule (no 3D below 768 px wide) until a real phone is checked. |
+| Reduced motion | One still picture, nothing moves (the app already does this) |
+| Resolution | Full screen density (2x), never lower |
+| Edges | Smoothed; owner to accept the memory cost |
+
+## Still unknown
+
+- Battery use: not measured.
+- Real phones and 120 Hz screens: not tested.
+- Safari: not tested (batching needs a feature Safari may lack).
+- Firefox: batching must fall back, or it gets worse.
+- Graphics memory as the browser really sees it: only estimates exist.
+- The still background after a resize or a hover: not re-checked with everything on.
+
+## Where the code and the measurements are
+
+- Prototype: worktree `../festival-friend-tracker-spike`, branch `spike/scene-scenarios`.
+- One branch per family: `opt/one-canvas`, `opt/batching`, `opt/scheduling`, `opt/pixels`,
+  `opt/materials`, `opt/runtime`, `opt/radical` (worktrees `../festival-friend-tracker-opt-<key>`).
+- Everything merged, with presets: branch `opt/combined` (commit 63bb49f). Presets:
+  `preset=on`, `hover`, `ambient`, `off`. Not merged into the prototype branch yet.
+- Measurements and pictures: `/tmp/ratatouille/bootstrap-fft-t/opt/` (`baseline/`,
+  `golden/baseline/`, one folder per family with its `judge/` check, and `combined/`).
+- Baseline report: `/tmp/claude-1000/s/502067865927/scratchpad/wf4/baseline.md`.
+- Note: `/tmp` folders can be wiped by a reboot. Copy what must be kept.
