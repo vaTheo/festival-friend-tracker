@@ -145,7 +145,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 **Independent Test**: quickstart sections 2 (row 7) and 3.
 
 - [ ] T131 [US7] {sonnet} Add the opt-in `@scenes` pixel suite in `tests/e2e/f6-pixels.spec.ts` (shirt pixels per person colour with the msaa allowance, nothing drawn in the bar band, close-up captures at deviceScaleFactor 2 for camp at 8 people), excluded from `npm run e2e` like `@perf`; run it once and keep the close-ups under `/tmp/ratatouille/bootstrap-fft-t/006/`.
-- [ ] T132 [US7] {opus} ASK THE OWNER FIRST (opens a visible browser window, D75). Measure SC-005 on the owner's laptop with the real graphics card per quickstart section 3 (16 festivals with attendees, one hovered, 2 interleaved repeats, idle and reduced motion = 0 frames); if above the baseline, switch ambient-while-hover to per-stage last-beat targets (research R8 option b) and measure again; write the numbers into `specs/006-living-scenes/performance.md` ("In the app" section) and `npm run perf` (SC-004) results into Notes below.
+- [ ] T132 [US7] {opus} Owner approved a SHORT check (D77, may open a visible browser window, about 15 min max). Measure SC-005 on the owner's laptop with the real graphics card, smart subset only: one page of 16 festivals with attendees, one hovered, old engine (main 54a5a71) vs new, 2 interleaved repeats; idle and reduced motion = 0 frames checked headless; if above the baseline, switch ambient-while-hover to per-stage last-beat targets (research R8 option b) and measure again; write the numbers into `specs/006-living-scenes/performance.md` ("In the app" section) and `npm run perf` (SC-004) results into Notes below.
 
 ---
 
