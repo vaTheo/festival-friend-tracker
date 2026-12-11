@@ -1,6 +1,6 @@
 # Le camp (camp life and chill)
 
-Status: prototype not finished · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: prototype reviewed, follow-up done · Written 2026-12-10 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -13,44 +13,100 @@ Festivals where camping is on. The creator of the festival can always choose ano
 
 ## Still decor
 
-Drawn once, never moves, the same whoever comes.
+Drawn once, never moves, the same whoever comes. From back to front:
 
-- A camp by a river: several tents, a van, trees, a laundry line, lanterns.
-- A hammock between two posts. It is part of the still picture, so it cannot sag.
-- A campfire ring with cushions and small drums at fixed seats, in a horseshoe open toward the viewer.
-- A teapot.
-- Still water in front, from the bank to the bottom edge. All camp life is on land behind the bank.
+- Hills and a dense line of trees and pines along the horizon.
+- A row of small tents (tipis, domes, ridge tents) in front of the trees. None stands right behind
+  the hammock or right behind the fire, so neither gets lost against a tent.
+- A string of coloured festival lights between two tall poles over the back of the camp.
+- Two big dome tents in the play zone: a purple one (the wrong tent) and a green one (the right
+  tent). Both are empty: nobody answers from inside.
+- A hammock between two posts on the left, as a thick striped band. It is still, so it never sags.
+- The camp cat, orange, sitting under the hammock, turned a little to the viewer.
+- A campfire ring of stones and crossed logs, right of the middle. Five cushions with a small drum
+  each: two at the sides, three at the back, none straight behind the flame. A teapot beside it.
+- A shepherd's hook on a post holding a still lantern.
+- On wide festivals: a van, a woodpile by the fire, a big low tree at the right edge (where the
+  lost friend hides), a laundry line with cloths.
+- On a seven-day festival: more vans, stalls and tents in the outer camp, with shrubs and rocks.
+- At both edges: pines, shrubs and rocks.
+- The bank: a mud line, then rocks, grass tufts and reeds all along. Still water from the bank to
+  the bottom edge, with a few rocks in it.
+- Flowers, bright on purpose (pink, yellow, blue, violet, orange, white; daisies, tulips, round
+  pompoms and bells):
+  - A tall clump at each side and a low one at each front corner.
+  - A clump further back on each side, near the tents (wide festivals).
+  - Low patches with big heads along the bank, in front of the whole camp. They are short so
+    the feet of the friends behind them stay visible.
+  - Small patches beside both play tents (never at their doors) and at the feet of the hammock posts.
+  - On wide festivals also in front of the van, at the foot of the hiding tree and by the laundry line.
+  - On a seven-day festival, eight more patches in the outer camp.
 
 ## Moving parts
 
-At most three. Frozen when nobody comes.
+Three. Frozen when nobody comes.
 
-- The river flowing across the front.
-- Smoke rising from the fire.
-- One lantern swaying.
+- The river: a strip whose pattern slides across the front, from the bank to the bottom edge.
+- The fire: a flickering flame and three small grey-mauve smoke puffs rising and drifting right.
+- A white duck paddling slowly up and down the river, rocking a little, turning round at each end.
 
-## Animals (ideas, not in the first prototype)
+## Animals
 
-- A duck drifting on the river.
-- A cat curled on a cushion.
+- The cat under the hammock (still). The lone friend pets it.
+- The duck on the river (moving).
 
 ## What the characters do
 
-- **Nobody.** The empty camp, fully still.
-- **Alone.** Walks around with a headtorch looking for its tent. Leans into the wrong one, jumps back, shakes its head, a "?" appears. Finds the right one. Then naps in the hammock with a "z" floating up.
-- **Two.** One pours chai for the other, they clink cups, then hug. Or both squeeze into the hammock, wriggle, one is pushed out and lands sitting on the ground, the other laughs.
-- **Three to five.** They sit around the campfire. A drum circle where the beat is passed from one to the next. One pokes the fire and sparks rise.
-- **Six and more.** One friend gets "lost", half hidden behind a tree or a tent at the edge. The others stand up, split and search in different directions, find the friend, and everyone runs into a wobbly group hug.
+- **Nobody.** The empty camp, fully still: the river, the fire and the duck are frozen too.
+- **Alone** (one loop of about 23 seconds). With a headtorch on, it walks to the purple tent and
+  leans deep into it, back to the viewer. It jumps back out with "!", then shakes its head under a
+  "?". It walks to the green tent, leans in, and hops twice under a heart: found it. It walks to
+  the hammock, crouches and strokes the cat three times under a heart. It climbs into the hammock
+  and sleeps, with "z" marks floating up. It gets out, stretches with both arms up, and walks back.
+- **Two** (about 21 seconds). Both sit at the fire. One fetches the teapot, walks round and pours
+  chai from high up; a pale stream goes from the spout to the other's cup. Too much: the one with
+  the cup jumps up with "!" and shakes its burnt hand, the pourer jerks the pot back. They clink
+  cups with a little hop, then hug, swaying, under a heart. Then the hammock: the first lies down
+  in it; the second hops up and sits on the end of the hammock, right on the first one's feet, and
+  bounces with its arms up. The one lying down wriggles, then kicks both legs up: the sitter flies
+  off in an arc with "!", lands sitting on the ground, dazed under a "?". The one in the hammock
+  laughs. Both get up and go back to the fire.
+- **Three to five** (about 18 seconds). They sit on the cushions round the fire. A drum circle: the
+  beat goes round, one drummer at a time. The drummer half stands, hands high, and slams down; the
+  next one leans in, hands ready, and the others watch. Then everyone drums together, faster. Then
+  one friend (a different one each loop) gets up, walks round with a stick and pokes the fire.
+  Sparks burst up; it jumps back with "!" and lands on its bottom. The others lean back, then
+  laugh and clap. It goes back to its seat. Then everyone sips chai, then raises their cups
+  together for a cheers.
+- **Six and more** (about 20 seconds). They stand in two rows beside the fire, chatting with
+  cups. One friend slips away and hides behind the big tree at the edge (behind the green tent on a
+  one-day festival), peeking out now and then. The others notice: heads turn, a "?". They split
+  into three groups and search, hands over their eyes. One spots the friend with "!", everyone
+  runs over, and they all close into a wobbly group hug under a heart. The hug topples, they land
+  sitting and laugh, then get up and go back to the chat.
 
 ## Click on a character
 
-- Asleep: it wakes up with a start.
-- Awake, with friends: it waves both arms and calls; the nearest ones run over for a group hug.
-- Alone and awake: it waves and calls, nobody comes, it shrugs and sits down again.
+- **In the hammock (asleep or lying):** it jerks up with "!", falls out of the hammock, sits dazed
+  on the ground under a "?", then climbs back in (or walks off if its act has moved on).
+- **Awake, with friends:** it hops a step forward, waves both arms wildly under "!", looking at the
+  nearest friend. Up to three of the nearest friends run over and close into a hug round it,
+  swaying, under a heart. Then all walk back to what they were doing. Nobody hugs inside the fire.
+- **Alone and awake:** it waves both arms and calls; nobody comes. It looks left and right under a
+  "?", shrugs, then hugs itself, swaying happily under a heart.
+- A second click wins over the first. A reaction carries on through a join or a leave: the hug
+  goes on while the newcomer walks in, or while someone else waves goodbye.
 
 ## Arriving and leaving
 
-A newcomer walks in from the nearest side; the others turn and wave. A person who cancels waves goodbye and walks off.
+- **Arriving:** the newcomer walks in from the nearest side to its place. The others walk from
+  their old places to their new ones; those already in place turn to the newcomer and wave.
+  A walk-in takes about two to four seconds.
+- **Leaving (anyone, from any place):** the one who leaves turns to the camp and waves for almost
+  a second, then walks off by the nearest side, still waving over its shoulder. If it was lying in
+  the hammock it first gets out; if it was sitting it first hops up. The others walk to close the
+  gap and wave at it while it goes. The whole goodbye lasts about two seconds.
+- **The last one leaving:** the same goodbye, alone, then the camp is empty and fully still.
 
 ## Before and after the festival
 
@@ -59,18 +115,22 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## What the characters hold or play with
 
-- A headtorch (a small cone of light on the head).
-- A pot and cups for the chai.
-- A stick to poke the fire; short sparks.
-- Marks: "z", "?".
+- A headtorch (a soft cone of light) for the lone friend while it looks for its tent.
+- A teapot and cups for the chai, and a pale stream while pouring.
+- A stick to poke the fire; a burst of white sparks.
+- Marks over the heads: "z", "!", "?", a heart. Always below the festival bars.
 
 ## Staging notes
 
 - The tents are empty: nobody answers from inside.
 - The lost friend is always partly visible.
-- On a one-day festival the lost friend hides behind the nearest tent.
+- On a one-day festival the lost friend hides behind the nearest tent, and the chat and the hug
+  use a zig-zag over three depths so every head shows.
 - There is little height in this framing: no high jumps.
 - Nobody sits with their back hiding the fire.
+- The front flowers are low with big heads: colour in front without hiding feet.
+- The duck took the moving slot of the old swaying lantern: it reads better and brings life to the
+  front. The lantern now hangs still.
 
 ## Ideas not used yet
 
@@ -79,12 +139,57 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - Hanging laundry that a gust blows away.
 - A marshmallow that catches fire.
 - The friend who crashes asleep on day four of a long festival.
+- The cat waking up when someone sits on the hammock (it would need to move, so it would take an
+  accent slot).
+- One flower swaying in front (no free moving slot left).
 
 ## As built
 
-Nothing recorded yet. Filled from the prototype code once it is reviewed: what each group
-size really does, what was dropped, the best moments to look at, the cost.
+**Prototype files:** `spike/scenarios/camp.ts` in the spike worktree (branch
+`spike/scene-scenarios`). There is no helper folder.
+
+**Dropped and why:**
+- The swaying lantern: replaced by the duck, the better third moving part. The lantern stays, still.
+- Two friends lying side by side in the hammock: at real size it was a small tangle. Now one lies
+  and the other sits on its feet, which reads at a glance.
+- A back cushion straight behind the flame: a seated friend hid the fire.
+- The dense cream smoke column: now three small grey-mauve puffs.
+
+**Best moments to look at** (three-day festival unless said):
+- Nobody: any time.
+- Alone: 3.5 (jumps out of the wrong tent), 4.3 ("?"), 8.3 (found it), 11.6 (pets the cat),
+  15 (asleep with "z").
+- Two: 4.2 (the pour), 5.6 (burnt hand "!"), 9 (clink and hug), 13.8 (sits on the feet),
+  15.0 (kicked off), 16.2 (dazed "?").
+- Three to five: 2.2 (drum beat passed round), 6 (all drum), 10.6 (sparks, jump back), 16.5 (cheers).
+- Group of eight: 1 (chat), 8 (search), 9 (found "!"), 12.5 (group hug), 14.5 (topple).
+- Big group: twelve people on seven days at 12.5 (hug), six people on one day at 12.5.
+- Click: two people, click on person 0 at 14, look at 14.4 (falls out of the hammock); four people,
+  click on person 2 at 2, look at 4 (friends run in and hug); one person, click at 3, look at 6.8
+  (self-hug).
+- Join: three people, the third joined at 4; look at 5.6.
+- Click across a join: click on person 0 at 3.8, the third joined at 4; look at 4.8.
+- Goodbye from the middle: three people, the second of four left at 4; look at 4.3, 4.9, 5.6.
+- Last goodbye: the only person left at 4; look at 4.3, 5.0, 5.8; empty and still at 6.6.
+
+**Cost** (three days): 34 to 35 draw calls at 8 people (picture 1, characters 29 to 30, moving parts
+4: river 1, fire 2, duck 1). 18 to 19 at 1 person, 24 to 26 at 4, 42 to 43 at 12. The still picture
+takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), drawn once per change.
+
+**Known weak points:**
+- Lying poses read only moderately at real size.
+- Persons 0 and 1 have nearly the same shirt colour (shared colour order, not this scene).
+- At twelve people on one day, heads overlap a lot (but all show).
+- Three people at the fire sit lopsided (two sides and one back seat).
+- A friend who leaves during a click hug starts its goodbye from its usual place, not from the hug.
+- Props in hand (cup, pot, headtorch) vanish when their holder leaves.
+- The friends who walk to new places after a change do not wave while walking.
 
 ## Change log
 
 - 2026-12-10: first version, from the brainstorm with the owner.
+- 2026-12-11: follow-up after review. Bright flower patches at the sides, along the bank and by the
+  tents; the cat under the hammock (petted by the lone friend); a duck on the river replaces the
+  swaying lantern; anyone who leaves now waves and walks off, the last one too; a click hug goes on
+  through a join or a leave; the second friend now sits on the sleeper's feet and gets kicked off;
+  a clearer drum beat; lighter smoke; quicker walk-ins. "As built" filled in.
