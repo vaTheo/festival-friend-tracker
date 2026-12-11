@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { PERSON_COLORS } from '../../src/domain/palette'
 import { effectiveScene } from '../../src/domain/scene-pick'
-import { festivals, hellfestOnlyData, seed } from './fixtures'
+import type { AppData, Person } from '../../src/domain/types'
+import { festivals, hellfestOnlyData, people, seed, stamp } from './fixtures'
 import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T070 (003 Story 5): the festival card stage (FR-032, R15, contracts/ui-delta "Festival card
@@ -10,6 +12,19 @@ import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './he
 const dialog = (page: Page) => page.getByRole('dialog')
 const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 const hellfest = festivals.hellfest
+
+/** Théo, Léa, Sam and twelve more friends, all coming to Hellfest: 15 attendees. */
+const crowd: Person[] = [
+  people.theo,
+  people.lea,
+  people.sam,
+  ...Array.from({ length: 12 }, (_, i) => ({ id: `p-ami-${i + 4}`, name: `Ami ${i + 4}`, color: PERSON_COLORS[i], updatedAt: stamp })),
+]
+const crowdedHellfest: AppData = {
+  ...hellfestOnlyData,
+  people: crowd,
+  attendance: crowd.map((p) => ({ festivalId: hellfest.id, personId: p.id, updatedAt: stamp })),
+}
 
 interface CardOrder {
   /** `data-scenes-ready` of the card stage when it first appeared. */
@@ -91,6 +106,22 @@ test.describe('Story 5 (003): festival card stage', () => {
     expect(await page.locator('canvas').count()).toBeLessThanOrEqual(2)
     expect((await cardStage(page).boundingBox())?.height).toBeCloseTo(220, 0)
     await expect(cardStage(page)).toHaveAttribute('data-characters', '2')
+  })
+
+  // Given 15 friends coming to Hellfest, with WebGL, desktop or phone (375 px)
+  // When Théo opens its card
+  // Then the 220 px stage draws the whole cast of 15 inside the sheet, without horizontal scroll (FR-033, T130 review)
+  test('a cast of 15 fits the card stage', async ({ page }) => {
+    await seed(page, { webgl: true, data: crowdedHellfest })
+    await page.goto('/')
+    await bars(page, hellfest.id).first().click()
+    await expect(cardStage(page)).toHaveAttribute('data-scenes-ready', 'true')
+    await expect(cardStage(page).locator('canvas')).toHaveCount(1)
+    await expect(cardStage(page)).toHaveAttribute('data-characters', '15')
+    const stage = (await cardStage(page).boundingBox())!
+    expect(stage.height).toBeCloseTo(220, 0)
+    expect(stage.x + stage.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 
   // Given a browser without WebGL, desktop or phone

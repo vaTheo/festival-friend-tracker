@@ -135,7 +135,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 
 - [x] T128 [US6] {sonnet} Rows: tests first in `tests/unit/rows.test.ts`, `tests/e2e/f2-fullpage.spec.ts`, `tests/e2e/us1-scroll.spec.ts`; then `src/domain/rows.ts` `TARGET_WEEKS` 4, `TARGET_WEEKS_PHONE` 3, phone max 240 (research R16); update `specs/001-festival-calendar-ui/contracts/ui.md:21` and ADR-0001.
 - [x] T129 [US6] {opus} Phones: remove the `SCENES_QUERY` gate (overlay, `RollingCalendar.tsx` transparent cells, `CardStage.tsx`, `PageLoader.tsx`), keep narrow-stage rules (decor-only, cast in card), tap path verified on the phone project; update `tests/e2e/perf.spec.ts:105`, `screenshots.spec.ts` phone states, the specs that skip non-desktop projects (including `tests/e2e/f6-cast.spec.ts` and `tests/e2e/f6-click.spec.ts` `skipUnlessDesktop`: FR-019..FR-021 get phone tap cases, review T122), contract line ui.md:40 and ADR-0006's phone rule; card stage 220 px with the whole cast (`CardStage.tsx`, `card-engine.ts` without governor coupling, research R18).
-- [ ] T130 [US6] {sonnet} Review T128-T129 (FR-031..FR-033, SC-008), gates, screenshots at 375×812 and 1280×800 of calendar and card, no horizontal scroll.
+- [x] T130 [US6] {sonnet} Review T128-T129 (FR-031..FR-033, SC-008), gates, screenshots at 375×812 and 1280×800 of calendar and card, no horizontal scroll.
 
 ---
 
