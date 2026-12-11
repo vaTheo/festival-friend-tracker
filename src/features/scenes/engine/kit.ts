@@ -12,9 +12,27 @@ export const STRIDE = (Math.PI * 2) / 0.7
 /** Default seconds a leaver waves on the spot before walking off. */
 export const GOODBYE_WAVE_S = 0.7
 /** Walking speed off stage (world units per second) before the farewell cap speeds it up. */
-const GOODBYE_SPEED = 3.2
+export const GOODBYE_SPEED = 3.2
 /** Off-stage margin past the visible edge (world units). */
-const EXIT_MARGIN = 0.6
+export const EXIT_MARGIN = 0.6
+
+/** The stage edges a goodbye needs (a scene's own landmarks can stand in for the bounds). */
+export type GoodbyeEdges = Pick<Bounds, 'left' | 'right' | 'width'>
+
+/** Where a goodbye from `from` leaves the stage: past the nearest side (or `side`). */
+export function goodbyeExit(from: Spot, bounds: GoodbyeEdges, side?: -1 | 1): Spot {
+  const s = side ?? (from.x < (bounds.left + bounds.right) / 2 ? -1 : 1)
+  return { x: s * (bounds.width / 2 + EXIT_MARGIN), z: from.z }
+}
+
+/**
+ * Seconds from the change until a default-timed goodbye from `from` is off stage, capped under
+ * FAREWELL_S. Scenes that mirror the leaver's path (the others' wave target) use it to stay in step.
+ */
+export function goodbyeTotal(from: Spot, bounds: GoodbyeEdges, waveS = GOODBYE_WAVE_S, side?: -1 | 1): number {
+  const exit = goodbyeExit(from, bounds, side)
+  return Math.min(FAREWELL_S - 0.1, waveS + Math.max(1, Math.abs(exit.x - from.x) / GOODBYE_SPEED))
+}
 
 /**
  * Places `c` at `u` (0..1, clamped) of the straight way from `from` to `to`; while 0 < u < 1 it faces
@@ -54,11 +72,10 @@ export interface GoodbyeOptions {
 export function goodbye(c: Character, from: Spot, time: number, change: PeopleChange | null, bounds: Bounds, options: GoodbyeOptions = {}): number {
   const s = change ? time - change.at : 0
   const mid = (bounds.left + bounds.right) / 2
-  const side = options.side ?? (from.x < mid ? -1 : 1)
-  const exit: Spot = { x: side * (bounds.width / 2 + EXIT_MARGIN), z: from.z }
+  const exit = goodbyeExit(from, bounds, options.side)
   const waveS = options.waveS ?? GOODBYE_WAVE_S
   // Never longer than the farewell: the stage drops the leaver at FAREWELL_S.
-  const totalS = Math.min(FAREWELL_S - 0.1, options.totalS ?? waveS + Math.max(1, Math.abs(exit.x - from.x) / GOODBYE_SPEED))
+  const totalS = Math.min(FAREWELL_S - 0.1, options.totalS ?? goodbyeTotal(from, bounds, waveS, options.side))
   if (s < waveS) {
     const to = options.towards ?? { x: mid, z: from.z }
     c.place(from.x, from.z).faceTowards(to.x, to.z, 0.45)

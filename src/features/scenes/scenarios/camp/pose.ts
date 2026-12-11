@@ -1,6 +1,6 @@
 // Le camp, posing one character from its state (spike scenarios/camp.ts): the body moves of every
 // pose layer of the acts and reactions. Absolute: the stage rests every character before each frame.
-import { lerp, smoothstep, pingpong } from '@/domain/motion'
+import { lerp, smoothstep } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'
 import type { Pose, St } from './state'
@@ -262,14 +262,11 @@ function firePose(c: Character, p: Pose, t: number): void {
 
 function searchPose(c: Character, p: Pose, t: number): void {
   switch (p.k) {
-    case 'peekOut': {
-      // Peeks out sideways from behind the tree or the tent, then ducks back.
-      const k = smoothstep(0.2, 0.6, pingpong(t * 0.6, 1))
-      c.root.position.x += k * p.reach
-      c.body.rotation.z = -0.35 * k
-      c.head.rotation.z = -0.3 * k
+    case 'peekOut':
+      // Peeks out sideways from behind the tree or the tent (the act moves the spot), then ducks back.
+      c.body.rotation.z = -0.35 * p.lean
+      c.head.rotation.z = -0.3 * p.lean
       return
-    }
     case 'waveBack':
       c.wave(t, 'R').tilt(0.3)
       return

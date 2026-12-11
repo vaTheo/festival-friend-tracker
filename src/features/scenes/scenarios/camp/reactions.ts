@@ -5,17 +5,14 @@
 // alone: nobody comes, a self-hug). A chained change is walked too: the old cast at a change is
 // posed with its own running change. Every state is a pure function of (plan, clicks, time).
 import { clamp, easeInOut, mixSpot, yawTo, type Spot, type TimedClick } from '@/domain/motion'
-import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
+import { peopleDiff, type PeopleChange } from '@/domain/scene-people'
+import { goodbyeExit, goodbyeTotal, type GoodbyeEdges } from '@/features/scenes/engine/kit'
 import { act } from './acts'
 import { clampSpot, clearOfFire, type Marks } from './layout'
 import { at, lying, outOfHammock, plus, say, walking, type St } from './state'
 
 /** Seconds a leaver waves on the spot before walking off. */
 export const BYE_WAVE_S = 0.9
-/** Leaver walking speed off stage (world units per second), as the kit's goodbye. */
-const LEAVE_SPEED = 3.2
-/** Past the visible edge where newcomers start and leavers end (kit `goodbye` margin). */
-const EXIT_MARGIN = 0.6
 /** The others wave at a newcomer (or a leaver) until this long after the change. */
 const WAVE_S = 2.6
 const GROUP_S = 3.8
@@ -80,11 +77,11 @@ function leaverOf(L: Marks, old: Plan, change: PeopleChange, id: string, index: 
   const st = base(old, index, change.at)
   const isLying = lying(st)
   const from = clampSpot(L, isLying ? outOfHammock(st) : st)
-  const exit = exitX(L, from)
-  return { id, change, old: st, lying: isLying, sitting: st.mode === 'sit', from, totalS: Math.min(FAREWELL_S - 0.1, BYE_WAVE_S + Math.max(1, Math.abs(exit - from.x) / LEAVE_SPEED)) }
+  // The kit's own timing: the drawn leaver (kit goodbye) and the others' wave target stay in step.
+  return { id, change, old: st, lying: isLying, sitting: st.mode === 'sit', from, totalS: goodbyeTotal(from, edges(L), BYE_WAVE_S) }
 }
 
-const exitX = (L: Marks, from: Spot) => (from.x < L.cx ? -1 : 1) * (L.half + EXIT_MARGIN)
+const edges = (L: Marks): GoodbyeEdges => ({ left: L.left, right: L.right, width: L.half * 2 })
 
 /** The leaver of person `id` in this change or a chained one still running. */
 export function leaverIn(P: Plan | null, id: string): Leaver | null {
@@ -98,7 +95,18 @@ export function leaverIn(P: Plan | null, id: string): Leaver | null {
 /** Where a leaver is at t: the same path as the kit `goodbye` (wave on the spot, then straight off). */
 function leaverAt(L: Marks, l: Leaver, t: number): Spot {
   const u = clamp((t - l.change.at - BYE_WAVE_S) / Math.max(0.1, l.totalS - BYE_WAVE_S))
-  return mixSpot(l.from, { x: exitX(L, l.from), z: l.from.z }, u)
+  return mixSpot(l.from, goodbyeExit(l.from, edges(L)), u)
+}
+
+/** The leaver still on stage nearest in x to `me` (several may leave in one change), or null. */
+function nearestLeaver(P: Plan, me: Spot, t: number): Spot | null {
+  let best: Spot | null = null
+  for (const l of P.leavers) {
+    if (t >= l.change.at + l.totalS) continue
+    const s = leaverAt(P.L, l, t)
+    if (!best || Math.abs(s.x - me.x) < Math.abs(best.x - me.x)) best = s
+  }
+  return best
 }
 
 /** Person `i` at `t` without clicks: the act, wrapped by the change walk and the welcome wave. */
@@ -114,7 +122,7 @@ export function base(P: Plan, i: number, t: number): St {
   if (mv.moving && u < 1) return walking(mv.from, st, easeInOut(clamp(u)), mv.duration > 2.5)
   // In place: turn to the newcomer (or to the one leaving, as it goes) and wave.
   if (t > waveUntil) return st
-  const look = P.firstNew >= 0 && P.firstNew !== i ? base(P, P.firstNew, t) : P.leavers.length > 0 && t < P.byeEnd ? leaverAt(P.L, P.leavers[0], t) : null
+  const look = P.firstNew >= 0 && P.firstNew !== i ? base(P, P.firstNew, t) : nearestLeaver(P, st, t)
   if (!look) return st
   return plus({ ...st, yaw: st.mode === 'sit' ? st.yaw : yawTo(st, look, 0.4) }, { k: 'greet', at: { x: look.x, z: look.z }, i })
 }
@@ -180,7 +188,8 @@ function reaction(F: Clicks, k: number): Reaction {
 /** An awake friend calls: up to three of the nearest awake friends on stage come for a hug. */
 function callFor(L: Marks, before: readonly St[], c: number, t0: number): Reaction {
   const me = before[c]
-  const P = clearOfFire(L, clampSpot(L, me))
+  // Feet stay on stage first: on the smallest stages the fire's clear ring is wider than the stage.
+  const P = clampSpot(L, clearOfFire(L, me))
   const from = before.map((s) => (lying(s) ? outOfHammock(s) : { x: s.x, z: s.z }))
   const near = from
     .map((s, j) => ({ j, d: Math.hypot(s.x - P.x, s.z - P.z) }))
@@ -189,7 +198,7 @@ function callFor(L: Marks, before: readonly St[], c: number, t0: number): Reacti
     .sort((a, b) => a.d - b.d)
     .slice(0, 3)
     .map((e) => e.j)
-  const slots = hugSlots(P, near.length, near.length === 1 ? from[near[0]].x < P.x : false).map((s) => clearOfFire(L, clampSpot(L, s)))
+  const slots = hugSlots(L, P, near.length, near.length === 1 ? from[near[0]].x < P.x : false).map((s) => clampSpot(L, clearOfFire(L, s)))
   slots.sort((a, b) => a.x - b.x)
   const hug = new Map<number, Spot>()
   ;[...near].sort((a, b) => from[a].x - from[b].x).forEach((j, q) => hug.set(j, slots[q]))
@@ -198,14 +207,16 @@ function callFor(L: Marks, before: readonly St[], c: number, t0: number): Reacti
   return { t0, c, kind: 'group', P, M, sleepSt: null, from, hug, nearest: near[0], duration: GROUP_S }
 }
 
-/** Hug places round P: one friend on its own side, two at both sides, three with one behind. */
-function hugSlots(P: Spot, count: number, fromLeft: boolean): Spot[] {
+/** Hug places round P: one friend on its own side, two at both sides, three with one behind (in front when P is already at the back). */
+function hugSlots(L: Marks, P: Spot, count: number, fromLeft: boolean): Spot[] {
   if (count <= 1) return [{ x: P.x + (fromLeft ? -0.45 : 0.45), z: P.z + 0.05 }]
   const sides = [
     { x: P.x - 0.5, z: P.z + 0.05 },
     { x: P.x + 0.5, z: P.z + 0.05 },
   ]
-  return count === 2 ? sides : [...sides, { x: P.x, z: P.z - 0.4 }]
+  // Never deeper than the lost friend's hiding place, the deepest spot of the camp (behind the tent on one day).
+  const behind = P.z - 0.4
+  return count === 2 ? sides : [...sides, { x: P.x, z: behind < L.lost.z ? P.z + 0.4 : behind }]
 }
 
 function react(F: Clicks, r: Reaction, i: number, t: number, u: number, k: number): St {

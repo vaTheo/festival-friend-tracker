@@ -13,6 +13,7 @@ import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { camp } from '@/features/scenes/scenarios/camp'
 import { landmarks } from '@/features/scenes/scenarios/camp/layout'
+import { base, castPlan } from '@/features/scenes/scenarios/camp/reactions'
 
 // 006 T113: Le camp ported from the spike (spike/scenarios/camp.ts). The spike's page checks run
 // here on the scene graph, without a renderer: one character per person, inside the stage and under
@@ -46,10 +47,14 @@ interface Direct {
   pose(time: number, clicks?: readonly TimedClick[]): void
 }
 
+function boundsOf(size: StageSize): Bounds {
+  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  return makeBounds(background.camera, background.fit(size).near, size)
+}
+
 /** The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz sampling). */
 function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
-  const bounds = makeBounds(background.camera, background.fit(size).near, size)
+  const bounds = boundsOf(size)
   const root = new THREE.Group()
   const made: Character[] = []
   const leavers: Character[] = []
@@ -142,12 +147,13 @@ function shown(c: Character, name: string): boolean {
 
 const head = new THREE.Vector3()
 
-/** Problems of the current pose: feet off stage or off the rows, a head top in the bars band. */
-function problems(d: Direct, time: number, tag: string, feet = true): string[] {
+/** Problems of the current pose: feet off stage or off the rows, a head top in the bars band. `walking(i)`: feet allowed off stage (a newcomer walking in). */
+function problems(d: Direct, time: number, tag: string, walking: (i: number) => boolean = () => false): string[] {
   const found: string[] = []
   const b = d.bounds
   d.characters.forEach((c, i) => {
     const { x, z } = c.root.position
+    const feet = !walking(i)
     if (feet && (x < b.left - 0.05 || x > b.right + 0.05)) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (feet && (z < DEEPEST || z > b.front + 0.1)) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
     c.headWorld(head)
@@ -162,6 +168,9 @@ function problems(d: Direct, time: number, tag: string, feet = true): string[] {
 
 /** Longest act loop (s): one full loop is sampled. */
 const LOOP = 24
+const NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
+/** Longest walk-in (s): a newcomer's move lasts at most 5 s (reactions.ts). */
+const WALK_IN_S = 5.2
 
 describe('cast', () => {
   // Given 1, 2, 5, 8, 12 and 15 people (colours repeat past 12) on narrow, medium and wide stages
@@ -215,6 +224,27 @@ describe('width classes and layouts', () => {
     expect(L(SIZES.medium).hide.tree).toBe(true)
     expect(L(SIZES.medium).outer).toBe(false)
     expect(L(SIZES.wide).outer).toBe(true)
+  })
+
+  // Given the stage just under and just over 13 world units wide (the wide camp's minimum)
+  // When the landmarks are read
+  // Then under it the narrow camp (the lost friend behind the tent), over it the wide one (behind
+  // the tree); the outer camp only on a wide-class stage
+  test('narrow / wide boundary at 13 world units', () => {
+    let px = 260
+    while (boundsOf({ width: px, ...HEIGHT }).width < 13 && px < 2000) px++
+    for (const [width, narrow] of [
+      [px - 1, true],
+      [px, false],
+    ] as const) {
+      const b = boundsOf({ width, ...HEIGHT })
+      const L = landmarks(b)
+      expect(b.width < 13).toBe(narrow)
+      expect(L.narrow).toBe(narrow)
+      expect(L.hide.tree).toBe(!narrow)
+      expect(L.van === null).toBe(narrow)
+      expect(L.outer).toBe(!narrow && b.widthClass === 'wide')
+    }
   })
 
   // Given the smallest cast stage (90 px)
@@ -381,33 +411,67 @@ describe('acts', () => {
     expect(poker(9 + loop)).not.toBe(poker(9))
   })
 
-  // Given eight friends on three days and six on one day
-  // When one gets lost, is found and hugged
-  // Then the lost one hides by its spot, then everyone gathers close in the group hug
-  test.each([
-    ['medium', 8],
-    ['narrow', 6],
-  ] as const)('six and more (%s, %i): lost, found, group hug', (name, n) => {
+  // Given 6 and 15 friends on one, three and seven days
+  // When posed at the best moments of the act (SCENE.md "Six and more")
+  // Then they chat in rows with cups; "?" when they notice; the lost one hides behind the tree
+  // (behind the tent on one day) inside the stage; the finder shows "!"; one heart over the group
+  // hug round the lost one; the hug topples both ways, with "!"; nobody leaves the stage
+  test.each(
+    (['narrow', 'medium', 'wide'] as const).flatMap((name) => [6, 15].map((n) => [name, n] as const)),
+  )('six and more (%s, %i): chat, lost, search, found, group hug, topple', (name, n) => {
     const d = direct(castOf(n), SIZES[name])
     const L = landmarks(d.bounds)
-    d.pose(8)
-    const lost = d.characters[n - 1].root.position
-    expect(Math.abs(lost.x - L.lost.x)).toBeLessThan(0.5)
-    d.pose(9)
-    expect(marks(d, '!')).toHaveLength(1)
-    d.pose(12.5)
-    expect(marks(d, 'heart')).toHaveLength(1)
+    const lost = d.characters[n - 1]
+    const others = d.characters.slice(0, n - 1)
+    const found: string[] = []
+    const moment = (t: number) => {
+      d.pose(t)
+      found.push(...problems(d, t, `${name} n=${n}`))
+    }
+    moment(0.5)
+    for (const c of others) expect(shown(c, 'prop-cup')).toBe(true)
+    const rows = L.narrow ? [0.5, -0.2, -0.85] : [0.35, -0.75]
+    const depths = new Set(others.map((c) => rows.findIndex((z) => Math.abs(c.root.position.z - z) < 1e-6)))
+    expect([...depths].sort()).toEqual(rows.map((_, k) => k))
+    moment(4)
+    expect(marks(d, '?')).toHaveLength(1)
+    moment(8)
+    expect(marks(d, '?')).toHaveLength(1)
+    expect(L.hide.tree).toBe(!L.narrow)
+    if (L.narrow) expect(L.hide.x).toBe(L.rightTent.x)
+    const p = lost.root.position
+    expect(p.x).toBeGreaterThanOrEqual(d.bounds.left)
+    expect(p.x).toBeLessThanOrEqual(d.bounds.right)
+    expect(Math.abs(p.x - L.hide.x)).toBeLessThan(0.7)
+    // Behind it: further from the camera than the tree or the tent.
+    expect(p.z).toBeLessThan(L.hide.z)
+    moment(9)
+    const bang = marks(d, '!')
+    expect(bang).toHaveLength(1)
+    expect(Math.abs(bang[0].position.x - d.characters[2].root.position.x)).toBeLessThan(0.5)
+    moment(12.5)
+    const heart = marks(d, 'heart')
+    expect(heart).toHaveLength(1)
+    expect(Math.abs(heart[0].position.x - lost.root.position.x)).toBeLessThan(0.5)
     const xs = d.characters.map((c) => c.root.position.x)
-    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(name === 'narrow' ? d.bounds.width : 4)
+    // Shoulder to shoulder: neighbours in the hug stand 0.44 apart (hugSpot).
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(L.narrow ? d.bounds.width : 0.44 * n + 0.5)
+    moment(14.25)
+    const tilts = d.characters.map((c) => c.root.rotation.z)
+    for (const z of tilts) expect(Math.abs(z)).toBeGreaterThan(0.2)
+    expect(tilts.some((z) => z > 0) && tilts.some((z) => z < 0)).toBe(true)
+    moment(14.7)
+    expect(marks(d, '!')).toHaveLength(1)
+    expect(found.slice(0, 8)).toEqual([])
   })
 })
 
 describe('clicks', () => {
-  // Given two friends and a click on the one lying in the hammock at 14
+  // Given two friends and a click on the one lying in the hammock at 14, on every stage size
   // When posed just after and a second later
   // Then it jerks up with "!" and falls out, then sits dazed on the ground under "?"
-  test('in the hammock: falls out, dazed', () => {
-    const d = direct(castOf(2), SIZES.medium)
+  test.each(NAMES)('%s: in the hammock: falls out, dazed', (name) => {
+    const d = direct(castOf(2), SIZES[name])
     const clicks = [{ id: 'p0', time: 14 }]
     d.pose(14.3, clicks)
     expect(marks(d, '!').length).toBeGreaterThan(0)
@@ -416,32 +480,44 @@ describe('clicks', () => {
     expect(c.root.rotation.x).toBeGreaterThan(-0.5)
     expect(c.root.position.y).toBeLessThan(0.1)
     expect(marks(d, '?').length).toBeGreaterThan(0)
+    expect(problems(d, 15.5, name)).toEqual([])
   })
 
-  // Given four friends round the fire and a click on the third at 2
-  // When posed at 4
-  // Then up to three nearest friends have run to it and hug it; nobody stands in the fire
-  test('awake with friends: the nearest run in for a hug', () => {
-    const d = direct(castOf(4), SIZES.medium)
+  // Given 4, 8 and 15 friends (fire, search) on every stage size and a click on the third at 2
+  // When posed at 4, in the hug
+  // Then one to three friends have run to it and hug it under one heart; the caller and the huggers
+  // keep out of the fire (except on the 90 px stage, narrower than the fire's clear ring: the stage
+  // edge wins there); everyone stays on stage and under the bars
+  test.each(NAMES.flatMap((name) => [4, 8, 15].map((n) => [name, n] as const)))('%s, %i people: the nearest run in for a hug', (name, n) => {
+    const d = direct(castOf(n), SIZES[name])
+    const plain = direct(castOf(n), SIZES[name])
     const L = landmarks(d.bounds)
     d.pose(4, [{ id: 'p2', time: 2 }])
+    plain.pose(4)
     const me = d.characters[2].root.position
-    const near = d.characters.filter((c, i) => i !== 2 && Math.hypot(c.root.position.x - me.x, c.root.position.z - me.z) < 0.8)
-    expect(near.length).toBeGreaterThanOrEqual(1)
-    expect(near.length).toBeLessThanOrEqual(3)
+    // On a crowded stage friends stand close anyway: a hugger is one the click moved next to the caller.
+    const huggers = d.characters.filter((c, i) => {
+      const p = c.root.position
+      const q = plain.characters[i].root.position
+      return i !== 2 && Math.hypot(p.x - me.x, p.z - me.z) < 0.8 && Math.hypot(p.x - q.x, p.z - q.z) > 0.05
+    })
+    expect(huggers.length).toBeGreaterThanOrEqual(1)
+    expect(huggers.length).toBeLessThanOrEqual(3)
     expect(marks(d, 'heart')).toHaveLength(1)
-    for (const c of d.characters) expect(Math.hypot(c.root.position.x - L.fire.x, c.root.position.z - L.fire.z)).toBeGreaterThan(0.75)
+    if (name !== 'tiny') for (const c of [d.characters[2], ...huggers]) expect(Math.hypot(c.root.position.x - L.fire.x, c.root.position.z - L.fire.z)).toBeGreaterThan(0.75)
+    expect(problems(d, 4, `${name} n=${n}`)).toEqual([])
   })
 
-  // Given one friend alone and a click at 3
-  // When posed at 6.8
-  // Then nobody came: it hugs itself under a heart
-  test('alone: calls, nobody comes, self-hug', () => {
-    const d = direct(castOf(1), SIZES.medium)
+  // Given one friend alone and a click at 3, on every stage size
+  // When posed at 4 and 6.8
+  // Then it calls with "!", nobody comes: it hugs itself under a heart, on stage
+  test.each(NAMES)('%s: alone: calls, nobody comes, self-hug', (name) => {
+    const d = direct(castOf(1), SIZES[name])
     d.pose(4, [{ id: 'p0', time: 3 }])
     expect(marks(d, '!')).toHaveLength(1)
     d.pose(6.8, [{ id: 'p0', time: 3 }])
     expect(marks(d, 'heart')).toHaveLength(1)
+    expect(problems(d, 6.8, name)).toEqual([])
   })
 
   // Given a click on someone who is not in the cast, or a later click on another
@@ -467,28 +543,28 @@ describe('clicks', () => {
 })
 
 describe('arriving and leaving', () => {
-  // Given two friends and a third arriving at 4
-  // When posed at the change and once its walk is over
-  // Then the newcomer starts off stage and ends at its place in the act
-  test('walk-in: from off stage to its place', () => {
-    const { cast, change, previous } = joining(3, 4)
-    const d = direct(cast, SIZES.medium, change, previous)
+  // Given 3, 8 and 15 friends, the last arriving at 4, on every stage size
+  // When posed at the change, once its walk is over, and later
+  // Then the newcomer starts off stage, is on stage after its walk, and ends at its place in the act
+  test.each(NAMES.flatMap((name) => [3, 8, 15].map((n) => [name, n] as const)))('%s, %i people: walk-in from off stage to its place', (name, n) => {
+    const { cast, change, previous } = joining(n, 4)
+    const d = direct(cast, SIZES[name], change, previous)
     d.pose(4)
-    expect(Math.abs(d.characters[2].root.position.x)).toBeGreaterThan(d.bounds.width / 2)
-    d.pose(5.6)
-    expect(Math.abs(d.characters[2].root.position.x)).toBeLessThan(d.bounds.width / 2)
+    expect(Math.abs(d.characters[n - 1].root.position.x)).toBeGreaterThan(d.bounds.width / 2)
+    d.pose(4 + WALK_IN_S)
+    expect(problems(d, 4 + WALK_IN_S, `${name} n=${n}`)).toEqual([])
     d.pose(12)
-    const settled = direct(cast, SIZES.medium)
+    const settled = direct(cast, SIZES[name])
     settled.pose(12)
     expect(spots(d.characters).map((s) => [s.x, s.z])).toEqual(spots(settled.characters).map((s) => [s.x, s.z]))
   })
 
-  // Given four friends and the second leaving at 4
+  // Given four friends and the second leaving at 4, on every stage size
   // When posed through the farewell
   // Then it waves at its place, walks off, is gone before FAREWELL_S, and the others settle
-  test('goodbye in the middle', () => {
+  test.each(NAMES)('%s: goodbye in the middle', (name) => {
     const { cast, change, previous } = leaving(3, 1, 4)
-    const d = direct(cast, SIZES.medium, change, previous)
+    const d = direct(cast, SIZES[name], change, previous)
     expect(d.leavers).toHaveLength(1)
     expect(d.characters).toHaveLength(3)
     d.pose(4.3)
@@ -499,17 +575,17 @@ describe('arriving and leaving', () => {
     d.pose(4 + FAREWELL_S - 0.05)
     expect(leaver.root.visible).toBe(false)
     d.pose(12)
-    const settled = direct(cast, SIZES.medium)
+    const settled = direct(cast, SIZES[name])
     settled.pose(12)
     expect(spots(d.characters).map((s) => [s.x, s.z])).toEqual(spots(settled.characters).map((s) => [s.x, s.z]))
   })
 
-  // Given the last friend leaving at 4 while asleep in the hammock (15 s into its loop)
+  // Given the last friend leaving while asleep in the hammock (15 s into its loop), on every stage size
   // When the scene is built for the farewell
   // Then it has no character, one leaver who first gets out of the hammock, waves and is gone before FAREWELL_S
-  test('the last one leaving, from the hammock', () => {
+  test.each(NAMES)('%s: the last one leaving, from the hammock', (name) => {
     const { cast, change, previous } = leaving(0, 0, 15)
-    const d = direct(cast, SIZES.medium, change, previous)
+    const d = direct(cast, SIZES[name], change, previous)
     expect(d.characters).toHaveLength(0)
     d.pose(15.05)
     expect(d.leavers[0].root.rotation.x).toBeLessThan(-0.8)
@@ -518,6 +594,36 @@ describe('arriving and leaving', () => {
     expect(d.leavers[0].root.rotation.x).toBeCloseTo(0)
     d.pose(15 + FAREWELL_S - 0.05)
     expect(d.leavers[0].root.visible).toBe(false)
+  })
+
+  // Given five friends round the fire and the two at the back (left and right) leaving together at 1
+  // When the three who stay wave them off, on every stage size
+  // Then each waves at the leaver nearest to it still on stage, exactly where that leaver is drawn
+  test.each(NAMES)('%s: two leave at once: each friend waves at the nearest one', (name) => {
+    const previous = castOf(5)
+    const cast = previous.filter((m) => m.personId !== 'p2' && m.personId !== 'p3')
+    const change = peopleChange(
+      previous.map((m) => m.personId),
+      cast.map((m) => m.personId),
+      1,
+    )
+    const d = direct(cast, SIZES[name], change, previous)
+    const plan = castPlan(landmarks(d.bounds), cast.map((m) => m.personId), change)
+    let second = 0
+    for (let t = 1; t < 1 + FAREWELL_S; t += 0.1) {
+      d.pose(t)
+      const drawn = d.leavers.filter((c) => c.root.visible).map((c) => c.root.position.x)
+      cast.forEach((_, i) => {
+        const st = base(plan, i, t)
+        const greet = st.poses.find((p) => p.k === 'greet')
+        if (!greet || greet.k !== 'greet' || drawn.length === 0) return
+        const nearest = drawn.reduce((a, b) => (Math.abs(b - st.x) < Math.abs(a - st.x) ? b : a))
+        expect(greet.at.x).toBeCloseTo(nearest, 6)
+        if (nearest !== drawn[0]) second++
+      })
+    }
+    // Somebody waved at the second leaver (else the test proves nothing).
+    expect(second).toBeGreaterThan(0)
   })
 
   // Given a click on the first of two friends at 3.8 and a third arriving at 4
@@ -550,18 +656,23 @@ describe('arriving and leaving', () => {
     // Still on its way at the second change, and the chained build plays the same walk.
     expect(Math.abs(once.characters[2].root.position.x - settled.characters[2].root.position.x)).toBeGreaterThan(0.3)
     expect(d.characters[2].root.position.x).toBeCloseTo(once.characters[2].root.position.x, 6)
-    const found = jumps(d, 4, 9, 'chained')
+    const found = jumps(d, 4, 9, 'chained', [], (i, t) => i >= 2 && t < 5 + WALK_IN_S)
     expect(found.slice(0, 8)).toEqual([])
   })
 })
 
-/** Horizontal step of every visible cast member between frames 1/60 s apart, over [from, to]. */
-function jumps(d: Direct, from: number, to: number, tag: string, clicks: readonly TimedClick[] = []): string[] {
+/**
+ * Horizontal step of every visible cast member between frames 1/60 s apart, over [from, to], and the
+ * problems() of every frame (a hug near an edge must not leave the stage). `walking(i, t)`: a newcomer
+ * still walking in, its feet allowed off stage.
+ */
+function jumps(d: Direct, from: number, to: number, tag: string, clicks: readonly TimedClick[] = [], walking: (i: number, t: number) => boolean = () => false): string[] {
   const found: string[] = []
   let last: ReturnType<typeof spots> | null = null
   for (let k = 0; from + k / 60 <= to; k++) {
     const t = from + k / 60
     d.pose(t, clicks)
+    found.push(...problems(d, t, tag, (i) => walking(i, t)))
     const now = spots(d.characters)
     if (last) {
       now.forEach((p, i) => {
@@ -584,34 +695,33 @@ describe('60 Hz sampler', () => {
     expect(found.slice(0, 8)).toEqual([])
   })
 
-  // Given joins, goodbyes and clicks (asleep, at the fire, in the search)
+  // Given joins, goodbyes and clicks (asleep, at the fire, in the search) on every stage size
   // When posed 60 times a second around them
-  // Then the cast never jumps, and stays on stage and under the bars once settled
-  test('changes and clicks', () => {
+  // Then the cast never jumps, and every foot, head and mark stays on stage and under the bars
+  // (a newcomer's feet only once its walk-in is over)
+  // (one test per size: each stays short under a loaded machine)
+  test.each(NAMES)('%s: changes and clicks', (name) => {
     const found: string[] = []
-    for (const name of ['narrow', 'medium', 'wide'] as const) {
-      const size = SIZES[name]
-      for (const [n, at] of [
-        [2, 4],
-        [3, 7.3],
-        [6, 11.6],
-      ]) {
-        const join = joining(n, at)
-        found.push(...jumps(direct(join.cast, size, join.change, join.previous), at - 0.5, at + 6, `${name} join n=${n} at=${at}`))
-        const leave = leaving(n, 1, at)
-        const d = direct(leave.cast, size, leave.change, leave.previous)
-        found.push(...jumps(d, at - 0.5, at + 6, `${name} leave n=${n} at=${at}`))
-        d.pose(at + 6)
-        found.push(...problems(d, at + 6, `${name} after leave n=${n}`))
-      }
+    const size = SIZES[name]
+    for (const [n, at] of [
+      [2, 4],
+      [3, 7.3],
+      [6, 11.6],
+      [15, 2],
+    ]) {
+      const join = joining(n, at)
+      found.push(...jumps(direct(join.cast, size, join.change, join.previous), at - 0.5, at + 6, `${name} join n=${n} at=${at}`, [], (i, t) => i === n - 1 && t < at + WALK_IN_S))
+      const leave = leaving(n, 1, at)
+      found.push(...jumps(direct(leave.cast, size, leave.change, leave.previous), at - 0.5, at + 6, `${name} leave n=${n} at=${at}`))
     }
     for (const [n, clicks] of [
       [1, [{ id: 'p0', time: 2.5 }, { id: 'p0', time: 2.9 }, { id: 'p0', time: 15 }]],
       [2, [{ id: 'p0', time: 14 }, { id: 'p1', time: 14.5 }]],
       [4, [{ id: 'p1', time: 3.7 }, { id: 'p3', time: 6.0 }, { id: 'p2', time: 6.5 }]],
       [8, [{ id: 'p3', time: 2.0 }, { id: 'p3', time: 2.3 }, { id: 'p7', time: 6.0 }]],
+      [15, [{ id: 'p0', time: 1.0 }, { id: 'p14', time: 8.0 }, { id: 'p7', time: 12.0 }]],
     ] as const) {
-      for (const name of ['narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 20, `${name} click n=${n}`, clicks))
+      found.push(...jumps(direct(castOf(n), size), 0, 20, `${name} click n=${n}`, clicks))
     }
     expect(found.slice(0, 8)).toEqual([])
   })

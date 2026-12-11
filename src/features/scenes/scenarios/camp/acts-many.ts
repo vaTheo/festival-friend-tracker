@@ -2,7 +2,7 @@
 // circle passing the beat, then all together; one friend (another each loop) pokes the fire, sparks,
 // lands on its bottom; chai and cheers. Six and more: chat in two rows, one slips away and hides,
 // the others search, find it and close into a wobbly group hug that topples.
-import { clamp, easeInOut, mixSpot, smoothstep, TAU, timeline, yawTo, type Spot } from '@/domain/motion'
+import { clamp, easeInOut, mixSpot, pingpong, smoothstep, TAU, timeline, yawTo, type Spot } from '@/domain/motion'
 import { fireSpots, formation, hugSpot, searchSpot, seatOf, type Marks } from './layout'
 import { at, holding, plus, say, walking, walkVia, type Pose, type St } from './state'
 
@@ -99,7 +99,7 @@ export function searchAct(L: Marks, n: number, i: number, t: number): St {
   const s = timeline(t, SEARCH)
   const lostI = n - 1
   const F = formation(L, n, i)
-  if (i === lostI) return lostFriend(L, n, F, s.index, s.u)
+  if (i === lostI) return lostFriend(L, n, F, s.index, s.u, t)
   const X = searchSpot(L, i)
   const H = hugSpot(L, n, i)
   const C = L.narrow ? hugSpot(L, n, lostI) : L.hug
@@ -143,7 +143,7 @@ export function searchAct(L: Marks, n: number, i: number, t: number): St {
 const topple = (u: number, i: number): Pose => ({ k: 'topple', u, dir: i % 2 ? 1 : -1 })
 
 /** The last friend: slips away, hides and peeks out, waves back when found, then is hugged in the middle. */
-function lostFriend(L: Marks, n: number, F: Spot, index: number, u: number): St {
+function lostFriend(L: Marks, n: number, F: Spot, index: number, u: number, t: number): St {
   const C = L.narrow ? hugSpot(L, n, n - 1) : L.hug
   // Waving back, it steps out from behind its hiding place.
   const out = { x: L.lost.x + 0.28, z: L.lost.z }
@@ -152,9 +152,13 @@ function lostFriend(L: Marks, n: number, F: Spot, index: number, u: number): St 
       return u < 0.25 ? at(F, 0, 'stand', { k: 'bounce', speed: 1, amount: 0.6 }) : walking(F, L.lost, (u - 0.25) / 0.75)
     case 1:
     case 2:
-    case 3:
+    case 3: {
       // The peek never leans past the stage edge (the smallest stages squeeze the hiding place to it).
-      return at(L.lost, -0.3, 'stand', { k: 'peekOut', reach: clamp(L.right - clamp(L.lost.x, L.left, L.right), 0, 0.36) })
+      // It moves the spot, not only the pose: a walk-in that ends mid-peek lands on it, no jump.
+      const lean = smoothstep(0.2, 0.6, pingpong(t * 0.6, 1))
+      const reach = clamp(L.right - clamp(L.lost.x, L.left, L.right), 0, 0.36)
+      return at({ x: L.lost.x + lean * reach, z: L.lost.z }, -0.3, 'stand', { k: 'peekOut', lean })
+    }
     case 4:
       return plus(at(out, 0, 'stand'), { k: 'waveBack' })
     case 5:

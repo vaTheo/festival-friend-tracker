@@ -6,7 +6,7 @@ import { createBackground, type StageSize } from '@/features/scenes/engine/backg
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter } from '@/features/scenes/engine/characters'
 import { HAND, handProp } from '@/features/scenes/engine/hand-props'
-import { goodbye, GOODBYE_WAVE_S, STRIDE, swarm, walkTo } from '@/features/scenes/engine/kit'
+import { EXIT_MARGIN, goodbye, goodbyeTotal, GOODBYE_WAVE_S, STRIDE, swarm, walkTo } from '@/features/scenes/engine/kit'
 import { mark, markMaterial } from '@/features/scenes/engine/marks'
 
 // 006 T103: the spike's three.js kit (walk between spots, a leaver's goodbye, hand props, comic
@@ -82,6 +82,19 @@ describe('goodbye', () => {
     const from = { x: 0.5, z: 0 }
     expect(goodbye(c.rest(), from, 10.9, change, bounds, { waveS: 1, totalS: 5 })).toBe(0)
     expect(goodbye(c.rest(), from, 10 + FAREWELL_S - 0.1, change, bounds, { waveS: 1, totalS: 5 })).toBe(1)
+  })
+
+  // Given the time goodbyeTotal gives for a leaver's way out (shared with scenes that mirror the path)
+  // When the default goodbye is posed just before and at that time
+  // Then it is still walking, then gone: the kit and the scenes agree on when the leaver is off stage
+  test('goodbyeTotal is when the goodbye ends', () => {
+    const c = createCharacter(member('a'), 0, { leaver: true })
+    const from = { x: bounds.left + 0.5, z: 0.2 }
+    const total = goodbyeTotal(from, bounds)
+    expect(total).toBeLessThanOrEqual(FAREWELL_S - 0.1)
+    expect(goodbye(c.rest(), from, 10 + total - 0.02, change, bounds)).toBeLessThan(1)
+    expect(goodbye(c.rest(), from, 10 + total + 1e-6, change, bounds)).toBe(1)
+    expect(c.root.position.x).toBeCloseTo(-(bounds.width / 2 + EXIT_MARGIN))
   })
 
   // Given no change (a first build)

@@ -97,7 +97,9 @@ Three. Frozen when nobody comes.
   on the ground under a "?", then climbs back in (or walks off if its act has moved on).
 - **Awake, with friends:** it hops a step forward, waves both arms wildly under "!", looking at the
   nearest friend. Up to three of the nearest friends run over and close into a hug round it,
-  swaying, under a heart. Then all walk back to what they were doing. Nobody hugs inside the fire.
+  swaying, under a heart. Then all walk back to what they were doing. Nobody hugs inside the fire
+  (on the smallest stage, narrower than the fire, the hug stays on stage instead), and a hug at
+  the back of the camp closes in front of the clicked one, never behind the tent.
   A friend lying in the hammock is never called: it stays where it is.
 - **Awake, and the only friend near is in the hammock:** the same as alone (nobody comes).
 - **Alone and awake:** it waves both arms and calls; nobody comes. It looks left and right under a
@@ -114,7 +116,8 @@ Three. Frozen when nobody comes.
 - **Leaving (anyone, from any place):** the one who leaves turns to the camp and waves for almost
   a second, then walks off by the nearest side, still waving over its shoulder. If it was lying in
   the hammock it first gets out; if it was sitting it first hops up. The others walk to close the
-  gap and wave at it while it goes. The whole goodbye lasts two to two and a half seconds.
+  gap and wave at it while it goes; when several leave at once, each friend waves at the one
+  nearest to it. The whole goodbye lasts two to two and a half seconds.
 - **The last one leaving:** the same goodbye, alone, then the camp is empty and fully still.
 
 ## Before and after the festival

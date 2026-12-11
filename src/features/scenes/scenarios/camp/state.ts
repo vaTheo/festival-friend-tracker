@@ -64,7 +64,7 @@ export type Pose =
   | { k: 'sip'; i: number }
   | { k: 'cheers'; lift: number }
   | { k: 'sitRelax' }
-  | { k: 'peekOut'; reach: number }
+  | { k: 'peekOut'; lean: number }
   | { k: 'waveBack' }
   | { k: 'hugged'; up: number; squash: number }
   | { k: 'topple'; u: number; dir: number }
