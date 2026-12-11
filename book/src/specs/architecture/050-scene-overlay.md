@@ -451,6 +451,12 @@ sits over it in a `bg-dusk/85` pill, outside the hidden box.
   `setMode`, and the sheet width through a `ResizeObserver`. A "Je viens" toggle (same lease and
   width, new cast) calls `setStages` after the next paint, so the label paints first (T083); the
   friend then walks in or says goodbye.
+- Click, tap and names (T136, FR-019, FR-020, R10): the card box's own `pointerdown` asks the lease
+  for `pick` (stage px, `CARD_PICK_RADIUS`), plays `click` and shows the name in a `NameBubbles`
+  layer inside the box (`headOf` = the lease's `head`); a fine pointer's `pointermove` shows the
+  hovered name; a press on no character clears it; a clicked name leaves after `CLICK_BUBBLE_MS`.
+  `data-reaction` mirrors the reaction from the engine's `onStatus`. No claim is needed: nothing
+  under the card stage listens to the press.
 - Without WebGL: the import or
   `createSceneEngine` fails, the canvas is removed and ready turns `true` then (no probe context).
 

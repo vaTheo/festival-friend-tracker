@@ -39,7 +39,11 @@ markers; the rows, phone, name bubble and `pick`/`heads` lines are merged by the
 
 - Card stage `<div data-testid="card-stage" aria-hidden="true" data-scene="…">`: height 220 px, the
   whole cast, `data-scene` = the effective scene (same values and same scene as the calendar stage),
-  same markers as a calendar stage with `data-segment="-1"`; shown on phones too.
+  `data-ambiance`, `data-characters` (the whole cast) and `data-scenes-ready`; shown on phones too.
+  `data-reaction` while a click reaction plays (T136). Inside the engine it is one more stage with
+  segment `-1`; the other calendar markers (`data-cast`, `data-walking`, `data-fading`) are not
+  mirrored on it (as merged in the base contract). Its characters answer a click or tap and show
+  their name bubble inside the card stage, like the calendar's (T136, R10 card pick radius).
 - Ambiance switch right under the card stage:
   `<div role="radiogroup" aria-label="Ambiance" data-testid="ambiance-switch">` with three
   `role="radio"` buttons "Avant", "Pendant", "Après" (`aria-checked` on the current one).

@@ -2,19 +2,27 @@
 // card to card, reuses one canvas and one WebGL context instead of creating, compiling and losing
 // a context each time. Never more than one card context, so the page keeps two at most. The lease
 // ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
-import type { EngineMode, EngineState, SceneEngine } from '@/features/scenes/engine/scene-engine'
+import type { EngineMode, EngineState, SceneEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 export interface CardOwner {
   onState(state: EngineState, ready: boolean): void
+  /** What the card stage plays now (its click reaction), as the engine reports it. */
+  onStatus?(statuses: StageStatuses): void
 }
 
 export interface CardLease {
   canvas: HTMLCanvasElement
   setStages(stages: SceneStage[]): void
   setMode(mode: EngineMode): void
+  /** The character under stage point (x, y), with the card's larger pick radius (R10); null when none. */
+  pick(x: number, y: number): SceneHit | null
+  /** Plays the click reaction of `hit` (not under reduced motion, FR-037). */
+  click(hit: SceneHit): void
+  /** Top of that character's head in stage coordinates; null while it is not drawn. */
+  head(key: string, personId: string): { x: number; y: number } | null
   release(): void
 }
 
@@ -61,6 +69,7 @@ function create(mod: EngineModule, mode: EngineMode): Slot {
   const engine = mod.createSceneEngine(canvas, {
     mode,
     onState: (state, ready) => ref.slot?.owner?.onState(state, ready),
+    onStatus: (statuses) => ref.slot?.owner?.onStatus?.(statuses),
     prewarm: false,
   })
   ref.slot = { canvas, engine, owner: null, stages: [], lost: false }
@@ -121,6 +130,11 @@ export function acquireCardEngine(mod: EngineModule, mode: EngineMode, owner: Ca
     setMode(mode) {
       if (slot === owned && owned.owner === owner) owned.engine.setMode(mode)
     },
+    pick: (x, y) => (slot === owned && owned.owner === owner ? owned.engine.pick(x, y) : null),
+    click(hit) {
+      if (slot === owned && owned.owner === owner) owned.engine.click(hit)
+    },
+    head: (key, personId) => (slot === owned && owned.owner === owner ? owned.engine.head(key, personId) : null),
     release: () => release(owned, owner),
   }
 }

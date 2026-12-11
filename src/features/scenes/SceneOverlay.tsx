@@ -10,7 +10,7 @@ import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
 import { createLossHistory, type DetailLevel, type LossStep } from './governor'
 import type { EngineState, HoverEngine, StageMarks, StageStatuses } from './engine/scene-engine'
-import { NameBubbles, type BubbleTarget, type HeadPoint } from './NameBubbles'
+import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget, type HeadPoint } from './NameBubbles'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
 type EngineModule = typeof import('./engine/scene-engine')
@@ -40,10 +40,6 @@ const OWN_PRESS = '[data-testid="festival-bar"], button, a, [role="button"]'
 // What the calendar listens to after a press: FullCalendar (mousedown, touchstart, click) and React.
 const CLAIMED_EVENTS = ['mousedown', 'touchstart', 'click'] as const
 const CAPTURE = { capture: true, passive: true } as const
-// A click bubble leaves after this long if no other press or hover replaces it (touch has no hover to clear it).
-const CLICK_BUBBLE_MS = 3000
-
-const sameTarget = (a: BubbleTarget | null, b: BubbleTarget | null) => a?.key === b?.key && a?.personId === b?.personId
 
 /** Key of the stage whose day cells contain the scroller point (x, y), below the weekday header. */
 function stageAt(layout: StagesLayout | null, x: number, y: number): string | null {

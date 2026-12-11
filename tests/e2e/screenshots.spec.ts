@@ -576,6 +576,26 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300))
     })
 
+    // 006 T136: Sam clicked (tapped on the phone) on Hellfest's card stage, his reaction 0.4 s in, his
+    // name bubble inside the card stage.
+    test('35b card click reaction', async ({ page }, testInfo) => {
+      await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      const stage = dialog(page).getByTestId('card-stage')
+      await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+      const sam = seedPeople.sam.id
+      const cardHeads = () => stage.locator('canvas').evaluate((el) => (el as HTMLCanvasElement & { __fftSceneInfo: { heads(): { personId: string; x: number; y: number }[] } }).__fftSceneInfo.heads())
+      await driveUntil(page, async () => (await cardHeads()).some((h) => h.personId === sam), true)
+      const head = (await cardHeads()).find((h) => h.personId === sam)!
+      if (testInfo.project.name === 'phone') await page.touchscreen.tap(head.x, head.y)
+      else await page.mouse.click(head.x, head.y)
+      await driveUntil(page, () => stage.getAttribute('data-reaction'), sam)
+      await expect(stage.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
+      await shootDriven(page, '35b-card-click-reaction', () => page.clock.runFor(300))
+    })
+
     // 006 T121: the mouse over Sam's head, no click: only the name bubble, over the bars' row.
     test('36 scene hover name', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'hover is a fine-pointer gesture')

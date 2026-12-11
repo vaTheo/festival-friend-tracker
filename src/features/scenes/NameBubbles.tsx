@@ -17,6 +17,11 @@ export interface BubbleTarget {
   personId: string
 }
 
+/** A bubble shown by a click or tap leaves after this long if no other press or hover replaces it (touch has no hover to clear it). */
+export const CLICK_BUBBLE_MS = 3000
+
+export const sameTarget = (a: BubbleTarget | null, b: BubbleTarget | null) => a?.key === b?.key && a?.personId === b?.personId
+
 interface NameBubblesProps {
   target: BubbleTarget | null
   people: readonly Person[]

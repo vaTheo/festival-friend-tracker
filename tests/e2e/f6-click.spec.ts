@@ -358,3 +358,70 @@ test.describe('tap on a character (phone)', () => {
     })
   })
 })
+
+// T136 (FR-019, FR-020, research R10/R18): the card stage is one more stage, the only one holding a
+// cast too narrow for the calendar; its characters answer a click or a tap the same way, with the
+// larger card pick radius, and their name shows inside the card stage.
+test.describe('click or tap on a character of the card stage', () => {
+  const cardStage = (page: Page) => page.getByTestId('card-stage')
+
+  /** Heads drawn on the card canvas (automation hook, client px). */
+  const cardHeads = (page: Page): Promise<SceneHead[]> =>
+    cardStage(page).locator('canvas').evaluate((el) => (el as HTMLCanvasElement & { __fftSceneInfo: { heads(): SceneHead[] } }).__fftSceneInfo.heads())
+
+  /** Opens the festival's card from its bar and waits until `count` characters are drawn on its stage. */
+  async function openCard(page: Page, count: number) {
+    const bar = page.locator(`[data-testid="festival-bar"][data-festival-id="${clickFest.id}"]`).first()
+    const box = (await bar.boundingBox())!
+    if (test.info().project.name === 'phone') await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    else await bar.click()
+    await expect(dialog(page).getByRole('heading', { name: clickFest.name })).toBeVisible()
+    await driveUntil(page, () => cardStage(page).getAttribute('data-scenes-ready'), 'true')
+    await driveUntil(page, async () => (await cardHeads(page)).length, count)
+  }
+
+  async function press(page: Page, at: Point) {
+    if (test.info().project.name === 'phone') await page.touchscreen.tap(at.x, at.y)
+    else await page.mouse.click(at.x, at.y)
+  }
+
+  // Given Léa and Sam coming, their card open
+  // When the user clicks (desktop) or taps (phone) Léa on the card stage, then Sam
+  // Then Léa reacts and her name shows over her head in the card; then Sam's press wins
+  test('a press on a card character plays its reaction and shows its name', async ({ page }) => {
+    await openStage(page, [people.lea, people.sam])
+    await openCard(page, 2)
+    const lea = (await cardHeads(page)).find((h) => h.personId === people.lea.id)!
+    await press(page, lea)
+    await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), people.lea.id)
+    const bubble = cardStage(page).getByTestId('scene-name-bubble')
+    await expect(bubble).toHaveText(people.lea.name)
+    await expect(bubble).toBeVisible()
+    expect((await bubble.boundingBox())!.y).toBeLessThan(lea.y)
+    const sam = (await cardHeads(page)).find((h) => h.personId === people.sam.id)!
+    await press(page, sam)
+    await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), people.sam.id)
+    await expect(bubble).toHaveText(people.sam.name)
+    await expect(dialog(page)).toHaveCount(1)
+  })
+
+  // Given Léa on the card stage
+  // When the user presses the card sky (its top right corner, no character), then Léa, then the sky
+  // Then the first press plays nothing; Léa's name shows, and the next press on the sky clears it;
+  // the card stays open
+  test('a press on the card sky plays nothing and clears the name', async ({ page }) => {
+    await openStage(page, [people.lea])
+    await openCard(page, 1)
+    const box = (await cardStage(page).boundingBox())!
+    const sky = { x: box.x + box.width - 12, y: box.y + 12 }
+    await press(page, sky)
+    await page.clock.runFor(100)
+    expect(await cardStage(page).getAttribute('data-reaction')).toBeNull()
+    await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
+    await press(page, (await cardHeads(page))[0])
+    await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+    await press(page, sky)
+    await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
+    await expect(dialog(page)).toHaveCount(1)
+  })
+})
