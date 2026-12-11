@@ -96,7 +96,7 @@ describe('useStages publishing', () => {
   test('identical passes publish nothing', async () => {
     const onLayout = vi.fn()
     const ref = { current: scroller }
-    const input = { festivals: [festival], people: [], attendance: [], maxCharacters: undefined, onLayout }
+    const input = { festivals: [festival], people: [], attendance: [], onLayout }
     const { result } = renderHook(() => useStages(ref, input, true))
     await frame()
     const first = result.current
@@ -118,7 +118,7 @@ describe('useStages publishing', () => {
     let rendered: StagesLayout | null = null
     const onLayout = (next: StagesLayout) => seen.push(rendered === next ? null : next)
     const ref = { current: scroller }
-    const input = { festivals: [festival], people: [], attendance: [], maxCharacters: undefined, onLayout }
+    const input = { festivals: [festival], people: [], attendance: [], onLayout }
     const { result } = renderHook(() => {
       rendered = useStages(ref, input, true)
       return rendered
@@ -139,7 +139,7 @@ describe('useStages publishing', () => {
     const onLayout = vi.fn()
     const ref = { current: scroller }
     const people: Person[] = [{ id: 'p1', name: 'Théo', color: '#3A86FF', updatedAt: OLD }]
-    const base = { festivals: [festival], people, maxCharacters: undefined, onLayout }
+    const base = { festivals: [festival], people, onLayout }
     const { rerender } = renderHook(({ attendance }) => useStages(ref, { ...base, attendance }, true), {
       initialProps: { attendance: [] as Attendance[] },
     })

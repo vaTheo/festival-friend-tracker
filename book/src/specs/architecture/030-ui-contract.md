@@ -47,7 +47,7 @@ The look itself is described in [Design System](040-design-system.md). What test
   included.
 - **Scenes** (desktop ≥ 768 px): `scene-overlay` root, always present, with `data-scene-state`
   (`off`, `loading`, `running`, `still`, `paused`, `lost`, `unsupported`) and `data-scenes-ready`;
-  `scene-canvas` (absent below 768 px or without WebGL) adds `data-scene-detail` (governor level);
+  `scene-canvas` (absent below 768 px or without WebGL) adds `data-scene-detail` (governor level, `0` or `2` since 006);
   one invisible `scene-stage` marker per drawn stage with `data-festival-id`, `data-segment`,
   `data-scene-kind`, `data-characters`, `data-attendee-characters`, `data-gag-at`, and `data-gag` /
   `data-jump` while a gag or an attendee jump plays. Every scene element is `aria-hidden` and lets

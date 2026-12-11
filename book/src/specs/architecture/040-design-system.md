@@ -112,7 +112,7 @@ covers the first load while the scenes get ready, up to about 5 s.
 - Imagery stays respectful (FR-020): the mandala is an abstract string-art web, with no devotional
   figure, script or drug imagery.
 - `three` loads in a lazy `scene-engine` chunk after the first screen (SC-011). A frame-time
-  governor lowers detail (fewer characters, 20 fps, then still) when frames stay expensive; the loop
+  governor turns the scenes still when frames stay expensive (006: no fewer characters); the loop
   stops when no stage is visible or the tab is hidden; a lost context recovers on restore; no WebGL
   leaves the calendar unchanged (FR-024 to FR-026).
 - Scenes are decorative: `aria-hidden`, no pointer events, all information stays in the bars, dots

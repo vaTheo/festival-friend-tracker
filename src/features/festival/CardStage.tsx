@@ -6,7 +6,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sceneSpec } from '@/domain/scene-spec'
 import type { Festival } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
-import { detailOf, type DetailLevel } from '@/features/scenes/governor'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { acquireCardEngine, type CardLease } from './card-engine'
 
@@ -47,9 +46,7 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
   const [unsupported, setUnsupported] = useState(false)
   const [drawn, setDrawn] = useState(false)
-  const [detail, setDetail] = useState<DetailLevel>(0)
   const [width, setWidth] = useState(0)
-  const { maxCharacters } = detailOf(detail)
   // The parent passes a new array on every render: key the spec on the colours, not the array.
   const colorKey = attendeeColors.join(' ')
   const { id, camping, musicStyle, startDate } = festival
@@ -62,9 +59,8 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
         attendeeColors: colorKey ? colorKey.split(' ') : [],
         segment: CARD_SEGMENT,
         days: CARD_DAYS,
-        maxCharacters,
       }),
-    [id, camping, musicStyle, colorKey, maxCharacters],
+    [id, camping, musicStyle, colorKey],
   )
 
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
@@ -90,7 +86,6 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
     try {
       leased = acquireCardEngine(engineModule, stillRef.current ? 'still' : 'running', {
         onState: (_state, ready) => setDrawn(ready),
-        onDetail: setDetail,
       })
     } catch {
       setUnsupported(true)
@@ -102,7 +97,6 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
       leased.release()
       setLease(null)
       setDrawn(false)
-      setDetail(0)
     }
   }, [scenesOn, engineModule])
 

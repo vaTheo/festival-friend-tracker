@@ -1,77 +1,75 @@
-// The one WebGL context of the calendar (003 R5, R11): each stage is drawn into its own viewport,
-// scissored to the scroller below the weekday header, and a capped rAF loop drives the animation.
-// Each renderer owns a frame-time governor (FR-026) fed with the cost of its animated draws, and
-// schedules the stages' rare gags (FR-031) on the time it draws them at, never on a still draw.
-// An animated frame may draw some stages live and the others as their cached still picture (T090).
+// The one WebGL context of the calendar (003 R5, R11; 006 R6, R8): each stage is drawn into its own
+// viewport, scissored to the scroller below the weekday header. A stage is a still part, painted once
+// into its still picture, and a live part posed and rendered over the blitted still while it moves;
+// a frozen stage (not moving, reduced motion, still mode) is one blit. The aligned frame loop and the
+// frame-time governor fed by the live draws live here too.
 import * as THREE from 'three'
-import type { Gag, SceneSpec } from '@/domain/scene-spec'
 import type { StageBox } from '@/domain/stage-layout'
 import { createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
-import { reportGag } from '@/features/scenes/gag-mirror'
 import { SCENE_CLEAR } from '@/domain/golden-hour'
-import { whenIdle } from '@/lib/when-idle'
-import { gagPlayerOf, playingGag, type GagPlayer } from './activities/gags'
-import type { BuiltScene } from './build-scene'
+import type { StageSize } from './background'
 import { sceneLights } from './characters'
+import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES, type StillPicture } from './still-picture'
+
+/**
+ * What the renderer draws of one stage (the 006 living stage fits as is). `still` is painted into the
+ * still picture by `paintStill`; `live` is rendered over it after `pose`.
+ */
+export interface StageView {
+  readonly camera: THREE.Camera
+  readonly still: THREE.Object3D
+  readonly live: THREE.Object3D
+  /** The still picture no longer matches `still`: paint it before the next blit. */
+  readonly stillDirty: boolean
+  /** Fits to `size` (CSS px); a no-op for the same size. */
+  layout(size: StageSize): void
+  /** Poses the live part at scene time `time` (matrices and instances synced); `still`: for a frozen picture. */
+  pose(time: number, still?: boolean): void
+  /** Lets `draw` render the still part (posed, matrices updated). */
+  paintStill(draw: (root: THREE.Object3D, camera: THREE.Camera) => void): void
+}
 
 export interface DrawItem {
   /** The stage key (`festivalId:segment`), as the overlay markers use it. */
   key: string
   box: StageBox
   freeHeight: number
-  built: BuiltScene
+  view: StageView
+  /** Scene time of its frozen picture. */
   stillTime: number
 }
 
-/** How one stage shows in an animated frame (T090): its scene time and how opaque the live picture is over its still one. */
-export interface StageMotion {
-  time: number
-  /** 1: live only; towards 0 the cached still picture covers it (a fade, never a cut). */
-  mix: number
-  /**
-   * Easing back to still: its still picture may be rendered now if missing (after the intro none is).
-   * Never while waking: that render poses the stage still, which would end a jump about to start.
-   */
-  settling: boolean
-  /**
-   * Fully live for the intro only (not hovered, not played): its missing still picture may be filled
-   * now, unseen, so the intro's end finds the cache warm (a wheel on it took ~1.3 s under SwiftShader).
-   */
-  prefill: boolean
-}
+/** Scene time of an item in this frame; null: its frozen picture. */
+export type TimeOf = (item: DrawItem) => number | null
 
 export interface StageRenderer {
   /**
-   * Draws every item; `time` null draws each at its seeded still time. `gapMs`: ms since the previous
-   * animated frame of the same running loop, for the governor. `motion` (animated frames only) says
-   * per item how it shows, null for its still picture; without it every item is live at `time`.
-   * Gags follow `time` on live items only. Returns the drawn count.
+   * Draws every item; `timeOf` null draws each frozen. `periodMs`: frame period in force (governor
+   * budget); `gapMs`: ms since the previous loop frame. Returns the drawn count.
    */
-  draw(items: DrawItem[], viewTop: number, time: number | null, gapMs?: number, motion?: (item: DrawItem) => StageMotion | null): number
+  draw(items: readonly DrawItem[], viewTop: number, timeOf: TimeOf | null, periodMs?: number, gapMs?: number): number
   /**
-   * Compiles the shader programs of `scenes` (instances included) for the canvas, so a kind first
-   * scrolled into view compiles nothing mid-scroll (T061), and the still-target variants (linear
-   * output) now when `targetsNow` or when the GPU cannot link in parallel, else at idle before still
-   * mode is plausible. Returns a promise when the GPU links in parallel (KHR_parallel_shader_compile):
-   * draw only once it settles.
+   * Compiles every program the stages draw (still and frozen paints into a target, live and blit on
+   * the canvas), so a kind first scrolled into view compiles nothing mid-scroll (003 T061). Returns a
+   * promise when the GPU links in parallel (KHR_parallel_shader_compile): draw once it settles.
    */
-  prewarm(scenes: BuiltScene[], targetsNow: boolean): Promise<void> | null
+  compile(stages: readonly Pick<DrawItem, 'view' | 'stillTime'>[]): Promise<void> | null
   /** Items with some part inside the canvas below `viewTop`; cached per items, viewTop and size. */
-  visibleCount(items: DrawItem[], viewTop: number): number
+  visibleCount(items: readonly DrawItem[], viewTop: number): number
   /** Some part of `box` is inside the canvas below `viewTop` (no layout read). */
   visible(box: StageBox, viewTop: number): boolean
-  /** Drops what was cached for `built` (still picture, mirrored gag): it was recoloured in place. */
-  forget(built: BuiltScene): void
   /** Canvas size in CSS pixels, as last observed. */
   readonly width: number
   readonly height: number
-  /** What the governor allows now: character cap, frame period, still mode. */
+  /** What the governor allows now: rates, still mode. */
   readonly detail: Detail
   dispose(): void
 }
 
 export interface StageRendererOptions {
-  /** Called once per step down; level 1 wants `maxCharacters` in the specs, level 2 still mode. */
+  /** Default true (FR-034); false after a second graphics loss (R6). */
+  antialias?: boolean
+  /** Called once on the step to still mode. */
   onDetail?(level: DetailLevel): void
   /** The canvas changed size (its buffer is cleared): draw again. */
   onResize?(): void
@@ -81,16 +79,16 @@ export interface FrameLoop {
   start(): void
   stop(): void
   /**
-   * An animated frame was drawn outside the loop (a layout change): it counts for the current rAF
-   * frame, so the loop waits a full period after it and a scroll frame is never drawn twice (P01).
-   * In rAF time, never performance.now: the two may run on different clocks (the perf bench pins one).
+   * A frame was drawn outside the loop (a layout change): it counts for the beat of the latest rAF
+   * frame. In rAF time, never performance.now: the two may run on different clocks (the perf bench pins one).
    */
   touch(): void
-  /** An animated frame was drawn less than one period ago (rAF time): a redraw now can wait (P02). */
+  /** The beat of the latest rAF frame is already drawn: a redraw now can wait (P02). */
   recent(): boolean
 }
 
-const MAX_PIXEL_RATIO = 1.5
+/** Full density up to 2x (FR-034, ADR-0009): no optimisation may lower it. */
+export const MAX_PIXEL_RATIO = 2
 
 // A disposed renderer loses its context one microtask later, unless a new engine claims the same
 // canvas first: React StrictMode (and HMR) dispose and recreate on the same element, and a context
@@ -127,37 +125,39 @@ function clip(area: Area, box: StageBox, viewTop: number, width: number, height:
   return area.right > area.left && area.bottom > area.top
 }
 
-const STILL_FILLS_PER_DRAW = 2
+// A switch to still mode with ~10 stages painted every still in one frame, ~0.9 s under SwiftShader
+// (003 T061): each draw paints a few, draws the rest directly, and later draws complete them.
+const PAINTS_PER_DRAW = 2
 
-// Longer than this between two animated frames is a resumed tab or a jumped clock, not slowness.
+// Longer than this between two loop frames is a resumed tab or a jumped clock, not slowness.
 const RESUME_GAP_MS = 1000
 
-// The target variants are only needed by still mode or governor level 2: compiled at idle, bounded.
-const IDLE_TIMEOUT_MS = 2000
 // A parallel compile that never reports (lost context) must not hold the first draw forever.
 const ASYNC_COMPILE_CAP_MS = 3000
 
-interface Cached {
-  target: THREE.WebGLRenderTarget
-  pw: number
-  ph: number
-  freeHeight: number
+/** One stage's still picture and what it was painted for. */
+interface Painted {
+  still: StillPicture
+  /** Device size of the picture. */
+  width: number
+  height: number
+  /** The live part is in it, posed at `stillTime`. */
+  frozen: boolean
   stillTime: number
 }
 
-// Still mode: a stage's picture depends only on its size and still time, so it is rendered once
-// into its own sRGB target and each scroll frame blits one textured quad per stage instead of
-// every character mesh (software GL in e2e and on machines without a GPU; the 002 drag e2e).
-const blitCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-const blitGeometry = new THREE.PlaneGeometry(2, 2)
+/** Scene time in seconds at the start of the beat of `fps` holding `nowMs`: every stage on that rate shares it (R9). */
+export function beatTime(nowMs: number, fps: number): number {
+  return Math.floor((nowMs * fps) / 1000) / fps
+}
 
 /** Throws when no WebGL2 context can be created (three needs WebGL2). */
 export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRendererOptions = {}): StageRenderer {
   claim(canvas)
   const governor = createGovernor()
-  // No MSAA: it cost ~40 % per draw under SwiftShader, and at the stage scale (characters ~25 px)
-  // the stepped edges only show when zoomed (T049 screenshot review, research R19 note f).
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' })
+  // Smooth edges on the characters and moving parts (FR-034, owner D69); the stills get theirs from
+  // their multisampled paint.
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: opts.antialias !== false, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
   renderer.setClearColor(SCENE_CLEAR, 0)
   renderer.autoClear = false
@@ -170,6 +170,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       value: () => ({ ...renderer.info.render, programs: renderer.info.programs?.length ?? 0, ...renderer.info.memory }),
     })
   }
+  const samples = Math.min(STILL_SAMPLES, renderer.capabilities.maxSamples)
   // One scene holds the lights for every stage (G2): each stage scene had its own lights state, so
   // three re-resolved every shared material's program once per stage and frame.
   const shared = new THREE.Scene()
@@ -178,45 +179,13 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   shared.updateMatrixWorld(true)
   let width = 0
   let height = 0
-  const cache = new Map<BuiltScene, Cached>()
-  const blitMaterial = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })
-  const blitScene = new THREE.Scene().add(new THREE.Mesh(blitGeometry, blitMaterial))
-  // Each stage's gag player (null: its kind registered none) and the gag last mirrored for it.
-  const players = new WeakMap<BuiltScene, GagPlayer | null>()
-  const shownGags = new Map<BuiltScene, { spec: SceneSpec; kind: Gag }>()
+  const painted = new Map<StageView, Painted>()
   const area: Area = { left: 0, right: 0, top: 0, bottom: 0 }
-  const stageSize = { width: 0, height: 0, freeHeight: 0 }
-  let cancelIdle: (() => void) | null = null
+  const size: StageSize = { width: 0, height: 0, freeHeight: 0 }
+  const viewport = new THREE.Vector4()
+  const origin = new THREE.Vector2()
   // Real GPUs link programs off the main thread with it; SwiftShader has none (compiles block).
   const parallel = renderer.extensions.has('KHR_parallel_shader_compile')
-
-  /** Starts, moves or stops the gag of `built` for a draw at `time` (null: still, no gag). */
-  const gag = (built: BuiltScene, time: number | null) => {
-    let player = players.get(built)
-    if (player === undefined) {
-      player = gagPlayerOf(built.scene.children) ?? null
-      players.set(built, player)
-    }
-    if (!player) return
-    const now = time === null ? null : playingGag(player.spec.gags, time)
-    player.set(now)
-    const shown = shownGags.get(built)
-    if (shown?.kind === now?.kind) return
-    if (now) shownGags.set(built, { spec: player.spec, kind: now.kind })
-    else shownGags.delete(built)
-    // A gag mirrored under an older spec (retint) ends there before it starts under the new one.
-    if (shown && shown.spec !== player.spec) reportGag(shown.spec, null)
-    reportGag(player.spec, now?.kind ?? null)
-  }
-
-  /** Mirrors the end of the gags of stages no longer drawn (all of them without `live`). */
-  const endGags = (live?: Set<BuiltScene>) => {
-    for (const [built, { spec }] of shownGags) {
-      if (live?.has(built)) continue
-      shownGags.delete(built)
-      reportGag(spec, null)
-    }
-  }
 
   // The canvas follows the scroller box through CSS; the buffer follows the canvas here, read when
   // the observer reports a change (no layout read per frame, R7) or per draw without an observer.
@@ -243,178 +212,156 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     if (!observer || width === 0 || height === 0) measure()
   }
 
-  /** Draws one stage root with its instances in the shared scene. */
-  const render = (built: BuiltScene) => {
-    built.scene.updateMatrixWorld()
-    built.instances.sync()
-    shared.add(built.scene, built.instances.group)
-    renderer.render(shared, built.camera)
-    shared.remove(built.scene, built.instances.group)
+  /** Renders `root` (matrices up to date) with the shared lights into the current target. */
+  const render = (root: THREE.Object3D, camera: THREE.Camera) => {
+    const parent = root.parent
+    shared.add(root)
+    renderer.render(shared, camera)
+    shared.remove(root)
+    parent?.add(root)
   }
 
-  // A switch to still mode with ~10 stages filled every target in one frame, ~0.9 s under SwiftShader
-  // (T061): each draw fills a few, draws the rest directly, and later draws complete the cache.
-  let fillsLeft = 0
-
-  /**
-   * The stage rendered at its still time into a target of its device-pixel size; null when it is not
-   * cached and this draw has no fill left, the caller then draws it directly (same picture).
-   */
-  const still = (built: BuiltScene, w: number, h: number, freeHeight: number, stillTime: number, fill = true): THREE.Texture | null => {
-    const ratio = renderer.getPixelRatio()
-    const pw = Math.max(1, Math.round(w * ratio))
-    const ph = Math.max(1, Math.round(h * ratio))
-    // The free height re-fits the camera, so it is part of what the picture depends on.
-    let entry = cache.get(built)
-    if (entry && entry.pw === pw && entry.ph === ph && entry.freeHeight === freeHeight && entry.stillTime === stillTime) return entry.target.texture
-    if (fillsLeft === 0 || !fill) return null
-    fillsLeft--
-    if (!entry) {
-      entry = { target: new THREE.WebGLRenderTarget(pw, ph, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true }), pw, ph, freeHeight, stillTime }
-      cache.set(built, entry)
-    } else {
-      entry.target.setSize(pw, ph)
-      Object.assign(entry, { pw, ph, freeHeight, stillTime })
-    }
-    built.update(stillTime, true)
-    renderer.setRenderTarget(entry.target)
-    renderer.clear()
-    render(built)
-    renderer.setRenderTarget(null)
-    return entry.target.texture
+  /** Paints the still of `view`, with its live part posed at `stillTime` when `frozen`. */
+  const paint = (view: StageView, entry: Painted, frozen: boolean, stillTime: number) => {
+    if (frozen) view.pose(stillTime, true)
+    view.paintStill((root, camera) =>
+      entry.still.paint(renderer, entry.width, entry.height, () => {
+        render(root, camera)
+        if (frozen) render(view.live, camera)
+      }),
+    )
+    entry.frozen = frozen
+    entry.stillTime = stillTime
   }
 
-  /** Frees targets of stages that left the item list (rebuilt or gone); only on a new list. */
-  let pruned: DrawItem[] | null = null
-  const prune = (items: DrawItem[]) => {
+  /** Frees the stills of stages that left the item list (rebuilt or gone); only on a new list. */
+  let pruned: readonly DrawItem[] | null = null
+  const prune = (items: readonly DrawItem[]) => {
     if (items === pruned) return
     pruned = items
-    const live = new Set(items.map(({ built }) => built))
-    endGags(live)
-    for (const [built, entry] of cache) {
-      if (live.has(built)) continue
-      entry.target.dispose()
-      cache.delete(built)
+    const kept = new Set(items.map(({ view }) => view))
+    for (const [view, entry] of painted) {
+      if (kept.has(view)) continue
+      entry.still.dispose()
+      painted.delete(view)
     }
   }
 
-  /** Animated draws only feed the governor: still draws are cached blits, not the scene cost. */
-  const govern = (start: number, gapMs: number | undefined) => {
-    const before = governor.level
-    const after = governor.record(performance.now() - start, gapMs)
-    if (after !== before) opts.onDetail?.(after)
+  /** Draws one visible stage in the current viewport; true when its live part was rendered. */
+  let paintsLeft = 0
+  const drawStage = (item: DrawItem, time: number | null): boolean => {
+    const { view, stillTime } = item
+    const frozen = time === null
+    renderer.getCurrentViewport(viewport)
+    origin.set(viewport.x, viewport.y)
+    let entry = painted.get(view)
+    if (!entry) {
+      entry = { still: createStillPicture(samples), width: 0, height: 0, frozen: false, stillTime: NaN }
+      painted.set(view, entry)
+    }
+    // A 003 stage moving has nothing still: its whole picture is live.
+    const withStill = frozen || view.still.children.length > 0
+    const stale =
+      view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && entry.stillTime !== stillTime)
+    if (withStill && stale && paintsLeft > 0) {
+      paintsLeft--
+      entry.width = viewport.z
+      entry.height = viewport.w
+      paint(view, entry, frozen, stillTime)
+    } else if (withStill && stale) {
+      // No paint left in this frame: the same picture, drawn directly.
+      view.still.updateMatrixWorld()
+      render(view.still, view.camera)
+      view.pose(time ?? stillTime, frozen || undefined)
+      render(view.live, view.camera)
+      return !frozen
+    }
+    if (withStill) entry.still.blit(renderer, origin)
+    if (frozen) return false
+    view.pose(time)
+    render(view.live, view.camera)
+    return true
   }
 
-  // Every item live at the frame time: the card stage and engines without hover (one object, reused).
-  const full: StageMotion = { time: 0, mix: 1, settling: false, prefill: false }
-  const everyLive = (time: number) => () => {
-    full.time = time
-    return full
-  }
-
-  /** Draws the frame; `live` counts the stages rendered live (only those feed the governor). */
-  let live = 0
-  const drawAll = (items: DrawItem[], viewTop: number, time: number | null, motion?: (item: DrawItem) => StageMotion | null) => {
+  const drawAll = (items: readonly DrawItem[], viewTop: number, timeOf: TimeOf | null): { drawn: number; live: number } => {
     renderer.info.reset()
     fit()
+    renderer.setRenderTarget(null)
     renderer.setScissorTest(false)
     renderer.clear()
     renderer.setScissorTest(true)
     prune(items)
     let drawn = 0
-    live = 0
-    fillsLeft = STILL_FILLS_PER_DRAW
-    const how = time === null ? null : (motion ?? everyLive(time))
+    let live = 0
+    paintsLeft = PAINTS_PER_DRAW
     for (const item of items) {
-      const { box, freeHeight, built, stillTime } = item
-      const m = how?.(item) ?? null
-      gag(built, m ? time : null)
+      // Asked of every item, drawn or not: the engine keeps per-stage state on it.
+      const time = timeOf ? timeOf(item) : null
+      const { box, freeHeight, view } = item
       if (!clip(area, box, viewTop, width, height)) continue
-      const w = box.right - box.left
-      const h = box.bottom - box.top
-      stageSize.width = w
-      stageSize.height = h
-      stageSize.freeHeight = freeHeight
-      built.setSize(stageSize)
-      const texture = !m ? still(built, w, h, freeHeight, stillTime) : m.mix < 1 ? still(built, w, h, freeHeight, stillTime, m.settling) : null
-      if (m?.prefill && m.mix >= 1) still(built, w, h, freeHeight, stillTime)
+      size.width = box.right - box.left
+      size.height = box.bottom - box.top
+      size.freeHeight = freeHeight
+      view.layout(size)
       // WebGL counts y from the bottom; three takes CSS pixels and applies the pixel ratio.
-      renderer.setViewport(box.left, height - box.bottom, w, h)
+      renderer.setViewport(box.left, height - box.bottom, size.width, size.height)
       renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
-      if (m) {
-        built.update(m.time, false)
-        render(built)
-        live++
-      } else if (!texture) {
-        built.update(stillTime, true)
-        render(built)
-      }
-      if (texture) {
-        // Over the live picture, the still one fades out as the stage wakes (and in as it settles).
-        blitMaterial.map = texture
-        blitMaterial.opacity = m ? 1 - m.mix : 1
-        renderer.render(blitScene, blitCamera)
-        blitMaterial.opacity = 1
-      }
+      if (drawStage(item, time)) live++
       drawn++
     }
-    return drawn
+    return { drawn, live }
   }
 
-  /** Compiles every sample root with its instances, each with its own camera, as `render` draws them. */
-  const compileSamples = (scenes: BuiltScene[], parallel: boolean): Promise<unknown>[] =>
-    scenes.map((built) => {
-      built.scene.updateMatrixWorld()
-      built.instances.sync()
-      shared.add(built.scene, built.instances.group)
-      const done = parallel ? renderer.compileAsync(shared, built.camera) : (renderer.compile(shared, built.camera), null)
-      shared.remove(built.scene, built.instances.group)
-      return done ?? Promise.resolve()
-    })
+  /** Compiles `root` as it is drawn: with the shared lights, into the current target. */
+  const compileRoot = (root: THREE.Object3D, camera: THREE.Camera): Promise<unknown> => {
+    if (parallel) return renderer.compileAsync(root, camera, shared)
+    renderer.compile(root, camera, shared)
+    return Promise.resolve()
+  }
 
-  let counted: { items: DrawItem[]; viewTop: number; width: number; height: number; count: number } | null = null
+  let counted: { items: readonly DrawItem[]; viewTop: number; width: number; height: number; count: number } | null = null
 
   return {
-    draw(items, viewTop, requested, gapMs, motion) {
-      // Level 2 is still mode: even a caller still looping gets the cached still pictures.
-      const time = governor.level === 2 ? null : requested
-      if (time === null) return drawAll(items, viewTop, null)
+    draw(items, viewTop, requested, periodMs = 1000 / detailOf(0).ambientFps, gapMs) {
+      // Still mode: even a caller still looping gets the frozen pictures.
+      const timeOf = governor.level === 2 ? null : requested
       const start = performance.now()
-      const drawn = drawAll(items, viewTop, time, motion)
-      if (live > 0) govern(start, gapMs)
+      const { drawn, live } = drawAll(items, viewTop, timeOf)
+      // Frozen frames are cached blits, not the scenes' cost.
+      if (live > 0) {
+        const before = governor.level
+        const after = governor.record(performance.now() - start, periodMs, gapMs)
+        if (after !== before) opts.onDetail?.(after)
+      }
       return drawn
     },
-    prewarm(scenes, targetsNow) {
-      cancelIdle?.()
-      cancelIdle = null
+    compile(stages) {
       // The still targets' colour space: their variants differ from the canvas ones (outputColorSpace).
       const target = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace, depthBuffer: true })
-      const targets = () => {
-        renderer.setRenderTarget(target)
-        const done = compileSamples(scenes, parallel)
-        renderer.setRenderTarget(null)
-        return done
+      const jobs: Promise<unknown>[] = []
+      const previous = renderer.getRenderTarget()
+      renderer.setRenderTarget(target)
+      for (const { view, stillTime } of stages) {
+        view.pose(stillTime, true)
+        view.still.updateMatrixWorld()
+        jobs.push(compileRoot(view.still, view.camera), compileRoot(view.live, view.camera))
       }
-      const pending = compileSamples(scenes, parallel)
-      // With a map, as every still blit draws it (USE_MAP): a map-less program would never be used (P15).
-      blitMaterial.map = target.texture
-      if (parallel) pending.push(renderer.compileAsync(blitScene, blitCamera))
-      else renderer.compile(blitScene, blitCamera)
-      blitMaterial.map = null
-      // Without parallel compile a compile blocks the main thread wherever it runs: at idle it landed
-      // on the first drag step after ready (~1 s under SwiftShader), so it stays in the boot.
-      if (targetsNow || !parallel) {
-        pending.push(...targets())
+      jobs.push(compileRoot(blitScene(), blitCamera))
+      renderer.setRenderTarget(previous)
+      for (const { view } of stages) jobs.push(compileRoot(view.live, view.camera))
+      jobs.push(compileRoot(blitScene(), blitCamera))
+      if (!parallel) {
         target.dispose()
-      } else {
-        cancelIdle = whenIdle(() => {
-          cancelIdle = null
-          void Promise.all(targets()).then(() => target.dispose())
-        }, IDLE_TIMEOUT_MS)
+        return null
       }
-      if (!parallel) return null
-      const cap = new Promise<void>((resolve) => setTimeout(resolve, ASYNC_COMPILE_CAP_MS))
-      return Promise.race([Promise.all(pending).then(() => undefined), cap])
+      let timer = 0
+      const cap = new Promise<void>((resolve) => {
+        timer = window.setTimeout(resolve, ASYNC_COMPILE_CAP_MS)
+      })
+      return Promise.race([Promise.all(jobs), cap]).then(() => {
+        window.clearTimeout(timer)
+        target.dispose()
+      })
     },
     get detail() {
       return detailOf(governor.level)
@@ -438,21 +385,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       counted = { items, viewTop, width, height, count }
       return count
     },
-    forget(built) {
-      cache.get(built)?.target.dispose()
-      cache.delete(built)
-      const shown = shownGags.get(built)
-      if (!shown) return
-      shownGags.delete(built)
-      reportGag(shown.spec, null)
-    },
     dispose() {
-      cancelIdle?.()
-      cancelIdle = null
       observer?.disconnect()
       prune([])
-      endGags()
-      blitMaterial.dispose()
       renderer.dispose()
       loseLater(canvas, renderer)
     },
@@ -460,21 +395,29 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
 }
 
 /**
- * rAF loop capped by `frameMs()`, read every frame so a governor step applies at once (32 ms = the
- * mock-up's 30 fps); `frame` gets the rAF timestamp (never `Date.now()`, frozen in e2e) and the ms
- * since the previous frame it ran, undefined on the first frame after `start()` and after a gap
- * over 1 s (research R11, T071: one `page.clock.fastForward` would otherwise count as dozens of
- * late frames and drop the governor to still mode, so the gag it jumps to would never show).
+ * rAF loop on an aligned beat (006 R8, opt `alignticks`): a frame is drawn when `floor(now / period)`
+ * changes, the period read from `fps()` every frame (12 ambient, 30 while a stage is hovered), so every
+ * stage of every loop shares one beat. `frame` gets the rAF timestamp (never `Date.now()`, frozen in
+ * e2e) and the ms since the previous frame it ran, undefined on the first frame after `start()` and
+ * after a gap over 1 s (003 T071: one `page.clock.fastForward` must not read as dozens of late frames).
  */
-export function createFrameLoop(frame: (now: number, gapMs?: number) => void, frameMs: () => number): FrameLoop {
+export function createFrameLoop(frame: (now: number, gapMs?: number) => void, fps: () => number): FrameLoop {
   let id = 0
   let last = -Infinity
   // rAF time of the latest frame the loop saw, drawn or skipped.
   let seen = -Infinity
+  // Beat (and the rate it was counted at) last drawn, by the loop or a layout draw.
+  let beat = NaN
+  let beatFps = NaN
+  const beatOf = (now: number, rate: number) => Math.floor((now * rate) / 1000)
   const tick = (now: number) => {
     id = requestAnimationFrame(tick)
     seen = now
-    if (now - last < frameMs()) return
+    const rate = fps()
+    const current = beatOf(now, rate)
+    if (current === beat && rate === beatFps) return
+    beat = current
+    beatFps = rate
     const gap = now - last <= RESUME_GAP_MS ? now - last : undefined
     last = now
     frame(now, gap)
@@ -489,12 +432,17 @@ export function createFrameLoop(frame: (now: number, gapMs?: number) => void, fr
       // A resumed loop must not report the pause as one late frame.
       last = -Infinity
       seen = -Infinity
+      beat = NaN
+      beatFps = NaN
     },
     touch() {
+      if (seen === -Infinity) return
       last = Math.max(last, seen)
+      beatFps = fps()
+      beat = beatOf(seen, beatFps)
     },
     recent() {
-      return seen - last < frameMs()
+      return seen !== -Infinity && beatOf(seen, fps()) === beat && fps() === beatFps
     },
   }
 }

@@ -8,7 +8,7 @@ import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
 import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
-import { detailOf, type DetailLevel } from './governor'
+import { createLossHistory, type DetailLevel, type LossStep } from './governor'
 import type { EngineState, HoverEngine } from './engine/scene-engine'
 import { watchGags } from './gag-mirror'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
@@ -102,9 +102,17 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
   const [status, setStatus] = useState<Status>(LOADING)
-  // Governor level of the live engine (FR-026); level 1 re-seeds the specs with fewer characters.
+  // Governor level of the live engine (0 or 2, still mode), mirrored for the tests.
   const [detail, setDetail] = useState<DetailLevel>(0)
-  const { maxCharacters } = detailOf(detail)
+  // Graphics losses of this page, across engines (006 R6): the 2nd restarts the canvas without
+  // antialiasing, the 3rd gives the scenes up.
+  const losses = useRef(createLossHistory())
+  const [antialias, setAntialias] = useState(true)
+  const [gaveUp, setGaveUp] = useState(false)
+  const onLoss = useCallback((step: Exclude<LossStep, 'restore'>) => {
+    if (step === 'no-antialias') setAntialias(false)
+    else setGaveUp(true)
+  }, [])
   // Stages whose new attendee is jumping, as the scene builder reports start and landing (R14).
   const [jumping, setJumping] = useState<ReadonlySet<string>>(() => new Set())
   const onJump = useCallback((key: string, playing: boolean) => {
@@ -161,7 +169,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
     [resolveHover],
   )
   const onPlay = useCallback((festivalId: string) => engine.current?.play(festivalId, JUMP_PLAY_MS), [])
-  const layout = useStages(scrollerRef, { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }, scenesOn)
+  const layout = useStages(scrollerRef, { festivals, people, attendance, onJump, onLayout, onPlay }, scenesOn)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Read at creation only: a change is applied with `setMode`, without a new context.
   const stillRef = useRef(still)
@@ -190,11 +198,14 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
   // The canvas exists once the chunk is here and the grid measured; the engine lives as long as it.
   useLayoutEffect(() => {
     const canvas = canvasRef.current
-    if (!scenesOn || !engineModule || !canvas) return
+    if (!scenesOn || !engineModule || !canvas || gaveUp) return
     try {
       engine.current = engineModule.createSceneEngine(canvas, {
         mode: stillRef.current ? 'still' : 'running',
         hover: true,
+        antialias,
+        losses: losses.current,
+        onLoss,
         onState: (state, ready) => setStatus({ state, ready }),
         onDetail: setDetail,
         onActive: setActive,
@@ -217,7 +228,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
       setStatus(LOADING)
       setDetail(0)
     }
-  }, [scenesOn, engineModule, measured])
+  }, [scenesOn, engineModule, measured, antialias, gaveUp, onLoss])
 
   useLayoutEffect(() => {
     stillRef.current = still
@@ -269,7 +280,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
     if (freshFestivalId) engine.current?.play(freshFestivalId, FRESH_PLAY_MS)
   }, [freshFestivalId])
 
-  const shown: Status = scenesOn ? status : { state: 'off', ready: true }
+  const shown: Status = !scenesOn ? { state: 'off', ready: true } : gaveUp ? UNSUPPORTED : status
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
   const withCanvas = scenesOn && measured && engineModule !== null && shown.state !== 'unsupported'
   const mirror = { 'data-scene-state': shown.state, 'data-scenes-ready': String(shown.ready) }
@@ -286,7 +297,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance, fresh
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       {withCanvas && (
+        // A restart without antialiasing needs a new context, so a new canvas element.
         <canvas
+          key={antialias ? 'smooth' : 'plain'}
           ref={canvasRef}
           data-testid="scene-canvas"
           aria-hidden="true"

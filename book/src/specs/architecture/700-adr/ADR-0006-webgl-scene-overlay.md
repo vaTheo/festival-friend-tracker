@@ -45,7 +45,8 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   play still.
 - **Frame-time governor.** `governor.ts` (pure, unit-tested) watches the animated frame cost and
   steps down once per sustained overrun: fewer characters and 20 fps, then still mode. It never
-  steps back up.
+  steps back up. Feature 006 (T105) keeps only still mode (levels 0 and 2), judged on the 12/30 fps
+  budget, and caps graphics losses (2nd: no antialiasing, 3rd: unsupported).
 - **Context loss.** `webglcontextlost` gives state `lost` (not ready); `webglcontextrestored`
   rebuilds every scene from its spec. A failed import or `createSceneEngine` gives `unsupported`,
   final for the page load, with the plain sand calendar.

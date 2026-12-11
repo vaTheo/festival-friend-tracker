@@ -86,13 +86,15 @@ behind it are in `specs/003-golden-hour-design/research.md` (R5 to R11, R19).
 Engine API (kept by the real engine of T045):
 
 ```ts
-createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level), prewarm?, hover?, onActive?(keys) })
+createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), onDetail?(level), prewarm?, hover?, onActive?(keys), antialias?, losses?, onLoss?(step) })
   → { setStages(stages, viewTop), redraw(), setMode(mode), dispose(), hover(key), play(id, ms), calm() }
 ```
 
 - `prewarm` defaults to `true`; the card stage passes `false` (see "Card stage").
 - `hover` defaults to `false` (every stage animates: the card stage); the calendar passes `true`
   (see "Hover to animate"). `onActive` gets the keys of the stages animating now on every change.
+- `antialias` (default `true`), `losses` (a `LossHistory` from `governor.ts`, kept by the overlay
+  across engines) and `onLoss(step)`: see "Graphics loss" below (006 T105).
 
 - It throws when WebGL is unavailable.
 - `setStages` with a changed stage set reports `ready = false` synchronously, then `true` after
@@ -111,29 +113,26 @@ the pointer is over it; every other stage shows its still picture (research R11 
   The origin is read once per pointer entry or window resize, never on a scroll: each measure pass
   re-matches the still pointer against the new boxes (box math only), so the stage under a
   wheel-scrolled pointer takes over. The key goes to `engine.hover(key)`.
-- **Fades.** The engine keeps per stage key a `mix` (1 live, 0 still) and a `lag`. Loop ticks move
-  `mix` up over 0.3 s (wake) or down over 0.5 s (settle), in rAF time, at most 0.1 s per tick.
-  `renderer.draw(items, viewTop, time, gapMs, motion)` asks each item how it shows: `null` blits
-  its still picture (the still-target cache, filled as in still mode), otherwise it renders live at
-  `time − lag` and, while `mix < 1`, blits the still picture over it at `1 − smoothstep(mix)`. The
-  scene time slows with the mix (`lag += dt × (1 − smoothstep(mix))`), so a settling stage eases
-  out rather than freezing, then lands on its seeded still picture. A waking stage never renders a
-  missing still picture (that render poses the scene still, which drops a jump about to start); a
-  settling one may. During the intro a stage that is neither hovered nor played gets
-  `prefill: true`: its missing still picture is filled unseen within the same per-draw fill budget,
-  so the intro's end (often a first wheel, which calls `calm()`) finds the cache warm. Without it
-  every stage filled its picture at once on that wheel (~1.3 s first scroll step under SwiftShader).
+- **Rates (006 T105, research R8).** A moving stage draws on the shared 12 fps beat (its scene time
+  is `beatTime(now, 12)`, the start of the beat `floor(now / 83.33 ms)`); the hovered one eases its
+  rate up to 30 over 0.3 s (wake) and back down over 0.5 s (settle), with `smoothstep` of a per-key
+  `mix` stepped by the loop ticks in rAF time (at most 0.1 s per tick). While a `mix` is above 0 the
+  canvas runs at 30 and the other moving stages are drawn again at their held 12 fps beat. A rate
+  easing down never draws a stage back in time (held up to 0.1 s). A stage that stops moving is
+  frozen at once: one blit of its frozen picture (no cross-fade any more).
 - **Exceptions.** The intro: every stage moves from the first complete draw for 2.5 s (the boot
   frame is fully live), then settles; a press, wheel or key on the scroller calls `calm()` and ends
   it at once, also when it comes before the engine exists. `play(festivalId, ms)` animates every
   stage of a festival without hover: 3 s with the sunrise of a just-added festival
   (`freshFestivalId`, passed by `RollingCalendar`), 2 s when `useStages` registers an attendee's
   jump (`onPlay`, called before the new spec reaches the engine; a played stage is live from its
-  first frame, under its still picture). The card engine has no `hover`: always animated.
+  first frame). The card engine has no `hover`: always animated, at 12 fps.
 - **State.** `running` while a visible stage wants motion or has `mix > 0`, else `still` (or
-  `paused`); the loop stops on the tick where the last stage settles (SC-010). Reduced motion and
+  `paused`); the loop stops on the tick where the last stage freezes (SC-010). Reduced motion and
   governor level 2 drop every motion at once. Only frames with a live stage feed the governor; gags
   play on live stages only, on the frame time. Markers carry `data-stage-active` (`onActive`).
+- Until T108 these rules apply to the 003 scenes, wrapped as stage views by `legacy-stage.ts`; the
+  006 living stages move whenever they have a cast (`LivingStage.animated`).
 
 ## Renderer
 
@@ -141,8 +140,9 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 
 | File | Role |
 |---|---|
-| `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, context loss and visibility listeners |
-| `renderer.ts` | the one `WebGLRenderer`, per-stage viewport and scissor, the frame loop and the governor fed by its draws |
+| `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, frame scheduling (beats, hover rate easing), context loss with its retry cap and visibility listeners |
+| `renderer.ts` | the one `WebGLRenderer` (antialias, pixel ratio ≤ 2), per-stage viewport and scissor, the `StageView` model (still part painted once and blitted, live part posed over it), the aligned frame loop (`createFrameLoop`, `beatTime`) and the governor fed by its draws |
+| `legacy-stage.ts` | a 003 `BuiltScene` as a `StageView` until T108 (empty still part, whole scene live, frozen at `spec.stillTime`); plays its gags |
 | `background.ts` | a stage's background, shared by the 003 builder and the 006 stages (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground` (sky quad then ground, `fit(size)`, `setSunX`), `riverWater` and the dancefloor `dust` |
 | `build-scene.ts` | `buildScene(spec, size?)`: the stage root (a `Group` named `stage`) of one stage on its `createBackground`, one group per prop, one chibi per `CharacterSpec`, its character instances and `retint`; the kind's layout comes from a `KindStage` |
 | `instancing.ts` | `createCharacterInstances(root)`: the opaque chibi parts drawn as `InstancedMesh` batches (see "Drawing cost") |
@@ -161,22 +161,28 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `activities/gags.ts` | gag schedule (`playingGag`, `GAG_S`), the `GagPlayer` registry and the per-performer gag state (no runtime `three` import) |
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
-- One `WebGLRenderer` (`alpha`, pixel ratio ≤ 1.5, transparent clear colour, `autoClear` off).
-  No MSAA: it cost about 40 % per draw under SwiftShader (headless e2e), and at the stage scale
-  (characters about 25 px tall at 1280×800) the stepped edges only show when zoomed (T049
-  screenshot review). Each draw clears the whole canvas once, then for every stage sets
-  `setViewport` over the whole stage box and `setScissor` over the part of it inside the canvas
-  and below `viewTop` (WebGL counts y from the bottom). Stages with nothing visible are skipped.
-- Still mode caches each stage's picture: the stage is rendered once at `spec.stillTime` into its
-  own `WebGLRenderTarget` (sRGB, device-pixel size), keyed by size, free height and still time,
-  and every later draw (scroll, drag) blits that texture with one quad. Without it, each scroll
-  frame drew every character mesh again, which tripled the p90 scroll frame under SwiftShader
-  (25 → 63 ms) and timed out the 002 drag e2e. Targets of stages that leave the item list are
-  freed on the next draw. In `running` the moving stages render directly (they move every frame)
-  and, on the calendar, every other stage blits its cached still picture in the same frame (T090).
-- States: `running` loops on `requestAnimationFrame` capped at 30 fps, with time taken from the
-  rAF timestamp (never `Date.now()`, frozen in e2e); `still` draws each stage once at
-  `spec.stillTime` on `setStages`, `redraw` and `setMode`, skipping a `setStages` whose canvas size,
+- One `WebGLRenderer` (`alpha`, `antialias: true`, pixel ratio ≤ `MAX_PIXEL_RATIO` 2, transparent
+  clear colour, `autoClear` off; 006 R6, FR-034: no switch lowers the resolution). Each draw clears
+  the whole canvas once, then for every stage sets `setViewport` over the whole stage box and
+  `setScissor` over the part of it inside the canvas and below `viewTop` (WebGL counts y from the
+  bottom). Stages with nothing visible are skipped: not laid out, posed nor drawn.
+- **Stage model (006 T105).** The renderer draws `StageView`s (`camera`, `still`, `live`,
+  `stillDirty`, `layout(size)`, `pose(time, still?)`, `paintStill(draw)`); the 006 `LivingStage`
+  is one as is. Each view gets its `createStillPicture(min(4, maxSamples))`. `draw(items, viewTop,
+  timeOf, periodMs?, gapMs?)` asks every item its scene time (`null`: frozen):
+  - moving: the still part is painted when missing or stale, the picture is blitted with its depth
+    at the viewport's device origin, then the live part is posed at the time and rendered over it;
+  - frozen (still mode, reduced motion, not moving): the live part is posed at the item's
+    `stillTime` and painted into the still with it, so every later draw (scroll, drag) is one blit;
+  - a still is painted again when `stillDirty`, when the stage switches between moving and frozen,
+    or when its device size or still time changes. A moving view with an empty still part (a 003
+    stage, whole picture live) paints and blits nothing.
+  Stills of views that leave the item list are freed on the next draw. Without the cached frozen
+  picture each scroll frame drew every character mesh again (003: p90 scroll frame 25 → 63 ms under
+  SwiftShader, and the 002 drag e2e timed out).
+- States: `running` loops on `requestAnimationFrame` on the aligned beat (see "Frame loop"), with
+  time taken from the rAF timestamp (never `Date.now()`, frozen in e2e); `still` draws each stage
+  frozen on `setStages`, `redraw` and `setMode`, skipping a `setStages` whose canvas size,
   `viewTop`, boxes and free heights equal the last still draw (measure passes after unrelated DOM
   mutations); `paused` (no visible stage or
   hidden tab) stops the loop and is ready; with no visible stage it still runs one bare draw (a
@@ -186,36 +192,32 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 - The loop stops itself (SC-010, T059): its frame callback first checks `state()` and, when it is
   not `running`, calls `refresh()`, which cancels rAF within one frame even if no event announced
   the pause. A stopped loop resumes only through `setStages`, `visibilitychange`, `setMode`,
-  `webglcontextrestored` or a governor step.
-- Still draws fill at most 2 still targets per draw and draw the other stages directly at their
-  still time (same picture); later draws complete the cache. A switch to still mode with ~10
-  stages used to fill every target in one frame, ~0.9 s under SwiftShader (T061).
+  `hover`, `play`, `webglcontextrestored` or a governor step.
+- A draw paints at most 2 stills and draws the other stale stages directly (still part, then the
+  live part, on the canvas: same picture); later draws complete them. A switch to still mode with
+  ~10 stages used to fill every picture in one frame, ~0.9 s under SwiftShader (T061).
 - Prewarm (T061): at creation, and again after a context restore, the engine builds one sample
   stage per kind (`sampleSpecs`: for each kind the first seeded id with the most props, so the
-  festoon rope and halos, the mandala chords and the bushes are in) and `renderer.prewarm`
-  compiles their programs, character instances included, for the canvas at once, plus the blit
-  quad with a map (the variant every still blit uses). The still-target variants (linear output)
-  are compiled at once too, unless the GPU links in parallel (`KHR_parallel_shader_compile`):
-  then everything goes through `compileAsync` (capped at 3 s, the engine holds its draws, not
-  ready, until it settles) and the target variants wait for an idle period (`requestIdleCallback`,
-  2 s timeout; at once in still mode). Without parallel linking (SwiftShader) a compile blocks
-  wherever it runs: deferred to idle, it landed on the first drag step after ready (~1 s). The samples
-  are kept, never drawn, until `dispose`: disposing them would release the cached programs. A kind
-  first scrolled into view, or a switch to still mode, then compiles nothing mid-scroll;
-  `tests/unit/scene-prewarm.test.ts` checks that the samples draw every program variant 120
-  varied festivals draw.
+  festoon rope and halos, the mandala chords and the bushes are in) and `renderer.compile` compiles
+  every program they draw at once: still and live parts for a still target (sRGB, linear output),
+  the live part for the canvas and the blit quad for both. With parallel linking
+  (`KHR_parallel_shader_compile`) everything goes through `compileAsync`, capped at 3 s, and the
+  engine holds its draws, not ready, until it settles. The samples are kept, never drawn, until
+  `dispose`: disposing them would release the cached programs. A kind first scrolled into view, or
+  a switch to still mode, then compiles nothing mid-scroll; `tests/unit/scene-prewarm.test.ts`
+  checks that the samples draw every program variant 120 varied festivals draw.
 - `setStages` draws synchronously, so the canvas matches the DOM measured in the same frame.
   A stage-set change (the `festivalId:segment` keys, or a spec object, which `useStages` caches)
   rebuilds only the changed scenes and flips readiness to `false`, then `true` after the draw of
   every visible stage; boxes moving on scroll only redraw. A new scene is built at its real box
   size, so it is laid out once. A spec that differs only by outfits and attendees
   (`sameSceneButOutfits`, an attendance change) is recoloured in place by `BuiltScene.retint`
-  (outfit materials swapped, jumps re-attached, still picture dropped with `renderer.forget`)
+  (outfit materials swapped, jumps re-attached, its still marked `stillDirty`)
   instead of rebuilt; retint refuses when a changed outfit also paints gear (`OUTFIT_GEAR`:
   the circus stilts), and the stage is then rebuilt.
-- A frame drawn by `setStages` counts for the loop (`FrameLoop.touch`, in rAF time), so a scroll
-  frame is never drawn twice; a `setStages` that changes nothing (same items, `viewTop`) within one
-  frame period leaves the draw to the loop. Layout draws report no gap to the governor: its
+- A frame drawn by `setStages` counts for the beat of the latest rAF frame (`FrameLoop.touch`, in
+  rAF time), so a scroll frame is never drawn twice; a `setStages` that changes nothing (same items,
+  `viewTop`) within an already drawn beat leaves the draw to the loop. Layout draws report no gap to the governor: its
   lateness comes only from the loop's own frames (research R11, perf pass note). In still mode the
   "same picture" check compares items identity, `viewTop` and the canvas size, no string key.
 - The canvas size is read at creation and then from a `ResizeObserver` (which asks for a redraw),
@@ -223,6 +225,14 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   and appended later). Without `ResizeObserver` it is read per draw.
 - `webglcontextlost` → `lost`; `webglcontextrestored` rebuilds every scene from its spec (programs
   and buffers died with the context) and resumes (FR-024).
+- **Graphics loss (006 R6, data-model "State transitions").** Every loss is recorded in the page's
+  `LossHistory` (`createLossHistory()` in `governor.ts`, kept by `SceneOverlay` in a ref across
+  engines): the 1st within 60 s waits for the restore as above; the 2nd calls
+  `onLoss('no-antialias')`, and the overlay mounts a new canvas (React `key`) whose engine is created
+  with `antialias: false` (a context's antialiasing is fixed at its creation); the 3rd calls
+  `onLoss('unsupported')` and the overlay gives the scenes up for the page load. The card engine
+  passes no `onLoss`: it waits for the restore, and `card-engine.ts` replaces a lost engine once
+  its card closes.
 - `dispose` stops the loop, disposes every scene and the renderer, then calls `forceContextLoss`
   one microtask later unless a new engine claims the same canvas first: React StrictMode and HMR
   dispose and recreate on the same element, and a context lost by force cannot be reused there.
@@ -281,67 +291,51 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
   start of each draw). Only under automation (`navigator.webdriver`) the canvas gets
   `__fftSceneInfo()`, read by `tests/e2e/perf-scenes.spec.ts` (`npm run bench`).
 
-## Frame-time governor
+## Frame loop and governor
 
 `src/features/scenes/governor.ts` is pure (no `three`, no DOM, unit-tested in
-`tests/unit/governor.test.ts`); it steps the scenes' detail down when frames stay too expensive
-(FR-026, research R11).
+`tests/unit/governor.test.ts`); the frame loop lives in `renderer.ts` (`tests/unit/frame-loop.test.ts`).
 
-| Level | `maxCharacters` | Frame period | Mode |
-|---|---|---|---|
-| 0 | the kind's count rule (up to 28 dancers, 11 acts, 13 campers; card 16 / 8 / 9) | 32 ms (30 fps, mock-up rule) | as asked |
-| 1 | 3 | 48 ms (20 fps) | as asked |
-| 2 | 3 | none | `still` |
-
-- `record(drawMs, gapMs?)` keeps an exponential moving average of the frame cost (alpha 0.1,
-  seeded at 0, so one shader-compile spike fades within a few frames) and steps down one level
-  after 30 frames in a row with the average strictly above 12 ms; a frame at or under 12 ms resets
-  the count.
-- Frame cost is `max(drawMs, gapMs - frameMs)` (T061): `gapMs` is the time since the previous
-  animated frame of the same running loop. Under software GL (SwiftShader) the raster runs in the
-  GPU process, outside the timed draw: draws stayed under 12 ms while frames came 70 ms apart, and
-  the scenes never left level 1. A frame that covered several periods counts for
-  `floor(gapMs / frameMs)` frames of the streak, so 600 ms frames step down in about a second
-  instead of 30 × 600 ms. One 300 ms stall among smooth frames does not step down.
-- Severe streak (T061): when the streak completes with the average above 48 ms (4 × budget),
-  level 0 goes straight to 2. Capping characters cannot rescue such a device, and the level-1
-  rebuild of every scene would be one more long frame.
+- **Aligned beat (006 R8, opt `alignticks`).** `createFrameLoop(frame, fps)` draws when
+  `floor(now × fps / 1000)` changes, `fps()` read every rAF frame (`AMBIENT_FPS` 12, `HOVER_FPS` 30
+  while a stage is hovered or easing). A `now − last` threshold gave 10.7 pictures a second instead
+  of 12; the aligned beat gives exactly 12, and every stage of the page lands on the same frames.
+  A rate switch draws at once. `beatTime(now, fps)` is the scene time of that beat in seconds.
 - `createFrameLoop` passes `gapMs` to its callback (undefined on the first frame after `start()`;
   `stop()` resets it, so a resumed loop never reports the pause as one late frame). A gap over
   1000 ms (tab resumed, `page.clock.fastForward`) is also passed as undefined (T071): one clock
   jump would otherwise count as dozens of late frames and drop the scenes to still mode.
-- After a step the average and the count restart: the new level is judged on its own frames, not
-  on the average left by the more expensive one. It never steps back up (no oscillation).
-- The renderer owns one governor per canvas, because it holds the draw: it times every animated
-  draw that rendered at least one stage live with `performance.now()` (CPU time of
-  `renderer.render`; still draws and animated frames where every stage blits its still picture are
-  not timed, T090), exposes `renderer.detail` and calls
-  `onDetail(level)` once per step. At level 2 it serves the cached still pictures even to a
-  caller still looping.
-- `createFrameLoop(frame, frameMs)` reads the frame period through a function every frame, so the
-  engine passes `() => renderer.detail.frameMs` and level 1 applies at once.
+
+| Level | Rates | Mode |
+|---|---|---|
+| 0 | 12 ambient, 30 hovered | as asked |
+| 2 | none | `still` |
+
+- Level 1 (3 characters at 20 fps) is gone (006 R8): it broke one character per friend (FR-001,
+  FR-004). `useStages` and the card no longer pass a character cap.
+- `record(drawMs, periodMs, gapMs?)` keeps an exponential moving average (alpha 0.1, seeded at 0,
+  so one shader-compile spike fades within a few frames) of the frame cost as a share of the frame
+  period in force: about 33 ms of an 83 ms ambient frame, 13 ms of a 33 ms hovered one (budget
+  0.4). Frame cost is `max(drawMs, gapMs − periodMs)` (T061: under SwiftShader the raster runs
+  outside the timed draw). When the average stays over budget for 2 s of page time in a row (each
+  frame counts for its gap), the governor goes to level 2; a frame that brings the average under
+  the budget resets the count. It never steps back up (no oscillation).
+- The renderer owns one governor per canvas, because it holds the draw: it times every draw that
+  rendered at least one stage live with `performance.now()` (frozen draws are cached blits, not
+  timed), exposes `renderer.detail` and calls `onDetail(level)` on the step. At level 2 it serves
+  the frozen pictures even to a caller still looping.
 - The engine's `state()` returns `still` whenever `renderer.detail.still` (whatever the mode
-  `setMode` asked), and `onDetail` calls `refresh()`, which stops the loop and draws the still
-  pictures. It forwards the level to the overlay through `SceneEngineOptions.onDetail`.
-- `SceneOverlay` keeps the level in React state, renders it as the canvas `data-scene-detail` and
-  passes `detailOf(level).maxCharacters` to `useStages`, which adds it to `sceneSpec` input and to
-  its spec cache key: level 1 re-seeds the specs. Since T091 the engine does not rebuild them on
-  the spot: a spec that only shrinks the crowd within the cap (`capsOnly`: same kind, sky, sun,
-  props, gags, still time, days and attendees with their outfits; a person removed or recoloured
-  while capped rebuilds at once) keeps the built scene and its still picture, marked stale; a
-  stale stage is rebuilt at the next idle period (`whenIdle` in `src/lib/when-idle.ts`, shared with the overlay's lazy engine load), and only
-  if it animates then. Before, the step rebuilt every stage at once, and a drag started right
-  after load landed on it (~1 s drag step under SwiftShader, perf-baseline "Three.js optimisation
-  pass"). Disposing the engine resets the level to 0, since a new canvas brings a new governor.
-- The circus `drummer` (R19 note j) stays outside the cap: one extra chibi at most, only when a
-  drums act is among the capped troupe, so level 1 draws 4 chibis at worst on a circus stage.
+  `setMode` asked), and `onDetail` calls `refresh()`, which stops the loop and draws the frozen
+  pictures. It forwards the level to the overlay through `SceneEngineOptions.onDetail`;
+  `SceneOverlay` renders it as the canvas `data-scene-detail` (`0` | `2`). Disposing the engine
+  resets the level to 0, since a new canvas brings a new governor.
 - e2e (`f3-robust`, motion-allowed block): the page clock is installed and paused from the start
   (`seed(page, { clock: 'install' })`), and the tests advance it by 100 ms steps while polling a
-  state (`driveUntil` in `tests/e2e/helpers.ts`, budget counted in page time, not wall time), so frames come exactly 16 ms apart and the governor, which now counts late
-  frames, never steps down because six SwiftShader workers load the machine. "Slow frames" wraps
-  `performance.now` to jump 20 ms per call: every draw costs 20 ms, over the 12 ms budget and under
-  the 48 ms severe line, so the test sees level 1, then 2. Reduced-motion tests stay on the default
-  `seed()` (still mode has no loop).
+  state (`driveUntil` in `tests/e2e/helpers.ts`, budget counted in page time, not wall time), so
+  frames come exactly 16 ms apart and the governor never steps down because six SwiftShader workers
+  load the machine. "Slow frames" wraps `performance.now` to jump 20 ms per call: every hovered
+  draw costs over its 13 ms budget, the scenes stay at level 0 after 1 s and go still within 4 s,
+  every character kept. Reduced-motion tests stay on the default `seed()` (still mode has no loop).
 
 ## Characters
 
@@ -501,9 +495,9 @@ sits over it in a `bg-dusk/85` pill, outside the hidden box.
   other festival) its lease is released: the canvas is detached and the stage parked off view, so
   the engine is `paused` (loop stopped, SC-010) but keeps its programs for the next card. The
   engine is freed after 30 s idle (a new open cancels it), on a hidden tab while idle, on a lost
-  context, and after a governor step down (the next card then starts at full detail). A newer
+  context, and after its governor went still (the next card then starts animated). A newer
   owner takes the engine over; a stale release does nothing. The card follows reduced motion with
-  `setMode`, a governor step through `detailOf(level).maxCharacters`, and the sheet width through
+  `setMode`, and the sheet width through
   a `ResizeObserver`. A "Je viens" toggle (same lease and width, new spec) calls `setStages` after
   the next paint, so the label paints first (T083).
 - Phone: gradient only, no canvas, ready at once. Desktop without WebGL: the import or

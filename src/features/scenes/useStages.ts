@@ -44,8 +44,6 @@ interface StagesInput {
   festivals: Festival[]
   people: Person[]
   attendance: Attendance[]
-  /** Governor level 1 cap (FR-026); undefined keeps the stage cap. */
-  maxCharacters: number | undefined
   /** A new attendee's character starts (true) or ends (false) its jump on stage `key` (003 R14). */
   onJump?(key: string, playing: boolean): void
   /** Festival `id` has a jump to play: its stages must animate though not hovered (T090). */
@@ -87,8 +85,8 @@ function askJump(spec: SceneSpec, key: string, input: StagesInput, festivalId: s
 }
 
 // Same key → same spec object, so a scroll re-lays out boxes without re-seeding scenes.
-function specKey(festival: Festival, segment: number, days: number, colors: string[], maxCharacters: number | undefined) {
-  return [festival.id, segment, days, festival.camping, festival.musicStyle, colors.join(','), maxCharacters].join('|')
+function specKey(festival: Festival, segment: number, days: number, colors: string[]) {
+  return [festival.id, segment, days, festival.camping, festival.musicStyle, colors.join(',')].join('|')
 }
 
 function derive({ festivals, attendance }: StagesInput): Derived {
@@ -161,7 +159,7 @@ function layoutStages(
     const festival = byId.get(box.festivalId)
     if (!festival || festival.id === hidden) continue
     const colors = attendeeColors(input, derived, festival.id)
-    const key = specKey(festival, box.segment, box.days, colors, input.maxCharacters)
+    const key = specKey(festival, box.segment, box.days, colors)
     const cached = cache.get(key)
     const spec =
       cached ??
@@ -172,7 +170,6 @@ function layoutStages(
         attendeeColors: colors,
         segment: box.segment,
         days: box.days,
-        maxCharacters: input.maxCharacters,
       })
     const fresh = added.get(festival.id)
     if (!cached && fresh) askJump(spec, stageKeyOf(box), input, festival.id, fresh)
@@ -192,11 +189,11 @@ function layoutStages(
  */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
-  { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }: StagesInput,
+  { festivals, people, attendance, onJump, onLayout, onPlay }: StagesInput,
   enabled: boolean,
 ): StagesLayout | null {
   const [layout, setLayout] = useState<StagesLayout | null>(null)
-  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay })
+  const input = useRef<StagesInput>({ festivals, people, attendance, onJump, onLayout, onPlay })
   const derived = useRef<Derived | null>(null)
   // Attendees added since the last measure pass; that pass hands them to the new specs, then forgets.
   const added = useRef(new Map<string, Set<string>>())
@@ -251,7 +248,7 @@ export function useStages(
     }
   }, [scrollerRef, enabled])
 
-  // Festival or people edits and a governor step change kinds, colours and counts even when no box moves.
+  // Festival or people edits change kinds, colours and counts even when no box moves.
   useEffect(() => {
     const apply = () => {
       const before = input.current
@@ -263,7 +260,7 @@ export function useStages(
       }
       const changed = before.festivals !== festivals || before.people !== people || before.attendance !== attendance
       if (changed) derived.current = null
-      input.current = { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }
+      input.current = { festivals, people, attendance, onJump, onLayout, onPlay }
       markDirty.current()
     }
     const now = input.current
@@ -273,11 +270,10 @@ export function useStages(
       enabled &&
       now.attendance !== attendance &&
       now.festivals === festivals &&
-      now.people === people &&
-      now.maxCharacters === maxCharacters
+      now.people === people
     if (attendanceOnly) return afterPaint(apply)
     apply()
-  }, [festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay, enabled])
+  }, [festivals, people, attendance, onJump, onLayout, onPlay, enabled])
 
   return layout
 }

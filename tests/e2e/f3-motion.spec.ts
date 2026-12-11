@@ -86,6 +86,9 @@ test.describe('Story 3 (003): micro-animations', () => {
   // When the user adds a festival
   // Then its first segment rises like a sun, within 1 s, and the animation ends
   test('a new festival gets a sunrise on its first segment that ends within 1 s', async ({ page }) => {
+    // A CSS check: since the antialiased canvas (006 T105) a software-GL frame under six workers
+    // could outlast the 700 ms sunrise before the first poll saw it.
+    await disableWebGL(page)
     await seed(page)
     await page.goto('/')
     const id = await addSunFestival(page)

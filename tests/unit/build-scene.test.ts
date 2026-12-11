@@ -909,7 +909,7 @@ describe('frame loop', () => {
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => queued.push(callback))
     vi.stubGlobal('cancelAnimationFrame', () => undefined)
     const seen: [number, number | undefined][] = []
-    const loop = createFrameLoop((now, gap) => seen.push([now, gap]), () => 32)
+    const loop = createFrameLoop((now, gap) => seen.push([now, gap]), () => 30)
     loop.start()
     for (const now of [1000, 1040, 6040, 6080, 7080, 8081]) queued.shift()?.(now)
     loop.stop()

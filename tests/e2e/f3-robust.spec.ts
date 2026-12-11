@@ -430,34 +430,33 @@ test.describe('robust scenes on desktop (motion allowed)', () => {
     expect(await rafCallsOver500ms(page)).toBe(0)
   })
 
-  // Given a hovered stage running, every draw costing more than the 12 ms budget
-  // When the governor has seen enough slow frames
-  // Then level 1 caps each stage at 3 characters, and level 2 turns the scenes still
-  test('slow frames step the detail down to 3 characters, then to still mode', async ({ page }) => {
+  // Given a hovered stage running at 30, every draw costing more than its 13 ms budget (006 R8)
+  // When the governor has seen about two seconds of slow frames
+  // Then the scenes go still (level 2) at once: no 3-character level any more (FR-001)
+  test('slow frames turn the scenes still, with every character kept', async ({ page }) => {
     await openDriven(page)
     await showHoveredWeek(page)
     await driveUntil(page, () => sceneState(page), 'running')
     const canvas = page.getByTestId('scene-canvas')
     await expect(canvas).toHaveAttribute('data-scene-detail', '0')
-    expect(Math.max(...(await sceneStages(page)).map((s) => s.characters))).toBeGreaterThan(3)
+    const characters = Math.max(...(await sceneStages(page)).map((s) => s.characters))
+    expect(characters).toBeGreaterThan(3)
 
     // Frames are counted, not timed: the paused clock ticks rAF every 16 ms only inside runFor, and
-    // each performance.now() call jumps 20 ms, so every draw costs 20 ms: over the 12 ms budget, under
-    // the 48 ms severe line that would skip level 1 (T061).
+    // each performance.now() call jumps 20 ms, so every draw costs at least 20 ms, over 40 % of the
+    // hovered 33 ms period: the average passes the budget within ~12 frames, then 2 s of them step down.
     await page.evaluate(() => {
       const fake = performance.now.bind(performance)
       let calls = 0
       performance.now = () => fake() + 20 * ++calls
     })
-    // The average passes 12 ms on the 9th frame, so level 1 comes on the 38th: 1216 ms at 32 ms a
-    // frame. Level 2 needs 38 more at 48 ms (1824 ms), far from the 1.5 s mark.
-    await page.clock.runFor(1500)
-    await expect(canvas).toHaveAttribute('data-scene-detail', '1')
-    await driveUntil(page, async () => Math.max(...(await sceneStages(page)).map((s) => s.characters)) <= 3, true)
-    await page.clock.runFor(2000)
+    await page.clock.runFor(1000)
+    await expect(canvas).toHaveAttribute('data-scene-detail', '0')
+    await page.clock.runFor(3000)
     await expect(canvas).toHaveAttribute('data-scene-detail', '2')
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
     await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
+    expect(Math.max(...(await sceneStages(page)).map((s) => s.characters))).toBe(characters)
   })
 })
 

@@ -47,7 +47,7 @@ function fakeModule(fail = false): EngineModule {
 
 const owner = (): CardOwner & { states: boolean[] } => {
   const states: boolean[] = []
-  return { states, onState: (_s, ready) => states.push(ready), onDetail: () => {} }
+  return { states, onState: (_s, ready) => states.push(ready) }
 }
 
 const stage = (festivalId: string): SceneStage => ({
@@ -140,13 +140,13 @@ describe('card engine', () => {
     expect(engines[1].disposed).toBe(true)
   })
 
-  // Given a card whose governor stepped down (level 1)
+  // Given a card whose governor went to still mode (level 2)
   // When it closes
-  // Then its engine is freed so the next card starts at full detail, as a fresh engine did
+  // Then its engine is freed so the next card starts animated, as a fresh engine did
   test('a stepped-down engine is not reused', () => {
     const mod = fakeModule()
     const lease = acquireCardEngine(mod, 'running', owner())
-    engines[0].opts.onDetail?.(1)
+    engines[0].opts.onDetail?.(2)
     lease.release()
     expect(engines[0].disposed).toBe(true)
   })

@@ -1,44 +1,42 @@
-// Frame-time governor of the scenes (003 R11, FR-026): an exponential moving average of frame cost
-// (draw time, or how late the frame came) steps detail down when it stays over budget. Pure (no
-// three, no DOM) so Vitest drives it.
+// Frame-time governor of the scenes (003 R11, 006 R8): an exponential moving average of each frame's
+// cost (draw time, or how late the frame came) as a share of the frame period in force (12 ambient,
+// 30 hovered) turns the scenes still when it stays over budget. Also the graphics-loss retry cap
+// (006 R6). Pure (no three, no DOM) so Vitest drives it.
 
-export type DetailLevel = 0 | 1 | 2
+/** 0: animated; 2: still mode (level 1, 3 characters at 20 fps, is gone: it broke one character per friend, FR-001). */
+export type DetailLevel = 0 | 2
+
+/** Every visible scene animates on this shared beat (FR-035). */
+export const AMBIENT_FPS = 12
+/** The scene under the mouse. */
+export const HOVER_FPS = 30
 
 export interface Detail {
-  /** `SceneInput.maxCharacters`; undefined keeps the kind's count rule (up to 28 dancers, T081). */
-  maxCharacters: number | undefined
-  fps: number
-  /** rAF frames closer than this are skipped: just under one period, so rAF jitter never drops one. */
-  frameMs: number
+  ambientFps: number
+  hoverFps: number
   /** Level 2: still mode, one frame per layout change. */
   still: boolean
 }
 
 export interface Governor {
   /**
-   * Records one animated frame: its draw time in ms and, within a running loop, the ms since the
-   * previous animated frame. Returns the level after it.
+   * Records one animated frame: its draw time, the frame period in force and, within a running loop,
+   * the ms since the previous animated frame (all in ms). Returns the level after it.
    */
-  record(drawMs: number, gapMs?: number): DetailLevel
+  record(drawMs: number, periodMs: number, gapMs?: number): DetailLevel
   readonly level: DetailLevel
 }
 
-const BUDGET_MS = 12
-// An average this far over budget when the streak completes skips level 1: capping characters cannot
-// rescue such a device, and rebuilding every scene with 3 characters is one more long frame (T061).
-const SEVERE_MS = 4 * BUDGET_MS
-const FRAMES_OVER = 30
+// Share of the period a frame may cost: about 33 ms of an ambient frame, 13 ms of a hovered one.
+const BUDGET = 0.4
+// Page time of frames over budget, back to back, before the scenes go still.
+const OVER_MS = 2000
 // ~10-frame memory, seeded at 0: a lone shader-compile spike decays within a few frames.
 const ALPHA = 0.1
 
-// Level 1 keeps 3 characters whatever the kind: T081's crowds (up to 28) are the first thing a slow
-// device sheds, and the spec keeps the crowd's first characters, so the stage does not reshuffle.
-// The circus drummer (R19 note j) stays outside maxCharacters: at most one extra chibi, and only
-// when a drums act is among the capped troupe, so level 1 draws 4 chibis at worst.
 const DETAILS: Record<DetailLevel, Detail> = {
-  0: { maxCharacters: undefined, fps: 30, frameMs: 32, still: false },
-  1: { maxCharacters: 3, fps: 20, frameMs: 48, still: false },
-  2: { maxCharacters: 3, fps: 0, frameMs: Infinity, still: true },
+  0: { ambientFps: AMBIENT_FPS, hoverFps: HOVER_FPS, still: false },
+  2: { ambientFps: 0, hoverFps: 0, still: true },
 }
 
 export function detailOf(level: DetailLevel): Detail {
@@ -50,25 +48,40 @@ export function createGovernor(): Governor {
   let ema = 0
   let over = 0
   return {
-    record(drawMs, gapMs) {
+    record(drawMs, periodMs, gapMs) {
       // T061: software GL rasterises outside the timed draw, so lateness is cost too, and a frame
-      // that covered several periods counts for each (30 frames of 600 ms would take 18 s).
-      const { frameMs } = DETAILS[level]
-      const late = gapMs === undefined ? 0 : gapMs - frameMs
-      const periods = gapMs === undefined ? 1 : Math.max(1, Math.floor(gapMs / frameMs))
-      ema += ALPHA * (Math.max(drawMs, late) - ema)
-      over = ema > BUDGET_MS ? over + periods : 0
-      // Only ever down: stepping back up would oscillate between levels within a session.
-      if (over >= FRAMES_OVER && level < 2) {
-        level = level === 0 && ema <= SEVERE_MS ? 1 : 2
-        // The new level is judged on its own frames, not on the average the old one left.
-        ema = 0
-        over = 0
-      }
+      // that covered several periods counts for all of its time.
+      const late = gapMs === undefined ? 0 : gapMs - periodMs
+      ema += ALPHA * (Math.max(drawMs, late) / periodMs - ema)
+      over = ema > BUDGET ? over + (gapMs ?? periodMs) : 0
+      // Only ever down: stepping back up would oscillate within a session.
+      if (over >= OVER_MS) level = 2
       return level
     },
     get level() {
       return level
+    },
+  }
+}
+
+/** What a graphics loss leads to (data-model "State transitions"). */
+export type LossStep = 'restore' | 'no-antialias' | 'unsupported'
+
+/** Losses further apart than this are unrelated: the count starts again. */
+export const LOSS_WINDOW_MS = 60_000
+
+export interface LossHistory {
+  /** Records a loss at `nowMs`: the 1st restores as is, the 2nd within the window without antialiasing, the 3rd gives up. */
+  record(nowMs: number): LossStep
+}
+
+/** Kept by the overlay across engines: a restart without antialiasing is a new engine on a new canvas. */
+export function createLossHistory(): LossHistory {
+  let times: number[] = []
+  return {
+    record(nowMs) {
+      times = [...times.filter((at) => nowMs - at <= LOSS_WINDOW_MS), nowMs]
+      return times.length === 1 ? 'restore' : times.length === 2 ? 'no-antialias' : 'unsupported'
     },
   }
 }

@@ -9,7 +9,6 @@ type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 export interface CardOwner {
   onState(state: EngineState, ready: boolean): void
-  onDetail(level: DetailLevel): void
 }
 
 export interface CardLease {
@@ -65,9 +64,7 @@ function create(mod: EngineModule, mode: EngineMode): Slot {
     mode,
     onState: (state, ready) => ref.slot?.owner?.onState(state, ready),
     onDetail: (level) => {
-      if (!ref.slot) return
-      ref.slot.level = level
-      ref.slot.owner?.onDetail(level)
+      if (ref.slot) ref.slot.level = level
     },
     prewarm: false,
   })
@@ -103,7 +100,7 @@ function release(owned: Slot, owner: CardOwner) {
   owned.engine.setStages(owned.stages.map(parked), 0)
   owned.canvas.classList.remove(SHOWN_CLASS)
   owned.canvas.remove()
-  // A stepped-down governor never steps back up: the next card starts at full detail, as before.
+  // A governor in still mode never steps back up: the next card starts animated, as before.
   if (owned.lost || owned.level > 0) return disposeCardEngine()
   idleTimer = window.setTimeout(disposeCardEngine, CARD_IDLE_MS)
 }
