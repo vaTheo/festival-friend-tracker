@@ -289,6 +289,70 @@ describe('stage renderer sizing', () => {
   })
 })
 
+/** A `matchMedia` whose `(resolution: …)` lists fire `change` when the test moves the window to another screen. */
+function densityMedia() {
+  const lists: { media: string; listeners: Set<() => void> }[] = []
+  vi.stubGlobal('matchMedia', (media: string) => {
+    const list = { media, listeners: new Set<() => void>() }
+    lists.push(list)
+    return {
+      media,
+      matches: true,
+      addEventListener: (_: string, listener: () => void) => list.listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => list.listeners.delete(listener),
+    }
+  })
+  return {
+    /** Sets the screen density and fires the lists that no longer match, as a browser does. */
+    moveTo(ratio: number) {
+      vi.stubGlobal('devicePixelRatio', ratio)
+      for (const list of lists.filter((l) => l.media.includes('resolution') && !l.media.includes(`${ratio}dppx`))) {
+        for (const listener of [...list.listeners]) listener()
+      }
+    },
+    listening: () => lists.reduce((n, l) => n + l.listeners.size, 0),
+  }
+}
+
+describe('stage renderer screen density (FR-034, edge case "zooming")', () => {
+  // Given a 1x window drawn at 1280 CSS px
+  // When the browser zooms to 200 % (the density doubles, the canvas becomes 640 CSS px)
+  // Then the buffer follows both: density 2 and the new size, and the engine is told to redraw
+  test('a browser zoom redraws at the new density, not only the new size', () => {
+    vi.stubGlobal('devicePixelRatio', 1)
+    densityMedia()
+    const size = { width: 1280, height: 400 }
+    const onResize = vi.fn()
+    const renderer = createStageRenderer(attached(size), { onResize })
+    expect(gl.ratio).toBe(1)
+    vi.stubGlobal('devicePixelRatio', 2)
+    size.width = 640
+    size.height = 200
+    fireObservers()
+    expect(gl.ratio).toBe(2)
+    expect(gl.sizes.at(-1)).toEqual([640, 200])
+    expect(onResize).toHaveBeenCalledTimes(1)
+    renderer.dispose()
+  })
+
+  // Given a window on a 1x screen
+  // When it moves to a 2x screen, then to a 3x one (no CSS size change, so no resize report)
+  // Then the density follows at once, capped at 2, and the renderer stops listening once disposed
+  test('a window moved to a denser screen redraws at its density, capped at 2', () => {
+    vi.stubGlobal('devicePixelRatio', 1)
+    const media = densityMedia()
+    const onResize = vi.fn()
+    const renderer = createStageRenderer(attached(), { onResize })
+    media.moveTo(2)
+    expect(gl.ratio).toBe(2)
+    expect(onResize).toHaveBeenCalledTimes(1)
+    media.moveTo(3)
+    expect(gl.ratio).toBe(2)
+    renderer.dispose()
+    expect(media.listening()).toBe(0)
+  })
+})
+
 describe('stage renderer draws (still + live)', () => {
   // Given a moving stage
   // When two frames are drawn

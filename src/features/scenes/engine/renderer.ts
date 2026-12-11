@@ -167,6 +167,9 @@ export function beatTime(nowMs: number, fps: number): number {
   return Math.floor((nowMs * fps) / 1000) / fps
 }
 
+/** Device pixels per CSS pixel to draw at: the screen's, up to 2 (ADR-0009). */
+const densityNow = () => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+
 /** Throws when no WebGL2 context can be created (three needs WebGL2). */
 export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRendererOptions = {}): StageRenderer {
   claim(canvas)
@@ -179,7 +182,8 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const context = canvas.getContext('webgl2', { ...attributes, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false })
   if (!context) throw new Error('WebGL2 unavailable')
   const renderer = new THREE.WebGLRenderer({ canvas, context, ...attributes })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
+  let density = densityNow()
+  renderer.setPixelRatio(density)
   renderer.setClearColor(SCENE_CLEAR, 0)
   renderer.autoClear = false
   // One drawAll is one frame for the perf bench, whatever number of render calls it makes.
@@ -219,7 +223,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const measure = (): boolean => {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
-    if (w === width && h === height) return false
+    const d = densityNow()
+    if (w === width && h === height && d === density) return false
+    if (d !== density) renderer.setPixelRatio((density = d))
     width = w
     height = h
     renderer.setSize(w, h, false)
@@ -235,6 +241,19 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
         })
       : null
   observer?.observe(canvas)
+  // A zoom also resizes the canvas, but a window moved to a denser screen does not (FR-034): the
+  // density is watched on its own, one `(resolution)` query at a time.
+  let densityQuery: MediaQueryList | null = null
+  const onDensity = () => {
+    watchDensity()
+    if (measure()) opts.onResize?.()
+  }
+  const watchDensity = () => {
+    densityQuery?.removeEventListener('change', onDensity)
+    densityQuery = typeof window.matchMedia === 'function' ? window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`) : null
+    densityQuery?.addEventListener('change', onDensity)
+  }
+  watchDensity()
   // A size of 0 is re-read: the card canvas is created detached and appended later (and detached
   // between cards), and the observer would only report its size one task after the first draw.
   const fit = () => {
@@ -493,6 +512,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     },
     dispose() {
       observer?.disconnect()
+      densityQuery?.removeEventListener('change', onDensity)
       prune([])
       dropBeats()
       renderer.dispose()

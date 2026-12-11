@@ -179,7 +179,9 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
 
 - One `WebGLRenderer` (`alpha`, `antialias: true`, pixel ratio ≤ `MAX_PIXEL_RATIO` 2, transparent
-  clear colour, `autoClear` off; 006 R6, FR-034: no switch lowers the resolution). Each draw clears
+  clear colour, `autoClear` off; 006 R6, FR-034: no switch lowers the resolution). The ratio follows
+  the screen after creation too (T136): a browser zoom re-reads it with the new canvas size, and a
+  `(resolution: Ndppx)` media query catches a window moved to another screen. Each draw clears
   the whole canvas once, then for every stage sets `setViewport` over the whole stage box and
   `setScissor` over the part of it inside the canvas and below `viewTop` (WebGL counts y from the
   bottom). Stages with nothing visible are skipped: not laid out, posed nor drawn.
