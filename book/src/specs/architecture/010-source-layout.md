@@ -49,6 +49,8 @@ React so unit tests run fast; the UI is grouped by feature.
     - `characters.ts`: procedural chibis, shared geometries and cached toon materials, `CHARACTER_SCALE`, and `createCharacter(person, index, options?)`, the 006 scene character (looks seeded by person id, absolute pose helpers).
     - `scenario.ts`: the 006 scenario API (feature 006 T103): `Scenario`, `Stage`, `Character`, `Bounds`, the decor and scenario contexts (cast by person id, `ambiance`, `castHere`), `STILL_TIME`, `MAX_ACCENTS`; types only.
     - `bounds.ts`: `makeBounds(camera, near, size)`, a stage's `Bounds` (width class, rows, bars band, `ceiling`, `project`) from the fitted background camera (no renderer).
+    - `still-picture.ts`: a stage's still picture (feature 006 T104): painted once through a throw-away multisampled target into a colour + depth target, blitted with its depth at the stage's viewport origin.
+    - `living-stage.ts`: one living stage (feature 006 T104): still part and live part of the graph, cast-only rebuild on a people change, the last leaver's farewell, clicks kept by person id, decor buffers freed after the still paint, capped async compile (no renderer).
     - `kit.ts`, `hand-props.ts`, `marks.ts`: the 006 scene kit: `walkTo`, a leaver's `goodbye` inside `FAREWELL_S`, `swarm`; one-draw hand props; comic marks drawn over everything.
     - `scenery.ts`, `flowers.ts`, `animals.ts`, `accents.ts`: the 006 decor kit: still-picture pieces and `mergeStatic`, flowers, small animals, and the moving accents (water, flag, bunting, smoke, flame, beam, swaying flower, animal), pure in time.
     - `props.ts`: `Piece` / `KindStage` interfaces and shared background props (lycra canopy and sails, speaker, flags, string-art mandala).

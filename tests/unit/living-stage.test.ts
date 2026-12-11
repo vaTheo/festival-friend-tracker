@@ -1,0 +1,381 @@
+import * as THREE from 'three'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { SAND, TERRACOTTA } from '@/domain/golden-hour'
+import type { CastMember } from '@/domain/scene-people'
+import { FAREWELL_S } from '@/domain/scene-people'
+import { createLivingStage, CLICK_KEEP_S, COMPILE_CAP_MS, type StageCompiler } from '@/features/scenes/engine/living-stage'
+import type { Accent, Character, Click, DecorContext, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
+import { MAX_ACCENTS, STILL_TIME } from '@/features/scenes/engine/scenario'
+
+// 006 T104 (research R3, R7, R8, R9): the living stage owns one festival stage's scene graph. The
+// still part (background, backdrop, frozen accents) is painted once; the live part (cast and moving
+// accents) is posed every frame. A people change rebuilds only the cast (opt `keepdecor`), the last
+// leaver gets a farewell, clicks are kept by person id, and decor buffers go after the paint
+// (opt `freedecor`). Checked on the scene graph in jsdom, no renderer.
+
+const SIZE = { width: 400, height: 130, freeHeight: 70 }
+const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna' }
+const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben' }
+const CHLOE: CastMember = { personId: 'p-chloe', colour: '#DC2626', name: 'Chloé' }
+
+interface Log {
+  backdrops: DecorContext[]
+  accents: DecorContext[]
+  builds: ScenarioContext[]
+  updates: { time: number; clicks: Click[] }[]
+  accentTimes: number[]
+  leavers: Character[]
+}
+
+function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus' | 'river'; accents?: number; wrongCount?: boolean } = {}) {
+  const log: Log = { backdrops: [], accents: [], builds: [], updates: [], accentTimes: [], leavers: [] }
+  const scenario: Scenario = {
+    key: 'dance-circle',
+    background: { kind: options.kind ?? 'dancefloor', water: options.water },
+    backdrop(ctx) {
+      log.backdrops.push(ctx)
+      // Two plain toon parts: merged into one draw by the stage.
+      ctx.root.add(ctx.mesh(ctx.G.box, ctx.toon(SAND), -1, 0, -1.5), ctx.mesh(ctx.G.box, ctx.toon(TERRACOTTA), 1, 0, -1.5))
+    },
+    accents(ctx) {
+      log.accents.push(ctx)
+      return Array.from({ length: options.accents ?? 1 }, (): Accent => {
+        const object = ctx.mesh(ctx.G.box, ctx.flat(SAND))
+        object.name = 'accent'
+        return {
+          object,
+          update(time) {
+            log.accentTimes.push(time)
+            object.position.y = time
+          },
+        }
+      })
+    },
+    build(ctx): Stage {
+      log.builds.push(ctx)
+      const characters = ctx.cast.map((person, i) => ctx.makeCharacter(person).place(i, 0))
+      const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true }))
+      log.leavers = leavers
+      return {
+        characters: options.wrongCount ? characters.slice(1) : characters,
+        update(time, clicks) {
+          log.updates.push({ time, clicks: [...clicks] })
+        },
+      }
+    },
+  }
+  return { scenario, log }
+}
+
+function stage(cast: readonly CastMember[] = [ANNA, BEN], extra: Parameters<typeof fakeScenario>[0] = {}, castHere = true) {
+  const { scenario, log } = fakeScenario(extra)
+  const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere, cast })
+  living.layout(SIZE)
+  return { living, log }
+}
+
+function names(root: THREE.Object3D): string[] {
+  return root.children.map((child) => child.name)
+}
+
+function characterRoots(root: THREE.Object3D): THREE.Object3D[] {
+  const found: THREE.Object3D[] = []
+  root.traverse((node) => {
+    if (node.name === 'character') found.push(node)
+  })
+  return found
+}
+
+function onDispose(target: THREE.EventDispatcher<{ dispose: object }>): () => boolean {
+  let done = false
+  target.addEventListener('dispose', () => {
+    done = true
+  })
+  return () => done
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('layout', () => {
+  test('still part: background, merged backdrop, accents frozen while nobody comes', () => {
+    const { living, log } = stage([])
+    expect(names(living.still)).toEqual(['background', 'backdrop', 'accents'])
+    const background = living.still.children[0]
+    // Sky quad, ground, then the dancefloor's dust.
+    expect(background.children.map((c) => c.type)).toEqual(['Mesh', 'Mesh', 'Points'])
+    const backdrop = living.still.children[1]
+    expect(backdrop.children.filter((c) => c.name === 'merged-toon')).toHaveLength(1)
+    expect(log.builds).toHaveLength(0)
+    expect(living.characters).toEqual([])
+    expect(living.animated(0)).toBe(false)
+    expect(living.stillDirty).toBe(true)
+  })
+
+  test('live part: the cast, one character per person, in cast order, ids kept', () => {
+    const { living, log } = stage([ANNA, BEN, CHLOE])
+    expect(names(living.live)).toEqual(['cast', 'character-instances', 'accents'])
+    expect(living.characters.map((c) => c.id)).toEqual(['p-anna', 'p-ben', 'p-chloe'])
+    expect(living.characters.map((c) => c.index)).toEqual([0, 1, 2])
+    // Same shirt colour, two people: two characters (R4).
+    expect(characterRoots(living.live)).toHaveLength(3)
+    expect(log.builds).toHaveLength(1)
+    const ctx = log.builds[0]
+    expect(ctx.cast.map((p) => p.personId)).toEqual(['p-anna', 'p-ben', 'p-chloe'])
+    expect(ctx.leavers).toEqual([])
+    expect(ctx.change).toBeNull()
+    expect(ctx.castHere).toBe(true)
+    expect(ctx.ambiance).toBe('during')
+    expect(ctx.seed).toBe('fest-1')
+    expect(ctx.bounds.widthPx).toBe(400)
+    expect(ctx.bounds.widthClass).toBe('medium')
+    expect(living.animated(0)).toBe(true)
+  })
+
+  test('a decor-only segment builds no cast', () => {
+    const { living, log } = stage([ANNA], {}, false)
+    expect(log.builds).toHaveLength(0)
+    expect(log.backdrops[0].castHere).toBe(false)
+    expect(living.characters).toEqual([])
+    expect(living.animated(0)).toBe(false)
+  })
+
+  test('water and dust follow the background', () => {
+    const river = stage([], { kind: 'river', water: true }).living.still.children[0]
+    expect(river.children.map((c) => c.type)).toEqual(['Mesh', 'Mesh', 'Mesh'])
+    expect(river.children[2].name).toBe('water')
+    const circus = stage([], { kind: 'circus' }).living.still.children[0]
+    expect(circus.children).toHaveLength(2)
+  })
+
+  test('decor streams are seeded by scene and festival, the same on every build', () => {
+    const a = stage().log.backdrops[0]
+    const b = stage().log.backdrops[0]
+    expect(a.rng('trees')()).toBe(b.rng('trees')())
+    expect(a.rng('trees')()).not.toBe(a.rng('flowers')())
+    const { scenario, log } = fakeScenario()
+    createLivingStage({ scenario, seed: 'fest-2', ambiance: 'during', castHere: true, cast: [] }).layout(SIZE)
+    expect(log.backdrops[0].rng('trees')()).not.toBe(a.rng('trees')())
+  })
+
+  test('the same size again is a no-op; a new size rebuilds everything and forgets the change', () => {
+    const { living, log } = stage([ANNA])
+    living.setCast([ANNA, BEN], 3)
+    living.layout({ ...SIZE })
+    expect(log.backdrops).toHaveLength(1)
+    living.layout({ ...SIZE, width: 900 })
+    expect(log.backdrops).toHaveLength(2)
+    expect(log.builds.at(-1)?.change).toBeNull()
+    expect(log.builds.at(-1)?.bounds.widthClass).toBe('wide')
+    expect(living.stillDirty).toBe(true)
+  })
+
+  test('more than MAX_ACCENTS accents or a wrong character count throws', () => {
+    expect(() => stage([], { accents: MAX_ACCENTS + 1 })).toThrow(/accents/)
+    expect(() => stage([ANNA, BEN], { wrongCount: true })).toThrow(/characters/)
+  })
+
+  test('the ambiance rebuilds the decor and the cast with the new value', () => {
+    const { living, log } = stage([ANNA])
+    living.setAmbiance('after')
+    expect(log.backdrops.at(-1)?.ambiance).toBe('after')
+    expect(log.builds.at(-1)?.ambiance).toBe('after')
+    expect(living.stillDirty).toBe(true)
+  })
+})
+
+describe('cast changes (keepdecor)', () => {
+  test('a newcomer rebuilds only the cast: decor objects and still picture untouched', () => {
+    const { living, log } = stage([ANNA])
+    living.paintStill(() => undefined)
+    const backdrop = living.still.children[1]
+    const background = living.still.children[0]
+    living.setCast([ANNA, BEN], 4)
+    expect(log.backdrops).toHaveLength(1)
+    expect(log.accents).toHaveLength(1)
+    expect(living.still.children[1]).toBe(backdrop)
+    expect(living.still.children[0]).toBe(background)
+    expect(living.stillDirty).toBe(false)
+    const ctx = log.builds.at(-1)
+    expect(ctx?.change?.joined).toEqual(['p-ben'])
+    expect(ctx?.change?.at).toBe(4)
+    expect(living.characters.map((c) => c.id)).toEqual(['p-anna', 'p-ben'])
+    expect(characterRoots(living.live)).toHaveLength(2)
+  })
+
+  test('the first person makes the accents live: the still picture is repainted without them', () => {
+    const { living } = stage([])
+    living.paintStill(() => undefined)
+    expect(names(living.still)).toContain('accents')
+    living.setCast([ANNA], 2)
+    expect(names(living.still)).not.toContain('accents')
+    expect(names(living.live)).toContain('accents')
+    expect(living.stillDirty).toBe(true)
+  })
+
+  test('same people, same colours: nothing rebuilt; a new shirt colour rebuilds the cast', () => {
+    const { living, log } = stage([ANNA, BEN])
+    living.setCast([{ ...ANNA }, { ...BEN }], 3)
+    expect(log.builds).toHaveLength(1)
+    living.setCast([{ ...ANNA, colour: '#16A34A' }, BEN], 3)
+    expect(log.builds).toHaveLength(2)
+    expect(log.builds[1].change).toBeNull()
+  })
+
+  test('a leaver is built from the previous cast, kept out of the characters, dropped after the farewell', () => {
+    const { living, log } = stage([ANNA, BEN, CHLOE])
+    living.setCast([ANNA, CHLOE], 10)
+    const ctx = log.builds.at(-1)
+    expect(ctx?.leavers.map((p) => p.personId)).toEqual(['p-ben'])
+    expect(ctx?.change?.left).toEqual(['p-ben'])
+    const [leaver] = log.leavers
+    expect(leaver.id).toBe('p-ben')
+    // Its place in the old layout.
+    expect(leaver.index).toBe(1)
+    expect(leaver.root.userData.leaver).toBe(true)
+    expect(living.characters.map((c) => c.id)).toEqual(['p-anna', 'p-chloe'])
+    expect(living.characters.map((c) => c.index)).toEqual([0, 1])
+    living.pose(10 + FAREWELL_S - 0.5)
+    expect(leaver.root.visible).toBe(true)
+    living.pose(10 + FAREWELL_S + 0.01)
+    expect(leaver.root.visible).toBe(false)
+    expect(living.animated(20)).toBe(true)
+  })
+
+  test('the last leaver keeps the stage alive for its farewell, then the stage is still again', () => {
+    const { living, log } = stage([ANNA])
+    living.paintStill(() => undefined)
+    living.setCast([], 5)
+    const ctx = log.builds.at(-1)
+    expect(ctx?.cast).toEqual([])
+    expect(ctx?.leavers.map((p) => p.personId)).toEqual(['p-anna'])
+    expect(living.characters).toEqual([])
+    expect(living.animated(5 + FAREWELL_S - 0.1)).toBe(true)
+    living.pose(5 + FAREWELL_S - 0.1)
+    expect(characterRoots(living.live)).toHaveLength(1)
+    expect(living.animated(5 + FAREWELL_S)).toBe(false)
+    living.pose(5 + FAREWELL_S)
+    expect(characterRoots(living.live)).toHaveLength(0)
+    // The accents freeze back into the still picture.
+    expect(names(living.still)).toContain('accents')
+    expect(living.stillDirty).toBe(true)
+  })
+
+  test('instant (reduced motion): no change, no leaver, no farewell', () => {
+    const { living, log } = stage([ANNA, BEN])
+    living.setCast([BEN], 5, true)
+    expect(log.builds.at(-1)?.change).toBeNull()
+    expect(log.builds.at(-1)?.leavers).toEqual([])
+    living.setCast([], 6, true)
+    expect(log.builds).toHaveLength(2)
+    expect(living.animated(6)).toBe(false)
+  })
+
+  test('a change during a running one chains it, never cuts it', () => {
+    const { living, log } = stage([ANNA])
+    living.setCast([ANNA, BEN], 1)
+    living.setCast([ANNA, BEN, CHLOE], 1.5)
+    const change = log.builds.at(-1)?.change
+    expect(change?.joined).toEqual(['p-chloe'])
+    expect(change?.chained?.joined).toEqual(['p-ben'])
+  })
+})
+
+describe('pose and clicks', () => {
+  test('each pose rests the characters, updates the scene at that time and moves the live accents', () => {
+    const { living, log } = stage([ANNA])
+    const [anna] = living.characters
+    anna.root.position.y = 3
+    living.pose(7.25)
+    expect(anna.root.position.y).toBe(0)
+    expect(log.updates.at(-1)?.time).toBe(7.25)
+    expect(log.accentTimes.at(-1)).toBe(7.25)
+  })
+
+  test('clicks are kept by person id across a cast change, dropped for leavers, kept 9 s at most', () => {
+    const { living, log } = stage([ANNA, BEN])
+    expect(living.click('p-anna', 1)).toBe(true)
+    expect(living.click('p-ben', 2)).toBe(true)
+    expect(living.click('p-nobody', 2)).toBe(false)
+    living.setCast([ANNA, CHLOE], 3)
+    living.pose(3)
+    expect(log.updates.at(-1)?.clicks).toEqual([{ id: 'p-anna', time: 1 }])
+    // Not yet happened at that time: not passed.
+    living.click('p-chloe', 5)
+    living.pose(4)
+    expect(log.updates.at(-1)?.clicks).toEqual([{ id: 'p-anna', time: 1 }])
+    living.pose(5)
+    expect(log.updates.at(-1)?.clicks).toEqual([
+      { id: 'p-anna', time: 1 },
+      { id: 'p-chloe', time: 5 },
+    ])
+    living.pose(1 + CLICK_KEEP_S + 0.01)
+    expect(log.updates.at(-1)?.clicks).toEqual([{ id: 'p-chloe', time: 5 }])
+  })
+
+  test('a leaver cannot be clicked', () => {
+    const { living } = stage([ANNA, BEN])
+    living.setCast([ANNA], 3)
+    expect(living.click('p-ben', 3.5)).toBe(false)
+  })
+})
+
+describe('still picture (freedecor) and compile (asyncbuild)', () => {
+  test('paintStill poses the frozen accents at the still time, paints, then frees the merged decor', () => {
+    const { living, log } = stage([])
+    const merged = living.still.children[1].children.find((c) => c.name === 'merged-toon') as THREE.Mesh
+    const freed = onDispose(merged.geometry)
+    const painted: THREE.Object3D[] = []
+    living.paintStill((root, camera) => {
+      expect(camera).toBe(living.camera)
+      expect(freed()).toBe(false)
+      painted.push(root)
+    })
+    expect(painted).toEqual([living.still])
+    expect(log.accentTimes).toEqual([STILL_TIME])
+    expect(freed()).toBe(true)
+    expect(living.stillDirty).toBe(false)
+  })
+
+  test('compile asks for the still, live and blit programs and gives up waiting after the cap', async () => {
+    vi.useFakeTimers()
+    const { living } = stage([ANNA])
+    const seen: { object: THREE.Object3D; target: THREE.WebGLRenderTarget | null }[] = []
+    let target: THREE.WebGLRenderTarget | null = null
+    const compiler: StageCompiler = {
+      getRenderTarget: () => target,
+      setRenderTarget(next) {
+        target = next as THREE.WebGLRenderTarget | null
+      },
+      compileAsync(object) {
+        seen.push({ object, target })
+        return new Promise<THREE.Object3D>(() => undefined)
+      },
+    }
+    let done = false
+    void living.compile(compiler, new THREE.Scene()).then(() => {
+      done = true
+    })
+    // Still parts compile for a render target (linear output), the rest for the canvas.
+    expect(seen.some((s) => s.target !== null)).toBe(true)
+    expect(seen.some((s) => s.target === null)).toBe(true)
+    expect(target).toBeNull()
+    await vi.advanceTimersByTimeAsync(COMPILE_CAP_MS - 1)
+    expect(done).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(done).toBe(true)
+  })
+
+  test('dispose frees the background, the cast instances and the merged decor', () => {
+    const { living } = stage([ANNA])
+    const sky = living.still.children[0].children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.Material>
+    const merged = living.still.children[1].children.find((c) => c.name === 'merged-toon') as THREE.Mesh
+    const instances = living.live.children.find((c) => c.name === 'character-instances')?.children[0] as THREE.InstancedMesh
+    const freed = [onDispose(sky.material), onDispose(merged.geometry), onDispose(instances)]
+    living.dispose()
+    expect(freed.map((f) => f())).toEqual([true, true, true])
+    expect(living.still.children).toHaveLength(0)
+    expect(living.live.children).toHaveLength(0)
+  })
+})
