@@ -32,6 +32,14 @@ export interface Gear {
   hoop: { angle: number; drop: number } | null
 }
 
+/** Empties a gear in place (the stage reuses one per character, frame after frame). */
+export function clearGear(g: Gear): void {
+  g.poi = null
+  g.hoop = null
+  g.poiL = undefined
+  g.trail = undefined
+}
+
 export type PoseFn = (c: Character, gear: Gear) => void
 
 export interface Actor {

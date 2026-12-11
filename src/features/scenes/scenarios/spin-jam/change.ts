@@ -12,12 +12,19 @@ import { makeAct, type Act } from './acts'
 
 /** Seconds a character takes to come down from its old pose (pyramid, lift) after a change. */
 export const SETTLE_S = 0.4
-/** Seconds the others wave back at a leaver before walking to their new places. */
+/**
+ * Seconds the others wave back at a leaver before walking to their new places: a beat longer than the
+ * leaver's own wave (kit GOODBYE_WAVE_S, 0.7), so they still wave as it turns to walk off.
+ */
 const WAVE_BACK_S = 0.8
 /** Walking speed to the new places (world units per second). */
 const WALK_SPEED = 2.4
 /** Off-stage margin newcomers walk in from. */
 const ENTRY_MARGIN = 0.6
+/** Shortest walk (s): a step of a few centimetres took one frame, its lane swerve a jump. */
+const MIN_WALK_S = 0.5
+/** Sideways swerve of the two lanes (world units), at most the walk's own length. */
+const LANE = 0.45
 
 /** Where the cast is at any time: the act, wrapped by the walk of the running people change. */
 export interface Motion {
@@ -56,7 +63,7 @@ export function motionOf(ids: readonly string[], change: PeopleChange | null, b:
     return a ? { x: a.x, z: a.z } : { x: 0, z: 0.3 }
   })
   const pause = diff.left.length > 0 ? WAVE_BACK_S : 0
-  const walkS = from.map((f, i) => Math.max(0.01, Math.hypot(to[i].x - f.x, to[i].z - f.z) / WALK_SPEED))
+  const walkS = from.map((f, i) => Math.max(MIN_WALK_S, Math.hypot(to[i].x - f.x, to[i].z - f.z) / WALK_SPEED))
   const tStart = change ? change.at + pause + Math.max(1.0, ...walkS) + 0.4 : 0
   return { act, change, diff, old, oldFrame, from, to, walkS, pause, tStart, leaverFrom }
 }
@@ -70,9 +77,12 @@ function walkPos(M: Motion, i: number, e: number): Spot & { u: number } {
   const u = clamp((e - M.pause) / M.walkS[i])
   const k = easeInOut(u)
   const { from, to } = M
-  // Two lanes: who walks right passes in front, who walks left behind (never through each other).
-  const lane = Math.sign(to[i].x - from[i].x) * 0.45 * Math.sin(Math.PI * k)
-  return { x: lerp(from[i].x, to[i].x, k), z: lerp(from[i].z, to[i].z, k) + lane, u }
+  const b = M.act.L.b
+  // Two lanes: who walks right passes in front, who walks left behind (never through each other),
+  // kept on the stage's rows (the front lane went past the front edge).
+  const d = Math.hypot(to[i].x - from[i].x, to[i].z - from[i].z)
+  const lane = Math.sign(to[i].x - from[i].x) * Math.min(LANE, d) * Math.sin(Math.PI * k)
+  return { x: lerp(from[i].x, to[i].x, k), z: clamp(lerp(from[i].z, to[i].z, k) + lane, b.back, b.front), u }
 }
 
 /** The walk of the change: wave back at a leaver, walk to the new places, wave at a newcomer. */

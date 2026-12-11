@@ -23,6 +23,10 @@ interface Big {
   perRow: number
   /** Index of the spotter who catches the top one (-1: six people, nobody to catch). */
   catcher: number
+  /** Place of person i in the line (bow and hoop chain). */
+  slot: readonly number[]
+  /** Person at each place of the line. */
+  at: readonly number[]
 }
 
 const level = (i: number) => (i < 3 ? 0 : i < 5 ? 1 : 2)
@@ -37,20 +41,30 @@ function spotterSpot(L: Landmarks, m: number, cx: number): Spot {
 }
 
 /** Where each one stands before climbing (builders) or spotting (the others). */
-function groundSpot(B: Big, i: number, k: number): Spot {
-  const cx = centre(B.L, k)
-  if (i >= 6) return spotterSpot(B.L, i - 6, cx)
+function groundSpot(L: Landmarks, i: number, k: number): Spot {
+  const cx = centre(L, k)
+  if (i >= 6) return spotterSpot(L, i - 6, cx)
   if (i < 3) return { x: cx + slotX(i), z: PZ }
   if (i < 5) return { x: cx + slotX(i) * 1.6, z: PZ - 0.55 }
   return { x: cx + 1.05, z: PZ - 0.25 }
 }
 
+/**
+ * Line places in the order people stand on the ground, left to right: past twelve, a spotter far on
+ * the left was given the right end of the line and dashed across the stage to the bow.
+ */
+function lineOrder(L: Landmarks, n: number): number[] {
+  const x = Array.from({ length: n }, (_, i) => groundSpot(L, i, 0).x)
+  return x.map((_, i) => i).sort((a, b) => x[a] - x[b] || a - b)
+}
+
 /** The line of the bow and the hoop chain, folded into rows on narrow stages (odd rows reversed). */
 function lineSpot(B: Big, i: number, k: number): Spot {
   const { n, perRow, gap } = B
-  const row = Math.floor(i / perRow)
+  const s = B.slot[i]
+  const row = Math.floor(s / perRow)
   const inRow = Math.min(perRow, n - row * perRow)
-  const j = i - row * perRow
+  const j = s - row * perRow
   const jj = row % 2 ? inRow - 1 - j : j
   return { x: centre(B.L, k) + (jj - (inRow - 1) / 2) * gap + (row % 2) * gap * 0.5, z: 0.6 - row * 0.55 }
 }
@@ -84,7 +98,7 @@ function pyramid(B: Big, f: Frame, l: number, k: number, start: number): void {
 function spotter(B: Big, f: Frame, i: number, k: number, t: PyramidClock): void {
   const { l, standUp, bow } = t
   const cx = centre(B.L, k)
-  const G0 = groundSpot(B, i, k)
+  const G0 = groundSpot(B.L, i, k)
   const Lb = lineSpot(B, i, k)
   const isCatcher = i === B.catcher
   const rush = isCatcher ? smoothstep(5.8, 6.6, l) * (1 - standUp) : smoothstep(5.0, 6.2, l) * (1 - smoothstep(6.6, 7.4, l)) * 0.4
@@ -108,7 +122,7 @@ function spotter(B: Big, f: Frame, i: number, k: number, t: PyramidClock): void 
 function builder(B: Big, f: Frame, i: number, k: number, t: PyramidClock): void {
   const { l, wobble, collapse, standUp } = t
   const cx = centre(B.L, k)
-  const G0 = groundSpot(B, i, k)
+  const G0 = groundSpot(B.L, i, k)
   const Lb = lineSpot(B, i, k)
   const lv = level(i)
   const climbStart = lv === 0 ? 0 : lv === 1 ? 0.8 : 2.0
@@ -174,27 +188,29 @@ function hoopChain(B: Big, f: Frame, l: number, k: number): void {
   const j = Math.floor(l / HOOP_STEP_S)
   const u = l / HOOP_STEP_S - j
   const done = l >= n * HOOP_STEP_S
-  const spots = Array.from({ length: n }, (_, i) => lineSpot(B, i, k))
+  // The line's places in order (the hoop goes down them), not the people's.
+  const line = B.at.map((i) => lineSpot(B, i, k))
   for (let i = 0; i < n; i++) {
-    const inside = !done && i === j
-    f.actors[i] = actor(spots[i].x, spots[i].z, 0, (c, g) => chainPose(c, g, B, l, i, inside, u, done))
+    const s = line[B.slot[i]]
+    const inside = !done && B.slot[i] === j
+    f.actors[i] = actor(s.x, s.z, 0, (c, g) => chainPose(c, g, B, l, i, inside, u, done))
   }
   if (!done) {
-    const s = spots[j]
-    const a = joint(B, spots, j)
-    const b = joint(B, spots, j + 1)
+    const s = line[j]
+    const a = joint(B, line, j)
+    const b = joint(B, line, j + 1)
     if (u < 0.3) f.hoop = { x: lerp(a.x, s.x, u / 0.3), y: lerp(0.7, 1.45, u / 0.3), z: lerp(a.z, s.z, u / 0.3) }
     else if (u < 0.8) f.hoop = { x: s.x, y: lerp(1.45, 0.3, (u - 0.3) / 0.5), z: s.z }
     else f.hoop = { x: lerp(s.x, b.x, (u - 0.8) / 0.2), y: lerp(0.3, 0.7, (u - 0.8) / 0.2), z: lerp(s.z, b.z, (u - 0.8) / 0.2) }
   } else if (l - n * HOOP_STEP_S < 0.4) {
     const e = (l - n * HOOP_STEP_S) / 0.4
-    const s = spots[n - 1]
+    const s = line[n - 1]
     f.hoop = { x: s.x, y: lerp(0.7, 1.9, Math.sin(Math.PI * e)), z: s.z }
   }
-  if (done && l - n * HOOP_STEP_S > 0.5) f.marks.push({ kind: 'heart', i: n - 1 })
+  if (done && l - n * HOOP_STEP_S > 0.5) f.marks.push({ kind: 'heart', i: B.at[n - 1] })
 }
 
-/** The held hands between person a-1 and a (the line's ends: just outside them). */
+/** The held hands between line places a-1 and a (the line's ends: just outside them). */
 function joint(B: Big, spots: readonly Spot[], a: number): Spot {
   const p = spots[Math.max(0, a - 1)]
   const q = spots[Math.min(B.n - 1, a)]
@@ -206,7 +222,7 @@ function joint(B: Big, spots: readonly Spot[], a: number): Spot {
 function chainPose(c: Character, g: Gear, B: Big, l: number, i: number, inside: boolean, u: number, done: boolean): void {
   if (done) {
     const e = l - B.n * HOOP_STEP_S
-    if (i === B.n - 1 && e > 0.4) {
+    if (B.slot[i] === B.n - 1 && e > 0.4) {
       c.armsUp(0.8)
       g.hoop = { angle: e * TAU * 2, drop: 0 }
       return
@@ -228,10 +244,13 @@ export function bigAct(n: number, L: Landmarks): Phase[] {
   // Rows when the stage is too narrow; past MAX_ROWS rows the line packs closer (beyond 12 people).
   const perRow = Math.max(2, Math.floor(w / wanted), Math.ceil(n / MAX_ROWS))
   const gap = Math.min(wanted, w / Math.max(1, perRow - 0.5))
-  const B: Big = { L, n, gap, perRow, catcher: n > 6 ? 6 : -1 }
+  const at = lineOrder(L, n)
+  const slot: number[] = []
+  at.forEach((i, s) => (slot[i] = s))
+  const B: Big = { L, n, gap, perRow, catcher: n > 6 ? 6 : -1, slot, at }
   return [
     // The pyramid phase ends with everyone standing in the line (the bow).
-    { lead: L.wide ? 2.0 : 1.5, dur: 12.0, spot: (i, k) => groundSpot(B, i, k), end: (i, k) => lineSpot(B, i, k), play: (f, l, k, start) => pyramid(B, f, l, k, start) },
+    { lead: L.wide ? 2.0 : 1.5, dur: 12.0, spot: (i, k) => groundSpot(B.L, i, k), end: (i, k) => lineSpot(B, i, k), play: (f, l, k, start) => pyramid(B, f, l, k, start) },
     { lead: L.wide ? 2.0 : 1.5, dur: n * HOOP_STEP_S + 2.6, spot: (i, k) => lineSpot(B, i, k), play: (f, l, k) => hoopChain(B, f, l, k) },
   ]
 }

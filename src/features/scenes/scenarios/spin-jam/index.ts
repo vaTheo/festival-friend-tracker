@@ -12,11 +12,11 @@ import type { Accessory } from '@/features/scenes/engine/characters'
 import { goodbye } from '@/features/scenes/engine/kit'
 import { mark } from '@/features/scenes/engine/marks'
 import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
-import type { Gear, MarkKind } from './act-kit'
+import { clearGear, emptyFrame, type Gear, type MarkKind } from './act-kit'
 import { frameAt, liftOf, motionOf, poseActor, settle, SETTLE_S, type Lift, type Motion } from './change'
 import { accents, backdrop } from './decor'
 import { applyGear, drawFlyers, makeProps, type Props } from './gear'
-import { poseReaction, resolve, type Cast, type Posed } from './reactions'
+import { easeWarp, poseReaction, resolve, type Cast, type Posed } from './reactions'
 
 /** No top hats here: stacked in a pyramid they hid the faces. Drawn per person id, never per place. */
 const ACCESSORIES: readonly Accessory[] = ['none', 'bandana', 'crown', 'none', 'bandana']
@@ -36,6 +36,8 @@ interface JamState {
   marks: Record<Exclude<MarkKind, 'z'>, THREE.Mesh>
   change: PeopleChange | null
   changeAt: number
+  /** Reused every frame: its gears are emptied, never reallocated. */
+  posed: Posed
 }
 
 const head = new THREE.Vector3()
@@ -73,6 +75,7 @@ function build(ctx: ScenarioContext): Stage {
     marks,
     change,
     changeAt: change?.at ?? -Infinity,
+    posed: { f: emptyFrame(), flyers: [], marks: [], gears: characters.map((): Gear => ({ poi: null, hoop: null })) },
   }
   return {
     characters,
@@ -90,10 +93,16 @@ function update(state: JamState, time: number, clicks: readonly TimedClick[]): v
   }
   for (const m of Object.values(state.marks)) m.visible = false
   if (!C || !props) return
-  const { offset, reactions } = resolve(C, time, clicks)
+  const { offset, reactions, warp } = resolve(C, time, clicks)
   const f = frameAt(C.M, time, offset)
+  if (warp) easeWarp(C.M, f, warp, time, offset)
   const since = time - changeAt
-  const P: Posed = { f, flyers: f.flyers, marks: [...f.marks], gears: C.characters.map((): Gear => ({ poi: null, hoop: null })) }
+  // The frame is fresh each call: its flyers and marks are the posed ones, no copy needed.
+  const P = state.posed
+  P.f = f
+  P.flyers = f.flyers
+  P.marks = f.marks
+  for (const g of P.gears) clearGear(g)
   C.characters.forEach((c, i) => {
     poseActor(c, f.actors[i], P.gears[i])
     if (since < SETTLE_S) settle(c, state.lifts[i], since)

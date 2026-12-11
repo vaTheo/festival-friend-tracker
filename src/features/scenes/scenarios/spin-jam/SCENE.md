@@ -102,7 +102,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 ## What the characters hold or play with
 
 - Juggling balls (yellow, blue, white, mango, coral, sand: no magenta, it vanished against the pink sky).
-- Clubs in six colours, about a third of a character's height, held leaning outwards so they never cover a face.
+- Clubs in six colours (white, blue, yellow, magenta, sand, mango; magenta stays on the clubs, as in the prototype: only the balls and the poi dropped it), about a third of a character's height, held leaning outwards so they never cover a face.
 - Yellow poi, with a pale trail arc behind each head while they spin.
 - A blue hula hoop round the waist, and a bigger blue hoop for the hand-holding chain.
 - At most three objects in the air per pair.
@@ -142,7 +142,10 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - `reactions.ts`: the five click reactions (throw, fumble, cartwheel, early collapse, wriggle).
   - `gear.ts`: poi with their trails, hoops, and the clubs and balls (one draw per kind).
   - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
-  - Test: `tests/unit/scenes/spin-jam.test.ts`.
+  - Tests: `tests/unit/scenes/spin-jam.test.ts` (cast, layouts, bounds, determinism, acts, beyond
+    twelve, 60 Hz loop), `spin-jam-clicks.test.ts` (the five reactions, each checked on every size),
+    `spin-jam-changes.test.ts` (arrivals, goodbyes, chained change, 60 Hz around changes and clicks on
+    every size), sharing `spin-jam-harness.ts`.
 - **Prototype files:** `spike/scenarios/spin-jam.ts` (people, clicks, arriving and leaving),
   `spike/scenarios/spin-jam/acts.ts` (the acts), `spike/scenarios/spin-jam/decor.ts` (landmarks, decor,
   moving parts), in the spike worktree (branch `spike/scene-scenarios`).
@@ -161,6 +164,14 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - The cartwheel back goes no further than the one out; the dizzy walk covers the rest.
   - A click on a second friend no longer cuts a reaction running on the first one: the latest click
     wins only over the reactions of the people it poses.
+  - The bow line and the hoop chain take people in the order they stood on the ground, left to right:
+    beyond twelve, a spotter far on the left was given the right end of the line and dashed across.
+  - An early collapse jumps the act clock; the others now glide in 0.8 s to where the new clock has
+    them (the spotters used to pop about a metre).
+  - The cartwheel's swing is kept on the stage (on the 90 px stage it carried the feet past the edge).
+  - Walking to new places: the two lanes stay on the stage's rows (the front lane went past the front
+    edge), swerve no more than the walk is long, and even a tiny step takes half a second (a step of a
+    few centimetres took one frame, its swerve a jump).
   - The goodbye lasts the app's 2 seconds (the prototype had 2.5).
   - Flower colours come from the shared flower palette (no orange), the parrot from the shared parrot green.
 - **Dropped, and why:**
@@ -182,7 +193,7 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - Click during an arrival: click at 4.0, the fourth arrives at 4.4; look at 4.8 and 5.4.
   - Leaving from the middle: the second of four leaves at 4.0; look at 4.3 (waves), 4.9, 5.6 (walks off left), 6.6 (gone, the three regrouped).
   - The last one leaving: look at 4.3, 4.9, 5.8; empty and still from 6.5.
-- **Known weak points:**:
+- **Known weak points:**
   - Poi trails show one at a time: the other arc often passes behind the body.
   - The collapse pile is still a jumble of bodies.
   - The acro lift still reads as one person lying on another; the base's stretched legs carry it.
@@ -194,7 +205,8 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   - The wriggle on the pile is small at real size; the pile is already a jumble.
   - When people change, the act restarts from its beginning for the new group size.
   - A structure click during the climb (pyramid) or the lift (acro) jumps the act clock to the
-    wobble: the climbers pop up to the built structure instead of coming down softly.
+    wobble: the climbers pop up to the built structure instead of coming down softly (their places
+    glide, their height does not).
   - A second click on the same friend restarts its reaction from where its act has it, which can jump.
 - **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
 
@@ -204,3 +216,4 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 - 2026-12-11: follow-up on the prototype. Added the flower beds, the parrot and the trotting dog (the windmill sails stopped turning to make room). People who leave now wave and walk off, from anywhere in the group, and the last one too. Clicks carry on when someone arrives or leaves. New click for empty hands (cartwheel) and a flail on structure clicks. Poi show trails. The lone juggler fetches its poi and hoop from the prop box. The bonk is bigger: the bonked one sits down dazed. People walking to new places use two lanes and come down from the pyramid first. The big top is smaller. "As built" filled in.
 - 2026-12-11: checked against the code and the frames. A fumble and a cartwheel now happen where the character stood at the click, so it no longer glides while its act walks on, and it walks back during the shrug or the dizzy spell. A click on someone up high, lying or sitting (pyramid top late in the wobble, the pile, the acro base, the slackliner, the bonked one) used to stand it on the ground at once; it now wriggles in place. Description corrected: prop box place, what one day leaves out, the slackline on one day, the thrower's clap, the fumble's balls, and new weak points.
 - 2026-12-11: ported to the app (T112): split in eleven files, accessory by person id, width classes, feet kept on the smallest stages, packing beyond twelve, chained changes walked, no snap between acts, longer walks between stations on seven days, a click on a second friend no longer cuts the first one's reaction; checked by the scene's unit test (cast and accessories, inside the stage and under the bars, same inputs same picture, the acts' key moments, the five reactions, arrivals, goodbyes and a chained change, a 60 Hz sampler). Not yet shown in the calendar (T118 wires the seven scenes).
+- 2026-12-11: review fixes (T112). The clicks and the people changes are now checked frame by frame on every stage size, and fifteen friends too. Fixed what that found: past twelve, a spotter dashed across the stage to its place in the bow line (the line now follows the ground order); an early collapse popped the spotters (they glide now); the cartwheel left the 90 px stage; the front walking lane went past the front edge, and a tiny step jumped.

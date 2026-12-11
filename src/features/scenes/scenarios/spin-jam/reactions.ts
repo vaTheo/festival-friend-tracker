@@ -7,7 +7,7 @@
 import { angleTo, clamp, easeInOut, lerp, smoothstep, TAU, type TimedClick } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Bounds, Character } from '@/features/scenes/engine/scenario'
-import { camSide, type Actor, type End, type Flyer, type Frame, type Gear, type MarkKind } from './act-kit'
+import { camSide, clearGear, type Actor, type End, type Flyer, type Frame, type Gear, type MarkKind } from './act-kit'
 import { frameAt, offFeet, unstretch, type Motion } from './change'
 
 const THROW_S = 1.75
@@ -23,11 +23,13 @@ const FLIP_ROOM = 1.3
 const WHEEL_R = 0.62
 /** How far the first cartwheel goes out (world units). */
 const FLIP_OUT = 1.15
+/** Seconds the others take to glide to where an early collapse's jumped act clock has them. */
+const WARP_EASE_S = 0.8
 
 export type Reaction =
   | { kind: 'throw'; i: number; j: number; t: number }
   | { kind: 'fumble'; i: number; t: number; off: number }
-  | { kind: 'warp'; i: number; t: number }
+  | { kind: 'warp'; i: number; t: number; jump: number }
   | { kind: 'wriggle'; i: number; t: number }
   | { kind: 'flip'; i: number; t: number; dir: number; off: number }
 
@@ -84,10 +86,11 @@ const involved = (r: Reaction): number[] => (r.kind === 'throw' ? [r.i, r.j] : [
  * wins over every older reaction that poses that person; reactions on other people play on (a click
  * on a second friend never snaps the first one out of its cartwheel). Returned oldest first.
  */
-export function resolve(C: Cast, time: number, clicks: readonly TimedClick[]): { offset: number; reactions: Reaction[] } {
+export function resolve(C: Cast, time: number, clicks: readonly TimedClick[]): { offset: number; reactions: Reaction[]; warp: Warp | null } {
   const { M } = C
   const half = C.bounds.width / 2
   let offset = 0
+  let warp: Warp | null = null
   const all: Reaction[] = []
   for (const click of clicks) {
     const i = C.ids.indexOf(click.id)
@@ -101,8 +104,9 @@ export function resolve(C: Cast, time: number, clicks: readonly TimedClick[]): {
     const a = f.actors[i]
     const actT = click.time - M.tStart + offset
     if (a.struct && f.warp !== undefined && f.warp > actT) {
-      offset += f.warp - actT
-      all.push({ kind: 'warp', i, t: click.time })
+      warp = { kind: 'warp', i, t: click.time, jump: f.warp - actT }
+      offset += warp.jump
+      all.push(warp)
     } else if (a.struct || offFeet(C.characters[i], a)) all.push({ kind: 'wriggle', i, t: click.time })
     else if (!a.holds) all.push({ kind: 'flip', i, t: click.time, dir: flipDir(C.bounds, a.x), off: offset })
     else {
@@ -120,7 +124,23 @@ export function resolve(C: Cast, time: number, clicks: readonly TimedClick[]): {
     for (const i of who) claimed.add(i)
     if (time - r.t < DURATION[r.kind]) reactions.unshift(r)
   }
-  return { offset, reactions }
+  return { offset, reactions, warp }
+}
+
+type Warp = Extract<Reaction, { kind: 'warp' }>
+
+/**
+ * An early collapse jumps the act clock: everyone's place eases from the old clock to the new one
+ * (the spotters had walked a metre on, and popped there). Heights are not eased: climbers still pop.
+ */
+export function easeWarp(M: Motion, f: Frame, warp: Warp, time: number, offset: number): void {
+  const k = easeInOut(clamp((time - warp.t) / WARP_EASE_S))
+  if (k >= 1) return
+  const was = frameAt(M, time, offset - warp.jump).actors
+  f.actors.forEach((a, i) => {
+    a.x = lerp(was[i].x, a.x, k)
+    a.z = lerp(was[i].z, a.z, k)
+  })
 }
 
 /** What the reaction changes in the posed frame: flyers, marks and gear (characters are posed in place). */
@@ -131,13 +151,11 @@ export interface Posed {
   gears: Gear[]
 }
 
-const NO_GEAR: Gear = { poi: null, hoop: null }
-
 /** Drops every prop held by `who` (it is thrown, fumbled or forgotten in a cartwheel). */
 function dropHeld(P: Posed, who: readonly number[]): void {
   const held = (e: End) => 'side' in e && who.includes(e.i)
   P.flyers = P.flyers.filter((fl) => !held(fl.a) && !(fl.b && held(fl.b)))
-  for (const i of who) P.gears[i] = NO_GEAR
+  for (const i of who) clearGear(P.gears[i])
 }
 
 /** Poses the reaction `r` at `time` over the act's pose. */
@@ -235,10 +253,11 @@ function tickle(C: Cast, P: Posed, r: Extract<Reaction, { kind: 'warp' | 'wriggl
 }
 
 /** One cartwheel turn at progress e from x0 to x1 (`sense` +1: to screen right). */
-function wheel(c: Character, e: number, x0: number, x1: number, z: number, sense: number): void {
+function wheel(c: Character, b: Bounds, e: number, x0: number, x1: number, z: number, sense: number): void {
   const k = easeInOut(e)
   const th = -sense * TAU * k
-  c.place(lerp(x0, x1, k) + WHEEL_R * Math.sin(th), z)
+  // The swing is clamped too: on a 90 px stage it carried the feet past the edge.
+  c.place(clamp(lerp(x0, x1, k) + WHEEL_R * Math.sin(th), b.left, b.right), z)
   c.root.position.y += WHEEL_R - WHEEL_R * Math.cos(th)
   c.root.rotation.z = th
   c.armsUp(1)
@@ -263,11 +282,11 @@ function flip(C: Cast, P: Posed, from: Actor, back: Actor, now: Actor, r: Extrac
   unstretch(c.rest()).face(0)
   c.root.position.y += now.y
   if (s < 0.3) c.place(from.x, z).squash(0.15).armsUp(1)
-  else if (s < 1.0) wheel(c, (s - 0.3) / 0.7, from.x, far, z, r.dir)
+  else if (s < 1.0) wheel(c, b, (s - 0.3) / 0.7, from.x, far, z, r.dir)
   else if (s < 1.45) {
     c.place(far, z).armsUp(1).hop((s - 1.0) / 0.45, 0.2)
     P.marks.push({ kind: 'heart', i: r.i })
-  } else if (s < FLIP_BACK_AT) wheel(c, ret, far, land.x, z, -r.dir)
+  } else if (s < FLIP_BACK_AT) wheel(c, b, ret, far, land.x, z, -r.dir)
   else {
     // Dizzy: sways, head rolling, arms out for balance; stumbles back to its act's place.
     const d = 1 - smoothstep(2.6, 2.9, s)
