@@ -177,48 +177,59 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
 
 ## As built
 
-- **Prototype:** one file, `spike/scenarios/living-festival.ts`, on the spike branch
-  `spike/scene-scenarios` (worktree `festival-friend-tracker-spike`). No helper folder.
+- **App files** (T115), in this folder:
+  - `index.ts`: the scenario (`livingFestival`) and its stage: one character per person, the props
+    (cups, drums, backpack, juggling balls, club, comic marks, photo flash), leavers getting up,
+    waving and walking off, the club flown between the two passers' hands.
+  - `director.ts`: the three acts per group size in a seeded order, the walks between them, the
+    settling after a join or a leave, the lone first arrival with its backpack.
+  - `acts-small.ts`: the acts of one and two friends. `acts-group.ts`: three to five, six and more.
+  - `reactions.ts`: clicks (pair twirl, cartwheel alone, latest click wins, walk back).
+  - `pose.ts`: a pose as data (spot, yaw, lift, seat, limbs), walking along a path, blending a pose
+    out and back in. `layout.ts`: the village's landmarks and the ways in and out.
+  - `decor.ts`: the still village (`backdrop`) and the three moving parts (`accents`).
+  - Test: `tests/unit/scenes/living-festival.test.ts`.
+- **Prototype files:** `spike/scenarios/living-festival.ts` in the spike worktree (branch
+  `spike/scene-scenarios`), one file.
+- **Changed in the port:**
+  - People are known by their id, not their shirt colour: clicks, cups and drums follow the person.
+  - The layout follows the stage's width class: "narrow" (under 260 px) is the prototype's one-day
+    village. Below 170 px (a phone day, about 90 px) the narrow village is squeezed to fit, and the
+    acts keep every foot on the stage (a pass, a lift spot or a cartwheel stops at the edge).
+  - Beyond twelve friends the conga dancers stand closer so the line never laps itself; the ola
+    ring, the rows and the photo just get tighter.
+  - The goodbye fits the app's 2 seconds (the prototype had 2.5): getting up 0.35 s, waving 0.45 s,
+    then about one second of walking. A leaver with a long way out runs.
+  - A second change during a first one (for example a friend who arrives and leaves again within
+    two seconds) starts from where everybody really was in the first one, not from their places in
+    the act: the weak point "a leaver can start a little off its real spot" is gone.
 - **Dropped, and why:**
   - The river in front: the lift does not fit under the bars with that ground. Smoke instead.
   - The waving flag: it barely moved at real size. The dog took its place.
   - The striped tipis: louder than the shirts. Only quiet tents are left.
   - The second bird: with the dog that made three animals, one more than the shared rules ask.
-- **Best moments to look at** (three days, 150 px row; "click 1 at 24" means a click on person 1 at
-  second 24):
-  - Nobody: any time.
-  - Alone: arrival from behind the cliff at 1.2; ball on the head at 19.8; nap at 29; click 0 at 20,
-    cartwheel at 20.6.
-  - Two: hug and heart at 6.5; click 1 at 24, twirl at 26.
-  - Four: lift tower at 23.25.
-  - Eight: photo flash at 4.3; conga at 14.
-  - Twelve on seven days: the whole group in the village at 6.5 and 14.
-  - Join (three then four at 4): newcomer walking in at 5.2.
-  - Click across a join (click 1 at 3.6, join at 4): twirl still going at 5.
-  - Middle goodbye (Hugo of four leaves at 4): waves at 4.3, walks off at 5.3, at the cliff at 6.2,
-    gone at 6.4.
-  - Last goodbye (one to nobody at 4): waves at 4.3, walks at 4.9 and 5.4, behind the cliff at 6.0,
-    fully still at 6.6.
-  - Name bubbles (four, all names shown): 6.5.
+- **Best moments to look at:** the order of the acts is drawn from the stage seed (the festival), so
+  times differ from festival to festival. The test finds them with the director (`when(n, size, act, tau)` in the
+  test file); the moments inside an act are those of the prototype: the ball on the head at about 5.5 s
+  into "jonglage", the hug and heart at 6 s into "chai et câlin", the lift tower at 3.5 s into
+  "portée acro", the photo flash at 4.3 s into "photo de groupe", the conga at 3 s into "chenille".
+  A click twirl is at its best 2 s after the click; a cartwheel 0.9 s after it. A goodbye: waving
+  at 0.5 s after the change, walking from 0.8 s, gone by 1.9 s.
 - **Known weak points:**
   - Everything is small at real size and the background is busy; the twirl and the ronde's step-in
     still read as "a bunch moving".
-  - The first two shirt colours are both orange, so a duo is hard to tell apart (shared palette).
-  - A flyer who leaves during the lift waves behind the base for about half a second. A flyer who is
-    clicked during the lift comes down behind the base too, hidden for a moment.
-  - Any leaver runs when its way out is long. On a seven-day festival that is a sprint, and a tall
+  - A flyer who leaves during the lift waves behind the base for a moment. A flyer who is clicked
+    during the lift comes down behind the base too, hidden for a moment.
+  - Any leaver runs when its way out is long: on a seven-day festival that is a sprint, and a tall
     hat can peek over the cliff for a moment before the leaver is gone.
   - While a club passer is in a click reaction, the club is hidden.
   - In the conga, a click twirl is hard to pick out of the moving line at real size.
   - A kept click whose partner has left gets a new partner, which can make a small jump.
-  - The leaver's starting spot is worked out as if the old group had always been there. If a
-    second change comes while the group is still settling from the first, it can start a little
-    off its real spot.
-  - The still picture is heavy: about 74 000 triangles on three days and 138 000 on seven (about half
-    are flowers), drawn once per change, 130 to 145 ms in the software renderer.
-- **Cost per frame:** 34 draw calls at 8 people (1 for the still picture, 30 for the characters and
-  their props, 3 for the moving parts). 19 at one person, 21 at two, 26 at four, 42 at twelve on
-  seven days. Nobody: 1.
+  - On the smallest phone day (about 90 px) the club passers and the lift stand close together.
+  - The still picture is heavy (prototype: about 74 000 triangles on three days and 138 000 on seven,
+    about half of them flowers), painted once per build.
+- **Cost per frame** (prototype): 34 draw calls at 8 people, 19 at one person, 42 at twelve on seven
+  days; nobody: 1 (the still picture).
 
 ## Change log
 
@@ -232,3 +243,6 @@ tents; after, they sleep in a pile. Nothing specific to this scene yet.
   and a half). One bird instead of two, so the scene has two animals. The photo flash no longer
   lights the bars zone. Sentences corrected: the one-day spots, the club throw that goes too high,
   the bow after the lift, the photo pointing, the cartwheel direction, the hidden club on a click.
+- 2026-12-11: ported to the app (T115): split into director, acts, reactions, pose, layout and
+  decor files; width classes; goodbye inside 2 s; chained changes start from where people were;
+  feet kept on the smallest phone stage; packing beyond twelve.

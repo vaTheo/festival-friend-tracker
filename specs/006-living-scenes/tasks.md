@@ -88,7 +88,7 @@ surface with ONE scene (Le cercle) so the app stays green between batches. No st
 - [ ] T112 [P] [US2] {opus} Port Le spin jam into `src/features/scenes/scenarios/spin-jam/` with `tests/unit/scenes/spin-jam.test.ts` (same check list as T107; accessory by person id, not by colour), "As built" in its `SCENE.md`.
 - [ ] T113 [P] [US2] {opus} Port Le camp into `src/features/scenes/scenarios/camp/` with `tests/unit/scenes/camp.test.ts`, "As built" in its `SCENE.md`.
 - [ ] T114 [P] [US2] {opus} Port La récré into `src/features/scenes/scenarios/games/` with `tests/unit/scenes/games.test.ts`, "As built" in its `SCENE.md`.
-- [ ] T115 [P] [US2] {opus} Port Le festival vivant into `src/features/scenes/scenarios/living-festival/` with `tests/unit/scenes/living-festival.test.ts`, "As built" in its `SCENE.md`.
+- [x] T115 [P] [US2] {opus} Port Le festival vivant into `src/features/scenes/scenarios/living-festival/` with `tests/unit/scenes/living-festival.test.ts`, "As built" in its `SCENE.md`.
 - [ ] T116 [P] [US2] {opus} Port La baignade into `src/features/scenes/scenarios/swim/` with `tests/unit/scenes/swim.test.ts` (bounded reaction recursion), "As built" in its `SCENE.md`.
 - [ ] T117 [P] [US2] {opus} Port La parade into `src/features/scenes/scenarios/parade/` with `tests/unit/scenes/parade.test.ts` (dragon spacing beyond 12), "As built" in its `SCENE.md`.
 - [ ] T118 [US2] {sonnet} Wire the seven scenes: every stage uses `festival.scene ?? pickScene(festival)` (data-model.md `Effective scene`); e2e in `tests/e2e/f6-scenes.spec.ts` asserts `data-scene` per seeded festival; update `npm run screenshots` states (one capture per scene, 5 people) and review them.
