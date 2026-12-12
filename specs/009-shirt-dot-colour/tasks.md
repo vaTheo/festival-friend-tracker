@@ -20,7 +20,7 @@ description: "Task list for feature 009 shirt colour is the dot colour"
 ## Phase 1: Setup
 
 - [x] T168 {sonnet} Record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration). Record whether `008-inclusive-wording` is merged into main; if it is, rebase onto main first (research R19).
-- [ ] T169 {sonnet} Constitution (plan step 0, FR-011): through the `speckit-constitution` procedure replace the first rule of principle V in `.specify/memory/constitution.md` with the text of research R16; new Sync Impact Report head block (feature 009, owner decisions D88, D89), the 3.1.0 block moved under "Previous report"; version 3.1.0 → 3.2.0 and the date in the footer. No code.
+- [x] T169 {sonnet} Constitution (plan step 0, FR-011): through the `speckit-constitution` procedure replace the first rule of principle V in `.specify/memory/constitution.md` with the text of research R16; new Sync Impact Report head block (feature 009, owner decisions D88, D89), the 3.1.0 block moved under "Previous report"; version 3.1.0 → 3.2.0 and the date in the footer. No code.
 
 ---
 

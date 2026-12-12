@@ -1,5 +1,35 @@
 <!--
 Sync Impact Report
+- Version change: 3.1.0 -> 3.2.0
+  - 3.2.0 (MINOR): first rule of principle V rewritten: a person colour MAY appear
+    only on something that stands for that person or on the swatches that choose it;
+    the scene character's shirt and the person's dot are one setting and MUST show
+    the same colour; a topless person's dot is white with a visible outline
+    (feature 009-shirt-dot-colour, owner decisions D88, D89)
+- Modified principles:
+  - V. Golden Hour Design, Meaningful Colour, Optional Motion (first rule: the 3.1.0
+    shirt exception is withdrawn and replaced by the shirt = dot colour rule and the
+    topless exception)
+- Rationale: the shirt colour becomes the dot colour (FR-002, FR-003), so a person
+  colour no longer sits on another person's character; the swatches that choose a
+  colour (People palette, outfit picker) are named because they show every person
+  colour as a choice. Version: MINOR because the principle keeps its purpose and
+  returns close to its 3.0.0 meaning with one stated exception, although it takes
+  back a freedom 3.1.0 granted (research R16 records MAJOR 4.0.0 as the alternative;
+  owner decision D91 keeps 3.2.0).
+- Added sections:
+  - None
+- Removed sections:
+  - None
+- Templates requiring updates:
+  - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
+  - ✅ `.specify/templates/spec-template.md` (no change needed)
+  - ✅ `.specify/templates/tasks-template.md` (no change needed)
+  - ✅ `AGENTS.md` (CLAUDE.md symlink): no principle text copied there; no change needed
+- Follow-up TODOs:
+  - None. Code, tests and contracts follow in tasks T170 onward of feature 009.
+
+Previous report (3.1.0, feature 007-character-outfits):
 - Version change: 3.0.0 -> 3.1.0
   - 3.1.0 (MINOR): principle V materially expanded: a person MAY dress their own
     scene character's shirt in any colour of the person palette (feature
@@ -95,14 +125,14 @@ pairs) MUST be named constants of `src/domain/golden-hour.ts`; code under
 `src/features/` and `src/App.tsx` MUST NOT contain colour literals, except a
 `Person.color` passed through. Rules:
 
-- Person colour keeps its meaning: attendee dots MUST show the exact
-  `Person.color`, and a person colour MAY appear elsewhere only on something that
-  stands for that person (for example a scene character for an attendee), never
-  as decoration. Bar and scene colours come from palettes separate from the
-  person palette. One exception: a person MAY dress their own scene character's
-  shirt in any colour of the person palette (feature 007), so a person colour can
-  sit on another person's character; the dots, bars and name bubbles keep the exact
-  `Person.color`, and nothing identifies a person by the shirt alone.
+- Person colour keeps its meaning: a person colour MAY appear only on something that
+  stands for that person or on the swatches that choose it, never as decoration:
+  their attendee dots and their own scene character, whose shirt and dot are one
+  setting and MUST show the same colour. One exception: while a person is topless,
+  their dot is white (the `WHITE` token) with an outline visible on every
+  background, and their colour is kept for when they wear a shirt again. Bar and
+  scene colours come from palettes separate from the person palette. Two people MAY
+  share a colour; a name, never a colour alone, identifies a person.
 - Every text and control MUST meet WCAG AA contrast against its actual
   background, and keyboard focus MUST stay clearly visible.
 - Motion is optional: under `prefers-reduced-motion` nothing longer than 100 ms
@@ -162,4 +192,4 @@ Amendment policy:
   - PATCH: clarifications and wording.
 - Compliance is checked in the plan's "Constitution Check" gate and in PR review.
 
-**Version**: 3.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-12
+**Version**: 3.2.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-12
