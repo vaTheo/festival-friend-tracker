@@ -173,7 +173,7 @@ test.describe('Story 2: add a festival', () => {
     test.skip(testInfo.project.name !== 'desktop', 'mouse drag is the desktop gesture')
     await seed(page, { data: onlyTheo })
     await page.goto('/')
-    // Since T128 a desktop row is about 160 px: put the week of 21 June on top so 29 June sits mid-window.
+    // At 1280×800 a desktop row is about 150 px: put the week of 21 June on top so 29 June sits mid-window.
     await scrollToWeek(page, '2027-06-21')
     const box = (await scroller(page).boundingBox())!
     const start = (await dayCell(page, '2027-06-29').boundingBox())!
@@ -229,7 +229,7 @@ test.describe('Story 2: add a festival', () => {
 
   test('overlapping festivals stack; when they do not fit, "+N" opens the rest', async ({ page }) => {
     const third = { ...festivals.download, id: 'f-third', name: 'Troisième', startDate: '2027-06-20', endDate: '2027-06-20' }
-    // Rows grow up to 160 px (feature 002): enough one-day festivals to overflow even the tallest row.
+    // Rows grow with the window (4 weeks): enough one-day festivals to overflow even the tallest row.
     const others = ['A', 'B', 'C', 'D', 'E'].map((n) => ({ ...third, id: `f-other-${n}`, name: `Autre ${n}` }))
     await seed(page, { data: { ...seedData, festivals: [...seedData.festivals, ...others, third] } })
     await page.goto('/')
