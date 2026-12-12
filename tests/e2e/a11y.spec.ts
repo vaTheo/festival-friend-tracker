@@ -62,7 +62,7 @@ test.describe('accessibility', () => {
     await expect(dialog(page)).toBeVisible()
     expect(await unnamedControls(page)).toEqual([])
     // Colour swatches are named radios.
-    await expect(dialog(page).getByRole('radio')).toHaveCount(20)
+    await expect(dialog(page).getByRole('radio')).toHaveCount(21)
   })
 
   test('the identity picker and the delete dialog work with the keyboard', async ({ page }) => {

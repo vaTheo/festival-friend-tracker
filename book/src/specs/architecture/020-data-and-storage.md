@@ -9,7 +9,7 @@ shape and the guarantees. Sources: [data-model.md](../../../../specs/001-festiva
 ## Entities
 
 - **Festival**: name, `startDate` / `endDate` (`YYYY-MM-DD`, inclusive), optional times (card only), camping, music style, volunteering, event and ticket links, notes, optional `scene` (feature 006: one of the seven scene keys, absent = Automatique), timestamps.
-- **Person**: name (unique, case-insensitive), one of 20 colours (the dot and shirt colour, [ADR-0011](700-adr/ADR-0011-shirt-colour-is-dot-colour.md)), optional `outfit` (feature 007: `{ shirt, item }`, one shirt choice and one of 17 items; absent = plain character in the person's own colour), `updatedAt`.
+- **Person**: name (unique, case-insensitive), one of 21 colours (the 20 of feature 009, then Chartreuse `#7FFF00` added after it; the dot and shirt colour, [ADR-0011](700-adr/ADR-0011-shirt-colour-is-dot-colour.md)), optional `outfit` (feature 007: `{ shirt, item }`, one shirt choice and one of 17 items; absent = plain character in the person's own colour), `updatedAt`.
 - **Attendance**: a unique (festivalId, personId) pair with its `updatedAt`: a festival has `0..*` attendances, a person has `0..*` attendances, each attendance has exactly one festival and one person.
 - **Identity**: the person id chosen in this browser; not part of the shared document.
 

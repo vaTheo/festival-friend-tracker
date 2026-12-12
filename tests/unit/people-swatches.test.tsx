@@ -19,10 +19,10 @@ const lea: Person = { id: 'p-lea', name: 'Léa', color: '#16A34A', updatedAt: '2
 const discOf = (name: string) => screen.getByRole('radio', { name }).nextElementSibling as HTMLElement
 
 // 009 FR-014, constitution V (controls meet 3:1): a light colour (Jaune, Bleu ciel, Menthe, Lime,
-// Moutarde) is a swatch on the white form too, so it draws the same ink edge as its dot.
+// Moutarde, Chartreuse) is a swatch on the white form too, so it draws the same ink edge as its dot.
 describe('People screen colour swatches', () => {
   // Given the People form
-  // When it shows the 20 swatches
+  // When it shows the 21 swatches
   // Then each light swatch has the ink border, each dark one has none
   test.each(PERSON_COLORS.map((c) => [COLOR_NAMES[c], c] as const))('%s swatch edge follows needsDotEdge', (name, colour) => {
     render(<PeopleScreen attendance={[]} onAdd={() => true} onUpdate={() => true} onDelete={() => true} onSaveOutfit={() => true} people={[lea]} />)
@@ -31,9 +31,9 @@ describe('People screen colour swatches', () => {
     else expect(disc.className).not.toMatch(/\bborder\b/)
   })
 
-  // Given the five light colours of data-model.md
+  // Given the five light colours of data-model.md, plus Chartreuse (added after 009)
   // Then they are exactly the swatches with the edge (guards the list against a palette change)
-  test('the light swatches are Moutarde, Jaune, Bleu ciel, Menthe and Lime', () => {
-    expect(PERSON_COLORS.filter(needsDotEdge).map((c) => COLOR_NAMES[c])).toEqual(['Moutarde', 'Jaune', 'Bleu ciel', 'Menthe', 'Lime'])
+  test('the light swatches are Moutarde, Jaune, Bleu ciel, Menthe, Lime and Chartreuse', () => {
+    expect(PERSON_COLORS.filter(needsDotEdge).map((c) => COLOR_NAMES[c])).toEqual(['Moutarde', 'Jaune', 'Bleu ciel', 'Menthe', 'Lime', 'Chartreuse'])
   })
 })
