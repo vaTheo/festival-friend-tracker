@@ -3,10 +3,10 @@ import type { AppData, Festival, Person } from '../../src/domain/types'
 import { festival as festivalOf, people, seed, stamp } from './fixtures'
 import { bars, driveUntil, sceneHeads, sceneStages, scenesReady } from './helpers'
 
-// 007 Story 3 (FR-008, FR-013, SC-003 local half, SC-006): a save shows on every stage of that person
-// without reload, friends in the same outfit are told apart by their names, and a colour change moves
-// the shirt (009: the shirt colour is the person colour; T183 rewrites these tests). Read from the `scene-stage` markers, the attendance dots and the name bubble,
-// never from canvas pixels. Both festivals lie in the rows shown at load (1 June 2027).
+// 007 Story 3 (FR-008, FR-013, SC-003 local half, SC-006), as 009 reads it (the shirt colour is the
+// person colour): a save shows on every stage of that person without reload, friends in the same colour
+// are told apart by their names, a swatch moves the shirt and the dot together, topless keeps a white dot.
+// Read from the `scene-stage` markers, the attendance dots and the name bubble, never from canvas pixels. Both festivals lie in the rows shown at load (1 June 2027).
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
 const line = (page: Page, name: string) => sheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
@@ -104,7 +104,7 @@ test.describe('007 outfits in the scenes', () => {
     }
   })
 
-  // Given Léa on "Ma couleur" (never dressed) and Sam in a fixed red shirt, then both recoloured to Rose
+  // Given Léa never dressed and Sam with a 007 red shirt, then both recoloured to Rose
   // When their colours change in the People screen
   // Then both shirts follow, Sam's 007 red included (009 R3: it read as Sam's colour); the dots follow both
   test('a later colour change moves the shirt, a 007 fixed colour included', async ({ page }) => {
@@ -123,5 +123,26 @@ test.describe('007 outfits in the scenes', () => {
     const dots = bars(page, first.id).first().locator('[data-testid="attendee-dot"]')
     await expect(dots.nth(0)).toHaveCSS('background-color', 'rgb(219, 39, 119)')
     await expect(dots.nth(1)).toHaveCSS('background-color', 'rgb(219, 39, 119)')
+  })
+
+  // Given Léa never dressed, coming to two festivals
+  // When she picks the Rose swatch in her picker and saves, then "Torse nu" and saves
+  // Then every stage and every dot follow within a second: Rose shirt and dot, then a bare torso and a white dot
+  test('a swatch moves the shirt and the dot, topless stays white', async ({ page }) => {
+    await openStages(page, sceneData([people.lea], [first, second]))
+    await openPeople(page)
+    const dots = bars(page, first.id).first().locator('[data-testid="attendee-dot"]')
+    for (const [swatch, look, dot] of [
+      ['Rose', 'p-lea=#DB2777|none', 'rgb(219, 39, 119)'],
+      ['Torse nu', 'p-lea=bare|none', 'rgb(255, 255, 255)'],
+    ] as const) {
+      await line(page, 'Léa').getByRole('button', { name: 'Personnage' }).click()
+      const picker = page.getByTestId('outfit-picker')
+      await picker.getByRole('radio', { name: swatch }).click()
+      await picker.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(picker).toHaveCount(0)
+      await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill(look))
+      await expect(dots.first()).toHaveCSS('background-color', dot, { timeout: SAVE_WITHIN_MS })
+    }
   })
 })
