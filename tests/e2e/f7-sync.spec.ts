@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
 import type { AppData, Outfit } from '../../src/domain/types'
+import type { Change } from '../../src/sync/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
 import { bars, storedData } from './helpers'
@@ -109,7 +110,30 @@ test.describe('007 sync', () => {
     await close()
   })
 
-  // Given a device holding data written before outfits (version 2, no outfit anywhere)
+  // Given the server holds Léa in an outfit saved by a newer app (unknown item, extra key)
+  // When a device syncs and opens Léa's picker
+  // Then the item shows "Rien" and the stored outfit is kept exactly as it came (FR-015)
+  test('an unknown item from a newer app shows Rien and is kept', async ({ page }) => {
+    const fake = groupServer()
+    const lea = shared.people.find((p) => p.name === 'Léa')!
+    const newer: Outfit = { shirt: 'own', item: 'jetpack', glow: 'neon' }
+    const change: Change = {
+      kind: 'person', key: `person:${lea.id}`, id: lea.id, updatedAt: new Date(SEED_NOW.getTime() + 60_000).toISOString(), deleted: false,
+      data: { name: lea.name, color: lea.color, outfit: newer },
+    }
+    const answer = fake.handle('fft_push', { p_token: fake.issueToken(), p_changes: [change] })
+    expect(answer.status).toBe('ok')
+    await openJoined(page, fake, { data: shared, me: personId('Théo') })
+    await syncByFocus(page, fake)
+
+    await expect.poll(() => outfitOf(page, 'Léa')).toEqual(newer)
+    await openPicker(page, 'Léa')
+    await expect(choice(page, 'item')).toHaveText('Rien')
+    await expect(choice(page, 'shirt')).toHaveText('Ma couleur')
+    expect(serverOutfit(fake, lea.id)).toEqual(newer)
+  })
+
+  // Given a device holding data with no outfit anywhere, as written before outfits
   // When it joins, syncs and opens a picker
   // Then nobody gets an outfit, the document keeps every festival, person and attendance, and the
   // picker starts on the plain look (SC-007)
