@@ -131,3 +131,40 @@ test.describe('swatches (FR-015)', () => {
     await expect(shirtRow(page)).toHaveAttribute('data-value', '#DC2626')
   })
 })
+
+// 009 FR-005 (research R12): the People swatch and the picker's "Haut" row are one colour, seen from two places.
+test.describe('two places (FR-005)', () => {
+  const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
+  const line = (page: Page) => sheet(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+
+  async function openPeople(page: Page) {
+    await seed(page)
+    await page.goto('/')
+    await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+    await expect(sheet(page)).toBeVisible()
+  }
+
+  test('a swatch save moves the picker row and preview', async ({ page }) => {
+    await openPeople(page)
+    await line(page).getByRole('button', { name: 'Modifier' }).click()
+    await sheet(page).getByRole('radio', { name: 'Corail' }).check()
+    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await line(page).getByRole('button', { name: 'Personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    await expect(picker.locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Corail')
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-outfit', '#F32451|none')
+  })
+
+  test('a picker save moves the swatch of the open edit form', async ({ page }) => {
+    await openPeople(page)
+    await line(page).getByRole('button', { name: 'Modifier' }).click()
+    await expect(sheet(page).getByRole('radio', { name: 'Vert', exact: true })).toBeChecked()
+    await line(page).getByRole('button', { name: 'Personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    await picker.getByRole('radiogroup', { name: 'Haut' }).getByRole('radio', { name: 'Corail', exact: true }).click()
+    await picker.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(picker).toHaveCount(0)
+    await expect(sheet(page).getByRole('radio', { name: 'Corail' })).toBeChecked()
+    await expect(sheet(page).getByRole('radio', { name: 'Vert', exact: true })).not.toBeChecked()
+  })
+})

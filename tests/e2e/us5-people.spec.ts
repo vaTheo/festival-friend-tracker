@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { festivals, people, seed } from './fixtures'
+import { festivals, people, seed, seedData } from './fixtures'
 import { bars, storedData } from './helpers'
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
@@ -74,6 +74,40 @@ test.describe('Story 5: people screen', () => {
     const dot = bars(page, festivals.hellfest.id).first().locator('[data-testid="attendee-dot"][title="Samuel"]')
     await expect(dot).toHaveCSS('background-color', 'rgb(219, 39, 119)')
     await expect(page.locator('[data-testid="attendee-dot"][title="Sam"]')).toHaveCount(0)
+  })
+
+  test('the 20 swatches fit the screen, no horizontal scroll (FR-005)', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await openPeople(page)
+    const viewport = page.viewportSize()!
+    const swatches = sheet(page).getByRole('radio')
+    await expect(swatches).toHaveCount(20)
+    for (const one of await swatches.all()) {
+      const box = (await one.locator('xpath=..').boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    }
+    const scroll = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, inner: window.innerWidth }))
+    expect(scroll.width).toBeLessThanOrEqual(scroll.inner)
+  })
+
+  test('a swatch save on a topless person keeps the white dot and the topless outfit (US2-3)', async ({ page }) => {
+    const topless = {
+      ...seedData,
+      people: seedData.people.map((p) => (p.id === people.sam.id ? { ...p, outfit: { shirt: 'bare', item: 'none' } } : p)),
+    }
+    await seed(page, { data: topless })
+    await page.goto('/')
+    await openPeople(page)
+    await row(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
+    await sheet(page).getByRole('radio', { name: 'Corail' }).check()
+    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    const dot = row(page, 'Sam').locator('span[aria-hidden="true"].rounded-full').first()
+    await expect(dot).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    const sam = (await storedData(page)).people.find((p) => p.id === people.sam.id)
+    expect(sam?.color).toBe('#F32451')
+    expect(sam?.outfit?.shirt).toBe('bare')
   })
 
   test('deleting asks for confirmation, removes the dots and clears the identity', async ({ page }) => {

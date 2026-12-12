@@ -14,7 +14,8 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { dotColour } from '@/domain/outfit'
-import { COLOR_NAMES, isPaletteColor, PERSON_COLORS } from '@/domain/palette'
+import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
+import { freeColor, personFormDefaults } from '@/domain/people'
 import { makePersonFormSchema, type PersonFormValues } from '@/domain/schema'
 import type { Attendance, Outfit, Person } from '@/domain/types'
 import { cn } from '@/lib/utils'
@@ -34,12 +35,6 @@ interface PeopleScreenProps {
   onSaveOutfit(personId: string, outfit: Outfit): boolean
 }
 
-/** First palette colour nobody uses yet, so new people get distinct dots. */
-function freeColor(people: readonly Pick<Person, 'color'>[]): string {
-  const used = new Set(people.map((p) => p.color.toUpperCase()))
-  return PERSON_COLORS.find((c) => !used.has(c)) ?? PERSON_COLORS[0]
-}
-
 function deleteMessage(name: string, count: number): string {
   if (count === 0) return `${name} ne vient à aucun festival.`
   if (count === 1) return `${name} vient à 1 festival ; son point disparaîtra du calendrier.`
@@ -53,14 +48,11 @@ interface PersonFormProps {
   onCancel(): void
 }
 
-/** "Nom" and the 12 colour swatches; "Ce nom existe déjà" under the name. */
+/** "Nom" and the 20 colour swatches; "Ce nom existe déjà" under the name. */
 function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
-  const emptyValues = (): PersonFormValues => ({ name: '', color: freeColor(people) })
   const form = useForm<PersonFormValues>({
     resolver: zodResolver(makePersonFormSchema(people, editing?.id)),
-    defaultValues: editing
-      ? { name: editing.name, color: isPaletteColor(editing.color) ? editing.color.toUpperCase() : '' }
-      : emptyValues(),
+    defaultValues: personFormDefaults(people, editing),
   })
 
   return (
@@ -191,8 +183,9 @@ export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete
       )}
 
       <PersonForm
-        // A fresh form when switching between adding and editing someone.
-        key={editing?.id ?? 'new'}
+        // A fresh form when switching person, and when the colour changes under it (picker save, pull)
+        // so it never writes an old colour back (009 R12).
+        key={`${editing?.id ?? 'new'}:${editing?.color ?? ''}`}
         people={people}
         editing={editing}
         onSubmit={(values) => {

@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
-import type { AppData, Festival } from '@/domain/types'
+import { freeColor, personFormDefaults } from '@/domain/people'
+import type { AppData, Festival, Person } from '@/domain/types'
 import {
   addPerson,
   createAppStore,
@@ -199,5 +200,39 @@ describe('store people actions', () => {
       result.current.deletePerson('p1')
     })
     expect(result.current.data.people.map((p) => p.name)).toEqual(['Lou', 'Sam'])
+  })
+})
+
+describe('freeColor (009 FR-005)', () => {
+  const using = (...colors: string[]) => colors.map((color) => ({ color }))
+
+  test('the first colour nobody uses, in palette order', () => {
+    expect(freeColor([])).toBe(PERSON_COLORS[0])
+    expect(freeColor(using('#DC2626', '#ea580c'))).toBe(PERSON_COLORS[2])
+  })
+
+  test('reaches the 20th colour, then wraps to the first when all 20 are used', () => {
+    expect(freeColor(using(...PERSON_COLORS.slice(0, 19)))).toBe(PERSON_COLORS[19])
+    expect(freeColor(using(...PERSON_COLORS))).toBe(PERSON_COLORS[0])
+  })
+})
+
+describe('personFormDefaults (009 FR-005)', () => {
+  const lea: Person = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }
+
+  test('editing: name and colour of the person, whatever the outfit', () => {
+    expect(personFormDefaults([], lea)).toEqual({ name: 'Léa', color: '#16A34A' })
+    expect(personFormDefaults([], { ...lea, color: '#f32451', outfit: { shirt: 'bare', item: 'none' } })).toEqual({
+      name: 'Léa',
+      color: '#F32451',
+    })
+  })
+
+  test('a colour outside the palette selects no swatch', () => {
+    expect(personFormDefaults([], { ...lea, color: '#123456' }).color).toBe('')
+  })
+
+  test('adding: empty name and the first free colour', () => {
+    expect(personFormDefaults([lea])).toEqual({ name: '', color: PERSON_COLORS[0] })
   })
 })
