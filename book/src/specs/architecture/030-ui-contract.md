@@ -17,7 +17,7 @@ adds the code screen and the sync indicator, only in a configured build (see "Sy
 - **Festival bar** (`festival-bar`, `data-festival-id`): line 1 the name, line 2 the dots (`attendee-dot`, `title` = person name) and "+N".
 - **Festival panel**: shadcn Sheet, from the right at 640 px and wider, from the bottom below. Read mode with the name and "Modifier" side by side in the header, then form mode for add and edit.
 - **Qui vient**: the card lists the people coming with a "Choisir" button; it opens the attendee picker (`attendee-picker`, one tick box per person named after them) with "Enregistrer" and "Annuler". The form has the same picker; on add the chosen identity is pre-ticked. No people yet: "Aucune personne pour l’instant" and "Gérer les personnes".
-- **People screen**: Sheet with the list of people and a 12-swatch colour palette.
+- **People screen**: Sheet with the list of people and a 20-swatch colour palette (a swatch sets the dot and the shirt colour).
 - **Messages**: storage errors in a banner at the top (`role="alert"`).
 
 ## Outfit additions (feature 007)
@@ -25,7 +25,7 @@ adds the code screen and the sync indicator, only in a configured build (see "Sy
 Delta: [007 contracts/ui.md](../../../../specs/007-character-outfits/contracts/ui.md), merged into the base contract. No existing label changed.
 
 - **Entry points**: a "Personnage" button on each People line, "Mon personnage" in the identity menu, and, while the chosen identity has no saved outfit, the invitation "Habille ton personnage" (`outfit-invite`: header chip and a link on that person's People line). Saving, even the plain look, ends it.
-- **Picker** (`outfit-picker`, title "Personnage de <nom>"): a live preview (`outfit-preview`, drawn by the warm card engine) and two wrap-around rows, "Haut" (Ma couleur, the 12 colours, Torse nu) and "Accessoire" (Rien, then the 17 items), each with "<Label> : précédent" / "<Label> : suivant". Footer "Au hasard", "Annuler", "Enregistrer". Centred two-column dialog from 640 px, full screen below; controls at least 44 px; keyboard and announcements (`outfit-announce`) per the contract. Without WebGL the preview shows the item's description in words.
+- **Picker** (`outfit-picker`, title "Personnage de <nom>"): a live preview (`outfit-preview`, drawn by the warm card engine) and two wrap-around rows, "Haut" (the 20 colours then Torse nu, with an `outfit-dot` and a `shirt-swatches` radiogroup) and "Accessoire" (Rien, then the 17 items), each with "<Label> : précédent" / "<Label> : suivant". Footer "Au hasard", "Annuler", "Enregistrer". Centred two-column dialog from 640 px, full screen below; controls at least 44 px; keyboard and announcements (`outfit-announce`) per the contract. Without WebGL the preview shows the item's description in words.
 - **Stages**: `scene-stage` and `card-stage` carry `data-outfits` (`<personId>=<look key>` per drawn character), so tests read what each character wears.
 
 ## Sync additions (feature 004, configured build only)
@@ -49,8 +49,8 @@ The look itself is described in [Design System](040-design-system.md). What test
 - **Header**: `header-mandala` (`aria-hidden` SVG, hidden below 700 px); dusk background with a
   separate sunset strip, so the header's computed background stays dusk.
 - **Day cells**: today's chip carries `data-today="true"`; the phone selection keeps `range-start`.
-- **Festival bar**: `data-bar-from`, `data-bar-to`, `data-bar-text` (hex from `barColors`); dots keep
-  the exact person colour with a sand ring.
+- **Festival bar**: `data-bar-from`, `data-bar-to`, `data-bar-text` (hex from `barColors`); dots show the dot colour (feature 009: the person colour, white while topless)
+  with a sand ring, plus an ink border when the colour is light.
 - **Focus**: a 2 px magenta ring (`rgb(181, 23, 158)`) on every focusable element, festival bars
   included.
 - **Scenes** (every width since 006 T129): `scene-overlay` root, always present, with `data-scene-state`

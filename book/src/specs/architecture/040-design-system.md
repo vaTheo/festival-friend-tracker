@@ -57,7 +57,8 @@ values and the mock-up port map: [research.md](../../../../specs/003-golden-hour
   `fnv1a(festivalId) % 10`, so a festival keeps its colours on every load and in every tab.
 - Each pair stores its text colour (ink, or white on the two darkest pairs), unit-tested against
   `pickText` so the table and the contrast rule cannot drift.
-- Attendee dots keep the exact person colour inside a 2 px sand ring. Person colours appear only on
+- Attendee dots show the person colour (white while topless, feature 009) inside a 2 px sand ring;
+  a dot under 3:1 on white adds a 1 px ink border (`DOT_EDGE`). Person colours appear only on
   dots and on the attendee characters of the scenes.
 - `data-bar-from`, `data-bar-to` and `data-bar-text` expose the colours to contrast tests.
 

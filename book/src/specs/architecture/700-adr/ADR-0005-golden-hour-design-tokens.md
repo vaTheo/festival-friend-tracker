@@ -62,8 +62,8 @@ shape how the look is stored:
   ink text, `--fc-classic-primary` magenta with sand foreground for focus outlines). Never a
   `.fc-*` selector. The theme CSS is unlayered, so hook classes that fight it carry Tailwind's
   `!` suffix.
-- **Person colours only where they stand for a person.** Attendee dots show the exact
-  `Person.color`; the only other place a person colour appears is the scene character of an
+- **Person colours only where they stand for a person.** Attendee dots show the dot colour
+  (`Person.color`, white while topless, [ADR-0011](ADR-0011-shirt-colour-is-dot-colour.md)); the only other place a person colour appears is the scene character of an
   attendee. Bar pairs and decorative outfits come from separate palettes, and every
   `SCENE_OUTFITS` entry stays at least 60 RGB apart from every person colour (FR-019, `tests/unit/contrast.test.ts`).
 - **Generated components edited only where tokens cannot reach.** The edits to

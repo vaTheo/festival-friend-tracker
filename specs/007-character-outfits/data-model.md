@@ -1,5 +1,7 @@
 # Data model: Character outfits (feature 007)
 
+> Amended by 009 (`specs/009-shirt-dot-colour/contracts/`): `shirt` is `own` or `bare` when written; a palette hex is a legacy read (becomes `Person.color`); the picker row is the 20 colours then "Torse nu"; dots follow the shirt colour. See 009 `data-model.md`.
+
 Stored data changes by one optional field on `Person`. The resolved outfit, the look key, the
 invitation and the picker draft are derived or held in memory, never stored. A person without `outfit`
 is a plain character (D81, FR-012): nothing is derived from a seed any more.
@@ -17,7 +19,7 @@ is a plain character (D81, FR-012): nothing is derived from a seed any more.
 
 | Field | Type | Rule |
 |---|---|---|
-| `shirt` | string | `'own'` ("Ma couleur", follows `Person.color`), `'bare'` ("Torse nu"), or one of the 12 `PERSON_COLORS` hex values. Non-string on read → `'own'`. |
+| `shirt` | string | `'own'` (worn in `Person.color`; 009: "Ma couleur" removed), `'bare'` ("Torse nu"), or a palette hex (legacy, read as `Person.color` by 009). Non-string on read → `'own'`. |
 | `item` | string | one item key of the catalogue below, or `'none'` ("Rien"). Non-string on read → `'none'`. |
 | unknown key | string | written by a newer app: kept as is if a string ≤ 40 chars, at most 16 extra keys; otherwise dropped |
 
@@ -53,7 +55,7 @@ knows the body place its anchor hangs on.
 | `flamingo-ring` | waist | Bouée flamant rose | head bob; kept level; floats on water |
 | `glow-bracelets` | wrists | Bracelets fluo | glow in "after" |
 
-Shirt choices, in arrow order: "Ma couleur", the 12 `COLOR_NAMES` (Rouge … Ardoise) in palette order,
+Shirt choices, in arrow order (009): the 20 `COLOR_NAMES` (Rouge … Noir) in palette order,
 "Torse nu".
 
 ## Derived (never stored)
@@ -77,7 +79,7 @@ for topless, and `item` is a known item key or `'none'` (unknown → `'none'`). 
 draft's raw values in the same order (contracts/ui.md).
 
 ### Cast member (changed)
-`{ personId, colour, name, look }`. `colour` stays `Person.color` (dots, bars, bubbles, FR-013).
+`{ personId, colour, name, look }`. `colour` stays `Person.color` (009: dots follow the shirt colour, white while topless).
 
 ### Character (engine, per frame)
 - `wear`: the resolved item and its place (read-only, for scenes).
@@ -107,7 +109,7 @@ nothing stored. It disappears as soon as an outfit for "me" exists, whichever de
 | `item` a string > 40 | `'none'` |
 | extra key, string ≤ 40, ≤ 16 extras | kept |
 | extra key otherwise | dropped |
-| shirt a hex outside the palette | kept; displayed "Ma couleur" (person colour) |
+| shirt a hex outside the palette | kept; displayed as the person colour (009) |
 
 An outfit never makes a person invalid, never triggers a document backup, never makes a pulled
 person be skipped.
