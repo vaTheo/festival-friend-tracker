@@ -14,6 +14,7 @@ import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@
 import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
 import { actOf } from '@/features/scenes/scenarios/dance-circle/acts'
 import { landmarks } from '@/features/scenes/scenarios/dance-circle/layout'
+import { overBars } from './outfit-checks'
 
 // 006 T107: Le cercle ported from the spike (spike/scenarios/dance-circle.ts). The spike's page
 // checks (tests/scenes.spec.ts, swim/check.ts) run here on the scene graph, without a renderer:
@@ -30,8 +31,6 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   // Phone card: a tall stage whose world width is below the booth layout's needs, though "medium".
   card: { width: 343, height: 220, freeHeight: 160 },
 }
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 
 function castOf(n: number): CastMember[] {
   // More than 12 people: colours repeat (R4), ids never do.
@@ -134,8 +133,7 @@ function problems(d: Direct, time: number, tag: string, feet = true): string[] {
     const { x, z } = c.root.position
     if (feet && (x < b.left - 0.05 || x > b.right + 0.05)) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (feet && (z < b.back - 0.1 || z > b.front + 0.1)) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
 }

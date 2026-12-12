@@ -14,6 +14,7 @@ import { ambianceStage } from './ambiances'
 import { makeBounds } from './bounds'
 import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
+import { dress } from './dress'
 import { disposeFarewell, poseFarewells, runningChained, type Farewell } from './farewells'
 import { characterTarget, type PickTarget } from './picking'
 import { flat } from './props'
@@ -55,6 +56,8 @@ interface LivingStageInput {
   cast: readonly CastMember[]
   /** The renderer has WEBGL_multi_draw (`hasMultiDraw`): the cast is one batch; otherwise 003 instancing. */
   multiDraw?: boolean
+  /** Outfit items stand still in their neutral pose (the picker preview under reduced motion, 007). */
+  still?: boolean
 }
 
 /** What a stage plays now, as its overlay marker mirrors it (contracts/ui.md, R20). */
@@ -163,6 +166,7 @@ class Living implements LivingStage {
   private ambiance: Ambiance
   private readonly castHere: boolean
   private readonly multiDraw: boolean
+  private readonly stillItems: boolean
   private cast: CastMember[]
   /** Everyone of the cast and of the running changes, by person id: leavers are built from it. */
   private members = new Map<string, CastMember>()
@@ -196,6 +200,7 @@ class Living implements LivingStage {
     this.ambiance = input.ambiance
     this.castHere = input.castHere
     this.multiDraw = input.multiDraw === true
+    this.stillItems = input.still === true
     this.cast = input.cast.slice()
     const { kind, water } = input.scenario.background
     this.background = createBackground(this.backgroundRoot, kind, STAGE_SKIES[kind], SUN_X)
@@ -308,6 +313,11 @@ class Living implements LivingStage {
     }
     if (this.accentRoot.parent === this.live) for (const accent of this.accents) accent.update(time)
     this.live.updateMatrixWorld()
+    // Outfit items after the scene's pose, on current matrices; `dress` leaves theirs current (007 R9).
+    if (this.stage) {
+      const ctx = { time, bounds: this.bounds, water: this.water !== null, still: this.stillItems }
+      for (const character of this.made) dress(character, ctx)
+    }
     this.syncInstances()
   }
 
@@ -453,7 +463,7 @@ class Living implements LivingStage {
     const index = leaver
       ? (target.change?.previous.indexOf(person.personId) ?? -1)
       : target.cast.findIndex((m) => m.personId === person.personId)
-    const character = createCharacter(person, index, options)
+    const character = createCharacter(person, index, options, this.ambiance === 'after')
     if (leaver) target.leavers.push(character)
     // A farewell copy's cast is posed by its scene but never drawn: kept out of the graph and batch.
     if (target.leaversOnly && !leaver) return character

@@ -13,6 +13,7 @@ import type { Rng } from '@/domain/seed'
 import type { WidthClass } from '@/domain/stage-layout'
 import type { BackgroundKind } from './background'
 import type { Accessory, G, mesh, stretch, toon } from './characters'
+import type { WornItem } from './outfits'
 import type { flat } from './props'
 
 /** Scene time (s) at which the still picture and frozen accents are posed. */
@@ -30,6 +31,24 @@ export type Side = 'L' | 'R'
 export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
 /** The other hand. */
 export const otherSide = (side: Side): Side => (side === 'L' ? 'R' : 'L')
+
+/** A scene moment an outfit item can join (007 research R16): drum circle, solo, conga lead, chat. */
+export type ItemMoment = 'music' | 'solo' | 'lead' | 'quiet'
+
+/** Where a hand item is this frame: one hand, both hands, or set aside on the body. */
+export type HandPlace = Side | 'both' | 'socket'
+
+/** What the scene said about the outfit this frame; `rest()` clears it (poses stay pure in time). */
+export interface DressState {
+  /** Hands used by the scene (busyHands, clap, reach); grip props are read by `dress` itself. */
+  L: boolean
+  R: boolean
+  /** Both hands busy, character still: the totem stands planted beside it. */
+  plant: boolean
+  /** The moment the item plays, and the hand place it was posed for. */
+  moment: ItemMoment | null
+  momentHand: HandPlace | null
+}
 
 /**
  * World-unit layout of a stage. x: left (-) to right (+) on screen. y: up, ground at 0. z: depth,
@@ -87,6 +106,10 @@ export interface Character {
   readonly legL: THREE.Group
   readonly legR: THREE.Group
   readonly shadow: THREE.Mesh
+  /** The worn outfit item (key, place, copies), or null: "Rien" or no outfit (007). Read-only for scenes. */
+  readonly wear: WornItem | null
+  /** This frame's busy hands and item moment, read by the engine's `dress` pass. */
+  readonly dressing: Readonly<DressState>
 
   /** Neutral standing pose; resets root y, pitch, roll, visibility, shadow and parts (not x, z, yaw). */
   rest(): this
@@ -126,6 +149,16 @@ export interface Character {
   hold<T extends THREE.Object3D>(object: T, side?: Side): T
   handWorld(side: Side, out: THREE.Vector3): THREE.Vector3
   headWorld(out: THREE.Vector3): THREE.Vector3
+  /**
+   * This frame the scene uses `side` (default both) without a prop in that grip: a hand item moves to
+   * the free hand or its socket (FR-011). `plant`: a still, seated act; the totem stands beside it.
+   */
+  busyHands(side?: Side | 'both', options?: { plant?: boolean }): this
+  /**
+   * The worn item joins `kind` this frame (true: the engine posed the arms, the scene skips its own
+   * arm pose); false when the item has no such move or its hands are taken.
+   */
+  itemMoment(kind: ItemMoment, time: number): boolean
 }
 
 export interface CharacterOptions {

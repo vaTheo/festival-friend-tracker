@@ -22,8 +22,9 @@ import {
 import type { CastMember } from '@/domain/scene-people'
 import { fnv1a, mulberry32, pick } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import { momentHand, poseMoment } from './dress'
 import { wear } from './outfits'
-import type { Character, CharacterOptions, Side } from './scenario'
+import type { Character, CharacterOptions, DressState, Side } from './scenario'
 
 /** Head or body extra. */
 export type Accessory = 'none' | 'crown' | 'bandana' | 'hat' | 'fringe'
@@ -366,8 +367,9 @@ function wrapAngle(a: number): number {
  * A scene character for `person` (006, spike shared/character.ts): world-unit root, named parts,
  * absolute pose helpers. Looks are seeded by person id only, so a friend looks the same in every
  * scene and two friends in one shirt colour still differ (R4); the shirt is the person's colour.
+ * `glow`: the stage is in the "after" ambiance, glowing items are drawn unlit (007 FR-010).
  */
-export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}): Character {
+export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}, glow = false): Character {
   const { outfit } = options
   // A chosen outfit replaces the seeded accessory (FR-012; the accessories themselves go in T145).
   const accessory = outfit ? 'none' : (options.accessory ?? pick(mulberry32(fnv1a(`person:${person.personId}:accessory`)), ACCESSORIES))
@@ -384,7 +386,8 @@ export function createCharacter(person: CastMember, index: number, options: Char
   grips.R.position.set(0, -0.2, 0)
   c.armL.add(grips.L)
   c.armR.add(grips.R)
-  if (outfit) wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, outfit.item)
+  const worn = outfit ? wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, outfit.item, glow) : null
+  const dressing: DressState = { L: false, R: false, plant: false, moment: null, momentHand: null }
 
   const self: Character = {
     id: person.personId,
@@ -398,6 +401,8 @@ export function createCharacter(person: CastMember, index: number, options: Char
     legL: c.legL,
     legR: c.legR,
     shadow: c.shadow,
+    wear: worn,
+    dressing,
     rest() {
       c.root.position.y = 0
       c.root.rotation.x = 0
@@ -415,6 +420,11 @@ export function createCharacter(person: CastMember, index: number, options: Char
       c.shadow.position.set(0, 0.004, 0)
       c.shadow.scale.set(0.24, 0.16, 1)
       c.shadow.visible = true
+      dressing.L = false
+      dressing.R = false
+      dressing.plant = false
+      dressing.moment = null
+      dressing.momentHand = null
       return self
     },
     place(x, z) {
@@ -487,12 +497,12 @@ export function createCharacter(person: CastMember, index: number, options: Char
       c.armR.rotation.x = -1.25
       c.armL.rotation.z = -ARM_REST + 0.85 * closed
       c.armR.rotation.z = ARM_REST - 0.85 * closed
-      return self
+      return self.busyHands()
     },
     reach(side, amount = 1) {
       armOf(c, side).rotation.x = (-Math.PI / 2) * amount
       armOf(c, side).rotation.z = outward(side) * 0.05
-      return self
+      return self.busyHands(side)
     },
     armsOut(amount = 1) {
       const a = ARM_REST + amount * (Math.PI / 2 - ARM_REST)
@@ -545,6 +555,20 @@ export function createCharacter(person: CastMember, index: number, options: Char
     },
     headWorld(target) {
       return c.head.getWorldPosition(target)
+    },
+    busyHands(side = 'both', options = {}) {
+      if (side !== 'R') dressing.L = true
+      if (side !== 'L') dressing.R = true
+      if (options.plant) dressing.plant = true
+      return self
+    },
+    itemMoment(kind, time) {
+      const hand = worn ? momentHand(self, worn, kind) : null
+      if (!hand) return false
+      dressing.moment = kind
+      dressing.momentHand = hand
+      poseMoment(self, kind, hand, time)
+      return true
     },
   }
   return self.rest()

@@ -162,11 +162,14 @@ export interface RiverWater {
   dispose(): void
 }
 
+/** World height of the lagoon's surface (the flamingo ring floats on it, 007 R14). */
+export const WATER_Y = 0.015
+
 /** The lagoon: a ground shape lifted just above the sand, owned by its stage. */
 export function riverWater(): RiverWater {
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), waterMaterial())
   mesh.rotation.x = -Math.PI / 2
-  mesh.position.y = 0.015
+  mesh.position.y = WATER_Y
   return {
     mesh,
     layout(frame, far, sunX) {

@@ -1,7 +1,7 @@
 // Outfit items on the chibis (feature 007, research R9-R11): each rigid piece is ONE shared geometry
 // of a few primitives painted per vertex (fixed colours, so every wearer shares it and batches into
 // the same slot kind). A copy hangs on the body part of its place, so every pose moves it for free;
-// hand items get a held copy per grip and a socket copy on the body, `dress` (T144) picks one.
+// hand items get a held copy per grip and a socket copy on the body, `dress` (dress.ts) picks one.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { OUTFIT_ITEM_COLOURS as C } from '@/domain/golden-hour'
@@ -141,8 +141,12 @@ const KALEIDO_GLASSES = merged([
 
 // Raised over the crowd: the topper clears the head when the hand hangs at the hip.
 const TOTEM_TOP = 0.72
+const TOTEM_POLE = 0.82
+const TOTEM_MID = 0.31
+/** How far the totem's foot hangs under the palm: a planted totem stands on it (`dress`). */
+export const TOTEM_FOOT = TOTEM_POLE / 2 - TOTEM_MID
 const TOTEM = merged([
-  piece(CYL, C.wood, [0, 0.31, 0.08], [0.014, 0.82, 0.014]),
+  piece(CYL, C.wood, [0, TOTEM_MID, 0.08], [0.014, TOTEM_POLE, 0.014]),
   piece(CYL, C.sun, [0, TOTEM_TOP, 0.08], [0.085, 0.02, 0.085], FLAT),
   piece(ring(0.085, 0.012), C.pink, [0, TOTEM_TOP, 0.08]),
   piece(BALL, C.violet, [0, TOTEM_TOP, 0.094], [0.03, 0.03, 0.012]),
@@ -316,10 +320,17 @@ export interface OutfitMounts {
   grips: { L: THREE.Object3D; R: THREE.Object3D }
 }
 
+/** One copy of the worn item; `home` is its place on its mount, which `dress` returns to every frame. */
+export interface ItemCopy {
+  role: CopyRole
+  node: THREE.Mesh
+  home: { readonly position: THREE.Vector3; readonly quaternion: THREE.Quaternion }
+}
+
 export interface WornItem extends ItemDef {
   key: ItemKey
   /** In table order; hand items: held copies shown, socket and played copies hidden until `dress` says. */
-  copies: readonly { role: CopyRole; node: THREE.Mesh }[]
+  copies: readonly ItemCopy[]
 }
 
 function mountOf(m: OutfitMounts, mount: Mount): THREE.Object3D {
@@ -353,7 +364,7 @@ export function wear(mounts: OutfitMounts, item: ItemKey | 'none', glow = false)
     node.visible = spec.role === 'worn' || spec.role === 'L' || (spec.role === 'R' && def.hands === 2)
     for (const p of rest) node.add(build(def.key, p, glow))
     mountOf(mounts, spec.mount).add(node)
-    return { role: spec.role, node }
+    return { role: spec.role, node, home: { position: node.position.clone(), quaternion: node.quaternion.clone() } }
   })
   return { ...def, copies }
 }

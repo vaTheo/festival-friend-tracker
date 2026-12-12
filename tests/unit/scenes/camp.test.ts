@@ -14,6 +14,7 @@ import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@
 import { camp } from '@/features/scenes/scenarios/camp'
 import { landmarks } from '@/features/scenes/scenarios/camp/layout'
 import { base, castPlan } from '@/features/scenes/scenarios/camp/reactions'
+import { overBars } from './outfit-checks'
 
 // 006 T113: Le camp ported from the spike (spike/scenarios/camp.ts). The spike's page checks run
 // here on the scene graph, without a renderer: one character per person, inside the stage and under
@@ -29,8 +30,6 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   wide: { width: 1190, ...HEIGHT },
   card: { width: 343, height: 220, freeHeight: 160 },
 }
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 /** The lost friend hides behind the tent at the back on a one-day stage: feet may go that deep. */
 const DEEPEST = -2.0
 
@@ -79,7 +78,9 @@ function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChan
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, options)
+      // Plain characters (FR-012): the seeded 006 top hat rises into the bar band the box check now
+      // sees (research R15); T145 removes the seeded accessories and this override with them.
+      const c = createCharacter(person, index, { accessory: 'none', ...options })
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)
@@ -145,8 +146,6 @@ function shown(c: Character, name: string): boolean {
   return found
 }
 
-const head = new THREE.Vector3()
-
 /** Problems of the current pose: feet off stage or off the rows, a head top in the bars band. `walking(i)`: feet allowed off stage (a newcomer walking in). */
 function problems(d: Direct, time: number, tag: string, walking: (i: number) => boolean = () => false): string[] {
   const found: string[] = []
@@ -156,8 +155,7 @@ function problems(d: Direct, time: number, tag: string, walking: (i: number) => 
     const feet = !walking(i)
     if (feet && (x < b.left - 0.05 || x > b.right + 0.05)) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (feet && (z < DEEPEST || z > b.front + 0.1)) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   for (const m of d.root.children) {
     if (!m.name.startsWith('mark-') || !m.visible) continue

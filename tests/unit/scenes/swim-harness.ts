@@ -13,6 +13,7 @@ import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engin
 import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { swim } from '@/features/scenes/scenarios/swim'
+import { overBars } from './outfit-checks'
 
 const HEIGHT = { height: 150, freeHeight: 95 }
 export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
@@ -23,8 +24,6 @@ export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', Stage
   card: { width: 343, height: 220, freeHeight: 160 },
 }
 export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 /** Longest act loop (two people: 24 s) and a bit. */
 export const LOOP = 25
 
@@ -74,7 +73,9 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, options)
+      // Plain characters (FR-012): the seeded 006 top hat rises into the bar band the box check now
+      // sees (research R15); T145 removes the seeded accessories and this override with them.
+      const c = createCharacter(person, index, { accessory: 'none', ...options })
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)
@@ -119,8 +120,6 @@ export function spots(characters: readonly Character[]) {
   return characters.map((c) => ({ x: c.root.position.x, y: c.root.position.y, z: c.root.position.z, yaw: c.root.rotation.y, pitch: c.root.rotation.x, visible: c.root.visible }))
 }
 
-const head = new THREE.Vector3()
-
 /** Seen on the stage: visible and not past a side edge (half a character over it is out of view). */
 export function inView(c: Character, b: Bounds): boolean {
   return c.root.visible && Math.abs(c.root.position.x) < b.width / 2 + 0.1
@@ -135,8 +134,7 @@ export function problems(d: Direct, time: number, tag: string, feet = true): str
     const { x, z } = c.root.position
     if (feet && (x < b.left - 0.05 || x > b.right + 0.05)) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (feet && (z < b.back - 0.1 || z > 1.5)) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
 }

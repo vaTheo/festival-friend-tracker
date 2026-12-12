@@ -13,6 +13,7 @@ import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { games } from '@/features/scenes/scenarios/games'
 import { gameOf, layout } from '@/features/scenes/scenarios/games/layout'
+import { overBars } from './outfit-checks'
 
 // 006 T114: La récré ported from the spike (spike/scenarios/games.ts). The spike's page checks run
 // here on the scene graph, without a renderer: one character per person, inside the stage and under
@@ -28,8 +29,6 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   wide: { width: 1190, ...HEIGHT },
   card: { width: 343, height: 220, freeHeight: 160 },
 }
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 /** Longest loop of the games (soleil + walk + limbo + walk on a wide stage, 12 people) is under 80 s. */
 const LOOP = 80
 
@@ -117,8 +116,6 @@ function spots(characters: readonly Character[]) {
   return characters.map((c) => ({ x: c.root.position.x, y: c.root.position.y, z: c.root.position.z, yaw: c.root.rotation.y, visible: c.root.visible }))
 }
 
-const head = new THREE.Vector3()
-
 /** Problems of the current pose: feet off stage or off the rows, a head top in the bars band (`skip`: a newcomer walking in). */
 function problems(d: Direct, time: number, tag: string, skip?: string): string[] {
   const found: string[] = []
@@ -128,8 +125,7 @@ function problems(d: Direct, time: number, tag: string, skip?: string): string[]
     const { x, z } = c.root.position
     if (x < b.left - 0.05 || x > b.right + 0.05) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (z < b.back - 0.15 || z > b.front + 0.1) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
 }

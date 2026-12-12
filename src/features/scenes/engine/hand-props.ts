@@ -48,6 +48,8 @@ type HandProp = keyof typeof HAND
 export function handProp(kind: HandProp, colour: string): THREE.Mesh {
   const m = new THREE.Mesh(HAND[kind], toon(colour))
   m.name = `prop-${kind}`
+  // A scene pack worn on the body hides the outfit's back item (007 research R13).
+  if (kind === 'backpack') m.userData.slot = 'back'
   return m
 }
 export const ball = (colour: string) => handProp('ball', colour)

@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { SAND, TERRACOTTA } from '@/domain/golden-hour'
+import type { ResolvedOutfit } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { FAREWELL_S } from '@/domain/scene-people'
+import { WATER_Y } from '@/features/scenes/engine/background'
+import * as characters from '@/features/scenes/engine/characters'
 import { createLivingStage, CLICK_KEEP_S, COMPILE_CAP_MS, type StageCompiler } from '@/features/scenes/engine/living-stage'
 import type { Accent, Character, Click, DecorContext, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { MAX_ACCENTS, STILL_TIME } from '@/features/scenes/engine/scenario'
@@ -29,7 +32,24 @@ interface Log {
   made: Character[]
 }
 
-function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus' | 'river'; accents?: number; wrongCount?: boolean } = {}) {
+// The real createCharacter, watched: the stage tells it whether its ambiance makes items glow (007 T144).
+vi.mock('@/features/scenes/engine/characters', async (original) => {
+  const real = await original<typeof import('@/features/scenes/engine/characters')>()
+  return { ...real, createCharacter: vi.fn(real.createCharacter) }
+})
+
+interface FakeOptions {
+  water?: boolean
+  kind?: 'dancefloor' | 'circus' | 'river'
+  accents?: number
+  wrongCount?: boolean
+  /** Worn by every character the scene makes (007). */
+  outfit?: ResolvedOutfit
+  /** Runs in the scene's update, after its own pose, with this build's characters (leavers last). */
+  onUpdate?: (built: readonly Character[], time: number) => void
+}
+
+function fakeScenario(options: FakeOptions = {}) {
   const log: Log = { backdrops: [], accents: [], builds: [], updates: [], accentTimes: [], leavers: [], made: [] }
   const scenario: Scenario = {
     key: 'dance-circle',
@@ -56,14 +76,16 @@ function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus'
     ambianceSpots: (b) => ({ ground: { x0: b.left, x1: b.right, back: -0.8, front: 0.6 }, pile: { x: 0, z: 0 } }),
     build(ctx): Stage {
       log.builds.push(ctx)
-      const characters = ctx.cast.map((person, i) => ctx.makeCharacter(person).place(i, 0))
-      const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true }))
+      const outfit = options.outfit ? { outfit: options.outfit } : {}
+      const characters = ctx.cast.map((person, i) => ctx.makeCharacter(person, outfit).place(i, 0))
+      const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { ...outfit, leaver: true }))
       log.leavers = leavers
       log.made.push(...characters, ...leavers)
       return {
         characters: options.wrongCount ? characters.slice(1) : characters,
         update(time, clicks) {
           log.updates.push({ time, clicks: [...clicks] })
+          options.onUpdate?.([...characters, ...leavers], time)
         },
       }
     },
@@ -71,7 +93,7 @@ function fakeScenario(options: { water?: boolean; kind?: 'dancefloor' | 'circus'
   return { scenario, log }
 }
 
-function stage(cast: readonly CastMember[] = [ANNA, BEN], extra: Parameters<typeof fakeScenario>[0] = {}, castHere = true, multiDraw?: boolean) {
+function stage(cast: readonly CastMember[] = [ANNA, BEN], extra: FakeOptions = {}, castHere = true, multiDraw?: boolean) {
   const { scenario, log } = fakeScenario(extra)
   const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere, cast, multiDraw })
   living.layout(SIZE)
@@ -575,5 +597,84 @@ describe('status for the markers', () => {
     expect(living.status(5).reaction).toBe(ANNA.personId)
     expect(living.status(7).reaction).toBe(BEN.personId)
     expect(living.status(6 + CLICK_KEEP_S + 0.1).reaction).toBeNull()
+  })
+})
+
+// 007 T144 (research R9, R12-R16): the stage dresses every drawn character after the scene's update.
+describe('outfits (dress pass)', () => {
+  const TOTEM: ResolvedOutfit = { shirt: '#16A34A', item: 'totem' }
+  const RING: ResolvedOutfit = { shirt: '#16A34A', item: 'flamingo-ring' }
+
+  function roles(c: Character): string[] {
+    return (c.wear?.copies ?? []).filter(({ node }) => drawn(node, c.root)).map(({ role }) => role)
+  }
+
+  // Given a scene that marks both hands busy on odd seconds only
+  // When the stage poses an odd, then an even second
+  // Then the totem is in its socket, then back in the left hand: dress ran after the update
+  test('the item follows the busy hands the scene just set', () => {
+    const { living } = stage([ANNA, BEN], { outfit: TOTEM, onUpdate: (built, time) => built.forEach((c) => Math.floor(time) % 2 === 1 && c.busyHands()) })
+    living.pose(1)
+    expect(living.characters.map(roles)).toEqual([['socket'], ['socket']])
+    living.pose(2)
+    expect(living.characters.map(roles)).toEqual([['L'], ['L']])
+  })
+
+  // Given a leaver walking off during its farewell
+  // When the scene marks its hands busy
+  // Then the leaver is dressed too
+  test('leavers are dressed', () => {
+    const { living, log } = stage([ANNA, BEN], { outfit: TOTEM, onUpdate: (built) => built.forEach((c) => c.busyHands()) })
+    living.setCast([ANNA], 2)
+    living.pose(2.5)
+    expect(log.leavers).toHaveLength(1)
+    expect(roles(log.leavers[0])).toEqual(['socket'])
+  })
+
+  // Given ring wearers lying down
+  // When the stage poses them
+  // Then the ring's world matrix is level: dress ran before the instances were synced
+  test('dressed matrices are current when the stage syncs its draw', () => {
+    const { living } = stage([ANNA], { outfit: RING, onUpdate: (built) => built.forEach((c) => c.lieDown()) }, true, true)
+    living.pose(1)
+    const ring = living.characters[0].wear!.copies[0].node
+    expect(new THREE.Vector3(0, 1, 0).transformDirection(ring.matrixWorld).y).toBeGreaterThan(0.99)
+  })
+
+  // Given a stage with water and a swimmer chest-deep in it
+  // When the stage poses it
+  // Then its ring floats on the surface
+  test('a stage with water floats the ring', () => {
+    const { living } = stage([ANNA], { water: true, outfit: RING, onUpdate: (built) => built.forEach((c) => (c.root.position.y = -0.5)) })
+    living.pose(1)
+    expect(living.characters[0].wear!.copies[0].node.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(WATER_Y, 3)
+  })
+
+  // Given a stage in still mode (the picker preview under reduced motion)
+  // When it is posed at two times
+  // Then the items do not move
+  test('still mode: items stand still', () => {
+    const { scenario } = fakeScenario({ outfit: { shirt: '#16A34A', item: 'elf-hat' } })
+    const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere: true, cast: [ANNA], still: true })
+    living.layout(SIZE)
+    const tip = () => living.characters[0].root.getObjectByName('outfit-elf-hat-tip')!.rotation.z
+    living.pose(1)
+    const first = tip()
+    living.pose(1.7)
+    expect(tip()).toBe(first)
+  })
+
+  // Given a stage "during", then the same stage "after"
+  // When its characters are made
+  // Then only "after" asks for glowing items (LED ears, bracelets: FR-010)
+  test('the "after" ambiance makes the items glow', () => {
+    const made = vi.mocked(characters.createCharacter)
+    made.mockClear()
+    const { living } = stage([ANNA])
+    expect(made.mock.calls.map((call) => call[3])).toEqual([false])
+    made.mockClear()
+    living.setAmbiance('after')
+    expect(made.mock.calls.length).toBeGreaterThan(0)
+    expect(made.mock.calls.every((call) => call[3] === true)).toBe(true)
   })
 })
