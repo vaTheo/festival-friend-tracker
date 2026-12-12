@@ -12,6 +12,12 @@
 - The owner finds scenes choppy on a phone: "I don't like that in mobile there is low fps, we should increase the one on top to the fps like the one the mouse is over".
 - Asked which scene counts as "the one on top", the owner chose "The topmost scene fully visible" (over "the one nearest the middle of the screen" and "the last one tapped").
 
+### Session 2026-12-12 (owner answers to the plan's three calls, D95)
+
+- The small engine fix that makes a boosted scene wake up properly MAY apply to everyone (laptops included) if the full existing desktop tests and the hover unit tests show nothing breaks; if anything breaks, it applies on touch screens only. ("Make sure it does not break something but if not you can put it.")
+- The boosted scene is the topmost fully visible one every time, even if nobody comes on it (it then stays still), and at most one scene moves fast: no skipping to the next scene with friends. ("We need to have at most one scene moving fast, that must be the topmost everytime even if it's empty.")
+- Which panels block the boost: the owner did not follow the question; the session default applies (any open panel on top of the calendar blocks the boost for the scenes it covers; the owner may revisit).
+
 ### Session 2026-12-12 (session calls, the owner may revisit)
 
 - Touch screens only: on a laptop or desktop with a mouse, nothing changes (the scene under the pointer is still the smooth one).
