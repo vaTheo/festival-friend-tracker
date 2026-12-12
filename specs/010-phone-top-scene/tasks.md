@@ -19,7 +19,7 @@ description: "Task list for feature 010 phone top scene runs smooth"
 
 ## Phase 1: Setup
 
-- [ ] T190 {sonnet} Baseline in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2` (counts, failures, duration). Time the phone scene specs before any change: `npx playwright test tests/e2e/f6-click.spec.ts tests/e2e/f6-cast.spec.ts tests/e2e/f3-motion.spec.ts --project=phone --reporter=list` (research R13). Record whether `(any-pointer: coarse)` matches on the phone project and not on desktop (one `page.evaluate` in a scratch run, not committed). If it does not match on phone, or matches on desktop, stop and report to the lead before T195: the "at load" and "mouse only" checks depend on it.
+- [x] T190 {sonnet} Baseline in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2` (counts, failures, duration). Time the phone scene specs before any change: `npx playwright test tests/e2e/f6-click.spec.ts tests/e2e/f6-cast.spec.ts tests/e2e/f3-motion.spec.ts --project=phone --reporter=list` (research R13). Record whether `(any-pointer: coarse)` matches on the phone project and not on desktop (one `page.evaluate` in a scratch run, not committed). If it does not match on phone, or matches on desktop, stop and report to the lead before T195: the "at load" and "mouse only" checks depend on it.
 
 ---
 
@@ -102,3 +102,10 @@ Phase 6: captures (T203) and docs (T204) at once.
 ## Notes
 
 (Filled during implementation: baseline gates, phone spec times before and after, phone tests that use the mouse, benchmark result, verdict table.)
+
+### T190 baseline (main at ed344c8 + 010 docs, no code change; origin/main had not moved)
+
+- `npm run typecheck`: green. `npm run test`: 95 files, 2045 tests passed (37 s).
+- `npm run e2e -- --workers=2` (machine loaded by other agents, load average 8-12): 521 passed, 83 skipped, 38 failed, 39 min. A rerun of the 6 spec files holding the failures, alone: 162 passed, 9 failed, 43 skipped. The 9 left: f6-cast.spec.ts:88 and :106 (reduced motion, desktop and phone, the stages poll gives 0: same family as the known reduced-motion issue), f6-click.spec.ts:349 (phone reduced motion, known), f6-scenes.spec.ts:346 (desktop, "friends animate without hover"), f9-shirt-dot-scenes.spec.ts:106 phone games / living-festival / swim (7-8 s, look like load). The code is main's, so all 9 are pre-existing; compare against them after the changes. f2-participants:46 failed in the full run (known flaky).
+- Phone scene specs (f6-click, f6-cast, f3-motion, `--project=phone --workers=2`, 23 passed, 14 skipped, 1 failed): 1.8 min wall (106 s); slowest passing test 12.9 s, most 6-8 s; the failure is the known f6-click.spec.ts:349 reduced motion (30 s timeout).
+- `(any-pointer: coarse)`: phone project true (also `pointer: coarse` true, `hover: hover` false); desktop project false (`pointer: coarse` false, `hover: hover` true). The "at load" and "mouse only" checks hold.
