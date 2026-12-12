@@ -44,18 +44,16 @@ async function settledOnToday(page: Page, testInfo: TestInfo) {
 }
 
 const minRow = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 64 : 72)
-const maxRow = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 240 : 160)
 // FR-031: 4 week rows on desktop, 3 on phone.
-// Desktop at 1280×800 sits at the 160 px cap (4.09 weeks), hence the half-row tolerance where used.
+// Rows have no upper cap (bigger scenes on tall windows); only the lower limit changes the count.
 const targetWeeks = (testInfo: TestInfo) => (testInfo.project.name === 'phone' ? 3 : 4)
 
 async function expectFullPage(page: Page, testInfo: TestInfo) {
   const g = await grid(page)
   expect(Math.abs(g.gap)).toBeLessThanOrEqual(1)
   expect(g.rowHeight).toBeGreaterThanOrEqual(minRow(testInfo) - 1)
-  expect(g.rowHeight).toBeLessThanOrEqual(maxRow(testInfo) + 1)
-  // Between the limits, 4 weeks (3 on phone) fill the space; at a limit, the count follows.
-  if (g.rowHeight > minRow(testInfo) && g.rowHeight < maxRow(testInfo)) {
+  // Above the lower limit, 4 weeks (3 on phone) fill the space; at the limit, the count follows.
+  if (g.rowHeight > minRow(testInfo)) {
     expect(g.weeks).toBeCloseTo(targetWeeks(testInfo), 1)
   }
   await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeInViewport()
@@ -183,16 +181,17 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
 test.describe('Feature 002, Story 1 at 1920×1080', () => {
   test.use({ viewport: { width: 1920, height: 1080 } })
 
-  test('a tall window shows taller rows, capped, with no empty band', async ({ page }, testInfo) => {
+  test('a tall window shows 4 taller rows, with no empty band', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'phone', 'desktop size')
     // Given a 1920×1080 window
     // When the app opens
-    // Then the rows are taller than at 1280×800 (at most 160 px) and the grid touches the bottom
+    // Then 4 rows fill the space (about 230 px each, not 6 rows capped at 160 px) and the grid touches the bottom
     await seed(page)
     await page.goto('/')
     await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
     const g = await grid(page)
-    expect(g.rowHeight).toBeGreaterThan(120)
+    expect(g.rowHeight).toBeGreaterThan(200)
+    expect(g.weeks).toBeCloseTo(4, 1)
     await expectFullPage(page, testInfo)
   })
 })

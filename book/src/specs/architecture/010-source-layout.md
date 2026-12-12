@@ -11,7 +11,7 @@ React so unit tests run fast; the UI is grouped by feature.
   - `types.ts`: `Festival`, `Person`, `Attendance`, `AppData`, `DATA_VERSION`.
   - `schema.ts`: zod schemas shared by the forms and the stored document.
   - `dates.ts`: `YYYY-MM-DD` arithmetic through UTC midnight, French formatting.
-  - `rows.ts`: week row height from the space left under the header (72 px, 64 px on phone, to 160 px).
+  - `rows.ts`: week row height from the space left under the header: 4 weeks (3 on phone), at least 72 px (64 px on phone), no upper limit.
   - `palette.ts`: the 12 person colours. `id.ts`: UUIDs, also outside secure contexts.
   - `golden-hour.ts`: the Golden Hour colour constants, `CSS_TOKENS` (CSS token → hex, drift-tested against `index.css`) and the canvas-only palettes (`STAGE_SKIES` per background kind, water, outfits, skin, hair, pants, scene decor).
   - `contrast.ts`: WCAG `luminance`, `contrast` and `pickText` (ink, white or none on given stops).

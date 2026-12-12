@@ -13,7 +13,7 @@ adds the code screen and the sync indicator, only in a configured build (see "Sy
 
 - **Header**: title "Festivals entre amis", identity picker, "Aujourd'hui", "Ajouter un festival", "Personnes".
 - **Page**: exactly the window height; the calendar fills everything under the header and month label, with no empty band and no horizontal scroll at 375 px.
-- **Calendar** (`data-testid="calendar"`): Monday-first week rows 72 px (64 px on phone) to 160 px tall, about 5 visible, continuous vertical scroll, sticky month label (`calendar-month-label`), today highlighted.
+- **Calendar** (`data-testid="calendar"`): Monday-first week rows filling the space as 4 weeks (3 on phone), at least 72 px (64 px on phone) tall, continuous vertical scroll, sticky month label (`calendar-month-label`), today highlighted.
 - **Festival bar** (`festival-bar`, `data-festival-id`): line 1 the name, line 2 the dots (`attendee-dot`, `title` = person name) and "+N".
 - **Festival panel**: shadcn Sheet, from the right at 640 px and wider, from the bottom below. Read mode with the name and "Modifier" side by side in the header, then form mode for add and edit.
 - **Qui vient**: the card lists the people coming with a "Choisir" button; it opens the attendee picker (`attendee-picker`, one tick box per person named after them) with "Enregistrer" and "Annuler". The form has the same picker; on add the chosen identity is pre-ticked. No people yet: "Aucune personne pour l’instant" and "Gérer les personnes".
