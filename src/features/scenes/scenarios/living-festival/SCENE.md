@@ -1,6 +1,6 @@
 # Le festival vivant (a day that rotates)
 
-Status: in the app (T115, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T115, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -151,6 +151,33 @@ Acts come in an order picked from the festival and the group size. The group wal
 - The photo flash: a short white blink over the whole scene below the festival bars (the bars zone
   stays as it is).
 
+## Outfit items
+
+Each friend wears the item chosen in its outfit (feature 007). The engine hangs it on the body and
+moves it; the shared rule is in the scene book: a hand item (totem, chai) moves to the free hand when
+an act uses one hand, and is set aside on the body (totem slung on the back, cup or poi at the hip)
+when it uses both; poi and didgeridoo need both hands, so they are set aside as soon as one hand is
+used. The scene names the acts that use the hands (code: `TWO_HAND_ACTS` in `hands.ts`; a unit test
+checks this line against it):
+
+- **Two-hand acts** (both hands, or the named hand): drum circle, juggling, club passing, acro lift, twirl, hug, high five.
+- The club passing and the high five use the hand on the camera side; the juggler holds the lost
+  ball up in its right hand; in the acro lift the base, the flyer and the spotter all use both hands
+  until the bow. Everywhere else (the ronde, the conga leader, the ola, the photo, the dance alone)
+  the item stays in a hand, and a totem raised high leans out under the festival bars.
+- **Drum circle.** A drummer sets its item aside; a totem stands planted on the ground beside it. A
+  didgeridoo wearer has no drum: it plays its didgeridoo (the mouthpiece at its lips, the bell on
+  the ground, the body pulsing on the beat) while the others drum, and sets it aside when the drums
+  stop.
+- **Chai at the stall.** A chai wearer takes no stall cup: it keeps its own cup in the left hand,
+  holds it out to the counter for a refill and sips from it like the other one (who burns its tongue
+  just the same). The late one of the group photo, waiting at the stall, holds its own chai and sips
+  it slowly now and then. The late one of the ola sips its own chai instead of a stall cup.
+- Lying down (the nap by the fire, the photo dive, the flyer's fall) a totem or a didgeridoo goes on
+  the back by itself; a cup stays in the hand.
+- Hats, glasses, wings, the flamingo ring and bracelets just follow the body. The first arrival's
+  backpack hides wings and the unicorn backpack while it is worn.
+
 ## Staging notes
 
 - Between two acts the characters always walk; a walk lasts one to three and a half seconds.
@@ -186,7 +213,11 @@ Acts come in an order picked from the festival and the group size. The group wal
   - `pose.ts`: a pose as data (spot, yaw, lift, seat, limbs), walking along a path, blending a pose
     out and back in. `layout.ts`: the village's landmarks and the ways in and out.
   - `decor.ts`: the still village (`backdrop`) and the three moving parts (`accents`).
-  - Test: `tests/unit/scenes/living-festival.test.ts`.
+  - `hands.ts` (007): the acts that use the hands (`TWO_HAND_ACTS`, `handsBusy`), the stall cup
+    reach and the sip that let a chai wearer use its own cup.
+  - Tests: `tests/unit/scenes/living-festival.test.ts`; outfits in
+    `tests/unit/scenes/living-festival-outfits.test.ts` (each hand item worn by everyone over a cycle,
+    the drum circle and the stall, the tallest items worn in turn on every stage size, the list above).
 - **Prototype files:** `spike/scenarios/living-festival.ts` in the spike worktree (branch
   `spike/scene-scenarios`), one file.
 - **Changed in the port:**
@@ -225,6 +256,9 @@ Acts come in an order picked from the festival and the group size. The group wal
   - In the conga, a click twirl is hard to pick out of the moving line at real size.
   - A kept click whose partner has left gets a new partner, which can make a small jump.
   - On the smallest phone day (about 90 px) the club passers and the lift stand close together.
+  - On the smallest phone day the napper's head and the flyer falling into the spotter's arms reach
+    past the stage edge for a moment (as in 006), and their hats with them. The photo's late one lands
+    a little to the side there so that, lying, its head and a tall hat stay on the stage.
   - The still picture is heavy (prototype: about 74 000 triangles on three days and 138 000 on seven,
     about half of them flowers), painted once per build.
 - **Cost per frame** (prototype): 34 draw calls at 8 people, 19 at one person, 42 at twelve on seven
@@ -247,3 +281,9 @@ Acts come in an order picked from the festival and the group size. The group wal
   feet kept on the smallest phone stage; packing beyond twelve.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: outfit items (007, T152). The acts that use the hands say so (drum circle, juggling,
+  club passing, acro lift, twirl, hug, high five), so a hand item moves to the free hand or is set
+  aside, and a totem is planted beside a drummer. A didgeridoo wearer plays it in the drum circle
+  instead of a drum; a chai wearer uses its own cup at the stall, in the ola and in the photo (no
+  stall cup) and sips it. On the 90 px phone day the photo's late one lands a little to the side so
+  its head and hat stay on the stage.

@@ -134,6 +134,8 @@ export function poseActor(c: Character, a: Actor, gear: Gear = { poi: null, hoop
   unstretch(c).place(a.x, a.z).face(a.yaw)
   c.root.position.y += a.y
   a.pose?.(c, gear)
+  // Acro and pyramid members hold each other up: a hand item is set aside (007 FR-011).
+  if (a.struct) c.busyHands()
 }
 
 /** Poses `c` as `a` to read its height and tilt, then rests it again. */

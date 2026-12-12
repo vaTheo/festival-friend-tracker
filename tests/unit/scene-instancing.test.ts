@@ -19,7 +19,7 @@ function castWith(n: number): { root: THREE.Group; characters: Character[] } {
   const characters: Character[] = []
   for (let i = 0; i < n; i++) {
     const colour = PERSON_COLORS[i % PERSON_COLORS.length]
-    const character = createCharacter({ personId: `p-${i}`, colour, name: `P${i}` }, i)
+    const character = createCharacter({ personId: `p-${i}`, colour, name: `P${i}`, look: `${colour}|none` }, i)
     character.place(i * 0.8 - n * 0.4, 0)
     root.add(character.root)
     characters.push(character)

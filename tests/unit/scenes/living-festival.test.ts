@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -14,6 +14,7 @@ import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@
 import { livingFestival } from '@/features/scenes/scenarios/living-festival'
 import { makeDirector } from '@/features/scenes/scenarios/living-festival/director'
 import { landmarks } from '@/features/scenes/scenarios/living-festival/layout'
+import { overBars } from './outfit-checks'
 
 // 006 T115: Le festival vivant ported from the spike (spike/scenarios/living-festival.ts). The
 // spike's page checks run here on the scene graph, without a renderer: one character per person,
@@ -29,15 +30,13 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   wide: { width: 1190, ...HEIGHT },
   card: { width: 343, height: 220, freeHeight: 160 },
 }
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 /** Longer than one cycle of three acts and their walks (3 × (8.5 + 3.4)). */
 const LOOP = 36
 const SEED = 'fest-1'
 
 function castOf(n: number): CastMember[] {
   // More than 12 people: colours repeat (R4), ids never do.
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 const rngOf = (label: string) => mulberry32(fnv1a(`living-festival:${SEED}:${label}`))
@@ -180,8 +179,6 @@ function shownInstances(root: THREE.Object3D, name: string): number {
   return shown
 }
 
-const head = new THREE.Vector3()
-
 /**
  * Problems of the current pose: feet off stage or off the rows, a head top in the bars band. `walkers`
  * (cast indices walking in from off stage) skip the feet check; leavers are held to the bars only.
@@ -203,12 +200,6 @@ function problems(d: Direct, time: number, tag: string, walkers: readonly number
     if (c.root.visible) found.push(...overBars(c, b, `${at} leaver #${i}`))
   })
   return found
-}
-
-function overBars(c: Character, b: Bounds, tag: string): string[] {
-  c.headWorld(head)
-  const top = head.y + HEAD_TOP
-  return top > b.ceiling(head.z) + 0.02 ? [`${tag} head top ${top.toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`] : []
 }
 
 /**

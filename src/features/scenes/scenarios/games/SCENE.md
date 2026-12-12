@@ -1,6 +1,6 @@
 # La récré (games)
 
-Status: ported to the app (T114), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T114), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -146,7 +146,28 @@ Three. Frozen when nobody comes (drawn into the still picture).
   scissors, white with a dark outline. Hands are too small to read.
 - White "!" and "?" marks, a coral heart with a dark outline (without it, it vanished on the
   pink sky).
-- Hats: none, a bandana or a crown. No top hats: in a crowd they hide the heads behind.
+- Hats: only the outfit a person chose (007); a person who never chose wears none.
+
+## Outfit items
+
+Each friend wears the item it chose (007). Hats, glasses, wings, the backpack, the ring and the
+bracelets simply follow the body; the engine squashes a tall hat under the bars and folds the wings
+when a friend flops on its back. A hand item (totem, chai cup: one hand; poi, didgeridoo: both
+hands) moves to the free hand while a hand is busy, and to its place on the body (the totem and the
+didgeridoo slung on the back, the cup and the poi at the hip) when both are, or as soon as one is for
+poi and didgeridoo. It comes back when the act ends. The scene says which hands are busy in these
+acts (`BUSY_HAND_ACTS` in `acts.ts`; the unit test compares this list with the code):
+
+- **frisbee**: the hand holding the frisbee, the thrower's hand during the whole flight and the
+  catcher's waiting hand; also while it drops for rock-paper-scissors and comes back after a click.
+- **limbo pole**: both holders' hands at the pole ends (and while it comes back after a click).
+- **ribbon**: the right hand that spins the ribbon when alone.
+- **soleil caller**: both hands over its eyes while it counts against the tree.
+
+The engine sees the rest by itself: the bubble wand in the right hand, every clap (the limbo queue,
+the laughing thrower, the click bystanders) and every reach ("it" in chat perché, the catch, the
+rock-paper-scissors throw, the statues with both arms out, the caller pointing). No item joins a
+move of its own here: nobody dances a solo, leads a line or sits for a chat.
 
 ## Staging notes
 
@@ -175,7 +196,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
 ## As built
 
 **App files** (T114), in this folder:
-- `index.ts`: the scenario (`games`) and its stage: one character per person (no top hats), leavers
+- `index.ts`: the scenario (`games`) and its stage: one character per person, in its outfit, leavers
   waving off with the kit's `goodbye` along the front strip, the frame posed on the characters.
 - `layout.ts`: the play area, the lake, the mushrooms, the counting tree and the kite read from the
   stage bounds; which game a group plays (`gameOf`); small shared helpers.
@@ -188,7 +209,9 @@ Three. Frozen when nobody comes (drawn into the still picture).
 - `clicks.ts`: the click reactions (alone, and the chase with perches and runners).
 - `props.ts`: frisbee, pole, bubbles, wand, ribbon, marks and signs, posed from a frame.
 - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`, the kite included).
-- Test: `tests/unit/scenes/games.test.ts`.
+- Tests: `tests/unit/scenes/games.test.ts`, and `games-outfits.test.ts` for the outfit items (busy
+  hands read from the drawn props, tall items under the bars); `games-harness.ts` builds the stage
+  for both.
 
 **Prototype files.** `spike/scenarios/games.ts`, one file, in the worktree
 `festival-friend-tracker-spike`, branch `spike/scene-scenarios`. Throwaway code.
@@ -299,3 +322,7 @@ outline).
   and goodbyes at every width, bounds on every frame of a reaction, nobody, and fifteen people.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: seeded hats removed (007 T145, FR-012): the "No top hats" rule went with the bandana and crown drawn from the person id; people wear the outfit they chose, the engine fits tall hats under the bars (research R15).
+- 2026-12-12: outfit items in the games (007 T151, FR-009, FR-011, FR-020): the frisbee, the limbo
+  pole ends, the ribbon and the counting caller's hands are declared busy, so a hand item moves to the
+  free hand or to the body; "Outfit items" above.

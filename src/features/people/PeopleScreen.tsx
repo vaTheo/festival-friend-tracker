@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo, useState } from 'react'
+import { ShirtIcon } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,17 +15,22 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input'
 import { COLOR_NAMES, isPaletteColor, PERSON_COLORS } from '@/domain/palette'
 import { makePersonFormSchema, type PersonFormValues } from '@/domain/schema'
-import type { Attendance, Person } from '@/domain/types'
+import type { Attendance, Outfit, Person } from '@/domain/types'
 import { cn } from '@/lib/utils'
+import { OutfitInvite } from './OutfitInvite'
+import { OutfitPicker } from './OutfitPicker'
 import { PersonDot } from './PersonDot'
 
 interface PeopleScreenProps {
   people: Person[]
   attendance: Attendance[]
+  /** The identity ("me"), who gets the invitation to dress up while without outfit. */
+  me?: Person
   /** Each returns false when nothing was saved. */
   onAdd(values: PersonFormValues): boolean
   onUpdate(id: string, values: PersonFormValues): boolean
   onDelete(id: string): boolean
+  onSaveOutfit(personId: string, outfit: Outfit): boolean
 }
 
 /** First palette colour nobody uses yet, so new people get distinct dots. */
@@ -132,9 +138,12 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
 }
 
 /** People screen (contracts/ui.md): list, add/edit form, delete confirmation. */
-export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete }: PeopleScreenProps) {
+export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete, onSaveOutfit }: PeopleScreenProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  // 007 FR-007: the person whose picker is open; a deleted person closes it (research R21).
+  const [outfitId, setOutfitId] = useState<string | null>(null)
+  const meButton = useRef<HTMLButtonElement>(null)
   const editing = people.find((p) => p.id === editingId)
   const deleting = people.find((p) => p.id === deletingId)
 
@@ -149,17 +158,32 @@ export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete }: 
       {people.length === 0 ? (
         <p className="text-muted-foreground">Personne dans la liste pour l’instant.</p>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {people.map((person) => (
-            <li key={person.id} className="flex items-center gap-2 rounded-2xl bg-card py-2 pr-2 pl-3 ring-1 ring-border">
+            <li key={person.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-card py-2 pr-2 pl-3 ring-1 ring-border">
               <PersonDot color={person.color} />
-              <span className="mr-auto min-w-0 truncate font-medium">{person.name}</span>
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setEditingId(person.id)}>
-                Modifier
-              </Button>
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setDeletingId(person.id)}>
-                Supprimer
-              </Button>
+              <span className="flex min-w-24 flex-1 flex-col items-start text-left">
+                <span className="max-w-full truncate font-medium">{person.name}</span>
+                {person.id === me?.id && <OutfitInvite me={me} place="people" onOpen={() => setOutfitId(person.id)} />}
+              </span>
+              <span className="ml-auto flex items-center gap-2">
+                <Button
+                  ref={person.id === me?.id ? meButton : undefined}
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full max-sm:h-11 max-sm:min-w-11"
+                  onClick={() => setOutfitId(person.id)}
+                >
+                  <ShirtIcon />
+                  <span className="max-sm:sr-only">Personnage</span>
+                </Button>
+                <Button variant="outline" size="sm" className="rounded-full max-sm:h-11 max-sm:min-w-11" onClick={() => setEditingId(person.id)}>
+                  Modifier
+                </Button>
+                <Button variant="outline" size="sm" className="rounded-full max-sm:h-11 max-sm:min-w-11" onClick={() => setDeletingId(person.id)}>
+                  Supprimer
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
@@ -178,6 +202,8 @@ export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete }: 
         }}
         onCancel={() => setEditingId(null)}
       />
+
+      <OutfitPicker person={people.find((p) => p.id === outfitId)} onSave={onSaveOutfit} onClose={() => setOutfitId(null)} fallbackFocus={meButton} />
 
       <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeletingId(null)}>
         {deleting && (

@@ -4,15 +4,16 @@
 // once the card has painted; without WebGL the gradient stays. A click or tap on one of its characters
 // plays its reaction and names it, as on the calendar (FR-019, FR-020, R10: larger card pick radius).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import type { CastMember } from '@/domain/scene-people'
+import { castMember, outfitsMarker, type CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
+import { afterOpenAnimation, nextFrame } from '@/features/scenes/after-open'
 import { afterPaint } from '@/features/scenes/after-paint'
 import type { SceneHit } from '@/features/scenes/engine/scene-engine'
 import { useAmbiance } from '@/features/scenes/ambiance-store'
 import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget } from '@/features/scenes/NameBubbles'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
-import { acquireCardEngine, type CardLease } from './card-engine'
+import { acquireWarmEngine, type CardLease } from './card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
@@ -29,15 +30,6 @@ const FREE_HEIGHT = 164
 // data-model "Stage": the card stage is one more stage, a week wide, segment -1.
 const CARD_DAYS = 7
 const CARD_SEGMENT = -1
-
-/** Resolves once the sheet around `el` has finished its open animation (instant under reduced motion). */
-function afterOpenAnimation(el: HTMLElement): Promise<void> {
-  const sheet = el.closest<HTMLElement>('[data-slot="sheet-content"]')
-  const running = typeof sheet?.getAnimations === 'function' ? sheet.getAnimations() : []
-  return Promise.all(running.map((animation) => animation.finished.catch(() => undefined))).then(() => undefined)
-}
-
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 /** The character under the pointer of `event`, in the stage box's coordinates; null when none. */
 function hitAt(lease: CardLease | null, event: PointerEvent<HTMLElement>): SceneHit | null {
@@ -63,10 +55,12 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   const [clicked, setClicked] = useState<BubbleTarget | null>(null)
   const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(clickTimer.current), [])
-  // The parent passes a new array on every render: key the cast on its people, not the array.
-  const castKey = JSON.stringify(attendees.map((p) => [p.id, p.color, p.name]))
+  // The parent passes a new array on every render: key the cast on its people (look included, so a
+  // saved outfit redraws them, 007 R18), not the array.
+  const members = attendees.map(castMember)
+  const castKey = JSON.stringify(members)
   const cast = useMemo(
-    (): CastMember[] => attendees.map((p) => ({ personId: p.id, colour: p.color, name: p.name })),
+    (): CastMember[] => members,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the people, not the array identity
     [castKey],
   )
@@ -95,7 +89,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     if (!engineModule || !box) return
     let leased: CardLease
     try {
-      leased = acquireCardEngine(engineModule, stillRef.current ? 'still' : 'running', {
+      leased = acquireWarmEngine(engineModule, stillRef.current ? 'still' : 'running', {
         onState: (_state, ready) => setDrawn(ready),
         onStatus: (statuses) => setReaction([...statuses.values()][0]?.reaction ?? null),
       })
@@ -174,6 +168,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
       data-scene={scene}
       data-ambiance={ambiance}
       data-characters={cast.length}
+      data-outfits={outfitsMarker(cast)}
       data-reaction={reaction ?? undefined}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"

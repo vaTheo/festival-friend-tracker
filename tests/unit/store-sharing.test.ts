@@ -2,6 +2,7 @@
 // gave every festival, person and row a new identity. React consumers (FullCalendar's `events`, the
 // scene stages) then redid all their work on a "Je viens". Unchanged parts now keep their objects.
 import { describe, expect, test } from 'vitest'
+import { sameRecord } from '@/domain/document'
 import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, shareUnchanged } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
@@ -113,5 +114,36 @@ describe('store updates keep unchanged identities', () => {
     expect(after.festivals[0]).toBe(before.festivals[0])
     expect(after.festivals[2]).toBe(before.festivals[2])
     expect(after.people).toBe(before.people)
+  })
+})
+
+// Feature 007 (research R4): `Person.outfit` is the first nested field. `sameRecord` compares one
+// nested level, so a re-parsed person with an outfit keeps its identity and an unchanged pull writes nothing.
+describe('sameRecord with one nested level', () => {
+  const theo = { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD, outfit: { shirt: 'bare', item: 'chai' } }
+
+  test('equal nested outfits match, whatever their key order', () => {
+    expect(sameRecord(theo, { ...theo, outfit: { item: 'chai', shirt: 'bare' } })).toBe(true)
+  })
+
+  test('a different or extra nested value does not match', () => {
+    expect(sameRecord(theo, { ...theo, outfit: { shirt: 'bare', item: 'poi' } })).toBe(false)
+    expect(sameRecord(theo, { ...theo, outfit: { shirt: 'bare', item: 'chai', feet: 'boots' } })).toBe(false)
+    expect(sameRecord(theo, { ...theo, outfit: { shirt: 'bare' } })).toBe(false)
+  })
+
+  // Arrays and deeper levels stay compared by identity: records only nest one plain object.
+  test('arrays and a second nested level never match', () => {
+    expect(sameRecord({ a: ['x'] }, { a: ['x'] })).toBe(false)
+    expect(sameRecord({ a: { b: { c: 1 } } }, { a: { b: { c: 1 } } })).toBe(false)
+    expect(sameRecord({ a: null }, { a: {} })).toBe(false)
+  })
+
+  // Given a document with people in outfits, parsed again from the same JSON
+  // When it is shared with the previous one
+  // Then the previous document itself comes back
+  test('a re-parsed document with outfits is the previous one', () => {
+    const dressed: AppData = { ...data, version: 4, people: [theo, data.people[1]] }
+    expect(shareUnchanged(dressed, JSON.parse(JSON.stringify(dressed)))).toBe(dressed)
   })
 })

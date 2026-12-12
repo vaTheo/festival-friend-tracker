@@ -93,7 +93,7 @@ describe('store.setAttendees', () => {
   })
 
   test('read-only: refused with the reason on screen, nothing saved', () => {
-    const raw = JSON.stringify({ ...data, version: 4 })
+    const raw = JSON.stringify({ ...data, version: 5 })
     const storage = new FakeStorage({ [DATA_KEY]: raw })
     const store = createAppStore(storage, now)
     store.dismissError()

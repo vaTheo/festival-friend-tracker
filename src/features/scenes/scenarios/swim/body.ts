@@ -3,12 +3,17 @@
 // rest(), so it sets everything rest() does not restore (leg visibility, the card).
 import { clamp, smoothstep } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
-import type { Pose } from './pose'
+import type { Act, Pose } from './pose'
 
 /** Arms' sideways spread while pushing. */
 const ARM = 0.15
 /** A rider sits this much higher than its root (character scale × hip height). */
 const RIDE_SEAT = 0.15 * 1.55
+/**
+ * Acts that use both hands on land too (007 FR-011): a hand item is set aside on the body. Swimming
+ * and flying use them always. SCENE.md "Outfit items" lists the same acts (a unit test compares).
+ */
+export const TWO_HAND_ACTS: readonly Act[] = ['climb', 'push', 'carry', 'ride', 'fan', 'throw', 'flinch', 'windmill', 'fall', 'slip', 'fallback', 'flop', 'dive', 'shower']
 
 /** Poses `c` from `p`; `card` is the judge's card in its hand (none for leavers). */
 export function applyPose(c: Character, p: Pose, time: number, card: { visible: boolean } | null): void {
@@ -21,6 +26,7 @@ export function applyPose(c: Character, p: Pose, time: number, card: { visible: 
   c.legL.visible = legs
   c.legR.visible = legs
   if (card) card.visible = p.act === 'judge' && p.u < 0.62
+  if (p.wet || p.air || TWO_HAND_ACTS.includes(p.act)) c.busyHands()
   if (p.lie > 0) r.rotation.x = (-Math.PI / 2) * p.lie
   limbs(c, p, time)
   c.shadow.visible = !p.wet && !p.air && p.lie === 0
@@ -149,7 +155,9 @@ function limbs(c: Character, p: Pose, time: number): void {
       else c.clap(time, 1.5)
       break
     case 'cheer':
-      c.armsUp(1)
+      // A totem (in the left hand, free on the bank) stays down at the side: raised high, the engine
+      // tilts it far sideways under the bars, past the edge of a phone day (007 R15).
+      c.armsUp(1, c.wear?.key === 'totem' ? 'R' : 'both')
       c.armL.rotation.z += Math.sin(time * 10) * 0.25
       c.armR.rotation.z -= Math.sin(time * 10) * 0.25
       break

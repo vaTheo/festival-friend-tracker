@@ -37,7 +37,7 @@ const festival: Festival = {
 }
 
 const sample: AppData = {
-  version: 3,
+  version: 4,
   festivals: [festival],
   people: [{ id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }],
   attendance: [{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }],
@@ -49,7 +49,7 @@ const now = () => new Date(NOW)
 describe('loadState', () => {
   test('missing key gives the empty document, no error', () => {
     const state = loadState(new FakeStorage(), now)
-    expect(state.data).toEqual({ version: 3, festivals: [], people: [], attendance: [] })
+    expect(state.data).toEqual({ version: 4, festivals: [], people: [], attendance: [] })
     expect(state.data).toEqual(emptyData())
     expect(state.me).toBeNull()
     expect(state.error).toBeNull()
@@ -125,7 +125,7 @@ describe('loadState', () => {
   })
 
   test('a higher version opens read-only with a message and never overwrites', () => {
-    const raw = JSON.stringify({ ...sample, version: 4 })
+    const raw = JSON.stringify({ ...sample, version: 5 })
     const storage = new FakeStorage({ [DATA_KEY]: raw })
     const store = createAppStore(storage, now)
     expect(store.getState().readOnly).toBe(true)
@@ -303,7 +303,7 @@ describe('store.addFestival', () => {
     expect(store.addFestival(formValues)).toBeNull()
     expect(store.getState().data).toEqual(sample)
 
-    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 4 }) })
+    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 5 }) })
     expect(createAppStore(newer, now).addFestival(formValues)).toBeNull()
   })
 
@@ -367,7 +367,7 @@ describe('final review fixes', () => {
   const otherTabWrites = (storage: FakeStorage, data: AppData) => storage.items.set(DATA_KEY, JSON.stringify(data))
 
   test('read-only: the message stays visible, even after dismissing it or a refused change', () => {
-    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 4 }) })
+    const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 5 }) })
     const store = createAppStore(storage, now)
     store.dismissError()
     expect(store.getState().error).toBe(storageMessages.newerVersion)
@@ -389,7 +389,7 @@ describe('final review fixes', () => {
   test('a write refused when another tab left newer-version data behind', () => {
     const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(sample) })
     const store = createAppStore(storage, now)
-    const newer = JSON.stringify({ ...sample, version: 4 })
+    const newer = JSON.stringify({ ...sample, version: 5 })
     storage.items.set(DATA_KEY, newer)
     expect(store.deleteFestival('f1')).toBe(false)
     expect(storage.getItem(DATA_KEY)).toBe(newer)
@@ -417,7 +417,7 @@ describe('final review fixes', () => {
     expect(storage.getItem(ME_KEY)).toBeNull()
     expect(store.getState().me).toBeNull()
 
-    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 4 }) })
+    const newer = new FakeStorage({ [DATA_KEY]: JSON.stringify({ ...sample, version: 5 }) })
     const readOnly = createAppStore(newer, now)
     expect(readOnly.setMe('p1')).toBe(false)
     expect(newer.getItem(ME_KEY)).toBeNull()

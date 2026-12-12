@@ -1,6 +1,8 @@
 // Le spin jam, the props (spike scenarios/spin-jam.ts): poi with a pale trail arc and a waist hoop held
 // by every character (shown from its Gear), clubs and balls in the air or on the ground as ONE
-// instanced draw per kind, and the big hoop of the hand-holding chain.
+// instanced draw per kind, and the big hoop of the hand-holding chain. Outfits (007 R12, R13, R17):
+// a hand holding a ball or a club is busy, the waist hoop takes the waist, a poi wearer spins its own
+// poi instead of the scene's (the trails move onto them), and poi and hoop solos are item moments.
 import * as THREE from 'three'
 import { CORAL, LAGOON, MAGENTA, MANGO, SAND, SPIN_TRAIL, SUN, WHITE } from '@/domain/golden-hour'
 import { arc, lerp } from '@/domain/motion'
@@ -25,6 +27,8 @@ interface HeldGear {
   trailR: THREE.Mesh
   trailL: THREE.Mesh
   hoop: THREE.Mesh
+  /** Trails on the wearer's own poi (R17), null: no poi worn. */
+  own: { R: THREE.Mesh; L: THREE.Mesh } | null
 }
 
 export interface Props {
@@ -43,25 +47,47 @@ const POI = toon(SUN)
 const TRAIL = toon(SPIN_TRAIL)
 const HOOP = toon(LAGOON)
 const WAIST_HOOP = new THREE.TorusGeometry(0.3, 0.028, 5, 26)
-const TRAIL_GEOMETRY = new THREE.TorusGeometry(0.3, 0.03, 4, 14, TRAIL_ARC).rotateZ(-Math.PI / 2 - TRAIL_ARC)
+const trailGeometry = (radius: number) => new THREE.TorusGeometry(radius, 0.03, 4, 14, TRAIL_ARC).rotateZ(-Math.PI / 2 - TRAIL_ARC)
+const TRAIL_GEOMETRY = trailGeometry(0.3)
+/** The outfit poi's ball hangs 0.18 under the palm (`engine/outfits.ts`): its trail arcs there. */
+const OWN_TRAIL_GEOMETRY = trailGeometry(0.18)
 const CHAIN_HOOP = new THREE.TorusGeometry(0.42, 0.035, 5, 30)
 /** Club centred on its middle, body pointing +y (chibi local units). */
 const CLUB = HAND.club.clone().rotateZ(Math.PI).translate(0, -0.17, 0)
 
+function trail(geometry: THREE.BufferGeometry, parent: THREE.Object3D): THREE.Mesh {
+  const m = new THREE.Mesh(geometry, TRAIL)
+  m.name = 'poi-trail'
+  parent.add(m)
+  return m
+}
+
+/** Trails on the held copies of the wearer's own poi; null when it wears no poi. */
+function ownTrails(c: Character): HeldGear['own'] {
+  if (c.wear?.key !== 'poi') return null
+  const node = (side: 'L' | 'R') => c.wear?.copies.find((k) => k.role === side)?.node
+  const R = node('R')
+  const L = node('L')
+  if (!R || !L) return null
+  const own = { R: trail(OWN_TRAIL_GEOMETRY, R), L: trail(OWN_TRAIL_GEOMETRY, L) }
+  // The engine spins the right poi counter-clockwise (the arc as built), the left one clockwise.
+  own.L.rotation.y = Math.PI
+  return own
+}
+
 function heldGear(c: Character): HeldGear {
   const poiR = c.hold(new THREE.Mesh(HAND.poi, POI), 'R')
   const poiL = c.hold(new THREE.Mesh(HAND.poi, POI), 'L')
+  // Same kind as the outfit poi (R17): named so the swap is readable in the graph.
+  poiR.name = 'prop-poi'
+  poiL.name = 'prop-poi'
   poiR.scale.setScalar(1.45)
   poiL.scale.setScalar(1.45)
-  const trailR = new THREE.Mesh(TRAIL_GEOMETRY, TRAIL)
-  const trailL = new THREE.Mesh(TRAIL_GEOMETRY, TRAIL)
-  trailR.name = 'poi-trail'
-  trailL.name = 'poi-trail'
-  poiR.add(trailR)
-  poiL.add(trailL)
   const hoop = new THREE.Mesh(WAIST_HOOP, HOOP)
+  // The hoop takes the waist: a flamingo ring hides while it spins (R13).
+  hoop.userData.slot = 'waist'
   c.body.add(hoop)
-  return { poiR, poiL, trailR, trailL, hoop }
+  return { poiR, poiL, trailR: trail(TRAIL_GEOMETRY, poiR), trailL: trail(TRAIL_GEOMETRY, poiL), hoop, own: ownTrails(c) }
 }
 
 function instanced(geometry: THREE.BufferGeometry, max: number, name: string): THREE.InstancedMesh {
@@ -95,8 +121,10 @@ export function makeProps(root: THREE.Group, characters: readonly Character[], s
 
 /** Shows the poi (with trails while spinning) and the waist hoop of one character. */
 export function applyGear(c: Character, g: Gear, held: HeldGear): void {
-  held.poiR.visible = g.poi !== null
-  held.poiL.visible = g.poi !== null
+  // A poi wearer never shows the scene's poi: its own hang in its hands instead (R17).
+  const scenePoi = g.poi !== null && !held.own
+  held.poiR.visible = scenePoi
+  held.poiL.visible = scenePoi
   if (g.poi !== null) {
     held.poiR.rotation.z = g.poi - c.armR.rotation.z
     held.poiL.rotation.z = (g.poiL ?? -g.poi) - c.armL.rotation.z
@@ -113,6 +141,24 @@ export function applyGear(c: Character, g: Gear, held: HeldGear): void {
     const k = 1 - g.hoop.drop
     held.hoop.position.set(Math.cos(a) * 0.05 * k, 0.02 - g.hoop.drop * 0.2, Math.sin(a) * 0.05)
     held.hoop.rotation.set(Math.PI / 2 + Math.sin(a) * 0.18 * k, 0, Math.cos(a) * 0.1 * k)
+  }
+}
+
+/**
+ * Poi and hoop solos are item moments: the worn poi spins, the totem is swung high (the engine poses
+ * the arms over the scene's). Runs after `applyGear` and `markHands`, so busy hands are known.
+ */
+export function joinSolo(c: Character, g: Gear, held: HeldGear, time: number): void {
+  const on = g.solo === true && c.itemMoment('solo', time)
+  if (!held.own) return
+  held.own.R.visible = on
+  held.own.L.visible = on
+}
+
+/** A ball or a club in a hand (drawn at `handWorld`, outside the grips) makes that hand busy (R12). */
+export function markHands(characters: readonly Character[], list: readonly Flyer[]): void {
+  for (const fl of list) {
+    for (const end of fl.b ? [fl.a, fl.b] : [fl.a]) if ('side' in end) characters[end.i].busyHands(end.side)
   }
 }
 

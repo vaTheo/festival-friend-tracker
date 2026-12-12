@@ -4,6 +4,7 @@
 // with a late friend diving in front. Beyond 12 the line packs closer and the rows shrink their gaps.
 import { clamp, easeInOut, lerp, seg, smoothstep, TAU, wrap, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
+import { handsBusy, sip } from './hands'
 import { clampX, ell, type Marks } from './layout'
 import { bump, camSide, HALF, stand, walking, yawAt, type Act, type Pose } from './pose'
 
@@ -13,6 +14,8 @@ const SHOULDERS = 1.08
 const LINE_SHARE = 0.85
 /** The conga runs this long, then bumps like an accordion. */
 const CONGA_RUN = 7.3
+/** Past the side margin, a friend lying head first reaches this far from its spot (head and a tall hat, 007). */
+const LIE_REACH = 1.0
 
 function ronde(L: Marks, n: number): Act {
   return {
@@ -46,6 +49,7 @@ function liftBase(bx: number, bz: number, t: number): Pose {
   const crouch = t < 1.2 ? seg(0, 0.6, t) : t < 2.8 ? 1 - seg(2.0, 2.8, t) : 0
   const sway = t > 4.6 && t < 5.7 ? Math.sin(t * 9) * 0.1 * seg(4.6, 5.6, t) : 0
   return stand(bx + sway, bz, 0, (c) => {
+    if (t < 7.8) handsBusy(c, 'acro lift')
     c.squash(0.18 * crouch).lean(0.25 * crouch)
     c.root.position.y -= 0.1 * crouch
     if (t > 2.0 && t < 5.7) c.armsUp(0.75)
@@ -60,11 +64,12 @@ function liftFlyer(bx: number, bz: number, spot: Spot, t: number): Pose {
   if (t < 1.2) return walking({ x: bx - 0.65, z: bz - 0.05 }, behind, seg(0, 1.2, t))
   if (t < 2.0) {
     const u = seg(1.2, 2.0, t)
-    return { ...stand(behind.x, behind.z, 0, (c) => c.armsUp(0.6)), y: (SHOULDERS - 0.15) * u + 0.5 * Math.sin(Math.PI * u) }
+    return { ...stand(behind.x, behind.z, 0, (c) => handsBusy(c.armsUp(0.6), 'acro lift')), y: (SHOULDERS - 0.15) * u + 0.5 * Math.sin(Math.PI * u) }
   }
   if (t < 5.6) {
     const wob = t > 4.4 ? Math.sin(t * 9) * 0.25 * seg(4.4, 5.6, t) : 0
     const flyer = stand(behind.x + wob * 0.2, behind.z, 0, (c, fx) => {
+      handsBusy(c, 'acro lift')
       if (t > 2.8) c.armsUp(1)
       c.root.rotation.z = wob
       if (t > 4.6) fx.markOver(c, '!')
@@ -74,6 +79,7 @@ function liftFlyer(bx: number, bz: number, spot: Spot, t: number): Pose {
   if (t < 6.3) {
     const u = seg(5.6, 6.3, t)
     const fall = stand(lerp(behind.x, spot.x - 0.05, u), lerp(behind.z, spot.z + 0.15, u), 0, (c) => {
+      handsBusy(c, 'acro lift')
       c.root.rotation.z = -HALF * easeInOut(u)
       c.armsOut(1)
     })
@@ -81,6 +87,7 @@ function liftFlyer(bx: number, bz: number, spot: Spot, t: number): Pose {
   }
   const down = seg(7.0, 7.6, t)
   const caught = stand(spot.x - 0.05 + 0.3 * down, spot.z + 0.15, 0, (c, fx) => {
+    if (t < 7.8) handsBusy(c, 'acro lift')
     c.root.rotation.z = -HALF * (1 - down)
     if (t < 7.0) {
       c.armsUp(1, 'L')
@@ -103,8 +110,8 @@ function lift(L: Marks): Act {
       if (i === 2) {
         // Spotter: hands up ready, steps under, catches, sets the flyer down.
         return stand(spot.x, spot.z, t < 5.6 ? yawAt(spot.x, spot.z, bx, bz, 0.4) : 0, (c) => {
-          if (t > 2 && t < 5.6) c.armsUp(0.6 + 0.2 * Math.sin(t * 5)).lean(0.1 * Math.sin(t * 9))
-          else if (t >= 5.6 && t < 7.6) c.reach('L', 0.9).reach('R', 0.9).squash(t < 6.5 ? 0.2 * bump(6.1, 6.5, t) : 0)
+          if (t > 2 && t < 5.6) handsBusy(c.armsUp(0.6 + 0.2 * Math.sin(t * 5)).lean(0.1 * Math.sin(t * 9)), 'acro lift')
+          else if (t >= 5.6 && t < 7.6) handsBusy(c.reach('L', 0.9).reach('R', 0.9).squash(t < 6.5 ? 0.2 * bump(6.1, 6.5, t) : 0), 'acro lift')
           else if (t > 7.8) c.lean(0.5)
         })
       }
@@ -143,8 +150,14 @@ function drums(L: Marks, n: number, solo: number): Act {
         ...stand(p.x, p.z, yaw),
         seat,
         act: (c, fx) => {
-          if (seat > 0.5) fx.drum(c)
+          // A didgeridoo wearer plays it instead of a drum (it has none; the engine poses its arms).
+          const music = playing && t > 0.8 && c.itemMoment('music', t)
+          if (seat > 0.5 && !music) {
+            fx.drum(c)
+            handsBusy(c, 'drum circle', 'both', true)
+          }
           if (playing && t > 0.8) {
+            if (music) return
             const s = Math.sin(t * TAU * (i === solo && t > 5.5 ? 4.5 : speed))
             c.armL.rotation.x = -0.9 - 0.45 * Math.max(0, s)
             c.armR.rotation.x = -0.9 - 0.45 * Math.max(0, -s)
@@ -296,8 +309,7 @@ function latePhoto(L: Marks, landing: Spot, t: number): Pose {
   const from = { x: L.chai.x, z: L.chai.z }
   if (t < 2.6)
     return stand(from.x, from.z, t < 2.4 ? -Math.PI * 0.85 : -HALF, (c, fx) => {
-      fx.cup(c)
-      c.armL.rotation.x = -2.3
+      sip(c, fx, t)
       if (t > 2.4) fx.markOver(c, '!')
     })
   const start = { x: landing.x + (from.x > landing.x ? 1.1 : -1.1), z: landing.z }
@@ -327,7 +339,8 @@ function photo(C: Crowd): Act {
   const gap = Math.min(0.64, (C.usable - 0.2) / Math.ceil(m / 2))
   const pcx = L.narrow ? 0 : L.lawn.x + 0.4
   const chai = { x: L.chai.x, z: L.chai.z }
-  const landing = { x: pcx, z: 0.65 }
+  // The late one dives away from the stall: on a 90 px phone day its head and hat stay on the stage.
+  const landing = { x: chai.x > pcx ? Math.max(pcx, L.left + LIE_REACH) : Math.min(pcx, L.right - LIE_REACH), z: 0.65 }
   return {
     name: 'photo de groupe',
     at(i, t) {

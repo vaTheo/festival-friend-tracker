@@ -1,18 +1,22 @@
 // Harness of the La baignade unit tests (swim.test.ts, swim-clicks.test.ts, swim-changes.test.ts): the
 // scenario built as a living stage would build it, without the backdrop, plus the casts, changes and
-// checks the tests share (feet on stage, heads under the bars, no teleport between 60 Hz frames).
+// checks the tests share (feet on stage, heads under the bars, no teleport between 60 Hz frames). Each
+// frame ends with the engine's outfit pass, as on a living stage (007 R9).
 import * as THREE from 'three'
 import { STAGE_SKIES } from '@/domain/golden-hour'
+import type { ResolvedOutfit } from '@/domain/outfit'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
+import { dress } from '@/features/scenes/engine/dress'
 import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { swim } from '@/features/scenes/scenarios/swim'
+import { overBars } from './outfit-checks'
 
 const HEIGHT = { height: 150, freeHeight: 95 }
 export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
@@ -23,13 +27,11 @@ export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', Stage
   card: { width: 343, height: 220, freeHeight: 160 },
 }
 export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 /** Longest act loop (two people: 24 s) and a bit. */
 export const LOOP = 25
 
 export function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 export interface Direct {
@@ -46,7 +48,16 @@ function leftOf(change: PeopleChange | null): string[] {
   return change ? [...change.left, ...leftOf(change.chained)] : []
 }
 
-export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
+/**
+ * The scene on `size`; `outfitOf` dresses a person (by id) whatever its look key says (outfit sweeps).
+ */
+export function direct(
+  cast: readonly CastMember[],
+  size: StageSize,
+  change: PeopleChange | null = null,
+  previous: readonly CastMember[] = [],
+  outfitOf?: (personId: string) => ResolvedOutfit | undefined,
+): Direct {
   const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
@@ -74,7 +85,8 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, options)
+      const outfit = outfitOf?.(person.personId)
+      const c = createCharacter(person, index, outfit ? { ...options, outfit } : options)
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)
@@ -94,6 +106,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
         clicks.filter((c) => c.time <= time),
       )
       root.updateMatrixWorld(true)
+      for (const c of made) dress(c, { time, bounds, water: swim.background.water === true })
     },
   }
 }
@@ -119,8 +132,6 @@ export function spots(characters: readonly Character[]) {
   return characters.map((c) => ({ x: c.root.position.x, y: c.root.position.y, z: c.root.position.z, yaw: c.root.rotation.y, pitch: c.root.rotation.x, visible: c.root.visible }))
 }
 
-const head = new THREE.Vector3()
-
 /** Seen on the stage: visible and not past a side edge (half a character over it is out of view). */
 export function inView(c: Character, b: Bounds): boolean {
   return c.root.visible && Math.abs(c.root.position.x) < b.width / 2 + 0.1
@@ -135,8 +146,7 @@ export function problems(d: Direct, time: number, tag: string, feet = true): str
     const { x, z } = c.root.position
     if (feet && (x < b.left - 0.05 || x > b.right + 0.05)) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (feet && (z < b.back - 0.1 || z > 1.5)) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
 }

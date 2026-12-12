@@ -158,7 +158,7 @@ describe('useStages publishing', () => {
     expect(onLayout).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(onLayout).toHaveBeenCalledTimes(2))
     const [{ stages }] = onLayout.mock.calls[1] as [StagesLayout]
-    expect(stages[0].cast).toEqual([{ personId: 'p1', colour: '#3A86FF', name: 'Théo' }])
+    expect(stages[0].cast).toEqual([{ personId: 'p1', colour: '#3A86FF', name: 'Théo', look: '#3A86FF|none' }])
   })
 
   // Given two people coming in attendance order (Léa first) and a third person not coming
@@ -265,6 +265,25 @@ describe('useStages publishing', () => {
     const calls = onLayout.mock.calls as [StagesLayout][]
     expect(calls).toHaveLength(2)
     expect(calls[1][0].stages[0].cast).toBe(calls[0][0].stages[0].cast)
+  })
+
+  // Given a measured stage, then a saved outfit for its only attendee (007 T145, FR-008)
+  // When the stage is measured again
+  // Then a new cast carries the new look key: the engine rebuilds the character
+  test('a saved outfit publishes a new cast with the new look', async () => {
+    const onLayout = vi.fn()
+    const theo: Person = { id: 'p1', name: 'Théo', color: '#3A86FF', updatedAt: OLD }
+    const attendance: Attendance[] = [{ festivalId: 'f-a', personId: 'p1', updatedAt: OLD }]
+    const ref = { current: scroller }
+    const { rerender } = renderHook(({ people }) => useStages(ref, { festivals: [festival], people, attendance, onLayout }), {
+      initialProps: { people: [theo] },
+    })
+    await frame()
+    rerender({ people: [{ ...theo, outfit: { shirt: 'bare', item: 'elf-hat' } }] })
+    markStagesDirty(scroller)
+    await frame()
+    const calls = onLayout.mock.calls as [StagesLayout][]
+    expect(calls.map(([layout]) => layout.stages[0].cast[0].look)).toEqual(['#3A86FF|none', 'bare|elf-hat'])
   })
 
   // Given a calendar measured at 23:59 the day before the festival (ambiance "before")

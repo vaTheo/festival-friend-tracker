@@ -3,19 +3,20 @@
 // React reads through `useAppData`. Later features add actions as
 // `(data: AppData) => AppData` transforms passed to `store.update`.
 import { useSyncExternalStore } from 'react'
-import { cleanAttendance, shareUnchanged } from '@/domain/document'
+import { cleanAttendance, sameRecord, shareUnchanged } from '@/domain/document'
 import { newId } from '@/domain/id'
 import {
   appDataSchema,
   appDataV1Schema,
   festivalSchema,
   makePersonFormSchema,
+  outfitSchema,
   withoutAutoScene,
   type AppDataV1,
   type FestivalFormValues,
   type PersonFormValues,
 } from '@/domain/schema'
-import { DATA_VERSION, type AppData, type Festival, type IsoDate } from '@/domain/types'
+import { DATA_VERSION, type AppData, type Festival, type IsoDate, type Outfit } from '@/domain/types'
 import { diffChanges } from '@/sync/diff'
 import { enqueue } from '@/sync/queue'
 import { defaultSyncState, syncStateSchema } from '@/sync/schema'
@@ -171,7 +172,20 @@ export function addPerson(data: AppData, values: PersonFormValues, { id, now }: 
 /** Renames or recolours a person, stamped `now`; throws when the name is taken or the values are invalid. */
 export function updatePerson(data: AppData, id: string, values: PersonFormValues, now: string): AppData {
   const { name, color } = makePersonFormSchema(data.people, id).parse(values)
-  return { ...data, people: data.people.map((p) => (p.id === id ? { id, name, color, updatedAt: now } : p)) }
+  // Spread: a rename or recolour must keep the outfit, here and, through sync, for the group (007 R5).
+  return { ...data, people: data.people.map((p) => (p.id === id ? { ...p, name, color, updatedAt: now } : p)) }
+}
+
+/**
+ * Saves a person's outfit, stamped `now` (007 contracts/storage.md). An unknown person or an outfit
+ * equal to the stored one changes nothing, so no sync change is queued; the plain look is still a choice.
+ */
+export function setOutfit(data: AppData, personId: string, outfit: Outfit, now: string): AppData {
+  const person = data.people.find((p) => p.id === personId)
+  // Same cleaning as a read, so a reload of this save keeps the person's identity.
+  const clean = outfitSchema.parse(outfit)
+  if (!person || (person.outfit && sameRecord(person.outfit, clean))) return data
+  return { ...data, people: data.people.map((p) => (p === person ? { ...p, outfit: clean, updatedAt: now } : p)) }
 }
 
 /** Removes a person and all their attendance. */
@@ -221,10 +235,9 @@ function readData(storage: StorageLike, now: () => Date): ReadResult {
   }
 
   const parsed = appDataSchema.safeParse(json)
-  if (!parsed.success || (parsed.data.version !== 2 && parsed.data.version !== DATA_VERSION)) {
-    return backUpUnreadable(storage, raw, now)
-  }
-  // Version 2 is version 3 without any scene: read as is, the next save writes version 3 (006 R14).
+  if (!parsed.success || parsed.data.version < 2) return backUpUnreadable(storage, raw, now)
+  // Versions 2 and 3 are version 4 without any scene (2) and outfit: read as is, the next save writes
+  // the current version (006 R14, 007 R2).
   return { data: cleanAttendance({ ...parsed.data, version: DATA_VERSION }), readOnly: false, error: null }
 }
 
@@ -374,6 +387,8 @@ export interface AppStore {
   updatePerson(id: string, values: PersonFormValues): boolean
   /** Also removes their attendance and clears the identity if it was them. */
   deletePerson(id: string): boolean
+  /** True when saved or already equal; false when the person is unknown or nothing was saved. */
+  setOutfit(personId: string, outfit: Outfit): boolean
   /** False when the person is unknown, the store is read-only, or the write failed. */
   setMe(personId: string | null): boolean
   /** Clears the banner; the read-only message stays while the store is read-only. */
@@ -624,6 +639,14 @@ export function createAppStore(
       return store.update((data) => deletePerson(data, id))
     },
 
+    setOutfit(personId, outfit) {
+      const known = () => state.data.people.some((p) => p.id === personId)
+      if (!known()) return false
+      const stamp = now().toISOString()
+      // A save that found the person deleted by another tab changed nothing.
+      return store.update((data) => setOutfit(data, personId, outfit, stamp)) && known()
+    },
+
     setMe(personId) {
       if (personId !== null && !state.data.people.some((p) => p.id === personId)) return false
       if (state.readOnly) return refuse()
@@ -688,6 +711,7 @@ export function useAppData(store: AppStore = getAppStore()) {
     addPerson: store.addPerson,
     updatePerson: store.updatePerson,
     deletePerson: store.deletePerson,
+    setOutfit: store.setOutfit,
     dismissError: store.dismissError,
   }
 }

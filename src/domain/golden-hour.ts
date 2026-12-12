@@ -180,6 +180,30 @@ export const SPIN_BLOCK = '#7A2E52'
 export const SMOKE = '#C9B8C4'
 export const SPIN_TRAIL = '#FFF1B8'
 
+// Outfit items (feature 007, research R10): fixed per item so every wearer shares one geometry, each
+// ≥ 60 RGB from every PERSON_COLORS entry (tests/unit/scene-colors.test.ts): an item never reads as a person.
+export const OUTFIT_ITEM_COLOURS = {
+  white: WHITE,
+  ink: INK,
+  sand: SAND,
+  sun: SUN,
+  coral: CORAL,
+  lagoon: LAGOON,
+  mango: MANGO,
+  wood: WOOD,
+  leaf: FLOWER_STEM,
+  pink: '#FF4FB5',
+  rose: '#FF3EAC',
+  violet: '#B388FF',
+  lime: '#A7E22E',
+  cyan: '#22C3E6',
+  mint: '#5ED6C6',
+  sky: '#2FA4FF',
+  flamingo: '#FF8FAB',
+  chai: '#D9A877',
+  glow: SUN_GLOW,
+} as const
+
 /** Transparent clear colour of the single scene surface (was `0x000000` in the spike). */
 export const SCENE_CLEAR = '#000000'
 

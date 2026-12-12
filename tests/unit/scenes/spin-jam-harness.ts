@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -14,6 +14,7 @@ import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engin
 import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
+import { overBars } from './outfit-checks'
 
 const HEIGHT = { height: 150, freeHeight: 95 }
 export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
@@ -25,13 +26,11 @@ export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', Stage
   card: { width: 343, height: 220, freeHeight: 160 },
 }
 export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
-/** Head radius over the head centre, accessory included. */
-const HEAD_TOP = 0.33
 /** Longest act loop sampled (the 15-people pyramid and hoop chain: about 31 s). */
 export const LOOP = 32
 
 export function castOf(n: number, colourShift = 0): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[(i + colourShift) % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[(i + colourShift) % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 export interface Direct {
@@ -138,8 +137,6 @@ export function instanced(root: THREE.Object3D, name: string): THREE.InstancedMe
   return found
 }
 
-const head = new THREE.Vector3()
-
 /** Problems of the current pose: feet off stage or off the rows, a head top in the bars band. */
 export function problems(d: Direct, time: number, tag: string): string[] {
   const found: string[] = []
@@ -148,8 +145,7 @@ export function problems(d: Direct, time: number, tag: string): string[] {
     const { x, z } = c.root.position
     if (x < b.left - 0.05 || x > b.right + 0.05) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (z < b.back - 0.1 || z > b.front + 0.1) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
 }

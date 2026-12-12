@@ -7,20 +7,21 @@ import * as THREE from 'three'
 import { CORAL, SUN, WHITE } from '@/domain/golden-hour'
 import type { Spot, TimedClick } from '@/domain/motion'
 import type { PeopleChange } from '@/domain/scene-people'
-import { pick } from '@/domain/seed'
-import type { Accessory } from '@/features/scenes/engine/characters'
 import { goodbye } from '@/features/scenes/engine/kit'
 import { mark } from '@/features/scenes/engine/marks'
 import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { clearGear, emptyFrame, type Gear, type MarkKind } from './act-kit'
 import { frameAt, liftOf, motionOf, poseActor, settle, SETTLE_S, type Lift, type Motion } from './change'
 import { accents, backdrop } from './decor'
-import { applyGear, drawFlyers, makeProps, type Props } from './gear'
+import { applyGear, drawFlyers, joinSolo, makeProps, markHands, type Props } from './gear'
 import { ambianceSpots } from './layout'
 import { easeWarp, poseReaction, resolve, type Cast, type Posed } from './reactions'
 
-/** No top hats here: stacked in a pyramid they hid the faces. Drawn per person id, never per place. */
-const ACCESSORIES: readonly Accessory[] = ['none', 'bandana', 'crown', 'none', 'bandana']
+/**
+ * Acts that set a worn hand item aside (007 FR-011, FR-020), in the order of the "Outfit items"
+ * section of SCENE.md, which a unit test compares with this list.
+ */
+export const TWO_HAND_ACTS = ['juggling', 'club passing', 'prop box', 'poi', 'head rub', 'laughing', 'clapping', 'acro', 'pyramid', 'hoop chain', 'throw and catch', 'fumble', 'cartwheel'] as const
 
 interface Leaver {
   c: Character
@@ -43,10 +44,6 @@ interface JamState {
 
 const head = new THREE.Vector3()
 
-function accessoryOf(ctx: ScenarioContext, personId: string): Accessory {
-  return pick(ctx.rng(`accessory:${personId}`), ACCESSORIES)
-}
-
 function build(ctx: ScenarioContext): Stage {
   const { bounds, change } = ctx
   const ids = ctx.cast.map((m) => m.personId)
@@ -54,11 +51,11 @@ function build(ctx: ScenarioContext): Stage {
   // The old group at the change (the last leaver too): where each leaver waves from.
   const old = M ? M.oldFrame : change && change.previous.length > 0 ? frameAt(motionOf(change.previous, change.chained, bounds), change.at, 0) : null
   const leavers = ctx.leavers.map((person): Leaver => {
-    const c = ctx.makeCharacter(person, { leaver: true, accessory: accessoryOf(ctx, person.personId) })
+    const c = ctx.makeCharacter(person, { leaver: true })
     const a = old?.actors[change?.previous.indexOf(person.personId) ?? -1]
     return { c, from: a ? { x: a.x, z: a.z } : { x: 0, z: 0.3 }, lift: liftOf(c, a) }
   })
-  const characters = ctx.cast.map((person) => ctx.makeCharacter(person, { accessory: accessoryOf(ctx, person.personId) }))
+  const characters = ctx.cast.map((person) => ctx.makeCharacter(person))
   const marks = { '!': mark('!', SUN), '?': mark('?', WHITE), heart: mark('heart', CORAL) }
   for (const m of Object.values(marks)) {
     m.scale.setScalar(0.3)
@@ -110,6 +107,8 @@ function update(state: JamState, time: number, clicks: readonly TimedClick[]): v
   })
   for (const r of reactions) poseReaction(C, P, r, time)
   C.characters.forEach((c, i) => applyGear(c, P.gears[i], props.held[i]))
+  markHands(C.characters, P.flyers)
+  C.characters.forEach((c, i) => joinSolo(c, P.gears[i], props.held[i], time))
   drawFlyers(props, C.characters, bounds, P.flyers)
   props.chainHoop.visible = f.hoop !== null
   if (f.hoop) props.chainHoop.position.set(f.hoop.x, f.hoop.y, f.hoop.z)

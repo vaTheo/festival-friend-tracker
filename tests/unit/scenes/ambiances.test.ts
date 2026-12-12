@@ -4,7 +4,7 @@ import type { Ambiance } from '@/domain/ambiance'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import type { SceneKey } from '@/domain/scene-pick'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { ambianceStage, BEFORE_LOOP, pileSlots, SETTLED, tentSpots, TOPPLE_S, YAWN_S } from '@/features/scenes/engine/ambiances'
@@ -21,6 +21,7 @@ import { livingFestival } from '@/features/scenes/scenarios/living-festival'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
+import { overBars } from './outfit-checks'
 
 // 006 T123: the shared "before" (arrive with backpacks, pitch small tents, wave) and "after" (sleep
 // pile with floating z) acts, placed in each of the seven scenes through its spot list. Checked on
@@ -39,11 +40,9 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   wide: { width: 1190, ...HEIGHT },
   card: { width: 343, height: 220, freeHeight: 160 },
 }
-/** Head radius over the head centre, hat included (as the per-scene tests). */
-const HEAD_TOP = 0.33
 
 function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 interface Direct {
@@ -153,7 +152,7 @@ function problems(d: Direct, time: number, tag: string, feet: boolean): string[]
     if (feet && (z < b.back - 0.1 || z > b.front + 0.1)) found.push(`${at} #${i} z ${z.toFixed(2)}`)
     c.headWorld(head)
     if (feet && Math.abs(head.x) > b.width / 2 - 0.1) found.push(`${at} #${i} head x ${head.x.toFixed(2)} off the stage`)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${at} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${at} #${i}`))
   })
   if (feet) {
     d.root.traverse((o) => {

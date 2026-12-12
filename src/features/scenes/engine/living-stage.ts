@@ -14,6 +14,7 @@ import { ambianceStage } from './ambiances'
 import { makeBounds } from './bounds'
 import { createCastDraw, type Drawer } from './batching'
 import { createCharacter, G, mesh, stretch, toon } from './characters'
+import { dress } from './dress'
 import { disposeFarewell, poseFarewells, runningChained, type Farewell } from './farewells'
 import { characterTarget, type PickTarget } from './picking'
 import { flat } from './props'
@@ -26,6 +27,7 @@ import {
   type CharacterOptions,
   type Click,
   type DecorContext,
+  type Restyle,
   type Scenario,
   type ScenarioContext,
   type Stage,
@@ -79,6 +81,8 @@ export interface LivingStage {
   readonly characters: readonly Character[]
   /** The still picture no longer matches `still`: paint it before the next blit. */
   readonly stillDirty: boolean
+  /** Moves on every cast build: a frozen picture painted with an older cast is stale. */
+  readonly castVersion: number
   /** Fits to `size` (CSS px); a new size rebuilds everything and keeps the running change. */
   layout(size: StageSize): void
   /** New cast at scene time `time`: only the cast is rebuilt. `instant` (reduced motion): no walk, no farewell. */
@@ -91,8 +95,8 @@ export interface LivingStage {
   /** True while something moves: a cast, or the last leaver's farewell. */
   animated(time: number): boolean
   status(time: number): StageStatus
-  /** Poses the live part for scene time `time` and syncs its instances; ends a finished farewell. */
-  pose(time: number): void
+  /** Poses the live part for scene time `time` and syncs its instances; ends a finished farewell. `still`: a frozen picture. */
+  pose(time: number, still?: boolean): void
   /** Poses the frozen accents at STILL_TIME, lets `draw` render `still`, then frees the merged decor buffers. */
   paintStill(draw: (root: THREE.Group, camera: THREE.OrthographicCamera) => void): void
   /** Compiles what the stage draws (still for a target, live and blit for the canvas), at most COMPILE_CAP_MS. */
@@ -147,8 +151,9 @@ interface BuildTarget {
   leaversOnly: boolean
 }
 
+// The look too (007 R18): a saved outfit alone rebuilds the cast, with no walk-in (same ids).
 function sameCast(a: readonly CastMember[], b: readonly CastMember[]): boolean {
-  return a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour)
+  return a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.look === b[i].look)
 }
 
 class Living implements LivingStage {
@@ -157,6 +162,7 @@ class Living implements LivingStage {
   readonly camera: THREE.OrthographicCamera
   bounds: Bounds | null = null
   stillDirty = true
+  castVersion = 0
 
   private readonly scenario: Scenario
   private readonly seed: string
@@ -188,6 +194,7 @@ class Living implements LivingStage {
   private drawer: Drawer | null = null
   private drawnMeshes = -1
   private change: PeopleChange | null = null
+  private restyle: Restyle | undefined = undefined
   private clicks: Click[] = []
 
   constructor(input: LivingStageInput) {
@@ -222,7 +229,7 @@ class Living implements LivingStage {
     if (last && last.width === size.width && last.height === size.height && last.freeHeight === size.freeHeight) return
     this.size = { ...size }
     // The change is kept: a resize mid walk-in or farewell replays the same instant (FR-014).
-    const frame = this.background.fit(size)
+    const frame = this.background.fit(size, this.scenario.zoom)
     const width = this.camera.right - this.camera.left
     this.water?.layout(frame, WATER_FAR, (SUN_X - 0.5) * width)
     this.air?.seed(this.rng('dust'), width)
@@ -249,6 +256,7 @@ class Living implements LivingStage {
           time,
           this.change,
         )
+    this.restyle = instant ? undefined : { at: time, before: this.cast }
     this.cast = next.slice()
     this.forgetMembers()
     this.clicks = this.clicks.filter((c) => ids.includes(c.id))
@@ -292,7 +300,7 @@ class Living implements LivingStage {
     }
   }
 
-  pose(time: number) {
+  pose(time: number, still = false) {
     this.clock = Math.max(this.clock, time)
     if (this.stage && !this.animated(time)) {
       // The last leaver is gone: the stage is still again, its accents back in the picture.
@@ -308,6 +316,12 @@ class Living implements LivingStage {
     }
     if (this.accentRoot.parent === this.live) for (const accent of this.accents) accent.update(time)
     this.live.updateMatrixWorld()
+    // Outfit items after the scene's pose, on current matrices; `dress` leaves theirs current (007 R9).
+    // A frozen picture (reduced motion, still mode) shows them in their neutral pose (FR-010).
+    if (this.stage) {
+      const ctx = { time, bounds: this.bounds, water: this.water !== null, still }
+      for (const character of this.made) dress(character, ctx)
+    }
     this.syncInstances()
   }
 
@@ -402,6 +416,7 @@ class Living implements LivingStage {
   /** The cast on the current decor: built on the cast segment with people, or for the last leaver's farewell. */
   private buildCast() {
     this.disposeCast()
+    this.castVersion++
     const bounds = this.bounds
     if (!bounds || !this.castHere) return
     const change = this.change
@@ -443,6 +458,7 @@ class Living implements LivingStage {
       cast,
       leavers: change ? change.left.flatMap((id) => this.members.get(id) ?? []) : [],
       change,
+      restyle: this.restyle,
       root,
       makeCharacter: (person, options = {}) => this.makeCharacter(person, options, target),
     }
@@ -453,7 +469,7 @@ class Living implements LivingStage {
     const index = leaver
       ? (target.change?.previous.indexOf(person.personId) ?? -1)
       : target.cast.findIndex((m) => m.personId === person.personId)
-    const character = createCharacter(person, index, options)
+    const character = createCharacter(person, index, options, this.ambiance === 'after')
     if (leaver) target.leavers.push(character)
     // A farewell copy's cast is posed by its scene but never drawn: kept out of the graph and batch.
     if (target.leaversOnly && !leaver) return character

@@ -2,18 +2,23 @@ import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
+import type { ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
-import { FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
+import { dress } from '@/features/scenes/engine/dress'
 import { createLivingStage } from '@/features/scenes/engine/living-stage'
 import { flat } from '@/features/scenes/engine/props'
-import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
+import { STILL_TIME, type Bounds, type Character, type ScenarioContext, type Side } from '@/features/scenes/engine/scenario'
 import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
 import { actOf } from '@/features/scenes/scenarios/dance-circle/acts'
 import { landmarks } from '@/features/scenes/scenarios/dance-circle/layout'
+import sceneText from '@/features/scenes/scenarios/dance-circle/SCENE.md?raw'
+import { ONE_HAND_ACTS, TWO_HAND_ACTS } from '@/features/scenes/scenarios/dance-circle/pose'
+import { overBars } from './outfit-checks'
 
 // 006 T107: Le cercle ported from the spike (spike/scenarios/dance-circle.ts). The spike's page
 // checks (tests/scenes.spec.ts, swim/check.ts) run here on the scene graph, without a renderer:
@@ -30,12 +35,13 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   // Phone card: a tall stage whose world width is below the booth layout's needs, though "medium".
   card: { width: 343, height: 220, freeHeight: 160 },
 }
-/** Head radius over the head centre, hat included (spike check: 0.33). */
-const HEAD_TOP = 0.33
 
-function castOf(n: number): CastMember[] {
+/** `itemOf` dresses person i (007): the look key carries the outfit, as in the app. */
+function castOf(n: number, itemOf?: (i: number) => ItemKey): CastMember[] {
   // More than 12 people: colours repeat (R4), ids never do.
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) =>
+    castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}`, outfit: itemOf ? { shirt: 'own', item: itemOf(i) } : undefined }),
+  )
 }
 
 interface Direct {
@@ -92,6 +98,8 @@ function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChan
         clicks.filter((c) => c.time <= time),
       )
       root.updateMatrixWorld(true)
+      // The living stage's outfit pass, on current matrices (007 R9).
+      for (const c of made) dress(c, { time, bounds, water: false })
     },
   }
 }
@@ -134,8 +142,7 @@ function problems(d: Direct, time: number, tag: string, feet = true): string[] {
     const { x, z } = c.root.position
     if (feet && (x < b.left - 0.05 || x > b.right + 0.05)) found.push(`${tag} t=${time.toFixed(2)} #${i} x ${x.toFixed(2)} off [${b.left.toFixed(2)}, ${b.right.toFixed(2)}]`)
     if (feet && (z < b.back - 0.1 || z > b.front + 0.1)) found.push(`${tag} t=${time.toFixed(2)} #${i} z ${z.toFixed(2)}`)
-    c.headWorld(head)
-    if (head.y + HEAD_TOP > b.ceiling(head.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} #${i} head top ${(head.y + HEAD_TOP).toFixed(2)} over ${b.ceiling(head.z).toFixed(2)}`)
+    found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
 }
@@ -520,5 +527,188 @@ describe('60 Hz sampler', () => {
       for (const name of ['medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 20, `${name} click n=${n}`, clicks))
     }
     expect(found.slice(0, 8)).toEqual([])
+  })
+})
+
+// 007 T148 (plan.md "Hand rule per scene", research R12, R16, R28): the dancers wear the outfits. A
+// hand used by the act (held hands, shoulders, claps, the high five, the hand over the brow) sends a
+// hand item to the free hand or to its place on the body; the soloist spins its poi or swings its
+// totem, the conga leader raises its totem. The tallest items stay on the stage and under the bars.
+describe('outfit items', () => {
+  /** Tallest and widest items (R28), worn in turn along the cast. */
+  const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+  const HAND_ITEMS: readonly ItemKey[] = ['totem', 'chai', 'poi', 'didgeridoo']
+  const piece = new THREE.Box3()
+  const item = new THREE.Box3()
+
+  function drawn(node: THREE.Object3D): boolean {
+    for (let n: THREE.Object3D | null = node; n; n = n.parent) if (!n.visible) return false
+    return true
+  }
+
+  /** Roles of the item copies drawn this frame. */
+  function shown(c: Character): string[] {
+    return (c.wear?.copies ?? []).filter((k) => drawn(k.node)).map((k) => k.role)
+  }
+
+  /** Drawn item pieces past a side edge of the stage, or a hand item drawn in a hand the act uses. */
+  function outfitProblems(d: Direct, tag: string): string[] {
+    const found: string[] = []
+    const edge = d.bounds.width / 2 + 0.05
+    for (const c of d.characters) {
+      const worn = c.wear
+      if (!worn || !c.root.visible) continue
+      const { L, R } = c.dressing
+      for (const k of worn.copies) {
+        if (!drawn(k.node)) continue
+        item.makeEmpty()
+        k.node.traverseVisible((n) => {
+          if (!(n instanceof THREE.Mesh)) return
+          if (!n.geometry.boundingBox) n.geometry.computeBoundingBox()
+          item.union(piece.copy(n.geometry.boundingBox!).applyMatrix4(n.matrixWorld))
+        })
+        const offStage = item.min.x < -edge || item.max.x > edge
+        if (offStage) found.push(`${tag} ${c.id} ${worn.key} x [${item.min.x.toFixed(2)}, ${item.max.x.toFixed(2)}]`)
+        const inBusyHand = k.role === 'L' || k.role === 'R' ? (worn.hands === 2 ? L || R : c.dressing[k.role]) : k.role === 'play' && (L || R)
+        if (inBusyHand) found.push(`${tag} ${c.id} ${worn.key} in a busy hand (${k.role})`)
+      }
+    }
+    return found
+  }
+
+  /** Where each listed act is danced (SCENE.md best moments), whose hands it takes. */
+  const SAMPLES: Record<string, { n: number; size: StageSize; t: number; who: number; sides: readonly Side[] }> = {
+    ring: { n: 4, size: SIZES.medium, t: 2.5, who: 0, sides: ['L', 'R'] },
+    'arm-wave': { n: 8, size: SIZES.medium, t: 6.5, who: 0, sides: ['L', 'R'] },
+    conga: { n: 8, size: SIZES.medium, t: 10.5, who: 1, sides: ['L', 'R'] },
+    clap: { n: 4, size: SIZES.medium, t: 10.8, who: 1, sides: ['L', 'R'] },
+    'seated-clap': { n: 8, size: SIZES.narrow, t: 2, who: -1, sides: ['L', 'R'] },
+    'high-five': { n: 2, size: SIZES.medium, t: 14.05, who: 0, sides: ['L'] },
+    search: { n: 1, size: SIZES.medium, t: 5, who: 0, sides: ['R'] },
+  }
+
+  // Given each act the scene lists as taking one or both hands
+  // When it is danced
+  // Then exactly those hands are declared busy, and every listed act has a sample (the list cannot grow untested)
+  test.each([...TWO_HAND_ACTS, ...ONE_HAND_ACTS])('%s takes its hands', (act) => {
+    const sample = SAMPLES[act]
+    expect(sample, `a sample for ${act}`).toBeDefined()
+    const d = direct(castOf(sample.n), sample.size)
+    d.pose(sample.t)
+    // The group photo's seated row is the front one.
+    const c = sample.who >= 0 ? d.characters[sample.who] : d.characters.find((ch) => ch.root.position.z > 0)!
+    expect({ L: c.dressing.L, R: c.dressing.R }).toEqual({ L: sample.sides.includes('L'), R: sample.sides.includes('R') })
+    expect(sample.sides).toHaveLength((TWO_HAND_ACTS as readonly string[]).includes(act) ? 2 : 1)
+  })
+
+  // Given four friends in the hand-holding ring, each wearing a hand item
+  // When they turn
+  // Then every hand item is set aside on the body (both hands are held)
+  test.each(HAND_ITEMS)('ring: %s set aside', (key) => {
+    const d = direct(castOf(4, () => key), SIZES.medium)
+    d.pose(2.5)
+    for (const c of d.characters) expect(shown(c)).toEqual(['socket'])
+  })
+
+  // Given two friends at the high five
+  // When their camera-side hands meet
+  // Then a cup moves to the other hand; poi need both hands and go to the hip
+  test('high five: the cup in the other hand, the poi at the hip', () => {
+    const chai = direct(castOf(2, () => 'chai'), SIZES.medium)
+    chai.pose(14.05)
+    expect(chai.characters.map(shown)).toEqual([['R'], ['L']])
+    const poi = direct(castOf(2, () => 'poi'), SIZES.medium)
+    poi.pose(14.05)
+    expect(poi.characters.map(shown)).toEqual([['socket'], ['socket']])
+  })
+
+  // Given the front solo of a ring of four (the soloist wears poi, then a totem)
+  // When it spins and leaps
+  // Then the item joins the solo; a dancer who claps keeps it aside
+  test('solo: the poi spin and the totem swung', () => {
+    for (const key of ['poi', 'totem'] as const) {
+      const d = direct(castOf(4, () => key), SIZES.medium)
+      d.pose(10.8)
+      expect(d.characters[0].dressing.moment).toBe('solo')
+      expect(d.characters[1].dressing.moment).toBeNull()
+      expect(shown(d.characters[1])).toEqual(['socket'])
+    }
+    // The click solo is the same solo.
+    const alone = direct(castOf(1, () => 'poi'), SIZES.medium)
+    alone.pose(4.6, [{ id: 'p0', time: 3.5 }])
+    expect(alone.characters[0].dressing.moment).toBe('solo')
+  })
+
+  // Given eight friends in the conga, each with a totem
+  // When the line runs
+  // Then the leader raises its totem; the others' hands are on the shoulders, their totems slung on the back
+  test('conga: the leader raises the totem', () => {
+    const d = direct(castOf(8, () => 'totem'), SIZES.medium)
+    d.pose(10.5)
+    expect(d.characters[0].dressing.moment).toBe('lead')
+    expect(shown(d.characters[0])).toEqual(['L'])
+    for (const c of d.characters.slice(1)) expect(shown(c)).toEqual(['socket'])
+  })
+
+  // Given 1, 2, 5, 8, 12 and 15 people wearing the tallest items in turn, on every stage size
+  // When posed every quarter second over a whole loop
+  // Then feet and items stay on the stage and everything drawn stays under the festival bars
+  test.each([1, 2, 5, 8, 12, 15])('%i people, tallest items: on stage, under the bars', (n) => {
+    const found: string[] = []
+    for (const [name, size] of Object.entries(SIZES)) {
+      const d = direct(
+        castOf(n, (i) => TALL[i % TALL.length]),
+        size,
+      )
+      for (let t = 0; t < LOOP; t += 0.25) {
+        d.pose(t)
+        found.push(...problems(d, t, `${name} n=${n}`), ...outfitProblems(d, `${name} n=${n} t=${t}`))
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Given everyone wearing the same hand item, in every act (alone, two, the ring, the big group,
+  // the photo rows on narrow and tiny stages)
+  // When posed every quarter second over a whole loop
+  // Then no hand item is ever drawn in a hand the act uses, nor past the stage or into the bars
+  test.each(HAND_ITEMS.flatMap((key) => [1, 2, 5, 8].map((n) => [key, n] as const)))('everyone with %s, %i people, over one loop', (key, n) => {
+    const found: string[] = []
+    for (const name of ['tiny', 'narrow', 'medium'] as const) {
+      const d = direct(
+        castOf(n, () => key),
+        SIZES[name],
+      )
+      for (let t = 0; t < LOOP; t += 0.25) {
+        d.pose(t)
+        found.push(...problems(d, t, `${name} n=${n}`), ...outfitProblems(d, `${name} n=${n} t=${t}`))
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Given eight friends in the one-day group photo, each with a totem, at the drop jump
+  // When the back row jumps with arms up under the low ceiling
+  // Then the end dancer's totem stays on the stage: `fitsTilted` leans it inwards there (T167)
+  test('a tilted totem at the left end of a row stays on the stage', () => {
+    const d = direct(
+      castOf(8, () => 'totem'),
+      SIZES.narrow,
+    )
+    d.pose(12)
+    expect(outfitProblems(d, 'narrow n=8 t=12')).toEqual([])
+  })
+
+  // Given the "Outfit items" paragraph of this scene's SCENE.md
+  // When its act lists are read
+  // Then they are the lists the code declares (FR-020: the paragraph cannot drift)
+  test('SCENE.md lists the acts the code declares', () => {
+    const listed = (label: string) => {
+      const line = new RegExp(`^- \\*\\*${label}\\*\\*[^:]*: (.+)\\.$`, 'm').exec(sceneText)
+      expect(line, `a "- **${label}** …: a, b." line`).not.toBeNull()
+      return line![1].split(',').map((s) => s.trim().replace(/`/g, '')).sort()
+    }
+    expect(listed('Two-hand acts')).toEqual([...TWO_HAND_ACTS].sort())
+    expect(listed('One-hand acts')).toEqual([...ONE_HAND_ACTS].sort())
   })
 })

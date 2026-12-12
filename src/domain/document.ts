@@ -16,15 +16,28 @@ export function cleanAttendance(data: AppData): AppData {
   return { ...data, attendance }
 }
 
-/**
- * Same own keys holding the same values (`===`); key order does not matter (zod rebuilds objects).
- * Records must stay flat: a nested object or array field would never match and silently lose sharing.
- */
-export function sameRecord(a: object, b: object): boolean {
+const isPlainRecord = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function sameEntries(a: object, b: object, nested: boolean): boolean {
   const x = Object.entries(a)
   const y = new Map(Object.entries(b))
-  return x.length === y.size && x.every(([k, v]) => y.has(k) && y.get(k) === v)
+  return (
+    x.length === y.size &&
+    x.every(([k, v]) => {
+      const w = y.get(k)
+      if (!y.has(k)) return false
+      return v === w || (nested && isPlainRecord(v) && isPlainRecord(w) && sameEntries(v, w, false))
+    })
+  )
 }
+
+/**
+ * Same own keys holding the same values; key order does not matter (zod rebuilds objects). A plain
+ * object field (`Person.outfit`) is compared one level down; anything deeper or an array never matches
+ * and would silently lose sharing, so records nest at most one flat object (007 R4).
+ */
+export const sameRecord = (a: object, b: object): boolean => sameEntries(a, b, true)
 
 /** `next` with every item equal to its `previous` counterpart (same key) replaced by that object. */
 function shareList<T extends object>(previous: T[], next: T[], key: (item: T) => string): T[] {

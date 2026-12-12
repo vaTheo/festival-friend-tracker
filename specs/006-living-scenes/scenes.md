@@ -98,6 +98,35 @@ together. The scenes are also too small and cost too much power.
 - Anyone can switch a festival's ambiance in its card (Avant / Pendant / Après); the
   switch lasts until reload and is never shared. The switch cross-fades in about 0.3 s.
 
+**Outfit items (feature 007)**
+- Each friend wears the outfit chosen in the picker: a shirt and at most one item. With no
+  outfit chosen, the character is plain in its own colour. The engine hangs the item on the
+  body (`engine/dress.ts`), so it follows every pose and never floats on its own.
+- Hand items: a one-hand item (totem, chai cup) is held in the left hand; when the act uses
+  that hand it moves to the free one, and when the act uses both hands it is set aside on the
+  body: the totem slung on the back, the cup at the hip. A two-hand item (poi, didgeridoo)
+  is in the hands only when both are free; as soon as one hand is used it is set aside (poi
+  at the hip, didgeridoo on the back). It comes back to the hands after the act.
+- A still, seated act may plant the totem upright beside its friend instead of slinging it.
+- A prop of the scene held in a hand makes that hand busy by itself; each scene only names
+  the acts that use its hands without a prop, in the "Outfit items" part of its `SCENE.md`.
+  If the scene hands out an item of the same kind (a chai cup, a poi), the friend's own one
+  takes its place.
+- Posture: lying, toppled or bent far over, a long item (totem, didgeridoo) goes off the
+  hands; face up it is hidden under the body. A cup stays in the hand. The unicorn backpack
+  hides when lying face up and the wings fold flat; a scene's own backpack hides the back item.
+- Moments: a scene may give an item its own move: the didgeridoo is played in a drum circle,
+  the poi spun and the totem swung in a solo, the totem raised by a leader, the chai sipped in
+  quiet moments. LED ears and glow-stick bracelets glow in the "after" ambiance. Reduced motion
+  stops every item move.
+- Nothing drawn reaches the festival bars: a held totem or didgeridoo leans outwards, or goes on
+  the back; a hat too high is squashed.
+- Before and after (`engine/ambiances.ts`, the same for every scene):
+  - **One-hand acts** (the arm that hammers the tent pegs): `hammer`.
+  - Topple and sleep pile: the posture rule above, nothing more.
+  - **Moments.** The chat by the pitched tents is a quiet moment: a chai cup is sipped. A
+    toppled friend does not sip.
+
 **Which festival gets which scene**
 - The app picks the scene from the festival's details (rule in spec 006, FR-028).
 - The person who creates or edits the festival can change it in the form.

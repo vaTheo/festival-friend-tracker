@@ -23,6 +23,13 @@ import { actClicks, basePlace, clicksBefore, makeGroup, placeAt, WALK_S } from '
 import { baton, bellyDrum, dragonHead, dragonTail, fabricMesh, rollingDrum } from './props'
 import type { BandProps, Dragon, LiveDragon, Marks, ParadeState } from './state'
 
+/**
+ * Acts that take a hand, as SCENE.md "Outfit items" lists them (a unit test compares the two, 007
+ * R28). Cymbals and a leaver's baton sit in grips, which the outfit pass sees by itself; the baton
+ * and the poles are world props, declared with `busyHands` in band-pose.ts and dragon-pose.ts.
+ */
+export const HAND_ACTS = ['one-person band: both hands (cymbals)', 'drummer: both hands (cymbals)', 'baton thrower: right hand (baton)', 'dragon carrier: pole hand'] as const
+
 /** Seconds a leaver waves (and a carrier hops off its pole) before walking off. */
 const GOODBYE_WAVE = 0.6
 /** Leaving carriers walk off at least this fast along the front lane (world units per second). */

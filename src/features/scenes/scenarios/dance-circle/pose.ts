@@ -1,6 +1,8 @@
 // Le cercle, posing one character from its Actor (spike scenarios/dance-circle.ts): the body moves of
 // every pose of the acts, a walk cycle from the measured speed, and arms aimed at held hands (rubber
 // arms that get thinner when long). Absolute: the stage rests every character before each frame.
+// Outfit items (007): the acts below tell the engine which hands they use; solos and the conga
+// leader let a poi or a totem join in (`itemMoment`).
 import * as THREE from 'three'
 import { clamp, easeInOut, smoothstep, TAU, type Spot, type Vec3 } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
@@ -12,6 +14,15 @@ import { DOG_BEAT } from './layout'
 const ARM = 0.2
 /** Height of a standing character with arms up and a hat (world), to keep a jump under the bars. */
 const JUMP_TOP = 1.9
+/** Room (chibi units) between the feet and the stage edge under which the back-to-back lurch leans less. */
+const B2B_ROOM = 0.35
+
+/**
+ * Acts that use both hands, or one, with nothing of the scene's in them (FR-011): a hand item goes
+ * to the free hand or is set aside on the body. SCENE.md "Outfit items" lists the same names.
+ */
+export const TWO_HAND_ACTS = ['ring', 'arm-wave', 'conga', 'clap', 'seated-clap'] as const
+export const ONE_HAND_ACTS = ['high-five', 'search'] as const
 
 /** Head towards a spot, but the face stays visible: body yaw + head yaw within ±limit (a profile shows only hair). */
 function glance(c: Character, look: Spot, limit = 0.95) {
@@ -23,6 +34,7 @@ function glance(c: Character, look: Spot, limit = 0.95) {
 function applause(c: Character, t: number) {
   // Chibi arms are shorter than the head is tall: a clap over the head would hide behind it. Hands
   // swing from out to up and in front of the face, twice a second: reads as cheering applause.
+  c.busyHands()
   const k = 0.5 + 0.5 * Math.cos(t * TAU * 2)
   c.armR.rotation.set(-0.6, 0, 1.1 + 1.3 * k)
   c.armL.rotation.set(-0.6, 0, -(1.1 + 1.3 * k))
@@ -57,10 +69,13 @@ function stride(c: Character, t: number, speed: number, phase: number, amount: n
 }
 
 function solo(c: Character, p: Extract<Pose, { k: 'solo' }>, t: number) {
+  const dizzy = p.dizzy && p.u >= 1
+  // A poi spins, a totem is swung high: the engine poses the arms, the legs and the leap stay the solo's.
+  const item = !dizzy && c.itemMoment('solo', t)
   if (p.u < 0.6) {
     const v = p.u / 0.6
     c.face(TAU * 1.5 * easeInOut(v))
-    c.armsOut(1)
+    if (!item) c.armsOut(1)
     c.legR.rotation.z = 0.7 * Math.sin(Math.PI * v)
     c.root.position.y += 0.12 * Math.sin(Math.PI * v)
   } else {
@@ -69,9 +84,9 @@ function solo(c: Character, p: Extract<Pose, { k: 'solo' }>, t: number) {
     c.face(0).hop(v, 1.0)
     c.legL.rotation.x = -1.1 * s
     c.legR.rotation.x = 1.0 * s
-    c.armsUp(1, 'L').armsUp(0.7, 'R')
+    if (!item) c.armsUp(1, 'L').armsUp(0.7, 'R')
   }
-  if (p.dizzy && p.u >= 1) {
+  if (dizzy) {
     c.tilt(0.4 * Math.sin(t * 5)).lean(0.15)
     c.body.rotation.z = 0.25 * Math.sin(t * 5)
     c.armsOut(0.6)
@@ -106,6 +121,7 @@ function search(c: Character, a: Actor, look: Spot) {
   c.armL.rotation.set(-1.0, 0, -2.2)
   if (look.x < a.x) c.armL.rotation.set(0, 0, -0.15)
   else c.armR.rotation.set(0, 0, 0.15)
+  c.busyHands(look.x < a.x ? 'R' : 'L')
 }
 
 /**
@@ -114,6 +130,8 @@ function search(c: Character, a: Actor, look: Spot) {
  */
 export function applyPose(c: Character, a: Actor, t: number, speed: number, moveYaw: number, phase: number, b: Bounds) {
   c.place(a.x, a.z).face(a.yaw)
+  // Held hands, shoulders in the conga, the high five: the arms are aimed there after the pose.
+  for (const h of a.hands ?? []) c.busyHands(h.side)
   const moving = speed > 0.12
   if (a.walking && moving && a.pose.k !== 'walk') stride(c, t, speed, phase, clamp(speed / 1.4, 0.35, 0.9))
   const p = a.pose
@@ -157,12 +175,16 @@ export function applyPose(c: Character, a: Actor, t: number, speed: number, move
       c.armsUp(0.35 + 0.3 * Math.sin(t * 5), 'L').armsUp(0.35 + 0.3 * Math.sin(t * 5 + Math.PI), 'R')
       glance(c, p.look)
       break
-    case 'b2b':
+    case 'b2b': {
+      // On the smallest stages the bumped one stands at the stage edge: a full lean took its head
+      // (and its hat) off the stage.
+      const room = b.width / 2 - Math.abs(c.root.position.x)
       c.bounce(t, 1, 0.5)
-      c.lean(-0.6 * p.push + 0.6 * p.lurch)
+      c.lean(-0.6 * p.push + 0.6 * p.lurch * clamp((room / c.root.scale.y - B2B_ROOM) / 0.4))
       c.armsOut(0.25 + 0.7 * p.lurch)
       c.head.rotation.y = (p.look.x > c.root.position.x ? 1 : -1) * 0.7
       break
+    }
     case 'crouch':
       crouch(c, p.u, t)
       break
@@ -223,7 +245,7 @@ export function applyPose(c: Character, a: Actor, t: number, speed: number, move
       c.armsUp(0.25)
       break
     case 'conga':
-      if (p.lead) c.armsUp(0.75 + 0.25 * Math.sin(t * 8), 'L').armsUp(0.75 + 0.25 * Math.sin(t * 8 + Math.PI), 'R')
+      if (p.lead && !c.itemMoment('lead', t)) c.armsUp(0.75 + 0.25 * Math.sin(t * 8), 'L').armsUp(0.75 + 0.25 * Math.sin(t * 8 + Math.PI), 'R')
       if (p.kick !== 0) {
         if (p.kick > 0) c.legR.rotation.z = 1.0 * p.kick
         else c.legL.rotation.z = 1.0 * p.kick

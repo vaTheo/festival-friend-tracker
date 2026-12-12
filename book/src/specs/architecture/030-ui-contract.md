@@ -20,6 +20,14 @@ adds the code screen and the sync indicator, only in a configured build (see "Sy
 - **People screen**: Sheet with the list of people and a 12-swatch colour palette.
 - **Messages**: storage errors in a banner at the top (`role="alert"`).
 
+## Outfit additions (feature 007)
+
+Delta: [007 contracts/ui.md](../../../../specs/007-character-outfits/contracts/ui.md), merged into the base contract. No existing label changed.
+
+- **Entry points**: a "Personnage" button on each People line, "Mon personnage" in the identity menu, and, while the chosen identity has no saved outfit, the invitation "Habille ton personnage" (`outfit-invite`: header chip and a link on that person's People line). Saving, even the plain look, ends it.
+- **Picker** (`outfit-picker`, title "Personnage de <nom>"): a live preview (`outfit-preview`, drawn by the warm card engine) and two wrap-around rows, "Haut" (Ma couleur, the 12 colours, Torse nu) and "Accessoire" (Rien, then the 17 items), each with "<Label> : précédent" / "<Label> : suivant". Footer "Au hasard", "Annuler", "Enregistrer". Centred two-column dialog from 640 px, full screen below; controls at least 44 px; keyboard and announcements (`outfit-announce`) per the contract. Without WebGL the preview shows the item's description in words.
+- **Stages**: `scene-stage` and `card-stage` carry `data-outfits` (`<personId>=<look key>` per drawn character), so tests read what each character wears.
+
 ## Sync additions (feature 004, configured build only)
 
 A local-only build has neither element.

@@ -4,6 +4,7 @@
 // scroller and never takes the pointer: the stage under the pointer is found from the scroller's own
 // pointer events (T090), and a press on a character is claimed there before the calendar sees it (R10).
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { outfitsMarker } from '@/domain/scene-people'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
@@ -85,6 +86,7 @@ const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambi
       data-ambiance={ambiance}
       data-characters={attendees + (marks?.leavers ?? 0)}
       data-attendee-characters={attendees}
+      data-outfits={castHere ? outfitsMarker(cast) : undefined}
       data-walking={marks?.walking ?? undefined}
       data-reaction={marks?.reaction ?? undefined}
       data-stage-active={marks?.active || undefined}

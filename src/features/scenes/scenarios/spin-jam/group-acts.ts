@@ -96,7 +96,7 @@ function ringJuggler(c: Character, l: number, i: number, m: number, w: number, s
   c.bounce(l + i * 0.1, 1, 0.4)
 }
 
-/** Bonked: squashed, then sits down dazed with the head rolling, then stands and rubs its head. */
+/** Bonked: squashed, then sits down dazed with the head rolling, then stands and rubs its head (that hand busy). */
 function bonk(c: Character, l: number, side: Side): void {
   const u = clamp((l - 4.7) / 0.3)
   if (l < 5.0) c.squash(0.3 * (1 - u) + 0.05).tilt(0.4)
@@ -104,7 +104,7 @@ function bonk(c: Character, l: number, side: Side): void {
     c.sit().armsOut(0.35)
     c.head.rotation.z = Math.sin(l * 8) * 0.4
     c.head.rotation.x = 0.15
-  } else c.armsUp(0.95, side).tilt(0.3)
+  } else c.armsUp(0.95, side).busyHands(side).tilt(0.3)
 }
 
 /** The closing bow of the acro phase (from 7.6 s), a small lean forward. */

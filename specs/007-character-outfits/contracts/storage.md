@@ -1,0 +1,57 @@
+# Storage contract delta: Character outfits (feature 007)
+
+Base contracts: `specs/001-festival-calendar-ui/contracts/storage.md`,
+`specs/004-multi-device-sync/contracts/storage.md`, `specs/006-living-scenes/contracts/storage.md`.
+Only the differences are listed.
+
+## Stored shape
+
+- `fft:data.version` becomes `4`. Readers accept `2`, `3` and `4`; `> 4` → read-only with the existing
+  "newer version" banner. No migration rewrites data on load; the next save writes `4`.
+- `Person.outfit?`:
+
+  ```json
+  {
+    "id": "p1", "name": "Théo", "color": "#16A34A", "updatedAt": "2026-12-11T20:00:00.000Z",
+    "outfit": { "shirt": "bare", "item": "elf-hat" }
+  }
+  ```
+
+  - `shirt`: `"own"` | `"bare"` | one of the 12 `PERSON_COLORS` hex strings.
+  - `item`: an item key of `data-model.md` or `"none"`. One item per person (D81).
+  - Writers MUST write both known keys when they write an outfit, MUST carry unknown extra keys read
+    from the stored outfit through unchanged, and MUST omit `outfit` when the person has none (no
+    `null`, no explicit `undefined`).
+  - Writers MUST store `"own"` for "Ma couleur", never the hex the person had at save time.
+  - A person without `outfit` is a plain character; nothing derived (look, invitation) is written.
+- `updatePerson` (rename, recolour) MUST keep `outfit` unchanged.
+- `setOutfit` with an outfit equal to the stored one, or for an unknown person id, MUST leave the
+  document unchanged (no write, no sync change). `setOutfit` with `{ "shirt": "own", "item": "none" }`
+  for a person without outfit MUST write it (it ends the invitation, FR-021).
+- `fft:me` is unchanged; the invitation is derived from it.
+
+## Reading old and unknown data
+
+- A version 2 or 3 document has no `outfit`: every person shows as a plain character in their own
+  colour; nothing is written (SC-007).
+- Readers MUST keep an unknown `item` value (a string ≤ 40 chars) unchanged, and MUST keep unknown
+  extra keys (string values ≤ 40 chars, at most 16 extras). Display shows "Rien" for an unknown item.
+- A non-string `shirt` / `item` reads as `"own"` / `"none"`; a non-object `outfit` reads as absent.
+- An outfit MUST NEVER invalidate a person, back up the document, or make a pulled person be skipped.
+- Structural sharing: two parses of the same person with an outfit MUST compare equal (`sameRecord`
+  compares one nested level), so an unchanged pull writes nothing.
+
+## Sync payload
+
+- Person `data` = `{ name, color, outfit? }`; `outfit` is sent only when present. The wire schema
+  passes it as an object; `mergePulled` validates it with the person schema.
+- Server: unchanged (`supabase/migrations/20261129000000_fft_sync.sql`, `people.data` jsonb ≤ 32 KB,
+  stored verbatim). No SQL migration, no SQL test change.
+- Latest save wins on the whole person by `updatedAt`, as for name and colour.
+- Queued changes in `fft:sync` carry `outfit` and survive a reload.
+- Known limit: a device still on 006 drops `outfit` on pull and pushes the person without it on its
+  next rename or recolour of that person. Accepted; everyone reloads to 007.
+
+## Not stored
+
+- The picker draft, the resolved outfit, the look key and the invitation (memory only).

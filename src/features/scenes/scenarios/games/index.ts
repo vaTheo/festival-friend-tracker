@@ -5,16 +5,13 @@
 // (reactions.ts, clicks.ts), posed on the characters with its props (props.ts); leavers wave and
 // walk off with the kit's `goodbye`.
 import { clamp, easeInOut, lerp, type TimedClick } from '@/domain/motion'
-import type { Accessory } from '@/features/scenes/engine/characters'
 import { goodbye } from '@/features/scenes/engine/kit'
 import type { Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
+import { heldHands } from './acts'
 import { accents, backdrop } from './decor'
 import { ambianceSpots, layout } from './layout'
 import { createProps, disposeProps, drawProps, type Props } from './props'
 import { EXIT_Z, groupFrame, leaveSpec, leaverFrom, makeGroup, type Group, type World } from './reactions'
-
-/** No top hats here: in a crowd they hide the heads behind and the marks above. */
-const LOOKS: readonly Accessory[] = ['none', 'bandana', 'crown', 'none']
 
 interface GamesState {
   ctx: ScenarioContext
@@ -24,15 +21,11 @@ interface GamesState {
   props: Props
 }
 
-function lookOf(ctx: ScenarioContext, id: string): Accessory {
-  return LOOKS[Math.floor(ctx.rng(`look:${id}`)() * LOOKS.length)]
-}
-
 function build(ctx: ScenarioContext): Stage {
   const L = layout(ctx.bounds)
-  const characters = ctx.cast.map((person) => ctx.makeCharacter(person, { accessory: lookOf(ctx, person.personId) }))
+  const characters = ctx.cast.map((person) => ctx.makeCharacter(person))
   // Who left (any person, the last one too): drawn, waving, walking off; never in `characters`.
-  const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true, accessory: lookOf(ctx, person.personId) }))
+  const leavers = ctx.leavers.map((person) => ctx.makeCharacter(person, { leaver: true }))
   const world: World = { L, rng: ctx.rng, plans: new Map() }
   const group = makeGroup(
     world,
@@ -66,6 +59,7 @@ function update(state: GamesState, time: number, clicks: readonly TimedClick[]) 
     a.pose?.(c)
     if (a.y) c.root.position.y += a.y
   })
+  for (const h of heldHands(f)) state.characters[h.i]?.busyHands(h.side)
   drawProps(state.props, f, time)
 }
 

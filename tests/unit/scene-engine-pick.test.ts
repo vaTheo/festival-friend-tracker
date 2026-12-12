@@ -38,8 +38,8 @@ vi.mock('@/features/scenes/engine/living-stage', async (importOriginal) => {
   return { ...actual, createLivingStage: vi.fn(actual.createLivingStage) }
 })
 
-const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna' }
-const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben' }
+const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' }
+const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben', look: '#2563EB|none' }
 const LEFT = 100
 const TOP = 200
 const FREE = 90
@@ -203,5 +203,17 @@ describe('engine head (T121, name bubble anchor)', () => {
     engine.setStages([stage()], head().y + 5)
     expect(engine.head('hadra:0', ANNA.personId)).toBeNull()
     engine.dispose()
+  })
+})
+
+// 007 T146 (research R22): the picker preview leases the warm engine with the engine-only scene
+// `portrait` (StageScene); the festival form never offers it.
+describe('portrait stage', () => {
+  test('a stage with scene "portrait" is built with the portrait scenario and its zoom', () => {
+    const at: SceneStage = { ...stage(-1), scene: 'portrait', cast: [ANNA], box: { ...stage(-1).box, festivalId: 'outfit-preview' } }
+    setup('running', at)
+    const input = vi.mocked(createLivingStage).mock.calls.at(-1)![0]
+    expect(input.scenario.key).toBe('portrait')
+    expect(input.scenario.zoom).toBe(1.6)
   })
 })

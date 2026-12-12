@@ -1,6 +1,6 @@
 # Le cercle (dancefloor)
 
-Status: ported to the app (T107), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-11 · Part of the
+Status: ported to the app (T107), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-12 · Part of the
 [scene book](../../../../../specs/006-living-scenes/scenes.md), which holds the rules shared by every scene.
 
 ## The idea
@@ -101,7 +101,16 @@ Three. Frozen when nobody comes.
 
 ## What the characters hold or play with
 
-- Nothing in the hands. The ring dancers hold each other's hands, the conga dancers hold the shoulders in front.
+- Nothing of the scene's own. The ring dancers hold each other's hands, the conga dancers hold the shoulders in front.
+
+### Outfit items
+
+Each friend wears the outfit chosen in the picker (feature 007). The shared rule is in the scene book: a hand item (totem, chai) moves to the free hand when the act uses one hand, and is set aside on the body (totem slung on the back, cup or poi at the hip) when it uses both; poi and didgeridoo need both hands, so they are set aside as soon as one hand is used. The scene names the acts that use the hands (code: `TWO_HAND_ACTS` and `ONE_HAND_ACTS` in `pose.ts`; a unit test checks these lines against them):
+
+- **Two-hand acts** (both hands held or clapping): `ring`, `arm-wave`, `conga`, `clap`, `seated-clap`.
+- **One-hand acts** (the high five's camera-side hand, the hand over the brow): `high-five`, `search`.
+- **Moments.** In a solo (the front solo of the circle and the click solo) a poi wearer spins the poi round its hands and a totem is swung high; the conga leader raises its totem instead of waving both arms ("One dancer carries a totem so the others can find the group"). A dizzy soloist does not play.
+- Everything else (hats, glasses, wings, the flamingo ring, bracelets) just follows the dance. The drop jump raises the arms: a held totem leans out under the festival bars, or goes on the back when even leaning it would reach them.
 
 ## Staging notes
 
@@ -117,7 +126,6 @@ Three. Frozen when nobody comes.
 - Hand waves "snakes" in front of the face.
 - A pile of shoes in the middle of the circle.
 - The last one still dancing alone at 9 am, when the others sit down.
-- One dancer carries a totem so the others can find the group.
 - The dog asleep by the speakers, waking up when the drop comes.
 - The owl turning its head to follow the conga (it would take a moving-part slot).
 
@@ -193,3 +201,5 @@ Three. Frozen when nobody comes.
 - 2026-12-11: shown by the overlay on the calendar and in the card (T108): every festival shows Le cercle until the seven scenes are wired; the friends stand on one segment of the festival, the other rows show the decor alone.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: outfit items (007, T148). The acts that use the hands say so (circle, arm wave, conga, claps, high five, hand over the brow), so a hand item moves to the free hand or is set aside; solos play the poi or swing the totem, the conga leader raises the totem. On the smallest phone stage the back-to-back bump leans less at the stage edge, so the bumped one's head and hat stay on the stage. Checked by the scene's unit test: the tallest items worn in turn, each hand item worn by everyone, the acts' hands, the two lists above.
+- 2026-12-12: final review (007 T167): a held totem that leans under the bars at the left end of the one-day photo rows now leans inwards (or goes on the back) instead of leaving the stage at the drop jump; the engine does it (`engine/dress.ts`), the scene's known-failure test is a plain test.

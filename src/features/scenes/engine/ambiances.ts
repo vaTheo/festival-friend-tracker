@@ -23,6 +23,8 @@ export const SETTLED = { from: 9, to: 23 } as const
 export const TOPPLE_S = 2.4
 /** Seconds a sleeper takes to sit up, yawn and flop back (click after the festival). */
 export const YAWN_S = 2.6
+/** Acts that use one hand (007 FR-011): the hand item moves to the other (scenes.md lists them). */
+export const ONE_HAND_ACTS = ['hammer'] as const
 
 // The "before" loop (seconds): arrivals spread over STAGGER_S, walks clamped to WALK_MIN..WALK_MAX.
 const STAGGER_S = 1.6
@@ -267,7 +269,7 @@ function apply(c: Character, p: Pose, time: number, phase: number, S: number) {
   if (p.walk > 0) c.walk(p.stride, p.walk)
   bend(c, p, S)
   const side = camSide(p.yaw)
-  if (p.hammer > 0) c.armsUp((0.25 + 0.45 * Math.abs(Math.sin(time * 9 + phase))) * p.hammer, side)
+  if (p.hammer > 0) c.armsUp((0.25 + 0.45 * Math.abs(Math.sin(time * 9 + phase))) * p.hammer, side).busyHands(side)
   if (p.wave > 0.5) c.wave(time, side)
   if (p.chat > 0) c.head.rotation.x += 0.1 * p.chat * Math.max(0, Math.sin(time * 2.3 + phase * 3))
 }
@@ -447,8 +449,12 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       let p = stagePose(act, ctx.change, c.id, time, b, from)
       if (!before) p = yawn(c, p, clicks, time, S)
       apply(c, p, time, phase, S)
-      if (before) packsFor(c, p, p.visible && topple(c, p, clicks, time))
-      else sleep(c, p, clicks, time, phase)
+      if (before) {
+        const toppled = p.visible && topple(c, p, clicks, time)
+        packsFor(c, p, toppled)
+        // The chat by the tents is a quiet moment: a chai cup is sipped (FR-010); a topple flails instead.
+        if (!toppled && p.chat > 0.5) c.itemMoment('quiet', time)
+      } else sleep(c, p, clicks, time, phase)
     })
     for (const c of leavers) farewell(c, time)
     poseTents(time)

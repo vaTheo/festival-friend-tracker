@@ -1,6 +1,6 @@
 # Le spin jam (circus and flow arts)
 
-Status: in the app (T112, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T112, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -92,7 +92,7 @@ The act loops. Times below are from the start of the act.
 - **Someone leaves, from anywhere in the group.** It waves goodbye from where it stood for a moment, then walks off the nearest side, still waving. If it was up in the pyramid or lying in a lift, it first comes down. The others wave back while it waves, then close the gap by walking to their new places.
 - **The last one leaves.** It waves and walks off the same way; about two and a half seconds later the meadow is empty and fully still again.
 - **Walking to new places.** Those who walk right pass slightly in front, those who walk left slightly behind, so they never walk through each other. Anyone who was up in the air comes down first. Nothing pops or teleports.
-- Each person keeps its own look (bandana, crown or nothing) whoever arrives or leaves.
+- Each person keeps its own look (skin, hair and the outfit they chose; nothing if they never chose) whoever arrives or leaves.
 
 ## Before and after the festival
 
@@ -105,6 +105,38 @@ The act loops. Times below are from the start of the act.
 - Yellow poi, with a pale trail arc behind each head while they spin.
 - A blue hula hoop round the waist, and a bigger blue hoop for the hand-holding chain.
 - At most three objects in the air per pair.
+
+## Outfit items
+
+A friend's hand item (totem, chai, poi, didgeridoo) stays in its hands while they are free. The acts
+below need the hands, so the item is set aside for the act and comes back after it: a one-hand item
+(totem, chai) goes to the free hand when only one is taken, else to its place on the body (totem slung
+on the back, cup at the hip); poi and didgeridoo go to the body as soon as either hand is taken.
+
+- `juggling`: a hand holding a ball or a club, whether juggling, carrying the balls to the prop box or
+  chasing the runaway ball (the cup then rides in the free hand).
+- `club passing`: both passers, in the pair and in the ring.
+- `prop box`: digging in the box with both hands.
+- `poi`: the scene's poi in both hands (lone and partner poi), unless the friend wears its own poi.
+- `head rub`: the bonked one rubbing its head, that hand only.
+- `laughing`: hands on the belly (the club ring, the poi drop, the pyramid spotters).
+- `clapping`: the acro spotter, the thrower of the sky-high pass, the slackliner, the side jugglers.
+- `acro`: the base and the flyer while they hold the bird; the spotter's reaching hands.
+- `pyramid`: every builder from the climb to the wobble; the catcher and the spotters reaching in.
+- `hoop chain`: everyone holds hands until the hoop has passed down the whole line.
+- `throw and catch`: a click's high throw, for the thrower and the catcher.
+- `fumble`: hands over the face after dropping everything.
+- `cartwheel`: hands on the ground.
+
+Items join the act too:
+
+- The friend's own poi replace the scene's yellow poi: they hang from its hands on the walk back from
+  the prop box and spin in the poi solo and the partner poi, with the same pale trails. Its poi glow
+  cyan, never magenta (see "Dropped").
+- The poi and hoop solos are solo moments: poi spin round the hands, a totem is swung high.
+- The waist hoop takes the waist: a flamingo ring hides while the hoop is on.
+- Lying in the acro lift, the pile or a cartwheel, long items (totem, didgeridoo) stay slung on the
+  back; on the back face up they hide (engine rule).
 
 ## Staging notes
 
@@ -130,8 +162,8 @@ The act loops. Times below are from the start of the act.
 ## As built
 
 - **App files** (T112), in this folder:
-  - `index.ts`: the scenario (`spinJam`) and its stage: one character per person (its accessory drawn
-    from its person id), leavers waving off with the kit's `goodbye`, comic marks.
+  - `index.ts`: the scenario (`spinJam`) and its stage: one character per person, in the outfit its
+    person chose, leavers waving off with the kit's `goodbye`, comic marks.
   - `layout.ts`: landmarks read from the stage bounds; the travelling stations on seven days.
   - `act-kit.ts`: what a frame is (places, poses, props in the air, marks) and the shared moves
     (walking between phases, the cascade, laughing, the bow).
@@ -139,18 +171,22 @@ The act loops. Times below are from the start of the act.
     `acts.ts`, which picks the act for a group size and keeps every foot on the stage.
   - `change.ts`: the walk of a people change, a chained change included, and coming down from a height.
   - `reactions.ts`: the five click reactions (throw, fumble, cartwheel, early collapse, wriggle).
-  - `gear.ts`: poi with their trails, hoops, and the clubs and balls (one draw per kind).
+  - `gear.ts`: poi with their trails, hoops, and the clubs and balls (one draw per kind); the outfit
+    lines: hands holding a ball or a club are busy, the person's own poi swap and its trails, the
+    hoop's waist slot, the poi and hoop solo moments.
   - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
   - Tests: `tests/unit/scenes/spin-jam.test.ts` (cast, layouts, bounds, determinism, acts, beyond
     twelve, 60 Hz loop), `spin-jam-clicks.test.ts` (the five reactions, each checked on every size),
     `spin-jam-changes.test.ts` (arrivals, goodbyes, chained change, 60 Hz around changes and clicks on
-    every size), sharing `spin-jam-harness.ts`.
+    every size), `spin-jam-outfits.test.ts` (007: busy hands per act and click, own poi and solo
+    moments, the hand-item sweep, the tallest items under the bars, the two-hand act list above),
+    sharing `spin-jam-harness.ts`.
 - **Prototype files:** `spike/scenarios/spin-jam.ts` (people, clicks, arriving and leaving),
   `spike/scenarios/spin-jam/acts.ts` (the acts), `spike/scenarios/spin-jam/decor.ts` (landmarks, decor,
   moving parts), in the spike worktree (branch `spike/scene-scenarios`).
 - **Changed in the port:**
-  - The accessory (bandana, crown or nothing) follows the person id, not the shirt colour: two
-    friends in the same colour can differ, and a friend keeps its look when someone in front leaves.
+  - The look follows the person, not the shirt colour nor the place: two friends in the same colour
+    can differ, and a friend keeps its look when someone in front leaves.
   - The layout follows the stage's width class, not a number of days. A "medium" stage too small for
     the full meadow (the phone card, a short three-day row) gets the one-day meadow.
   - Every foot is kept on the stage: on the smallest phone day (about 90 px) the acts squeeze
@@ -177,7 +213,7 @@ The act loops. Times below are from the start of the act.
   - The turning windmill sails: the dog is livelier, and only three parts may move.
   - The pyramid on all fours: it read as a heap of heads. It is a standing shoulder stand now.
   - Magenta poi and balls: they vanished against the pink sky.
-  - Accessories given by place in the group: they changed when someone in front left. They now follow the person.
+  - Accessories given by place in the group: they changed when someone in front left. They followed the person, then went with every seeded accessory (007): people wear the outfit they chose.
   - The plain "fumble" for people holding nothing: there was nothing to drop. They do a cartwheel now.
 - **Best moments to look at** (three days, 150 px row; time in seconds; the same in the app, three days being a medium stage; on seven days, three to five start 1 s later and six and more 0.5 s later, for the longer walk between stations):
   - Nobody: any time.
@@ -214,7 +250,9 @@ The act loops. Times below are from the start of the act.
 - 2026-12-10: first version, from the brainstorm with the owner.
 - 2026-12-11: follow-up on the prototype. Added the flower beds, the parrot and the trotting dog (the windmill sails stopped turning to make room). People who leave now wave and walk off, from anywhere in the group, and the last one too. Clicks carry on when someone arrives or leaves. New click for empty hands (cartwheel) and a flail on structure clicks. Poi show trails. The lone juggler fetches its poi and hoop from the prop box. The bonk is bigger: the bonked one sits down dazed. People walking to new places use two lanes and come down from the pyramid first. The big top is smaller. "As built" filled in.
 - 2026-12-11: checked against the code and the frames. A fumble and a cartwheel now happen where the character stood at the click, so it no longer glides while its act walks on, and it walks back during the shrug or the dizzy spell. A click on someone up high, lying or sitting (pyramid top late in the wobble, the pile, the acro base, the slackliner, the bonked one) used to stand it on the ground at once; it now wriggles in place. Description corrected: prop box place, what one day leaves out, the slackline on one day, the thrower's clap, the fumble's balls, and new weak points.
-- 2026-12-11: ported to the app (T112): split in eleven files, accessory by person id, width classes, feet kept on the smallest stages, packing beyond twelve, chained changes walked, no snap between acts, longer walks between stations on seven days, a click on a second friend no longer cuts the first one's reaction; checked by the scene's unit test (cast and accessories, inside the stage and under the bars, same inputs same picture, the acts' key moments, the five reactions, arrivals, goodbyes and a chained change, a 60 Hz sampler). Not yet shown in the calendar (T118 wires the seven scenes).
+- 2026-12-11: ported to the app (T112): split in eleven files, accessory by person id, width classes, feet kept on the smallest stages, packing beyond twelve, chained changes walked, no snap between acts, longer walks between stations on seven days, a click on a second friend no longer cuts the first one's reaction; checked by the scene's unit test (cast and accessories (superseded 2026-12-12: no seeded accessories), inside the stage and under the bars, same inputs same picture, the acts' key moments, the five reactions, arrivals, goodbyes and a chained change, a 60 Hz sampler). Not yet shown in the calendar (T118 wires the seven scenes).
 - 2026-12-11: review fixes (T112). The clicks and the people changes are now checked frame by frame on every stage size, and fifteen friends too. Fixed what that found: past twelve, a spotter dashed across the stage to its place in the bow line (the line now follows the ground order); an early collapse popped the spotters (they glide now); the cartwheel left the 90 px stage; the front walking lane went past the front edge, and a tiny step jumped.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).
+- 2026-12-12: outfit items (007 T149, FR-009 to FR-011, FR-020): the "Outfit items" section. Hands holding balls or clubs, structures, the hoop chain, laughing, the head rub, the fumble and the cartwheel set a hand item aside; the poi and hoop solos are solo moments; a poi wearer spins its own poi with the trails; the waist hoop hides the flamingo ring.
