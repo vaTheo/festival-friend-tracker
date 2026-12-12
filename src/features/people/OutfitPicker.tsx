@@ -6,11 +6,12 @@ import { ChevronLeftIcon, ChevronRightIcon, DicesIcon, XIcon } from 'lucide-reac
 import { useId, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ACCESSORY_CHOICES, choiceName, NO_OUTFIT, SHIRT_CHOICES, stepChoice, type OutfitRow } from '@/domain/outfit'
+import { ACCESSORY_CHOICES, NO_OUTFIT, stepChoice, type OutfitRow } from '@/domain/outfit'
 import { isPaletteColor } from '@/domain/palette'
 import type { Outfit, Person } from '@/domain/types'
 import { OutfitPreview } from './OutfitPreview'
 import { PersonDot } from './PersonDot'
+import { choiceName007 as choiceName, SHIRT_ROW_007 } from './shirt-row-007'
 
 interface OutfitPickerProps {
   /** The person being dressed; undefined keeps the picker closed (also once that person is deleted). */
@@ -23,7 +24,7 @@ interface OutfitPickerProps {
 }
 
 const ROWS: ReadonlyArray<{ place: OutfitRow; label: string; choices: readonly string[] }> = [
-  { place: 'shirt', label: 'Haut', choices: SHIRT_CHOICES },
+  { place: 'shirt', label: 'Haut', choices: SHIRT_ROW_007 },
   { place: 'item', label: 'Accessoire', choices: ACCESSORY_CHOICES },
 ]
 
@@ -31,7 +32,7 @@ const pick = (choices: readonly string[]) => choices[Math.floor(Math.random() * 
 
 /** R25: a uniform draw on both rows ("Rien" and "Ma couleur" included), drawn again once if nothing changed. */
 function randomLook(draft: Outfit): Pick<Outfit, 'shirt' | 'item'> {
-  const draw = () => ({ shirt: pick(SHIRT_CHOICES), item: pick(ACCESSORY_CHOICES) })
+  const draw = () => ({ shirt: pick(SHIRT_ROW_007), item: pick(ACCESSORY_CHOICES) })
   const first = draw()
   return first.shirt === draft.shirt && first.item === draft.item ? draw() : first
 }

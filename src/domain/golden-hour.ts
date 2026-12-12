@@ -25,6 +25,9 @@ export const OLIVE = '#8A9A3B'
 export const OLIVE_DEEP = '#6B7A2E'
 export const DESTRUCTIVE = '#B3261E'
 export const WHITE = '#FFFFFF'
+// 009 R6: a topless person's dot is white; a light dot gets a 1 px ink edge inside its sand ring.
+export const BARE_DOT = WHITE
+export const DOT_EDGE = INK
 
 /** CSS token → constant; tests/unit/tokens.test.ts fails if `src/index.css` `:root` drifts. */
 export const CSS_TOKENS: Record<string, string> = {

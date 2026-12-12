@@ -11,6 +11,7 @@ import type { SceneStage } from '@/features/scenes/useStages'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { PersonDot } from './PersonDot'
+import { choiceName007 } from './shirt-row-007'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
@@ -134,7 +135,7 @@ export function OutfitPreview({ person, draft, className }: OutfitPreviewProps) 
               <PersonDot color={person.color} />
               {person.name}
             </p>
-            <p className="font-medium">{`Haut : ${choiceName('shirt', draft.shirt)} · Accessoire : ${choiceName('item', draft.item)}`}</p>
+            <p className="font-medium">{`Haut : ${choiceName007('shirt', draft.shirt)} · Accessoire : ${choiceName('item', draft.item)}`}</p>
             {description && <p className="text-muted-foreground">{description}</p>}
           </div>
         </div>

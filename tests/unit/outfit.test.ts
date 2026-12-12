@@ -1,18 +1,26 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import {
   ACCESSORY_CHOICES,
   ITEMS,
   ITEM_DESCRIPTIONS,
   ITEM_KEYS,
   NO_OUTFIT,
+  SHIRT_BARE,
   SHIRT_CHOICES,
+  SHIRT_WORN,
   choiceName,
+  dotColour,
   lookKey,
   outfitOfLook,
   resolveOutfit,
+  shirtAsColour,
   stepChoice,
+  stepShirt,
 } from '@/domain/outfit'
+import { BARE_DOT } from '@/domain/golden-hour'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
+import { personSchema } from '@/domain/schema'
+import type { Outfit } from '@/domain/types'
 
 const person = (outfit?: { shirt: string; item: string }) => ({ color: '#16A34A', outfit })
 
@@ -55,27 +63,66 @@ describe('choice rows', () => {
     expect(choiceName('item', 'bucket-hat')).toBe('Bob à motifs')
   })
 
-  it('Haut row: Ma couleur, the palette colours in COLOR_NAMES order, Torse nu', () => {
-    expect(SHIRT_CHOICES).toEqual(['own', ...PERSON_COLORS, 'bare'])
-    expect(SHIRT_CHOICES.slice(1, -1).map((c) => choiceName('shirt', c))).toEqual(
+  // 009 FR-001: "Ma couleur" is gone; the row is the 20 colours then "Torse nu" (row values, never stored).
+  it('Haut row: the 20 colours in COLOR_NAMES order, then Torse nu', () => {
+    expect(SHIRT_CHOICES).toEqual([...PERSON_COLORS, 'bare'])
+    expect(SHIRT_CHOICES).toHaveLength(21)
+    expect(SHIRT_CHOICES).not.toContain('own')
+    expect(SHIRT_CHOICES.slice(0, -1).map((c) => choiceName('shirt', c, '#16A34A'))).toEqual(
       PERSON_COLORS.map((c) => COLOR_NAMES[c]),
     )
-    expect(choiceName('shirt', 'own')).toBe('Ma couleur')
-    expect(choiceName('shirt', 'bare')).toBe('Torse nu')
+    expect(choiceName('shirt', 'bare', '#16A34A')).toBe('Torse nu')
+    expect(SHIRT_WORN).toBe('own')
+    expect(SHIRT_BARE).toBe('bare')
+  })
+
+  it("Haut row names 'own' and an unknown value by the person colour, never Ma couleur", () => {
+    expect(choiceName('shirt', 'own', '#16A34A')).toBe('Vert')
+    expect(choiceName('shirt', '#123456', '#16A34A')).toBe('Vert')
+    expect(choiceName('shirt', 'cape', '#2563EB')).toBe('Bleu')
+    // A lower-case palette colour (personSchema accepts any case) still reads its name.
+    expect(choiceName('shirt', 'own', '#dc2626')).toBe('Rouge')
+    expect(choiceName('shirt', '#dc2626', '#16A34A')).toBe('Rouge')
+  })
+
+  it('a colour outside the 20 reads "Autre couleur"', () => {
+    expect(choiceName('shirt', '#123456', '#123456')).toBe('Autre couleur')
+    expect(choiceName('shirt', 'own', '#123456')).toBe('Autre couleur')
   })
 
   it('arrows wrap in both directions', () => {
     expect(stepChoice(ACCESSORY_CHOICES, 'none', 3)).toBe('bucket-hat')
     expect(stepChoice(ACCESSORY_CHOICES, 'glow-bracelets', 1)).toBe('none')
     expect(stepChoice(ACCESSORY_CHOICES, 'none', -1)).toBe('glow-bracelets')
-    expect(stepChoice(SHIRT_CHOICES, 'bare', 1)).toBe('own')
+    expect(stepShirt('bare', 1)).toBe('#DC2626')
+    expect(stepShirt('#DC2626', -1)).toBe('bare')
+    expect(stepShirt('#020202', 1)).toBe('bare')
+    expect(stepShirt('#16A34A', -1)).toBe('#65A30D')
+    expect(stepShirt('#16A34A', 1)).toBe('#0D9488')
   })
 
-  it('an unknown value acts as the neutral first choice: next goes to the first item, previous to the last', () => {
+  it('Haut row: 21 presses from Rouge read the 20 names, Torse nu, then Rouge again', () => {
+    const names: string[] = []
+    let value = '#DC2626'
+    for (let i = 0; i < 21; i++) {
+      value = stepShirt(value, 1)
+      names.push(choiceName('shirt', value, '#16A34A'))
+    }
+    expect(names).toEqual([...PERSON_COLORS.slice(1).map((c) => COLOR_NAMES[c]), 'Torse nu', 'Rouge'])
+  })
+
+  // R8: stepChoice treats an unknown value as index 0, so next would give "Orange"; the shirt row does not.
+  it('Haut row from a colour outside the palette: next is Rouge, previous is Torse nu', () => {
+    expect(stepChoice(SHIRT_CHOICES, '#123456', 1)).toBe('#EA580C')
+    expect(stepShirt('#123456', 1)).toBe('#DC2626')
+    expect(stepShirt('#123456', -1)).toBe('bare')
+    expect(stepShirt('#dc2626', 1)).toBe('#EA580C')
+  })
+
+  it('Accessoire row keeps the unknown rule: an unknown value acts as Rien', () => {
     expect(stepChoice(ACCESSORY_CHOICES, 'future-item', 1)).toBe('elf-hat')
     expect(stepChoice(ACCESSORY_CHOICES, 'future-item', -1)).toBe('glow-bracelets')
     expect(choiceName('item', 'future-item')).toBe('Rien')
-    expect(choiceName('shirt', '#123456')).toBe('Ma couleur')
   })
 })
 
@@ -85,6 +132,7 @@ describe('resolveOutfit and lookKey', () => {
     expect(resolveOutfit(person())).toEqual({ shirt: '#16A34A', item: 'none' })
   })
 
+  // A raw, unread shape: a 007 hex shirt still resolves to that hex (resolveOutfit is unchanged, 009 R5).
   it('resolves own, palette hex, bare, unknown', () => {
     expect(resolveOutfit(person({ shirt: 'own', item: 'totem' }))).toEqual({ shirt: '#16A34A', item: 'totem' })
     expect(resolveOutfit(person({ shirt: '#DC2626', item: 'none' })).shirt).toBe('#DC2626')
@@ -111,5 +159,85 @@ describe('resolveOutfit and lookKey', () => {
     }
     expect(outfitOfLook('#123456|future', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none' })
     expect(outfitOfLook('', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none' })
+  })
+})
+
+const AT = '2026-12-01T10:00:00.000Z'
+const stored = (color: string, outfit?: Outfit) => (outfit ? { color, outfit } : { color })
+
+describe('shirtAsColour (009 contracts/storage.md "Migration table")', () => {
+  it('a palette hex shirt different from the colour sets the colour, the shirt becomes own', () => {
+    const person = { id: 'p', name: 'Léa', updatedAt: AT, ...stored('#16A34A', { shirt: '#DC2626', item: 'chai', glow: 'neon' }) }
+    expect(shirtAsColour(person)).toEqual({ ...person, color: '#DC2626', outfit: { shirt: 'own', item: 'chai', glow: 'neon' } })
+  })
+
+  it('a palette hex shirt equal to the colour (any case) becomes own, colour in palette case', () => {
+    expect(shirtAsColour(stored('#16A34A', { shirt: '#16a34a', item: 'none' }))).toEqual(stored('#16A34A', { shirt: 'own', item: 'none' }))
+    expect(shirtAsColour(stored('#16a34a', { shirt: '#16A34A', item: 'none' }))).toEqual(stored('#16A34A', { shirt: 'own', item: 'none' }))
+  })
+
+  it('a lower-case palette hex different from the colour reads in palette case', () => {
+    expect(shirtAsColour(stored('#16A34A', { shirt: '#dc2626', item: 'none' })).color).toBe('#DC2626')
+  })
+
+  test.each([
+    ['absent outfit', stored('#16A34A')],
+    ['own', stored('#16A34A', { shirt: 'own', item: 'totem' })],
+    ['bare', stored('#16A34A', { shirt: 'bare', item: 'none' })],
+    ['non-palette hex', stored('#16A34A', { shirt: '#123456', item: 'none' })],
+    ['unknown string', stored('#16A34A', { shirt: 'cape', item: 'future' })],
+    ['colour outside the palette', stored('#123456', { shirt: 'own', item: 'none' })],
+  ])('%s: the same object back', (_label, person) => {
+    expect(shirtAsColour(person)).toBe(person)
+  })
+
+  it('never touches updatedAt, item or extra keys, and is idempotent', () => {
+    const person = { id: 'p', name: 'Léa', updatedAt: AT, ...stored('#16A34A', { shirt: '#2563EB', item: 'jetpack', feet: 'boots' }) }
+    const once = shirtAsColour(person)
+    expect(once.updatedAt).toBe(AT)
+    expect(once.outfit).toEqual({ shirt: 'own', item: 'jetpack', feet: 'boots' })
+    expect(shirtAsColour(once)).toBe(once)
+  })
+})
+
+describe('dotColour', () => {
+  it('is the person colour, or white while topless', () => {
+    expect(dotColour(stored('#16A34A'))).toBe('#16A34A')
+    expect(dotColour(stored('#16A34A', { shirt: 'own', item: 'none' }))).toBe('#16A34A')
+    expect(dotColour(stored('#16A34A', { shirt: '#123456', item: 'none' }))).toBe('#16A34A')
+    expect(dotColour(stored('#16A34A', { shirt: 'bare', item: 'none' }))).toBe(BARE_DOT)
+    expect(BARE_DOT).toBe('#FFFFFF')
+  })
+})
+
+// 009 R5, the data half of SC-003: what the scene draws as the shirt is what the dot shows.
+describe('shirt = dot for every stored shape as read', () => {
+  const shapes: unknown[] = [
+    undefined,
+    null,
+    5,
+    {},
+    { shirt: 'own', item: 'none' },
+    { shirt: 'bare', item: 'elf-hat' },
+    { shirt: '#16A34A', item: 'none' },
+    { shirt: '#16a34a', item: 'none' },
+    { shirt: '#DC2626', item: 'totem' },
+    { shirt: '#020202', item: 'none' },
+    { shirt: '#123456', item: 'future' },
+    { shirt: 'cape', item: 'none' },
+    { shirt: 3, item: 'chai' },
+    { shirt: 'x'.repeat(41), item: 'none' },
+    { shirt: '#68a7ea', item: 'wings', glow: 'neon' },
+  ]
+  const colours = ['#16A34A', '#16a34a', '#020202', '#123456']
+
+  it('resolveOutfit(p).shirt ?? BARE_DOT equals dotColour(p)', () => {
+    for (const color of colours) {
+      for (const outfit of shapes) {
+        // T172 ends personSchema with shirtAsColour; the helper is idempotent, so this stays valid then.
+        const read = shirtAsColour(personSchema.parse({ id: 'p', name: 'Léa', color, updatedAt: AT, outfit }))
+        expect(resolveOutfit(read).shirt ?? BARE_DOT, `${color} ${JSON.stringify(outfit)}`).toBe(dotColour(read))
+      }
+    }
   })
 })

@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest'
+import { BAR_PAIRS } from '@/domain/bar-colors'
 import { contrast, luminance, pickText } from '@/domain/contrast'
 import {
+  BARE_DOT,
   BERRY,
   BLUSH,
+  DOT_EDGE,
   DESTRUCTIVE,
   DUSK,
   INK,
@@ -18,6 +21,7 @@ import {
   TERRACOTTA_DEEP,
   WHITE,
 } from '@/domain/golden-hour'
+import { needsDotEdge } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
 
 const AA = 4.5
@@ -115,5 +119,37 @@ describe('scene outfits never look like a person colour', () => {
         expect(rgbDistance(outfit, person), `${outfit} vs ${person}`).toBeGreaterThanOrEqual(60)
       }
     }
+  })
+})
+
+// 009 R6: a dot keeps its sand ring and adds a 1 px ink edge when its fill is light (white while topless).
+describe('dot edge (009 FR-007, FR-014)', () => {
+  const backgrounds = [SAND, WHITE, MUTED, BLUSH, DUSK, ...new Set(BAR_PAIRS.flat())]
+
+  // Given every surface a dot sits on (page, card, picker, header, each bar stop)
+  // When we measure the sand ring and the ink edge against it
+  // Then at least one of the two reaches 3:1
+  test.each(backgrounds)('sand ring or ink edge ≥ 3 on %s', (background) => {
+    expect(Math.max(contrast(SAND, background), contrast(DOT_EDGE, background))).toBeGreaterThanOrEqual(3)
+  })
+
+  test('the edge is the ink token and the topless dot is white', () => {
+    expect(DOT_EDGE).toBe(INK)
+    expect(BARE_DOT).toBe(WHITE)
+    expect(needsDotEdge(BARE_DOT)).toBe(true)
+  })
+
+  // Given the 20 person colours
+  // When a dot is drawn on white
+  // Then its fill reaches 3:1 alone, or the ink edge is drawn
+  test.each(PERSON_COLORS)('%s is ≥ 3 on white or gets the edge', (colour) => {
+    expect(contrast(colour, WHITE) >= 3 || needsDotEdge(colour)).toBe(true)
+    expect(needsDotEdge(colour)).toBe(contrast(colour, WHITE) < 3)
+  })
+
+  test('Moutarde gains the edge, a dark colour does not', () => {
+    expect(needsDotEdge('#CA8A04')).toBe(true)
+    expect(needsDotEdge('#DC2626')).toBe(false)
+    expect(needsDotEdge('#020202')).toBe(false)
   })
 })
