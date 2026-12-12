@@ -22,7 +22,7 @@ describe('castOf', () => {
     ])
   })
 
-  // Given a person without outfit, one in "Ma couleur" with an elf hat and one topless (007 T145)
+  // Given a person without outfit, one wearing their colour (shirt own) with an elf hat and one topless (007 T145)
   // When the cast is built
   // Then each member carries its look key: the plain one wears its own colour and no item (FR-012)
   test('carries the look key of the resolved outfit', () => {

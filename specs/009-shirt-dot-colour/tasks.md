@@ -75,7 +75,7 @@ description: "Task list for feature 009 shirt colour is the dot colour"
 - [x] T186 [P] {sonnet} Screenshot states 56-60 of quickstart section 3 in `tests/e2e/screenshots.spec.ts`; re-shoot the 007 picker, People and outfit states (`53`, `53b-picker-elf-hat-topless` now with a white dot, `53c`, `53d-people-personnage`, `54b-invite-people`, `50-outfit-*`, reword their comments, e.g. `screenshots.spec.ts:587`); list the new states in `tests/AGENTS.md`; copy captures to `/tmp/ratatouille/bootstrap-fft-t/009/` and open each one; fix and repeat until clean.
 - [x] T187 [P] {sonnet} Contracts and book (research R18): merge contracts/ui.md into `specs/001-festival-calendar-ui/contracts/ui.md`; "Amended by 009" lines and changed lines in `specs/007-character-outfits/contracts/ui.md`, `contracts/storage.md`, `data-model.md`; book pages `020-data-and-storage.md`, `030-ui-contract.md`, `040-design-system.md`, `040-golden-hour-tokens.md`, `050-scene-overlay.md`; pointers in ADR-0005 and ADR-0010; new `book/src/specs/architecture/700-adr/ADR-0011-shirt-colour-is-dot-colour.md` listed in `700-adr/README.md` and `book/src/SUMMARY.md`. No `docs/` folder.
 - [x] T188 {sonnet} Dead code and leftovers: no "Ma couleur", `outfit-swatch` or `swatchOf` left (`grep -rn` over `src tests`); drop `Character.colour` (`src/features/scenes/engine/characters.ts:350`) only if no `src/` code reads it, and then move its test reads to `CastMember.colour` (`scene-characters.test.ts:88`, `scenes/outfits.test.ts:207`, `scenes/dance-circle.test.ts:165`, `scenes/camp.test.ts:183`, `scenes/living-festival.test.ts:246`); otherwise keep it; no colour literal, no `any`; `npm run build` and `scripts/check-bundle.mjs` green.
-- [ ] T189 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, data-model.md, contracts and the constitution 3.2.0, with fresh eyes; findings fixed; then final gates alone on the machine: `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run scenes`, `npm run screenshots` (captures opened), `npm run build`. Per-FR/SC verdict table in Notes, and the list of session calls for the owner: "Autre couleur", any nudged colour or moved decor/item constant (and any item whose look changed), the name-bubble reading (R13), the phone picker layout, Moutarde gaining the edge, constitution 3.2.0 MINOR vs 4.0.0 MAJOR (R16), and the loss of the old `Person.color` of 007 hex-shirt people at the next save on the device.
+- [x] T189 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, data-model.md, contracts and the constitution 3.2.0, with fresh eyes; findings fixed; then final gates alone on the machine: `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run scenes`, `npm run screenshots` (captures opened), `npm run build`. Per-FR/SC verdict table in Notes, and the list of session calls for the owner: "Autre couleur", any nudged colour or moved decor/item constant (and any item whose look changed), the name-bubble reading (R13), the phone picker layout, Moutarde gaining the edge, constitution 3.2.0 MINOR vs 4.0.0 MAJOR (R16), and the loss of the old `Person.color` of 007 hex-shirt people at the next save on the device.
 
 ---
 
@@ -180,3 +180,59 @@ Phase 6: T186 and T187 at once.
 - Coverage: US1, US2, US5, SC-001, SC-002 in `f9-shirt-dot.spec.ts` (T182); US4 and SC-005 in the 007 rewrites and "007 data" (T183); SC-003 data half and SC-006 in `f9-shirt-dot-scenes.spec.ts`, SC-003 pixel half in `f7-pixels.spec.ts` (T184); SC-004 in `contrast.test.ts` and the sand-ring checks of `f9-shirt-dot.spec.ts` (T177).
 - Gates on `58eb624`, tree clean: typecheck clean; `npm run test` 94 files, 2023 passed; `npm run e2e` (ports 5186/6186, `--workers=2`): 553 passed, 83 skipped, 2 failed in 28.0 min — the two baseline flakes of T168: `f2-participants.spec.ts:46` (passed on desktop and phone rerun with 1 worker) and `f6-click.spec.ts:349` phone reduced motion (30 s timeout on the canvas hook; passed 2/2 rerun alone; no file under `src/features/scenes` or that spec differs from main). `npm run scenes`: see T184.
 - Captures `26b-full-outfit-cast` (row, card), `26c-topless-dot` (bars-header, card), `50-outfit-camp-a/b`, `53-picker`, `53b`, `53c`, `53d` at desktop and phone: dots and shirts agree, white ringed dot readable, swatches in 3 lines of 7 on phone. Nothing to fix.
+
+### Whole-branch review and final gates (T189, 2026-12-12)
+
+- Findings fixed (`35ae6dc`): the People-screen swatches of the five light colours (Moutarde, Jaune, Bleu ciel,
+  Menthe, Lime; Lime 1.52:1) had no edge on the white form, while the same colours carry the ink border as dots
+  and picker swatches (FR-014, constitution V "every control meets contrast"). They now draw the 1 px ink border
+  (`needsDotEdge`). Tests red before the fix: unit `people-swatches.test.tsx` (21) and e2e `us5-people` "light
+  swatches keep an ink edge" (desktop + phone). The 001 contract still called the preview's `data-outfit` "the
+  draft's raw shirt|item"; now the shown value (hex or `bare`). Minor: the last "Ma couleur" test comment
+  (`scene-people.test.ts`) reworded.
+- No other finding: every dot site passes `dotColour` (grep of `.color` / `backgroundColor` in `src/features`:
+  only the People swatches, which show palette colours, and the picker's shown colour); `personSchema` is the
+  one door for local reads and pulls (`src/sync/merge.ts`); `setOutfit` no-op compares colour and outfit; no
+  colour literal, no `any`; `src/sync/**`, `supabase/**` untouched.
+
+| Req | Verdict | Evidence |
+|---|---|---|
+| FR-001 | met | `SHIRT_CHOICES` (`outfit.ts`), `outfit.test.ts`, `outfit-picker.test.tsx` 21 choices, `f7-picker` wrap |
+| FR-002 | met | `dotColour` at 8 sites; `setOutfit` + `shirtAsColour`; `f9-shirt-dot` US1-1 (dots, `data-outfits`, 1 s, no reload) |
+| FR-003 | met | `dotColour` bare → `BARE_DOT`; `store-v4` colour kept; `f9-shirt-dot` US2-1/US2-2 |
+| FR-004 | met | `outfit-dot` in `ChoiceRow`; unit same-render follow; `f9-shirt-dot` cancel paths byte-for-byte |
+| FR-005 | met | `PeopleScreen` 20 swatches, form key on colour; `us5-people` US2-3; `f9-shirt-dot` "two places" |
+| FR-006 | met | `f9-shirt-dot` US5, `f7-outfit-scenes` same colour, names tell apart |
+| FR-007 | met | `PersonDot` edge; `person-dot.test.tsx`; `f9-shirt-dot` white dot on bar, card, People, header, print; title/aria-label |
+| FR-008 | met | `sync-outfit.test.ts` later save wins, dot = look key; `f7-sync` two devices |
+| FR-009 | met | `personSchema` transform; `schema.test.ts`, `store-v4.test.ts` migration rows; `f9-shirt-dot-legacy` "007 data" |
+| FR-010 | met | `resolveOutfit` NO_OUTFIT; `outfit.test.ts`; `f7-invite` |
+| FR-011 | met | constitution 3.2.0, principle V rewritten, 3.1.0 exception removed, white dot the stated exception |
+| FR-012 | met | 001 and 007 contracts amended (T187, T189); 007 tests rewritten (T176, T178, T183, T184); grep clean |
+| FR-013 | met | `BARE_DOT`, `DOT_EDGE` tokens; `no-color-literals`, `tokens` unit tests green; French labels |
+| FR-014 | met | 20 colours, `people.test.ts`, `scene-colors.test.ts` (60 RGB), `contrast.test.ts` (3:1 or edge), `bar-colors.test.ts`; edge now also on People swatches (T189) |
+| FR-015 | met | `ShirtSwatches.tsx` radiogroup; unit roving/Home/End; `f9-shirt-dot` "swatches" 44 px, no scroll at 375 |
+| SC-001 | partly | three taps on phone in `f9-shirt-dot`; the 15 s real-phone timing is the owner's check after release |
+| SC-002 | met | `f9-shirt-dot` US1-1 (every dot and look key within 1 s); `f7-sync` other device after one sync |
+| SC-003 | met | `f9-shirt-dot-scenes` sweep (7 scenes × 3 ambiances × row/phone/card, data); `f7-pixels` identity (`npm run scenes` 30/30) |
+| SC-004 | met | `contrast.test.ts` sand or ink ≥ 3 on SAND, WHITE, MUTED, BLUSH, DUSK, every bar stop; e2e computed edges |
+| SC-005 | met | `store-v4` load writes nothing; `f9-shirt-dot-legacy` `fft:data` unchanged, no backup, empty queue |
+| SC-006 | met | unit colour rules; `f9-shirt-dot-scenes` "20 colours" (cast of 20, look key = dot = colour); capture `59b` |
+
+- Final gates on the clean tree (machine quiet, load 1.3 at start, own ports 5186/6186): typecheck clean;
+  `npm run test` 95 files, 2044 passed; `npm run e2e -- --workers=2` 554 passed, 83 skipped, 3 failed in 28.2 min,
+  the baseline flakes of T168 (`f2-participants.spec.ts:46` desktop and phone, `f6-click.spec.ts:257` desktop
+  reduced motion), all 3 passed rerun alone; `npm run scenes` 30 passed (4.4 min); `npm run screenshots --
+  --workers=2` 195 passed, 11 skipped (15.5 min), captures 26c, 56-60, 59, 59b opened at desktop and phone
+  (People swatches with the edge, picker "Torse nu" and Lime, light dots on bars); `npm run build` OK;
+  `scripts/check-bundle.mjs` OK.
+- Merge: main now holds `008-inclusive-wording` (`dd4b2f4`); this branch is on `3267e8b`. `git merge-tree` with
+  main reports no conflict; the 009 French text ("Autre couleur", colour names, "Torse nu") needs no inclusive
+  rewording. Rebase or merge main before the PR, then re-run the gates.
+- Calls for the owner: "Autre couleur" for a colour outside the 20; the nudged colours (Jaune `#CAB700` dark gold
+  45 RGB from Moutarde, Corail `#F32451` 45 from Rose, Bleu ciel `#68A7EA` over the closer `#45EDFF`, Menthe
+  `#3BE183`, Lime `#9CE569`, Noir `#020202` near pure black); the animal eye colour lifted `#1E1222` → `#28162C`;
+  `SCENE_CLEAR` out of the decor list (D91); no item constant moved and no item look changed; name bubbles keep
+  no dot (R13); the phone picker layout (7 swatches × 3 lines between the rows, no scroll); Moutarde gains the ink
+  edge, and (T189) the five light People swatches too; constitution 3.2.0 MINOR, not 4.0.0 MAJOR (R16, D91); a
+  007 hex-shirt person's old `Person.color` is gone from `fft:data` at the next save of anything on the device (D91).
