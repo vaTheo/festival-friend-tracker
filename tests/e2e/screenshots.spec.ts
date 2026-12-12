@@ -544,6 +544,24 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '26b-full-outfit-cast-card')
   })
 
+  // 009 T177: Léa (me) goes topless; her white ringed dot on a light bar (Nuits sonores), a dark bar
+  // (Hellfest, where she joins Théo and Sam), the Hellfest card and the header button.
+  test('26c topless dot', async ({ page }) => {
+    const data = {
+      ...seedData,
+      people: seedData.people.map((p) => (p.id === seedPeople.lea.id ? { ...p, outfit: { shirt: 'bare', item: 'none' } } : p)),
+      attendance: [...seedData.attendance, { festivalId: festivals.hellfest.id, personId: seedPeople.lea.id, updatedAt: stamp }],
+    }
+    await openApp(page, { data, me: seedPeople.lea.id })
+    await expect(page.getByRole('banner').getByRole('button', { name: /Je suis : Léa/ })).toBeVisible()
+    await shoot(page, '26c-topless-dot-bars-header')
+    await openHellfest(page)
+    const lea = dialog(page).getByRole('listitem').filter({ hasText: 'Léa' })
+    await lea.scrollIntoViewIfNeeded()
+    await expect(lea).toBeInViewport()
+    await shoot(page, '26c-topless-dot-card')
+  })
+
   // 007 T156: the outfit picker opened from Léa's "Personnage" button, on the plain look then dressed
   // (elf hat, topless) after the arrows; desktop two columns, phone full screen.
   test('53 outfit picker', async ({ page }) => {

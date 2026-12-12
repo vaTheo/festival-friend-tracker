@@ -159,3 +159,9 @@ Phase 6: T186 and T187 at once.
 - Gates: typecheck clean; `npm run test` 94 files, 2017 passed + 1 failed (`app.test.tsx` "header shows the title", passed 7/7 rerun alone: load); e2e `f7-picker`, `f7-identity`, `f9-shirt-dot` (31 + 12 passed, 1 skipped), `f7-invite`, `f7-sync`, `a11y`, `f7-outfit-scenes` (44 passed), desktop + phone, `--workers=2`. Captures `53-picker`, `53b-picker-elf-hat-topless`, `53c-picker-no-webgl` at desktop and phone opened: swatches in 3 lines of 7, checked ring readable on Vert and on the white "Torse nu", footer in view on phone.
 - For T180/T181: the People screen swatches are separate (`PeopleScreen.tsx`); the picker's swatch group could be reused there only if its radios get the form's semantics, so not shared now.
 
+
+### Review fixes (T177, 2026-12-12)
+
+- No important finding. Minor ones fixed: `expectWhiteDot` in `tests/e2e/f9-shirt-dot.spec.ts` also checks the sand ring (`box-shadow`), on bar, print, card, People line and header, desktop and phone (seen red with `ring-ink` in `PersonDot`); new capture state `26c topless dot` in `tests/e2e/screenshots.spec.ts` (Léa, me, topless: light bar Nuits sonores, dark bar Hellfest, header, Hellfest card scrolled to "Qui vient"); `PersonDot` comment notes the bar's 8 px dot keeps a 6 px fill under the border.
+- Gates: typecheck clean; `npm run test` 94 files, 2023 passed; e2e `f9-shirt-dot`, `f3-identity` (desktop + phone, `--workers=2`): 42 passed, 6 skipped. Captures `26c-topless-dot-bars-header` and `26c-topless-dot-card` at desktop and phone opened: white ringed dot reads on both bars, in the header and in the card list.
+- Left as a separate ticket: `f6-cast.spec.ts:88`, `:105` and `f6-scenes.spec.ts:346` fail identically on main `dd4b2f4` (no stages in the three-row case).

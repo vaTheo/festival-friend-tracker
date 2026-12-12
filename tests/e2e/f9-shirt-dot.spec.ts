@@ -7,6 +7,7 @@ import { bars, storedData } from './helpers'
 
 const WHITE = 'rgb(255, 255, 255)'
 const INK = 'rgb(43, 15, 46)'
+const SAND = 'rgb(255, 241, 220)'
 
 // Léa goes topless; Théo (me) and Sam keep their colour. Léa comes to Eurockéennes.
 const topless = {
@@ -22,6 +23,8 @@ async function expectWhiteDot(dot: Locator) {
   await expect(dot).toHaveCSS('border-top-width', '1px')
   await expect(dot).toHaveCSS('border-top-color', INK)
   await expect(dot).toHaveCSS('border-top-style', 'solid')
+  // The sand ring (a box-shadow) stays around the border, so the dot reads on light and dark bars alike.
+  await expect(dot).toHaveCSS('box-shadow', new RegExp(SAND.replace(/[()]/g, '\\$&')))
 }
 
 async function open(page: Page, me: string = people.theo.id) {
