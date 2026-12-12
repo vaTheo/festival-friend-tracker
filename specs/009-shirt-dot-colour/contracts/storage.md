@@ -15,19 +15,21 @@ Only the differences are listed.
 ## Migration table (read time, in memory)
 
 Applied by `shirtAsColour` at the end of `personSchema`: local read, re-read before each save, every
-pulled row. Nothing is written on load. Each row lists what the app shows and what the next save of that
-person writes.
+pulled row. Nothing is written on load. Each row lists what the app shows and what is written. Any save
+on the device rewrites the whole `fft:data` with every person as read (people not saved included), so
+the last column is what `fft:data` holds after the next save of anything; the server row of a person
+changes only when that person is saved.
 
-| Stored `shirt` | Stored `color` | In memory | Dot | Scene shirt | Next save of this person writes |
+| Stored `shirt` | Stored `color` | In memory | Dot | Scene shirt | Written to `fft:data` at the next save |
 |---|---|---|---|---|---|
 | absent outfit | C | unchanged | C | C (plain) | as chosen; no outfit until a picker save |
 | `"own"` | C | unchanged | C | C | `"own"`, C (or the new colour) |
 | palette hex H, H = C (any case) | C | `shirt: "own"`, `color` C | C | C | `"own"`, C |
-| palette hex H, H ≠ C | C | `shirt: "own"`, `color` H (palette case) | H | H | `"own"`, H; C is gone |
+| palette hex H, H ≠ C | C | `shirt: "own"`, `color` H (palette case) | H | H | `"own"`, H; C is gone (owner call) |
 | `"bare"` | C | unchanged | white | bare torso | `"bare"`, C kept |
 | non-palette hex (e.g. `"#123456"`) | C | unchanged | C | C | kept as is unless the "Haut" row is moved |
 | other unknown string ≤ 40 chars | C | unchanged | C | C | kept as is unless the "Haut" row is moved |
-| non-string or > 40 chars | C | `"own"` (007 rule) | C | C | `"own"`, C |
+| missing, non-string or > 40 chars | C | `"own"` (007 rule) | C | C | `"own"`, C |
 | malformed outfit | C | absent (007 rule) | C | C (plain) | no outfit |
 
 - `item`, unknown extra keys and `updatedAt` are never changed by the reading.

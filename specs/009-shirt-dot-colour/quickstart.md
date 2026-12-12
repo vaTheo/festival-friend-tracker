@@ -54,6 +54,7 @@ Every FR and SC maps to at least one check.
 | Edge: no WebGL, reduced motion | `f9-shirt-dot` default run (WebGL off) | text preview shows the dot (white for "Torse nu") and "Haut : <couleur ou Torse nu>" |
 | Edge: colour changed elsewhere while the picker is open | unit `outfit-picker.test.tsx` rerender | untouched row follows the new colour; a touched row keeps the draft; the later save wins |
 | Edge: print | `f9-shirt-dot` print media | the white dot keeps its ink border |
+| Colour outside the palette (R8) | unit `outfit.test.ts`, `outfit-picker.test.tsx` | a non-palette colour reads "Autre couleur", next "Rouge", previous "Torse nu", "Rouge" holds the swatch tab stop; a lower-case palette colour reads its name |
 
 ## 3. Screenshot states (`npm run screenshots`)
 

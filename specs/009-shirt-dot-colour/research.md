@@ -53,7 +53,9 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   pulled row the same way and `sameRecord` matches (`src/domain/document.ts:19-30`), so no extra write.
   The previous `Person.color` of a hex-shirt person is gone after that person's next save; this is the
   owner's rule, said in the release note. Tests that store a hex shirt and expect it back change
-  (`store-v4.test.ts:123-124`, `sync-outfit.test.ts:133-138`, `outfit.test.ts:90-91`, `schema.test.ts:238`).
+  (`store-v4.test.ts:123-124`, `sync-outfit.test.ts:133-138`, `schema.test.ts:238`).
+  `outfit.test.ts:90-91` (`resolveOutfit` of a raw hex shirt) stays true, since `resolveOutfit` is
+  unchanged (R5).
 
 ### R4. One save writes colour and outfit together (FR-002, FR-008)
 
@@ -85,8 +87,11 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
 - **Rationale**: the spec's Key Entity says the displayed dot colour is derived, never stored. Storing
   white would lose the kept colour (FR-003) and add a value 007 cannot read. `CastMember.colour` must not
   turn white: it is the shirt fallback in `outfitOfLook` and the `sameCast` key.
-- **Invariant tested**: for every stored shape, `resolveOutfit(p).shirt ?? BARE_DOT === dotColour(p)`.
-  This is the data half of SC-003.
+- **Invariant tested**: for every stored shape as read (`personSchema.parse`, so after `shirtAsColour`),
+  `resolveOutfit(p).shirt ?? BARE_DOT === dotColour(p)`. This is the data half of SC-003. The invariant
+  does not hold for a raw, unread object with a hex shirt different from `color` (`resolveOutfit` still
+  maps a palette hex shirt to that hex, `outfit.ts:110`); such objects never reach the renderers, so the
+  test runs over read shapes only and the code of `resolveOutfit` is not changed.
 
 ### R6. White dot and the dot edge (FR-007, FR-013, SC-004)
 
@@ -120,6 +125,14 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   no such value passes, move the conflicting decor or item constant by the smallest step that passes,
   keeping its look; (c) if neither works, stop and ask the owner. Never drop a colour. Final values go in
   data-model.md; every moved constant is listed in the final report.
+  Step (b) never moves a UI token of `CSS_TOKENS` (pinned to `src/index.css` by `tokens.test.ts`, used
+  by bars and the whole UI). Four of the conflicts are tokens reused as item colours:
+  `OUTFIT_ITEM_COLOURS.coral` = `CORAL` `#FF5E5B`, `.mango` = `MANGO` `#FF9F1C`, `.lagoon` = `LAGOON`
+  `#2EC4B6`, `.ink` = `INK` `#2B0F2E`. For those, (b) means giving the item key its own item-only
+  constant (the item's look changes; listed for the owner), never moving the token. `#000000` is
+  `SCENE_CLEAR`, the transparent clear colour, which no viewer sees; it is in `SCENE_DECOR_COLORS` so
+  the 60 RGB test covers it, and Noir's 40 against it is a rule question, not a visible clash: if Noir
+  cannot pass otherwise, ask the owner whether `SCENE_CLEAR` leaves the decor list rather than moving it.
 - **Measured at `e461b6c`** (scratch script, same distance as the tests):
 
   | Name | Spec hex | On white | Too close (distance) |
@@ -131,7 +144,7 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   | Bleu ciel | `#38BDF8` | 2.14 | decor and item `#2FA4FF` (27), `#22C3E6` (29) |
   | Menthe | `#34D399` | 1.92 | item `#2EC4B6` (33), decor `#06D6A0` (47) |
   | Lime | `#A3E635` | 1.51 | decor and item `#A7E22E` (9) |
-  | Noir | `#171717` | 17.93 | decor `#1E1222` (14), `#000000` (40), `#4A2C14` (55); item `#2B0F2E` (32) |
+  | Noir | `#171717` | 17.93 | decor `EYE` `#1E1222` (14), `SCENE_CLEAR` `#000000` (40), `DOG_EAR` `#4A2C14` (55); item `INK` `#2B0F2E` (32) |
 
 - **Rationale**: FR-014 and the D90 note ("a colour that fails the rules of FR-014 is nudged, not
   dropped"). The decor constants are decoration and already follow the 60 RGB rule against person
@@ -148,9 +161,14 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   `'bare'`, else `person.color` read live. Arrows step from the shown value and wrap: next on "Torse nu"
   is "Rouge", previous on "Rouge" is "Torse nu". `choiceName('shirt', value, colour)` names a palette hex
   by `COLOR_NAMES`, `'bare'` "Torse nu", and anything else by the person's colour name.
+  The live colour is shown in palette case (`paletteHex(person.color) ?? person.color`): `personSchema`
+  accepts any `#rrggbb` case, and a lower-case palette colour must not read as "Autre couleur".
   A person colour outside the palette (only from data written outside this app or by a newer app) shows
-  its dot and the name "Autre couleur"; next goes to "Rouge", previous to "Torse nu" (the existing
-  `stepChoice` rule for unknown values).
+  its dot and the name "Autre couleur"; next goes to "Rouge", previous to "Torse nu". This is NOT what
+  `stepChoice` does today: it treats an unknown value as index 0, so next gives `choices[1]` ("Orange")
+  once `'own'` is no longer first (`outfit.ts:99-105`). The "Accessoire" row needs that rule (unknown =
+  "Rien" = index 0), so the shirt row gets its own unknown rule (a parameter or a small `stepShirt`),
+  tested in T171.
 - **Rationale**: the People swatches iterate `PERSON_COLORS`, so the same constant gives FR-001's order.
   "Ma couleur" is gone, so an unknown stored shirt (newer app) shows as the person's colour (FR-009).
 - **Alternatives**: from "Torse nu", land on the kept colour (breaks the plain cycle of FR-001); snap a
@@ -177,7 +195,9 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   `data-value` = palette hex or `bare`, `aria-label` = the colour name or "Torse nu", `aria-checked` on
   the shown value. Each draws a `PersonDot` (white with its edge for "Torse nu") inside a 44 × 44 px
   hit area. Roving `tabindex`; arrow keys move and select, as the ambiance switch does
-  (`ambiance-switch`). A tap or key sets the same draft value as the arrows, so the row name, the dot and
+  (`src/features/festival/AmbianceSwitch.tsx`), plus Home and End, which the ambiance switch does not
+  have. When no swatch is checked (a colour outside the palette, "Autre couleur"), "Rouge" holds the
+  tab stop so the group stays reachable. A tap or key sets the same draft value as the arrows, so the row name, the dot and
   the preview follow at once. No live-region message for a swatch: the radio already announces its name
   and state. Layout: wraps, `gap` 0; at 375 px seven per line, three lines.
 - **Rationale**: FR-015 asks for one group usable by keyboard and screen reader, 44 px targets and no
@@ -248,8 +268,8 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
 - **Decision**: MINOR bump 3.1.0 → 3.2.0. Replace the first rule of principle V with:
 
   > - Person colour keeps its meaning: a person colour MAY appear only on something that stands for that
-  >   person, never as decoration: their attendee dots and their own scene character, whose shirt and dot
-  >   are one setting and MUST show the same colour. One exception: while a person is topless, their dot
+  >   person or on the swatches that choose it, never as decoration: their attendee dots and their own
+  >   scene character, whose shirt and dot are one setting and MUST show the same colour. One exception: while a person is topless, their dot
   >   is white (the `WHITE` token) with an outline visible on every background, and their colour is kept
   >   for when they wear a shirt again. Bar and scene colours come from palettes separate from the person
   >   palette. Two people MAY share a colour; a name, never a colour alone, identifies a person.
@@ -257,11 +277,17 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   New Sync Impact Report head block (feature 009, owner decisions D88, D89); the 3.1.0 block moves under
   "Previous report"; footer version and date.
 - **Rationale**: one rule bullet changes and the principle stays; 3.1.0 was MINOR for the opposite move.
-  Land it first so reviews do not flag the code.
+  Land it first so reviews do not flag the code. The swatches are named because the People-screen
+  palette and the new picker swatches show every person colour as a choice, which the old text did
+  not cover either.
+- **Version, honestly**: the amendment also takes back a freedom 3.1.0 granted (a shirt in any palette
+  colour), and the constitution's policy calls an "incompatible ... redefinition" MAJOR. MINOR is
+  proposed because the principle keeps its purpose and returns close to its 3.0.0 meaning, with one
+  stated exception; this is a session call reported to the owner (MAJOR 4.0.0 is the alternative).
 
 ### R17. Tests
 
-- **Unit rewrites** (they encode 007 FR-013): `outfit.test.ts` (choices, wrap, names), `outfit-picker.test.tsx`
+- **Unit rewrites** (they encode 007 FR-013): `outfit.test.ts:58-79` (choices, wrap, names), `outfit-picker.test.tsx`
   (swatch → `outfit-dot`, save payload, unknown value label, live colour), `store-v4.test.ts` (`setOutfit`
   cases), `sync-outfit.test.ts` (latest save wins on colour and shirt), `scene-people.test.ts`,
   `festival-bar.test.tsx`, `people.test.ts` (length 20).
@@ -271,6 +297,15 @@ say "12 colours" and "13 shirt choices"; read 20 and 21. R7 and R10 are new and 
   through a swatch and an untouched picker save; two devices, picker vs swatch, later wins with dot =
   shirt; `needsDotEdge` and the edge contrast ≥ 3 on SAND, WHITE, MUTED, BLUSH, DUSK and every
   `BAR_PAIRS` stop (SC-004); the 20 colours (R7).
+- **Palette size** (12 → 20): `people.test.ts:55-57`, and the e2e radio counts `us5-people.spec.ts:24`,
+  `f3-identity.spec.ts:310`, `a11y.spec.ts:65`. `tests/support/outfit-casts.ts:16` draws its legacy hex
+  from `PERSON_COLORS.length`; pin it to the 12 colours of 007 so it stays a true 007 document.
+- **Picker tab order** (the swatch group adds one tab stop after "Haut : suivant"):
+  `f7-picker.spec.ts:143-161` and `f7-identity.spec.ts:65-78`; the fit test `f7-picker.spec.ts:166-194`
+  and the phone centring test `:199-211` gain the swatches and follow the phone rule chosen in T179.
+- **`Character.colour` is read by tests** (so T188 may drop it only with them):
+  `scene-characters.test.ts:88`, `scenes/outfits.test.ts:207`, and the torso checks
+  `scenes/dance-circle.test.ts:165`, `scenes/camp.test.ts:183`, `scenes/living-festival.test.ts:246`.
 - **Unchanged**: `schema.test.ts:220-276` tolerance, engine scene sweeps, `outfit-invite.test.tsx`.
 - **e2e**: new `tests/e2e/f9-shirt-dot.spec.ts` (desktop and phone) per story; rewrite
   `f7-outfit-scenes.spec.ts:86-126`, `f7-picker.spec.ts:38-82,260-271`, `f7-sync.spec.ts:84,119-155`,

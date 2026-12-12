@@ -58,7 +58,7 @@ Approach (research R1-R19):
 | II. French UI | Pass | "Ma couleur" removed; 8 new colour names (D90); "Torse nu", "Haut", arrow names unchanged; one new label "Autre couleur" for a colour outside the palette (R8, reported to the owner). Delta in [contracts/ui.md](./contracts/ui.md), merged into the 001 and 007 contracts in the batch that ships it |
 | III. Tests first | Pass | Each task starts with a failing test. The 007 tests that encode "the dot keeps `Person.color` while the shirt differs" fail by design and are rewritten in the same task, not deleted (FR-012) |
 | IV. Screenshot review | Pass | White and light dots on a light bar, a dark bar, the card, the People line, the header and the picker; the picker swatches at 375 × 812; at 1280 × 800, 1920 × 1080 and 375 × 812 |
-| V. Golden Hour, colour meaning | **Rule text out of date, amendment required (FR-011)** | The 3.1.0 text lets a shirt take a colour unrelated to the person's colour. 009 removes that freedom: the shirt and the dot are one colour, which is closer to the original rule. But "attendee dots MUST show the exact `Person.color`" no longer holds for a topless person (white dot). Step 0 rewords the first rule of V and records 3.2.0 (MINOR) before any code. White comes from the `WHITE` token; the ink edge from `INK`; no literal in `src/features/` |
+| V. Golden Hour, colour meaning | **Rule text out of date, amendment required (FR-011)** | The 3.1.0 text lets a shirt take a colour unrelated to the person's colour. 009 removes that freedom: the shirt and the dot are one colour, which is closer to the original rule. But "attendee dots MUST show the exact `Person.color`" no longer holds for a topless person (white dot). The People-screen and picker swatches show every person colour as a choice, which the current text does not cover either; the reword names them. Step 0 rewords the first rule of V and records 3.2.0 before any code. MINOR is a session call: the change also takes back the 3.1.0 shirt freedom, which the amendment policy could class MAJOR (4.0.0); reported to the owner (R16). White comes from the `WHITE` token; the ink edge from `INK`; no literal in `src/features/` |
 | VI. Spec as authority | Pass | D88, D89, D90 and the accepted calls applied as written. One reading recorded: name bubbles carry no dot today, so FR-002's "name bubbles" needs no code (R13). Every task traces to a story or FR |
 | Engineering constraints | Pass | Helpers in `src/domain/outfit.ts` (no React); store transform pure; no `docs/`; book updated in the docs task |
 | Delivery gates | Pass | typecheck, test, e2e before each commit touching `src/` or `tests/`; build before close; no `supabase/` change, so no `test:sql` gate |
@@ -139,15 +139,17 @@ tests/unit/
 ├── outfit.test.ts, people.test.ts (palette), schema.test.ts, store-v4.test.ts, sync-outfit.test.ts
 ├── contrast.test.ts, scene-colors.test.ts, bar-colors.test.ts
 ├── festival-bar.test.tsx, scene-people.test.ts, outfit-picker.test.tsx
+├── scene-characters.test.ts, scenes/*.test.ts  # only if Character.colour is dropped (T188)
 └── person-dot.test.tsx           # NEW edge rule
 
 tests/e2e/
 ├── f9-shirt-dot.spec.ts          # NEW US1-US5, desktop and phone
-├── f7-picker, f7-outfit-scenes, f7-sync, f6-cast, f3-identity, us5-people (rewritten parts)
+├── f7-picker, f7-identity (tab order), f7-outfit-scenes, f7-sync, f6-cast, f3-identity, us5-people,
+│   a11y (12 → 20 radios) (rewritten parts)
 ├── f7-pixels.spec.ts             # @scenes: SC-003 identity test replaces "fixed colour does not follow"
 └── screenshots.spec.ts           # 56-60 states (white and light dots, picker swatches, 20 swatches)
 
-tests/support/outfit-casts.ts     # comment: the 007 legacy mix
+tests/support/outfit-casts.ts     # comment: the 007 legacy mix; legacy hex pinned to the 12 colours of 007
 
 book/src/specs/architecture/020-data-and-storage.md, 030-ui-contract.md, 040-design-system.md,
 040-golden-hour-tokens.md, 050-scene-overlay.md, 700-adr/ADR-0005, ADR-0010 (amended),
@@ -177,7 +179,10 @@ read the helpers. No engine file changes: the engine already draws the hex it is
   sit 9 to 55 from decor, item or scene-outfit colours. Lime is 9 from the decor/item green `#A7E22E`;
   Noir is 14 from `#1E1222` and 40 from `#000000`. Nudging may not be enough while keeping the name true;
   then the decor or item constant moves instead. Every moved value is listed for the owner. If neither
-  works, stop and ask: the spec says nudged, never dropped.
+  works, stop and ask: the spec says nudged, never dropped. Four conflicts are UI tokens reused as item
+  colours (`CORAL`, `MANGO`, `LAGOON`, `INK`): the token never moves; the item gets its own constant,
+  which changes that item's look. `#000000` is `SCENE_CLEAR` (transparent, never seen): Noir is the most
+  likely stop-and-ask.
 - **Light dots**: Jaune, Bleu ciel, Menthe and Lime are under 3:1 on white (1.5 to 2.1). They take the
   same ink edge as the white dot (allowed by FR-014). On the 8 px phone bar dot a 1 px edge leaves 6 px of
   fill; judge in the captures.
@@ -192,6 +197,9 @@ read the helpers. No engine file changes: the engine already draws the hex it is
 - **Merge with `008-inclusive-wording`**: it touches `src/domain/outfit.ts`, `tests/unit/outfit.test.ts`,
   the 001 UI contract and the book's UI page. Rebase on main once 008 lands; new French text follows its
   inclusive wording.
+- **007 hex-shirt people lose their old colour locally at the next save of anything** (not only their
+  own): the store writes the whole document as read. Owner rule ("simply set the person's colour");
+  server rows change only when that person is saved (contracts/storage.md).
 - **A dot site missed**: it would show the hidden colour of a topless person. The e2e checks every site
   listed in contracts/ui.md, and the review greps `.color` in dot code.
 

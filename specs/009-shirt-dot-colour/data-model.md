@@ -87,9 +87,11 @@ background a dot sits on (SAND, WHITE, MUTED, BLUSH, DUSK, every `BAR_PAIRS` sto
 
 ### Resolved outfit and look key (unchanged rule)
 
-`resolveOutfit(p).shirt` is `null` for `'bare'`, else `p.color` (a hex shirt no longer exists in memory).
-Look key `<hex or bare>|<item>`. Invariant: `resolveOutfit(p).shirt ?? BARE_DOT === dotColour(p)` for
-every person (SC-003, data half).
+`resolveOutfit` code is unchanged (`'bare'` → `null`, a palette hex shirt → that hex, else `p.color`).
+Since every person in memory went through the reading rule, no hex shirt reaches it from the store, so
+for those people it returns `p.color` or `null`. Look key `<hex or bare>|<item>`. Invariant:
+`resolveOutfit(p).shirt ?? BARE_DOT === dotColour(p)` for every person as read by `personSchema`
+(SC-003, data half); not for a raw object with a hex shirt that skipped the reading rule.
 
 ### Cast member
 
@@ -99,7 +101,9 @@ rule; stays the kept colour while topless). The engine is unchanged.
 ### Shirt choices (picker row, not stored)
 
 `SHIRT_CHOICES = [...PERSON_COLORS, 'bare']`: 21 values, wrap-around. Names: `COLOR_NAMES[hex]`,
-"Torse nu" for `'bare'`, "Autre couleur" for a shown colour outside the palette.
+"Torse nu" for `'bare'`, "Autre couleur" for a shown colour outside the palette. From a shown colour
+outside the palette, next is "Rouge" and previous "Torse nu" (a shirt-row rule: today's `stepChoice`
+would give "Orange").
 
 ### Picker draft (memory only)
 
@@ -109,7 +113,7 @@ rule; stays the kept colour while topless). The engine is unchanged.
 | `shirt` | `null` while the "Haut" row is untouched; else the row value (palette hex or `'bare'`) set by an arrow, a swatch or "Au hasard" |
 
 - Shown value = `draft.shirt`, else `'bare'` if the live stored shirt is `'bare'`, else the live
-  `person.color`.
+  `person.color` in palette case (`paletteHex(color) ?? color`; a stored colour may be lower case).
 - Shown colour = shown value when it is a hex, else the live `person.color`.
 - Dot beside the row = `dotColour({ color: shownColour, outfit: { shirt: shown } })`.
 - On "Enregistrer": `setOutfit(id, { ...draft.outfit, shirt: draft.shirt ?? storedShirt })`.
@@ -123,6 +127,7 @@ rule; stays the kept colour while topless). The engine is unchanged.
 | Picker save of "Torse nu" | kept | `'bare'` | white | bare torso | one person change |
 | Picker save of colour Y from topless | Y | `'own'` | Y | Y | one person change |
 | Picker save, "Haut" untouched | unchanged | stored value | unchanged | unchanged | none if nothing else changed |
+| Any save on the device | other people: the read values (a 007 hex-shirt person is written `color` H, `'own'`; old `color` C gone from `fft:data`) | as read | unchanged | unchanged | none for them (in-memory diff is equal); their server rows keep the 007 values until they are saved |
 | People swatch Z, wearing a shirt | Z | unchanged (`'own'`) | Z | Z | one person change |
 | People swatch Z, topless | Z | `'bare'` | white | bare torso | one person change |
 | Load of a 007 hex shirt H | H in memory | `'own'` in memory | H | H | none; disk unchanged |

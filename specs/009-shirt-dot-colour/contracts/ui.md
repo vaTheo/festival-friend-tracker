@@ -47,7 +47,8 @@ that ships it (FR-012).
 - On open the row shows the person's colour, or "Torse nu" when topless. A shirt stored with feature 007
   shows the colour it set; an unknown value of a newer app shows the person's colour.
 - A person colour outside the 20 shows its dot and the name "Autre couleur"; "Haut : suivant" then shows
-  "Rouge" and "Haut : précédent" shows "Torse nu".
+  "Rouge" and "Haut : précédent" shows "Torse nu". A palette colour stored in lower case shows its name,
+  never "Autre couleur".
 - Arrows wrap: "Haut : suivant" on "Torse nu" shows "Rouge"; "Haut : précédent" on "Rouge" shows
   "Torse nu".
 - While the row is untouched, it follows the person's live colour (another tab, a sync pull). Once
@@ -73,8 +74,9 @@ that ships it (FR-012).
 - Touch area at least 44 × 44 px each; they wrap; no horizontal scroll at 375 × 812.
 - A tap or click selects: the row name, `data-value`, the `outfit-dot`, the preview and `aria-checked`
   change at once. Nothing is saved.
-- Keyboard: one tab stop (roving `tabindex` on the checked swatch); arrow keys move and select, wrapping;
-  Home and End go to "Rouge" and "Torse nu". Same model as `ambiance-switch`.
+- Keyboard: one tab stop (roving `tabindex` on the checked swatch, or on "Rouge" when none is checked,
+  i.e. "Autre couleur"); arrow keys move and select, wrapping; Home and End go to "Rouge" and "Torse nu".
+  Same roving model as `ambiance-switch`, plus Home and End, which `ambiance-switch` does not have.
 - A swatch selection adds no live-region message (the radio announces its own name and state).
 
 ### Preview
