@@ -28,7 +28,7 @@ All data lives in one versioned document in localStorage ([contracts/storage.md]
 |-------|------|-------|
 | id | string (UUID) | generated on create |
 | name | string | required, trimmed, 1–40 characters, unique (case-insensitive) |
-| color | string `#RRGGBB` | required; picked from a preset palette of 12 distinct colours |
+| color | string `#RRGGBB` | required; picked from the preset palette `PERSON_COLORS` (12 colours here, 20 since feature 009, 21 with Chartreuse) |
 | updatedAt | ISO timestamp | set to `now` by `addPerson` and `updatePerson`; `1970-01-01T00:00:00.000Z` when migrated from version 1 |
 
 ## Attendance

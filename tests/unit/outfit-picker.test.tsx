@@ -9,7 +9,7 @@ import { OutfitPicker } from '@/features/people/OutfitPicker'
 
 // 007 T156 and 009 T178 (FR-001, FR-004, contracts/ui.md "Outfit picker", data-model.md "Picker draft"):
 // the dialog's rows ("Haut" = the 21 colours then "Torse nu"), the dot, random draw, save and cancel;
-// 009 T179 (FR-015, contracts/ui.md "Swatches under the row"): the 21 swatches under the "Haut" row.
+// 009 T179 (FR-015, contracts/ui.md "Swatches under the row"): the 22 swatches under the "Haut" row.
 // jsdom has no WebGL: the engine refuses, so the preview shows its text form.
 vi.mock('@/features/scenes/engine/scene-engine', () => ({
   createSceneEngine: () => {
