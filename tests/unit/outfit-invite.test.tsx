@@ -104,6 +104,41 @@ describe('invitation entry points', () => {
     expect(within(screen.getAllByRole('listitem')[0]).getByRole('button', { name: 'Personnage' })).toHaveFocus()
   })
 
+  // Given the picker opened for "me" (Léa) from the header
+  // When Léa is deleted (another tab or a sync pull), then another identity is chosen
+  // Then the picker closed with Léa and does not reopen by itself for the new "me" (T167)
+  test('header: a deleted "me" closes the picker for good, a later identity does not reopen it', async () => {
+    const user = userEvent.setup()
+    const save = vi.fn(() => true)
+    const header = (me: Person | undefined) => (
+      <IdentityPicker people={[lea, theo]} me={me} onChoose={() => {}} onManagePeople={() => {}} onSaveOutfit={save} />
+    )
+    const { rerender } = render(header(lea))
+    await user.click(screen.getByRole('button', { name: 'Habille ton personnage' }))
+    expect(screen.getByRole('dialog', { name: 'Personnage de Léa' })).toBeInTheDocument()
+    rerender(header(undefined))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    rerender(header(theo))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  // Given the picker open for "me" (Léa) from the header
+  // When "me" switches to Théo meanwhile (identity chosen in another tab)
+  // Then the picker closes without saving, and switching back to Léa does not reopen it (robustness)
+  test('header: an identity switch while the picker is open closes it without saving', async () => {
+    const user = userEvent.setup()
+    const save = vi.fn(() => true)
+    const header = (me: Person) => <IdentityPicker people={[lea, theo]} me={me} onChoose={() => {}} onManagePeople={() => {}} onSaveOutfit={save} />
+    const { rerender } = render(header(lea))
+    await user.click(screen.getByRole('button', { name: 'Habille ton personnage' }))
+    rerender(header(theo))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    rerender(header(lea))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(save).not.toHaveBeenCalled()
+  })
+
   test('People without identity shows no invitation', () => {
     render(<PeopleScreen attendance={[]} onAdd={() => true} onUpdate={() => true} onDelete={() => true} onSaveOutfit={() => true} people={[lea]} />)
     expect(screen.queryByRole('button', { name: 'Habille ton personnage' })).toBeNull()

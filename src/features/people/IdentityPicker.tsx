@@ -51,7 +51,9 @@ interface IdentityPickerProps {
 /** Header button "Je suis : <nom>" or "Qui es-tu ?", opening the list of people (contracts/ui.md). */
 export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOutfit }: IdentityPickerProps) {
   const [open, setOpen] = useState(false)
-  const [outfitOpen, setOutfitOpen] = useState(false)
+  // Whose picker is open: tied to that person, so a deleted or switched "me" closes it for good (T167).
+  const [outfitFor, setOutfitFor] = useState<string | null>(null)
+  if (outfitFor !== null && outfitFor !== me?.id) setOutfitFor(null)
   const trigger = useRef<HTMLButtonElement>(null)
   return (
     <>
@@ -89,7 +91,7 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOut
               className="h-11 justify-start rounded-full px-3"
               onClick={() => {
                 setOpen(false)
-                setOutfitOpen(true)
+                setOutfitFor(me.id)
               }}
             >
               <ShirtIcon />
@@ -108,11 +110,11 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOut
           </Button>
         </PopoverContent>
       </Popover>
-      <OutfitInvite me={me} place="header" onOpen={() => setOutfitOpen(true)} />
+      <OutfitInvite me={me} place="header" onOpen={() => setOutfitFor(me?.id ?? null)} />
       <OutfitPicker
-        person={outfitOpen ? me : undefined}
+        person={me && me.id === outfitFor ? me : undefined}
         onSave={onSaveOutfit}
-        onClose={() => setOutfitOpen(false)}
+        onClose={() => setOutfitFor(null)}
         // The menu entry is gone once the popover closes: focus goes to the identity button (contracts/ui.md).
         fallbackFocus={trigger}
       />
