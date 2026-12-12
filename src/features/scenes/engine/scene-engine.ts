@@ -33,7 +33,8 @@ export interface StageMarks extends StageStatus {
   active: boolean
   /** A scene or ambiance cross-fade in flight (FR-026a): `data-fading`. */
   fading: boolean
-  /** The focus, moving, engine running (010 R9): `data-smooth`. Absent rather than false, like the attribute. */
+  /** The focus, moving, engine running (010 R9): `data-smooth`. Absent rather than false, like the attribute:
+   *  `reportMarks` writes `|| undefined` so JSON drops the key and the marks signature stays the same for non-focus stages. */
   smooth?: true
 }
 

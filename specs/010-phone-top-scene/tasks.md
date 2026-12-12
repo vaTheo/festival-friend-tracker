@@ -115,3 +115,9 @@ Phase 6: captures (T203) and docs (T204) at once.
 - The `step()` fix applies to mouse and touch alike; nothing broke, so the touch-only option of R2 is not used. `StageMarks.smooth` is `true` or absent (never `false`), so the existing exact `toEqual` marks assertions (`scene-engine-loop.test.ts` lines 238, 468, 472, 487) stay unchanged. The fake renderer gained `fake.offCanvas` (festival ids outside the canvas) for the "off canvas" test.
 - New `describe('touch focus (010)')`: 10 tests; 6 red first for the expected reason (no `smooth` mark; gap A: no wake on a late stage, new friends, end of reduced motion; gap B: period stayed 33 ms). The two "wake" checks allow the 0.3 s ease plus two 30 fps ticks.
 - Gates: typecheck green; `npm run test` 95 files, 2069 passed (includes T191/T193 tests in flight); hover tests and `card-engine.test.ts` green unchanged. e2e f6-scenes, f6-cast, f6-click, f3-motion, f3-robust, f7-outfit-scenes, f3-scenes-input on both projects (load 11-14): 160 passed, 47 skipped, 7 failed; f7-outfit-scenes (4, desktop) green alone; f6-click.spec.ts:257 (desktop reduced motion) also fails without the engine change (pre-existing, same family as :349); f6-cast:106 and f6-click:349 known.
+
+### T194 review fixes
+
+- Minor findings only. Comments added: why `smooth` is written `|| undefined` (omitted key keeps the marks signature stable) in `scene-engine.ts`, and that `measureGrid`'s `viewBottom` is the scroller's border box in `measure.ts`. For T195/T196: the e2e oracle must use the same scroller bottom (`getBoundingClientRect().bottom`, border box), not `clientHeight`.
+- Not changed: `items.find` per `step()` tick (a handful of stages, negligible).
+- Red-first for T192 confirmed by the reviewer's mutation (T190 engine restored: 6 of 10 touch focus tests fail; the other 4 are guards green by design).

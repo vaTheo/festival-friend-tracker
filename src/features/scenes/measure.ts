@@ -47,6 +47,7 @@ function barsByCell(scroller: HTMLElement): Map<Element, Element[]> {
 export function measureGrid(scroller: HTMLElement): GridMeasure {
   const origin = scroller.getBoundingClientRect()
   const top = visibleTop(scroller, origin.top)
+  // viewBottom is the border box: a horizontal scrollbar or border would make the band a few px too tall (none today).
   const result: GridMeasure = { cells: [], segments: [], barBottoms: new Map(), viewTop: top - origin.top, viewBottom: origin.height }
   const all = scroller.querySelectorAll<HTMLElement>(DAY_CELLS)
   const start = topWeekIndex(all, top)
