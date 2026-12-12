@@ -257,6 +257,8 @@ function callerPose(c: Character, q: number, spotted: boolean, yaw: number, time
     c.armR.rotation.z = -0.35
     c.lean(0.25)
     c.head.rotation.x = 0.25 * Math.sin(time * 6)
+    // Both hands over the eyes: a hand item is set aside while counting (007 FR-011).
+    c.busyHands()
   } else if (q < CALL + 0.3) c.hop((q - CALL) / 0.3, 0.3).armsOut(1)
   else if (spotted && q > 2.6 && q < ROUND - 0.3) c.reach(camSide(yaw), 1).lean(0.25)
   else if (q < ROUND - 0.3) c.armsOut(0.6 + 0.2 * Math.sin(time * 4))

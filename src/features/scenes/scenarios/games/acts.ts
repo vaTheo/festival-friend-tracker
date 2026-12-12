@@ -40,6 +40,40 @@ export interface Plan {
 
 export const EMPTY: Frame = { acts: [], marks: [] }
 
+/**
+ * Acts whose hands the scene declares busy (007 FR-011, R12): the engine sees only grip props (the
+ * wand), claps and reaches by itself; these props are posed at the hands from outside. SCENE.md lists
+ * the same names (its unit test compares them).
+ */
+export const BUSY_HAND_ACTS = ['frisbee', 'limbo pole', 'ribbon', 'soleil caller'] as const
+
+type Hand = { i: number; side: Side }
+
+/** Every hand an end is tied to: a frisbee or pole end at a hand, flying from it or coming back to it. */
+function handsOf(e: End, out: Hand[]) {
+  if ('i' in e) out.push(e)
+  else if ('from' in e) {
+    handsOf(e.from, out)
+    handsOf(e.to, out)
+  }
+}
+
+/** Hands holding the frame's frisbee, limbo pole or ribbon: an outfit hand item stays out of them. */
+export function heldHands(f: Frame): Hand[] {
+  const out: Hand[] = []
+  // The thrower follows through and the catcher waits for the whole flight: both hands stay busy.
+  if (f.frisbee) {
+    handsOf(f.frisbee.a, out)
+    handsOf(f.frisbee.b, out)
+  }
+  if (f.pole) {
+    handsOf(f.pole.a, out)
+    handsOf(f.pole.b, out)
+  }
+  if (f.ribbon) out.push({ i: f.ribbon.i, side: 'R' })
+  return out
+}
+
 /** On the way from a to b at u; moving acts face the way and run (or walk). */
 export function travel(a: Spot, b: Spot, u: number, time: number, fast = true): Act {
   const k = clamp(u)

@@ -1,116 +1,19 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
-import { PERSON_COLORS } from '@/domain/palette'
-import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
-import { fnv1a, mulberry32 } from '@/domain/seed'
-import { createBackground, type StageSize } from '@/features/scenes/engine/background'
-import { makeBounds } from '@/features/scenes/engine/bounds'
-import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
+import { FAREWELL_S, peopleChange } from '@/domain/scene-people'
+import type { StageSize } from '@/features/scenes/engine/background'
 import { createLivingStage } from '@/features/scenes/engine/living-stage'
-import { flat } from '@/features/scenes/engine/props'
-import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
+import type { Character } from '@/features/scenes/engine/scenario'
 import { games } from '@/features/scenes/scenarios/games'
 import { gameOf, layout } from '@/features/scenes/scenarios/games/layout'
+import { castOf, direct, ids, joining, leaving, LOOP, shown, SIZES, type Direct } from './games-harness'
 import { overBars } from './outfit-checks'
 
 // 006 T114: La récré ported from the spike (spike/scenarios/games.ts). The spike's page checks run
 // here on the scene graph, without a renderer: one character per person, inside the stage and under
 // the bars, the same pose for the same inputs, the games' timing (frisbee hand to hand, the tag, the
 // soleil caller, the mushrooms), clicks, walk-in and goodbye (chained changes too), a 60 Hz sampler.
-
-const HEIGHT = { height: 150, freeHeight: 95 }
-/** A phone one-day cell is about 90 px at the cast minimum; 170 px was the spike's one day. */
-const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
-  tiny: { width: 90, ...HEIGHT },
-  narrow: { width: 170, ...HEIGHT },
-  medium: { width: 510, ...HEIGHT },
-  wide: { width: 1190, ...HEIGHT },
-  card: { width: 343, height: 220, freeHeight: 160 },
-}
-/** Longest loop of the games (soleil + walk + limbo + walk on a wide stage, 12 people) is under 80 s. */
-const LOOP = 80
-
-function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
-}
-
-interface Direct {
-  bounds: Bounds
-  root: THREE.Group
-  characters: readonly Character[]
-  leavers: Character[]
-  pose(time: number, clicks?: readonly TimedClick[]): void
-}
-
-/** The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz sampling). */
-function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
-  const bounds = makeBounds(background.camera, background.fit(size).near, size)
-  const root = new THREE.Group()
-  const made: Character[] = []
-  const leavers: Character[] = []
-  const leaving = change ? previous.filter((m) => change.left.includes(m.personId)) : []
-  const ctx: ScenarioContext = {
-    key: 'games',
-    seed: 'fest-1',
-    bounds,
-    ambiance: 'during',
-    castHere: true,
-    rng: (label) => mulberry32(fnv1a(`games:fest-1:${label}`)),
-    toon,
-    flat,
-    G,
-    mesh,
-    stretch,
-    stillTime: STILL_TIME,
-    cast,
-    leavers: leaving,
-    change,
-    root,
-    makeCharacter(person, options = {}) {
-      const leaver = options.leaver === true
-      const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, options)
-      made.push(c)
-      if (leaver) leavers.push(c)
-      root.add(c.root)
-      return c
-    },
-  }
-  const stage = games.build(ctx)
-  return {
-    bounds,
-    root,
-    characters: stage.characters,
-    leavers,
-    pose(time, clicks = []) {
-      for (const c of made) c.rest()
-      stage.update(
-        time,
-        clicks.filter((c) => c.time <= time),
-      )
-      root.updateMatrixWorld(true)
-    },
-  }
-}
-
-const ids = (cast: readonly CastMember[]) => cast.map((m) => m.personId)
-
-/** Cast of n + 1 where the person at `k` leaves at `at`. */
-function leaving(n: number, k: number, at: number) {
-  const previous = castOf(n + 1)
-  const cast = previous.filter((_, i) => i !== k)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
-}
-
-/** Cast of n where the last person joins at `at`. */
-function joining(n: number, at: number) {
-  const cast = castOf(n)
-  const previous = cast.slice(0, n - 1)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
-}
 
 function spots(characters: readonly Character[]) {
   return characters.map((c) => ({ x: c.root.position.x, y: c.root.position.y, z: c.root.position.z, yaw: c.root.rotation.y, visible: c.root.visible }))
@@ -128,11 +31,6 @@ function problems(d: Direct, time: number, tag: string, skip?: string): string[]
     found.push(...overBars(c, b, `${tag} t=${time.toFixed(2)} #${i}`))
   })
   return found
-}
-
-/** Visible objects of the scene's own (not a character's) named `name`. */
-function shown(d: Direct, name: string): THREE.Object3D[] {
-  return d.root.children.filter((o) => o.name === name && o.visible)
 }
 
 /** Instances of a swarm drawn at a non-zero size (hidden ones are scaled to 0). */
@@ -546,6 +444,7 @@ describe('arriving and leaving', () => {
 })
 
 describe('60 Hz sampler', () => {
+  const WIDTHS = ['narrow', 'medium', 'wide'] as const
   /**
    * Horizontal step of every visible cast member between frames 1/60 s apart, over [from, to], and
    * every frame's bounds problems (feet on stage, heads under the bars) except for `walking` (a newcomer).
@@ -572,47 +471,52 @@ describe('60 Hz sampler', () => {
   // Given 1 to 12 people at narrow, medium and wide widths
   // When posed 60 times a second over a whole loop
   // Then nobody moves more than 0.2 world units between two frames (no teleport)
-  test.each([1, 2, 3, 4, 5, 6, 8, 12])('%i people over one loop', (n) => {
+  // One test per width: a 12-person loop on three widths passed the 5 s budget under machine load.
+  test.each([1, 2, 3, 4, 5, 6, 8, 12].flatMap((n) => WIDTHS.map((name) => [n, name] as const)))('%i people over one loop, %s', (n, name) => {
+    expect(jumps(direct(castOf(n), SIZES[name]), 0, n >= 6 ? LOOP : 24, `${name} n=${n}`).slice(0, 8)).toEqual([])
+  })
+
+  // Given joins and goodbyes (alone, two, in tag, in the big game) on each width
+  // When posed 60 times a second around them
+  // Then the cast never jumps and stays on stage and under the bars on every frame (a newcomer once arrived)
+  test.each(WIDTHS)('changes, %s', (name) => {
     const found: string[] = []
-    for (const name of ['narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, n >= 6 ? LOOP : 24, `${name} n=${n}`))
+    const size = SIZES[name]
+    for (const [n, at] of [
+      [1, 4],
+      [2, 4.3],
+      [3, 4],
+      [6, 7.3],
+      [8, 23],
+    ]) {
+      const join = joining(n, at)
+      const joined = direct(join.cast, size, join.change, join.previous)
+      found.push(...jumps(joined, at - 0.5, at + 4, `${name} join n=${n} at=${at}`, [], `p${n - 1}`))
+      joined.pose(at + 4)
+      found.push(...problems(joined, at + 4, `${name} after join n=${n}`))
+      const leave = leaving(n, Math.min(1, n), at)
+      const d = direct(leave.cast, size, leave.change, leave.previous)
+      found.push(...jumps(d, at - 0.5, at + 4, `${name} leave n=${n} at=${at}`))
+      d.pose(at + 4)
+      found.push(...problems(d, at + 4, `${name} after leave n=${n}`))
+    }
     expect(found.slice(0, 8)).toEqual([])
   })
 
-  // Given joins, goodbyes and clicks (alone, two, in tag, in the big game)
-  // When posed 60 times a second around them
-  // Then the cast never jumps and stays on stage and under the bars on every frame (a newcomer once arrived)
-  test('changes and clicks', () => {
-    const found: string[] = []
-    for (const name of ['narrow', 'medium', 'wide'] as const) {
-      const size = SIZES[name]
-      for (const [n, at] of [
-        [1, 4],
-        [2, 4.3],
-        [3, 4],
-        [6, 7.3],
-        [8, 23],
-      ]) {
-        const join = joining(n, at)
-        const joined = direct(join.cast, size, join.change, join.previous)
-        found.push(...jumps(joined, at - 0.5, at + 4, `${name} join n=${n} at=${at}`, [], `p${n - 1}`))
-        joined.pose(at + 4)
-        found.push(...problems(joined, at + 4, `${name} after join n=${n}`))
-        const leave = leaving(n, Math.min(1, n), at)
-        const d = direct(leave.cast, size, leave.change, leave.previous)
-        found.push(...jumps(d, at - 0.5, at + 4, `${name} leave n=${n} at=${at}`))
-        d.pose(at + 4)
-        found.push(...problems(d, at + 4, `${name} after leave n=${n}`))
-      }
-    }
-    for (const [n, clicks] of [
-      [1, [{ id: 'p0', time: 2.5 }, { id: 'p0', time: 2.9 }, { id: 'p0', time: 8.4 }]],
-      [2, [{ id: 'p1', time: 3.7 }, { id: 'p0', time: 14.0 }]],
-      [4, [{ id: 'p1', time: 3.7 }, { id: 'p3', time: 6.0 }, { id: 'p2', time: 6.5 }]],
-      [8, [{ id: 'p3', time: 2.0 }, { id: 'p3', time: 2.3 }, { id: 'p4', time: 23.0 }]],
-    ] as const) {
-      for (const name of ['tiny', 'narrow', 'medium', 'wide'] as const) found.push(...jumps(direct(castOf(n), SIZES[name]), 0, 30, `${name} click n=${n}`, clicks))
-    }
-    expect(found.slice(0, 8)).toEqual([])
+  // Given clicks alone, at two, in tag and in the big game, on every row width (the phone minimum too)
+  // When posed 60 times a second over 30 s
+  // Then the cast never jumps and stays on stage and under the bars on every frame
+  test.each(
+    (
+      [
+        [1, [{ id: 'p0', time: 2.5 }, { id: 'p0', time: 2.9 }, { id: 'p0', time: 8.4 }]],
+        [2, [{ id: 'p1', time: 3.7 }, { id: 'p0', time: 14.0 }]],
+        [4, [{ id: 'p1', time: 3.7 }, { id: 'p3', time: 6.0 }, { id: 'p2', time: 6.5 }]],
+        [8, [{ id: 'p3', time: 2.0 }, { id: 'p3', time: 2.3 }, { id: 'p4', time: 23.0 }]],
+      ] as const
+    ).flatMap(([n, clicks]) => (['tiny', ...WIDTHS] as const).map((name) => [n, name, clicks] as const)),
+  )('clicks, %i people, %s', (n, name, clicks) => {
+    expect(jumps(direct(castOf(n), SIZES[name]), 0, 30, `${name} click n=${n}`, clicks).slice(0, 8)).toEqual([])
   })
 
   // Given a join at 4 and, during its walk-in, a second join (or a leave) at 5 (a chained change)

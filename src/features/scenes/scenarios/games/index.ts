@@ -7,6 +7,7 @@
 import { clamp, easeInOut, lerp, type TimedClick } from '@/domain/motion'
 import { goodbye } from '@/features/scenes/engine/kit'
 import type { Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
+import { heldHands } from './acts'
 import { accents, backdrop } from './decor'
 import { ambianceSpots, layout } from './layout'
 import { createProps, disposeProps, drawProps, type Props } from './props'
@@ -58,6 +59,7 @@ function update(state: GamesState, time: number, clicks: readonly TimedClick[]) 
     a.pose?.(c)
     if (a.y) c.root.position.y += a.y
   })
+  for (const h of heldHands(f)) state.characters[h.i]?.busyHands(h.side)
   drawProps(state.props, f, time)
 }
 
