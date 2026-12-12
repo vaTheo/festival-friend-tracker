@@ -1,0 +1,104 @@
+---
+description: "Task list for feature 010 phone top scene runs smooth"
+---
+
+# Tasks: Phone top scene runs smooth
+
+**Input**: design documents in `specs/010-phone-top-scene/` (spec.md, plan.md, research.md, data-model.md, contracts/ui.md, quickstart.md)
+**Prerequisites**: feature 009 merged (main at `ed344c8` or later); branch `010-phone-top-scene` with the spec and plan commits.
+**Tests**: tests first for every behaviour (project rule, `tests/AGENTS.md`): write the failing test, see it fail for the expected reason, then implement. Existing desktop scene tests are never edited to pass (SC-003).
+**Model tags**: `{opus}` for the engine, the picker function, the overlay wiring and the final whole-branch review; `{sonnet}` for simple, fully specified work, docs, the benchmark and every review. Each batch closes with a `{sonnet}` review; an `{opus}` agent fixes what it finds.
+
+## Format: `[ID] [P?] [Story] {model} Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1 the scene I look at is smooth, US2 nothing changes where it was already fine, US3 battery stays reasonable (spec.md)
+- Rules for every task: work in `/home/tvincent/code/festival-friend-tracker-010`; distinct `FFT_DEV_PORT` / `FFT_PREVIEW_PORT` per parallel agent (5183/4183 and up); Playwright with `--workers=2`; never open a visible browser window; stage explicit paths only; tick the task in this file in the same commit.
+
+---
+
+## Phase 1: Setup
+
+- [ ] T190 {sonnet} Baseline in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2` (counts, failures, duration). Time the phone scene specs before any change: `npx playwright test tests/e2e/f6-click.spec.ts tests/e2e/f6-cast.spec.ts tests/e2e/f3-motion.spec.ts --project=phone --reporter=list` (research R13). Record whether `(any-pointer: coarse)` matches on the phone project and not on desktop (one `page.evaluate` in a scratch run, not committed).
+
+---
+
+## Phase 2: Foundational — picker, engine, layout bottom (plan steps 1-3, blocks every story)
+
+**Purpose**: the pure rule "which stage", the engine fixes for a long-lived focus, and the bottom edge; unit tests only.
+
+- [ ] T191 [P] {opus} Picker (FR-001, FR-002, FR-009, research R3, R4): tests first in `tests/unit/stage-layout.test.ts` — three whole stages, the topmost wins; same top, the leftmost wins; top stage 2 px under the header, the next wins; 0.5 px over an edge still counts, 2 px does not; a stage cut by the bottom is not a candidate; a stage taller than the band never wins; covered by a bottom box and by a right box (a box that only touches the covered edge still counts); two segments of one festival, only the whole one wins; empty list and no candidate give null. Then export `Box`, add `ViewBand`, `ENTER_SLACK = 1` and `pickBoostedStage` to `src/domain/stage-layout.ts`, with a one-line comment on the tie-break.
+- [ ] T192 [P] {opus} Engine (FR-003, FR-006, FR-008, research R1, R2, R9, R10): tests first in `tests/unit/scene-engine-loop.test.ts`, new `describe('touch focus (010)')` reusing `twoStages()`, `runTo`, `onBeat`, `fake.draws` — focus wakes to 30 within 0.3 s, the other stays on the 12 beat; focus A to B eases A down within 0.5 s and B up within 0.3 s, then one stage on the 30 beat; focus set before its stage exists wakes when `setStages` brings it (gap A, red today); a focused empty stage that gains a friend wakes (gap A, red today); reduced motion clears, and the focus wakes again when it ends (gap A, red today); the focus's farewell ends and the canvas period goes back to 1000/12 (gap B, red today); governor level 2 and a hidden page: no frame; `smooth` mark true only on the moving focus in `running`. Then in `src/features/scenes/engine/scene-engine.ts`: `step()` arms the focus with a mix at 0 while it moves and eases it down when it stops; `StageMarks.smooth` in `reportMarks`; the `HoverEngine.hover` comment says "mouse hover or touch focus". Run the existing hover tests (`scene-engine-loop.test.ts:416-521`) and `tests/unit/card-engine.test.ts`: green unchanged.
+- [ ] T193 [P] {sonnet} Layout bottom (FR-001, research R3): tests first in `tests/unit/use-stages-layout.test.ts` — `viewBottom` equals the scroller height; a height-only change publishes a new layout. Then `measureGrid` in `src/features/scenes/measure.ts` returns the scroller height it already reads; `StagesLayout.viewBottom` in `src/features/scenes/useStages.ts`; `sameLayout` compares it.
+- [ ] T194 {sonnet} Review T191-T193 against FR-001..FR-003, FR-006, FR-008, data-model.md invariants 1, 4, 6, 7 and research R1-R4; check each new test was red first for the expected reason (commit order or a mutation); typecheck and unit gates.
+
+**Checkpoint**: the rule and the engine are ready; nothing is wired, so the app behaves as before.
+
+---
+
+## Phase 3: User Story 1 — the scene I look at is smooth (plan step 4, P1)
+
+**Goal**: on a touch screen, the topmost fully visible stage runs smooth after the scroll settles.
+**Independent Test**: quickstart rows FR-001, FR-002, FR-004, FR-007, FR-008, FR-009.
+
+- [ ] T195 [US1] {sonnet} e2e first: `SceneStageMarker` gains `boosted` and `smooth` in `tests/e2e/helpers.ts`; new `tests/e2e/f10-top-scene.spec.ts` with its own data (quickstart section 2), an oracle from the marker boxes, header bottom and scroller bottom, and a `test.skip` per project. Phone, `reducedMotion: 'no-preference'`: "at load" (first assertion `data-boost-mode="touch"`), "scroll positions", "nothing whole", "flick" (MutationObserver count), "rotate", "taps", "card open", "mouse wins". All red for the expected reason (no attribute yet). They land in the T196 commit, so the app is never red between commits.
+- [ ] T196 [US1] {opus} Overlay wiring (FR-001..FR-005, FR-008, FR-009, research R1, R5, R7, R8, R9): in `src/features/scenes/SceneOverlay.tsx` — input mode ref from `(any-pointer: coarse)` and the first touch or pen `pointerdown`; `BOOST_SETTLE_MS = 300` and one `schedulePick()` called from `onLayout`, the dialog watcher and the mode switch; `pick()` with `pickBoostedStage`, the `[role=dialog]` box in scroller coordinates as `covered`; one `MutationObserver` on `document.body` (`childList` only), disconnected on unmount; one `applyRate()` = `mouseKey ?? (mode === 'touch' ? boostedKey : null)` used by `resolveHover`, `pick()` and the engine-creation effect; `data-boost-mode` on the root; `boosted` and `smooth` in the marker props and `sameMarker`, rendered as `data-boosted` and `data-smooth`. Short comments on the invariants (one focus key; no pick in a scroll frame). T195 green on phone and desktop; then full e2e.
+- [ ] T197 {sonnet} Review T195-T196 (US1, FR-001..FR-005, FR-007..FR-009, SC-001, SC-002, contracts/ui.md): timers and the observer cleaned up on unmount; no layout read in the scroll path; no pick before the settle. Gates incl. full e2e. Time the phone scene specs again with the T190 command and record both times in Notes; flag any test over about 15 s.
+
+---
+
+## Phase 4: User Story 2 — nothing changes where it was already fine (plan step 5, P1)
+
+**Goal**: mouse devices unchanged; reduced motion, still, pausing, empty stages and the governor keep priority.
+**Independent Test**: quickstart rows FR-005, FR-006, SC-003, SC-004.
+
+- [ ] T198 [US2] {sonnet} e2e priorities in `tests/e2e/f10-top-scene.spec.ts`: phone reduced motion (project default): state `still`, no `data-smooth`; phone "hidden": move `setTabHidden` from `tests/e2e/f3-robust.spec.ts:82` to `tests/e2e/helpers.ts` and reuse it, state `paused`; phone "slow frames" (method of `f3-robust.spec.ts:430-450`): detail 2, state `still`, no `data-smooth`; phone "empty on top": the empty festival has `data-boosted` and no `data-smooth`, and no other stage has either; desktop "mouse only" at 1280 × 800 and at 640 × 400: `data-boost-mode="mouse"`, no `data-boosted` after scroll and settle, `hoverStage` gives `data-smooth` on that stage only. Each test written red first where the behaviour is new (mutation of `applyRate` if already green).
+- [ ] T199 [US2] {sonnet} SC-003 and existing phone specs: run `tests/e2e/f6-scenes.spec.ts`, `f6-click.spec.ts`, `f6-cast.spec.ts`, `f3-robust.spec.ts`, `f3-motion.spec.ts` on desktop with no test changed; run the same on phone and check each test that calls `page.mouse` or `hoverStage` still means what it says (research R8; note each in Notes). `FFT_DEV_PORT=5183 npm run scenes`: green unchanged.
+- [ ] T200 {sonnet} Review T198-T199 (US2, FR-005, FR-006, SC-003, SC-004, data-model.md invariants 2, 3, 6, 8). Gates incl. full e2e.
+
+---
+
+## Phase 5: User Story 3 — battery stays reasonable (plan step 6, P2)
+
+**Goal**: the boost costs about one hovered stage, measured and written down.
+**Independent Test**: quickstart section 3.
+
+- [ ] T201 [US3] {sonnet} Short phone-sized benchmark (FR-010, SC-005, research R12): copy `specs/006-living-scenes/measurements/app/appbench.mjs` to `specs/010-phone-top-scene/measurements/phonebench.mjs` with the phone context and the five cells; phone cells use `locator.tap()` only, never the mouse. Run quickstart section 3 alone on the machine (2 repeats, 25 s windows). Write `specs/010-phone-top-scene/performance.md` in plain words: each cell's main thread, CPU, frames per second, stages in view, markers, `data-scene-detail`; the phone delta against the laptop hover delta; the verdict ("within 10 %", "over", or "inside the noise"); the idle check; the governor while scrolling (research R10) and copy-texture churn (R11) if seen. Raw `.json` and `.log` next to the script. Stop the preview servers by pid; remove the base worktree.
+- [ ] T202 {sonnet} Review T201: method matches T132, the pass rule is applied as written, numbers in the page match the raw files, no claim beyond the data. If the governor tripped or the delta is over, report it to the lead with the R10 or R11 fallback; do not change code in this task.
+
+---
+
+## Phase 6: Polish and proof (plan step 7)
+
+- [ ] T203 [P] {sonnet} Captures: `npm run screenshots -- --workers=2`; open every phone capture that shows scenes at 375 × 812 and the desktop ones at 1280 × 800 and 1920 × 1080; a pose change on the boosted stage is expected, anything else is fixed. Add a state to `tests/e2e/screenshots.spec.ts` only if a touched state has none (and list it in `tests/AGENTS.md`).
+- [ ] T204 [P] {sonnet} Contracts and book (research R14): merge contracts/ui.md into `specs/001-festival-calendar-ui/contracts/ui.md` (line 38 and the three attributes, "feature 010"); the touch focus rule in `book/src/specs/architecture/050-scene-overlay.md`; an "amended by 010" pointer in `book/src/specs/architecture/700-adr/ADR-0009-scene-quality-and-power.md`. No `docs/` folder.
+- [ ] T205 {sonnet} Dead code and leftovers in the touched files: no unused export, no `any`, no colour literal; `npm run build` and `node scripts/check-bundle.mjs` green.
+- [ ] T206 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, data-model.md, contracts/ui.md and the constitution 3.2.0, with fresh eyes; findings fixed with a test each; then final gates alone on the machine: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2`, `npm run scenes`, `npm run perf`, `npm run screenshots -- --workers=2` (captures opened), `npm run build`. Per-FR/SC verdict table in Notes, and the questions for the owner: the empty or decor-only topmost stage (research R6), the benchmark verdict, and the real-phone check after release.
+
+---
+
+## Dependencies and execution order
+
+- T190 → Phase 2: T191, T192, T193 in parallel (disjoint files) → T194.
+- Phase 3 after T194: T195 → T196 → T197.
+- Phase 4 after T197: T198 and T199 in parallel → T200.
+- Phase 5 after T200 (the benchmark needs the final wiring): T201 → T202. Only one timed benchmark on the machine.
+- Phase 6 last: T203 and T204 in parallel, then T205, then T206.
+
+## Parallel examples
+
+```text
+Phase 2: the picker (T191), the engine (T192) and the layout bottom (T193) at once.
+Phase 4: the priority e2e (T198) and the existing-spec sweep (T199) at once.
+Phase 6: captures (T203) and docs (T204) at once.
+```
+
+## Implementation strategy
+
+1. MVP = Phase 2 + T196: the topmost fully visible stage is smooth on a phone.
+2. Then the priority and desktop proof (Phase 4), the cost (Phase 5), polish and docs (Phase 6).
+3. Stop and fix at each review; never leave the app red between commits.
+
+## Notes
+
+(Filled during implementation: baseline gates, phone spec times before and after, phone tests that use the mouse, benchmark result, verdict table.)
