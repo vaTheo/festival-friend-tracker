@@ -10,7 +10,7 @@ export function freeColor(people: readonly Pick<Person, 'color'>[]): string {
 }
 
 /** Starting values: the person's own colour (also their shirt colour, 009 R12), or the next free one. */
-export function personFormDefaults(people: readonly Pick<Person, 'color'>[], editing?: Pick<Person, 'name' | 'color' | 'outfit'>): PersonFormValues {
+export function personFormDefaults(people: readonly Pick<Person, 'color'>[], editing?: Pick<Person, 'name' | 'color'>): PersonFormValues {
   if (!editing) return { name: '', color: freeColor(people) }
   return { name: editing.name, color: isPaletteColor(editing.color) ? editing.color.toUpperCase() : '' }
 }

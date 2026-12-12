@@ -222,7 +222,8 @@ describe('personFormDefaults (009 FR-005)', () => {
 
   test('editing: name and colour of the person, whatever the outfit', () => {
     expect(personFormDefaults([], lea)).toEqual({ name: 'Léa', color: '#16A34A' })
-    expect(personFormDefaults([], { ...lea, color: '#f32451', outfit: { shirt: 'bare', item: 'none' } })).toEqual({
+    const bare: Person = { ...lea, color: '#f32451', outfit: { shirt: 'bare', item: 'none' } }
+    expect(personFormDefaults([], bare)).toEqual({
       name: 'Léa',
       color: '#F32451',
     })
