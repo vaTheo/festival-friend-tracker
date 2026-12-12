@@ -62,7 +62,7 @@ description: "Task list for feature 007 character outfits"
 - [x] T152 [P] [US2] {opus} Le festival vivant `scenarios/living-festival/`: same, drum act, juggling, lifts, `music` and `quiet` moments, stall chai swap.
 - [x] T153 [P] [US2] {opus} La parade `scenarios/parade/`: same (baton thrower, dragon pole side).
 - [x] T154 [P] [US2] {opus} La baignade `scenarios/swim/`: same, every `wet` / `air` pose and the listed acts; flamingo ring floats.
-- [ ] T155 [US2] {sonnet} Before / after acts in `engine/ambiances.ts` (hammer one hand, topple and sleep pile by posture, `quiet` chai in "before") and the shared rule written once in `specs/006-living-scenes/scenes.md`; then review of T148-T155 per scene against its `SCENE.md`, gates incl. full e2e and one full-outfit capture per scene.
+- [x] T155 [US2] {sonnet} Before / after acts in `engine/ambiances.ts` (hammer one hand, topple and sleep pile by posture, `quiet` chai in "before") and the shared rule written once in `specs/006-living-scenes/scenes.md`; then review of T148-T155 per scene against its `SCENE.md`, gates incl. full e2e and one full-outfit capture per scene.
 
 **Checkpoint**: every scene wears outfits correctly; MVP behaviour is visible once T156-T158 add the picker.
 
