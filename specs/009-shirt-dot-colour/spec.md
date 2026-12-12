@@ -15,9 +15,14 @@
 - This replaces feature 007's rule that dots keep the person's colour whatever shirt is worn (007 FR-013) and the constitution principle V amendment made for it (version 3.1.0).
 - Feature number 009 because the owner has a local branch `008-inclusive-wording` in progress.
 
+### Session 2026-12-12 (more colours, D90)
+
+- The owner asked to add colours in the meantime ("we could add colors") and accepted the session's proposal: 8 new colours, 20 in total, and tap swatches in the picker next to the arrows ("Yes perfect"). White stays reserved for the topless dot.
+- The 8 new colours, in this order after the existing 12: Jaune `#EAB308`, Corail `#F43F5E`, Fuchsia `#C026D3`, Indigo `#4F46E5`, Bleu ciel `#38BDF8`, Menthe `#34D399`, Lime `#A3E635`, Noir `#171717`. A colour that fails the rules of FR-014 is nudged, not dropped.
+
 ### Session 2026-12-12 (calls the owner accepted)
 
-- The "Haut" row of the picker offers the 12 app colours and "Torse nu"; the "Ma couleur" choice goes away, since the shirt is always the person's colour.
+- The "Haut" row of the picker offers the 20 app colours and "Torse nu"; the "Ma couleur" choice goes away, since the shirt is always the person's colour.
 - The colour swatches of the People screen stay; they change the same colour as the shirt row.
 - Two friends may choose the same colour; the name bubble tells them apart, as today.
 - Stored outfits whose shirt colour differs from the person's colour simply set the person's colour.
@@ -37,8 +42,9 @@ In the character picker, the "Haut" row shows the shirt colour. Pressing an arro
 
 1. **Given** the picker is open on Léa (green), **When** she presses the next arrow on "Haut" until orange and presses "Enregistrer", **Then** her dot is orange on every festival bar, in every attendance list and on her name bubble, and her scene characters wear an orange shirt, within one second and without reload.
 2. **Given** a changed shirt colour in the picker, **When** the person presses "Annuler" or closes the picker, **Then** the dot and the shirt keep their previous colour.
-3. **Given** the "Haut" row, **When** the person looks at its choices, **Then** they are the 12 app colours then "Torse nu", by name, with no "Ma couleur".
-4. **Given** the picker is open, **When** the person moves the "Haut" row, **Then** a small dot beside the row shows the colour the dot will have, and it follows the row at once (white for "Torse nu").
+3. **Given** the "Haut" row, **When** the person looks at its choices, **Then** they are the 20 app colours then "Torse nu", by name, with no "Ma couleur".
+4. **Given** the picker is open, **When** the person taps a swatch under the "Haut" row, **Then** the shirt and the dot colour jump to it at once, and the row shows its name.
+5. **Given** the picker is open, **When** the person moves the "Haut" row, **Then** a small dot beside the row shows the colour the dot will have, and it follows the row at once (white for "Torse nu").
 
 ---
 
@@ -119,7 +125,7 @@ Because friends may choose the same colour, the name bubble and the festival car
 
 ### Functional Requirements
 
-- **FR-001**: The picker's "Haut" row MUST offer the 12 app colours, in the order of the People-screen swatches, then "Torse nu"; the arrows MUST wrap around; "Ma couleur" MUST be removed.
+- **FR-001**: The picker's "Haut" row MUST offer the 20 app colours, in the order of the People-screen swatches, then "Torse nu"; the arrows MUST wrap around; "Ma couleur" MUST be removed.
 - **FR-002**: Saving a shirt colour MUST set the person's colour to it: every dot (festival bars, attendance lists, name bubbles, the identity button, the People screen, the picker) and every scene character's shirt MUST then show that colour, within one second and without reload.
 - **FR-003**: Saving "Torse nu" MUST give the character a bare torso and the person a white dot everywhere, while the person's colour is kept so that choosing a colour again restores it.
 - **FR-004**: The picker MUST show, beside the "Haut" row, the dot the person will have, following the row at once; cancelling or closing MUST change nothing.
@@ -131,11 +137,13 @@ Because friends may choose the same colour, the name bubble and the festival car
 - **FR-010**: A person with no saved outfit MUST show as a plain character in their colour, as today.
 - **FR-011**: Constitution principle V MUST be reworded: a person's colour appears only on things that stand for that person, which includes that person's own scene character's shirt; the white dot of a topless person is the one stated exception; the 3.1.0 text allowing a shirt colour unrelated to the person's colour MUST be removed (new version recorded).
 - **FR-012**: The UI contract (`specs/001-festival-calendar-ui/contracts/ui.md`), the 007 contracts and the picker's French labels MUST be updated, and every test of feature 007 that assumed the dot keeps the person's colour while the shirt differs MUST be rewritten for the new rule.
+- **FR-014**: The 20 person colours are the existing 12 followed by Jaune, Corail, Fuchsia, Indigo, Bleu ciel, Menthe, Lime and Noir (hex values in the clarifications); each MUST be readable as a small dot on white, MUST be at least 60 RGB away from every scene decor colour and from the white of the topless dot's fill (so nothing in a scene reads as a person), and MUST have a French name used as the accessible label of its swatch; the People-screen swatches, the picker, the data checks and every test that assumed 12 colours MUST follow.
+- **FR-015**: The picker MUST also show the 20 colours and "Torse nu" as small round swatches under the "Haut" row, tappable directly (at least 44 × 44 px touch area), kept in step with the row's arrows, usable by keyboard and screen reader as one group, and fitting 375 × 812 without horizontal scroll.
 - **FR-013**: Visible texts MUST stay in French; colours MUST come from the app's design tokens, the white dot included.
 
 ### Key Entities
 
-- **Person colour**: one of the 12 app colours, the single source for the dot and the shirt; changed by the picker's "Haut" row or by a People-screen swatch; kept while the person is topless.
+- **Person colour**: one of the 20 app colours, the single source for the dot and the shirt; changed by the picker's "Haut" row or by a People-screen swatch; kept while the person is topless.
 - **Shirt choice**: "Torse nu" or "wear my colour"; when worn, the shirt is the person colour. Part of the person's outfit, shared with the group like the rest of the person.
 - **Displayed dot colour**: the person colour, or white while the person is topless; derived, never stored.
 
@@ -147,11 +155,12 @@ Because friends may choose the same colour, the name bubble and the festival car
 - **SC-002**: After a save, 100 % of the dots shown (bars, lists, bubbles, identity button, People screen) and of the scene shirts show the new colour within 1 second on the saving device and after one sync on the others.
 - **SC-003**: In all seven scenes, at every stage size and in every ambiance, no character's shirt colour disagrees with that person's dot (checked by pixels and by data).
 - **SC-004**: A topless person's white dot is visible (contrast of its outline at least 3:1 against every background it sits on) in 100 % of places it appears.
+- **SC-006**: All 20 colours pass the readability and decor-distance checks, and each appears correctly on a dot and on a character shirt in all seven scenes.
 - **SC-005**: Opening data saved with feature 007 loses nothing: every person's dot and shirt are as specified in FR-009, and nothing is rewritten until someone saves.
 
 ## Assumptions
 
-- The 12 app colours of the People screen stay the only person colours; white is a derived display colour, never a stored person colour.
+- The 20 app colours of the People screen stay the only person colours; white is a derived display colour, never a stored person colour.
 - Feature 007 is merged (main at `3267e8b` or later); this feature changes its rule and tests.
 - The "Torse nu" torso and bare sleeves are unchanged from feature 007.
 - Real-phone checks are done by the owner after release, as for features 006 and 007.
