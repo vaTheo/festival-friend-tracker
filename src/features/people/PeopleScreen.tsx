@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { dotColour } from '@/domain/outfit'
 import { COLOR_NAMES, isPaletteColor, PERSON_COLORS } from '@/domain/palette'
 import { makePersonFormSchema, type PersonFormValues } from '@/domain/schema'
 import type { Attendance, Outfit, Person } from '@/domain/types'
@@ -161,7 +162,7 @@ export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete
         <ul className="grid grid-cols-1 gap-2">
           {people.map((person) => (
             <li key={person.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-card py-2 pr-2 pl-3 ring-1 ring-border">
-              <PersonDot color={person.color} />
+              <PersonDot color={dotColour(person)} />
               <span className="flex min-w-24 flex-1 flex-col items-start text-left">
                 <span className="max-w-full truncate font-medium">{person.name}</span>
                 {person.id === me?.id && <OutfitInvite me={me} place="people" onOpen={() => setOutfitId(person.id)} />}

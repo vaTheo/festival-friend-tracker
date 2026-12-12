@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from 'react'
 import { barColors } from '@/domain/bar-colors'
+import { dotColour } from '@/domain/outfit'
 import type { Person } from '@/domain/types'
+import { PersonDot } from '@/features/people/PersonDot'
 import { cn } from '@/lib/utils'
 import { visibleDotCount } from './dots'
 
@@ -130,14 +132,14 @@ export function FestivalBar({ festivalId, name, attendees, fresh = false, isStar
         {attendees.slice(0, shown).map((person) => {
           const pulse = pulsing.has(person.id)
           return (
-            <span
+            <PersonDot
               key={person.id}
+              color={dotColour(person)}
               data-testid="attendee-dot"
               data-pulse={pulse || undefined}
               title={person.name}
-              // A sand ring keeps every person colour readable on any wristband gradient.
-              className={cn('size-2 shrink-0 rounded-full ring-1 ring-sand sm:ring-2', pulse && 'animate-dot-pulse')}
-              style={{ backgroundColor: person.color }}
+              // Smaller than the default dot, with the same sand ring (thinner on phones).
+              className={cn('size-2 ring-1 sm:ring-2', pulse && 'animate-dot-pulse')}
               onAnimationEnd={pulse ? (event: AnimationEvent) => event.animationName === 'dot-pulse' && pulseDone(person.id) : undefined}
             />
           )

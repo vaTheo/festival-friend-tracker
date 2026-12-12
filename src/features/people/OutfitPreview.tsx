@@ -1,17 +1,16 @@
-// The outfit picker's preview (007 FR-004, FR-005, FR-018, research R22-R23, contracts/ui.md "Preview"):
-// the draft worn by one character on the warm scene engine's `portrait` stage, borrowed like a card
+// The outfit picker's preview (007 FR-004, FR-005, FR-018, research R22-R23, 009 R11, contracts/ui.md
+// "Preview"): the shown look worn by one character on the warm scene engine's `portrait` stage, borrowed like a card
 // stage and driven like a hovered one (30 fps). Without WebGL, the same box shows the choices in words.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { choiceName, isItemKey, ITEM_DESCRIPTIONS } from '@/domain/outfit'
+import { choiceName, dotColour, isItemKey, ITEM_DESCRIPTIONS, SHIRT_BARE, SHIRT_WORN } from '@/domain/outfit'
 import { castMember, type CastMember } from '@/domain/scene-people'
-import type { Outfit, Person } from '@/domain/types'
+import type { Person } from '@/domain/types'
 import { acquireWarmEngine, type CardLease } from '@/features/festival/card-engine'
 import { afterOpenAnimation, nextFrame } from '@/features/scenes/after-open'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { PersonDot } from './PersonDot'
-import { choiceName007 } from './shirt-row-007'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
@@ -21,9 +20,17 @@ const PREVIEW_SEGMENT = -1
 const PREVIEW_DAYS = 7
 const PREVIEW_DATE = '2027-01-01'
 
+/** What the picker shows: the "Haut" row value (palette hex, another colour or `'bare'`) and its colour. */
+export interface ShownLook {
+  shirt: string
+  colour: string
+  item: string
+}
+
 interface OutfitPreviewProps {
   person: Person
-  draft: Outfit
+  /** The picker's shown look: the character wears `colour`, or is topless for `'bare'`. */
+  look: ShownLook
   className?: string
 }
 
@@ -35,7 +42,7 @@ function stageOf(member: CastMember, width: number, height: number): SceneStage 
   return { box, freeHeight: height, scene: 'portrait', cast: [member], castHere: true, ambiance: 'during' }
 }
 
-export function OutfitPreview({ person, draft, className }: OutfitPreviewProps) {
+export function OutfitPreview({ person, look: shown, className }: OutfitPreviewProps) {
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const stillRef = useRef(still)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -46,7 +53,8 @@ export function OutfitPreview({ person, draft, className }: OutfitPreviewProps) 
   const [size, setSize] = useState({ width: 0, height: 0 })
 
   // One cast array per look: a new array is a new cast for the engine (a rebuild through setCast).
-  const look = castMember({ ...person, outfit: draft })
+  const outfit = { shirt: shown.shirt === SHIRT_BARE ? SHIRT_BARE : SHIRT_WORN, item: shown.item }
+  const look = castMember({ ...person, color: shown.colour, outfit })
   const lookKey = JSON.stringify(look)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the member's values, not its identity
   const member = useMemo(() => look, [lookKey])
@@ -116,7 +124,7 @@ export function OutfitPreview({ person, draft, className }: OutfitPreviewProps) 
   }, [lease, member, size])
 
   const ready = unsupported || (engineModule !== null && drawn)
-  const description = describe(draft.item)
+  const description = describe(shown.item)
 
   return (
     <div
@@ -125,17 +133,17 @@ export function OutfitPreview({ person, draft, className }: OutfitPreviewProps) 
       aria-hidden="true"
       data-preview={unsupported ? 'text' : 'webgl'}
       data-scenes-ready={String(ready)}
-      data-outfit={`${draft.shirt}|${draft.item}`}
+      data-outfit={`${shown.shirt}|${shown.item}`}
       className={cn('relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)', className)}
     >
       {unsupported && (
         <div className="absolute inset-0 grid place-items-center p-3">
           <div className="grid max-w-full gap-1.5 rounded-2xl bg-card/90 px-4 py-3 text-center text-sm text-card-foreground shadow-glow">
             <p className="flex items-center justify-center gap-2 font-display text-base">
-              <PersonDot color={person.color} />
+              <PersonDot color={dotColour({ color: shown.colour, outfit })} className="size-4" />
               {person.name}
             </p>
-            <p className="font-medium">{`Haut : ${choiceName007('shirt', draft.shirt)} · Accessoire : ${choiceName('item', draft.item)}`}</p>
+            <p className="font-medium">{`Haut : ${choiceName('shirt', shown.shirt, shown.colour)} · Accessoire : ${choiceName('item', shown.item)}`}</p>
             {description && <p className="text-muted-foreground">{description}</p>}
           </div>
         </div>

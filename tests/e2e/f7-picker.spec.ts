@@ -3,8 +3,8 @@ import type { AppData } from '../../src/domain/types'
 import { people, seed, seedData } from './fixtures'
 import { storedData } from './helpers'
 
-// 007 Story 1 (FR-004..006, FR-016..018, contracts/ui.md "Picker"): the outfit picker opened from the
-// People screen's "Personnage" button. WebGL is off (seed default): the preview is its text form,
+// 007 Story 1 (FR-004..006, FR-016..018, contracts/ui.md "Picker"), with the 009 "Haut" row (the 20
+// colours then "Torse nu", FR-001): the outfit picker opened from the People screen's "Personnage" button. WebGL is off (seed default): the preview is its text form,
 // except in the one WebGL test.
 
 const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
@@ -35,35 +35,37 @@ async function boxOf(locator: Locator) {
 test.describe('007 picker', () => {
   // Given the People screen
   // When "Personnage" is pressed on Léa's line
-  // Then her picker opens on "Ma couleur" and "Rien", with the text preview and no outfit written
+  // Then her picker opens on her colour "Vert" and "Rien", with its dot, the text preview and no outfit written
   test('opens for that person on the plain look', async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPicker(page)
     await expect(picker(page)).toHaveAttribute('data-person-id', lea())
-    await expect(choice(page, 'shirt')).toHaveText('Ma couleur')
+    await expect(choice(page, 'shirt')).toHaveText('Vert')
     await expect(choice(page, 'item')).toHaveText('Rien')
-    await expect(row(page, 'shirt')).toHaveAttribute('data-value', 'own')
+    await expect(row(page, 'shirt')).toHaveAttribute('data-value', people.lea.color)
+    await expect(row(page, 'shirt').getByTestId('outfit-dot')).toHaveAttribute('data-dot', people.lea.color)
     await expect(row(page, 'item')).toHaveAttribute('data-value', 'none')
     await expect(row(page, 'shirt')).toHaveAccessibleName('Haut')
     await expect(row(page, 'item')).toHaveAccessibleName('Accessoire')
     await expect(preview(page)).toHaveAttribute('data-preview', 'text')
     await expect(preview(page)).toHaveAttribute('data-scenes-ready', 'true')
-    await expect(preview(page)).toHaveAttribute('data-outfit', 'own|none')
+    await expect(preview(page)).toHaveAttribute('data-outfit', `${people.lea.color}|none`)
     expect((await stored(page, lea()))?.outfit).toBeUndefined()
   })
 
   // Given the picker on "Rien"
   // When "Accessoire : suivant" is pressed three times, then the arrows go round the ends
-  // Then "Bob à motifs" shows (US1-1), and the row wraps both ways (US1-2), announced each time
-  test('arrows step through the items and wrap around', async ({ page }) => {
+  // Then "Bob à motifs" shows (US1-1), the rows wrap both ways (US1-2, "Noir" → "Torse nu" → "Rouge"),
+  // announced each time
+  test('arrows step through the items and colours and wrap around', async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPicker(page)
     for (let i = 0; i < 3; i++) await arrow(page, 'Accessoire', 'suivant').click()
     await expect(choice(page, 'item')).toHaveText('Bob à motifs')
     await expect(row(page, 'item')).toHaveAttribute('data-value', 'bucket-hat')
-    await expect(preview(page)).toHaveAttribute('data-outfit', 'own|bucket-hat')
+    await expect(preview(page)).toHaveAttribute('data-outfit', `${people.lea.color}|bucket-hat`)
     await expect(picker(page).getByTestId('outfit-announce')).toHaveText('Accessoire : Bob à motifs')
 
     for (let i = 0; i < 3; i++) await arrow(page, 'Accessoire', 'précédent').click()
@@ -74,12 +76,24 @@ test.describe('007 picker', () => {
     await expect(choice(page, 'item')).toHaveText('Rien')
 
     await arrow(page, 'Haut', 'précédent').click()
+    await expect(choice(page, 'shirt')).toHaveText('Vert pomme')
+    await expect(row(page, 'shirt')).toHaveAttribute('data-value', '#65A30D')
+    await expect(picker(page).getByTestId('outfit-announce')).toHaveText('Haut : Vert pomme')
+    for (let i = 0; i < 4; i++) await arrow(page, 'Haut', 'précédent').click()
     await expect(choice(page, 'shirt')).toHaveText('Torse nu')
+    await expect(row(page, 'shirt')).toHaveAttribute('data-value', 'bare')
+    await expect(row(page, 'shirt').getByTestId('outfit-dot')).toHaveAttribute('data-dot', 'white')
     await expect(picker(page).getByTestId('outfit-announce')).toHaveText('Haut : Torse nu')
+    await expect(preview(page)).toHaveAttribute('data-outfit', 'bare|none')
+    await arrow(page, 'Haut', 'précédent').click()
+    await expect(choice(page, 'shirt')).toHaveText('Noir')
     await arrow(page, 'Haut', 'suivant').click()
+    await expect(choice(page, 'shirt')).toHaveText('Torse nu')
     await arrow(page, 'Haut', 'suivant').click()
     await expect(choice(page, 'shirt')).toHaveText('Rouge')
     await expect(row(page, 'shirt')).toHaveAttribute('data-value', '#DC2626')
+    await expect(row(page, 'shirt').getByTestId('outfit-dot')).toHaveAttribute('data-dot', '#DC2626')
+    await expect(preview(page)).toHaveAttribute('data-outfit', '#DC2626|none')
     expect((await stored(page, lea()))?.outfit).toBeUndefined()
   })
 
@@ -91,7 +105,7 @@ test.describe('007 picker', () => {
     await page.goto('/')
     await openPicker(page)
     await arrow(page, 'Accessoire', 'suivant').click()
-    await arrow(page, 'Haut', 'précédent').click()
+    for (let i = 0; i < 5; i++) await arrow(page, 'Haut', 'précédent').click()
     await expect(preview(page)).toContainText('Haut : Torse nu · Accessoire : Bonnet de lutin')
     await expect(preview(page)).toContainText('Bonnet de lutin :')
     await picker(page).getByRole('button', { name: 'Enregistrer' }).click()
@@ -233,8 +247,8 @@ test.describe('007 picker', () => {
   })
 
   // Given a person whose stored outfit holds an item of a newer app
-  // When the picker opens and only the shirt changes before "Enregistrer"
-  // Then the row shows "Rien" and the unknown item is saved back unchanged (FR-015)
+  // When the picker opens and only the shirt changes ("Vert pomme") before "Enregistrer"
+  // Then the row shows "Rien", the unknown item is saved back unchanged (FR-015), the colour becomes hers
   test('keeps an unknown stored item when its row is untouched', async ({ page }) => {
     const data: AppData = {
       ...seedData,
@@ -249,7 +263,8 @@ test.describe('007 picker', () => {
     await arrow(page, 'Haut', 'précédent').click()
     await picker(page).getByRole('button', { name: 'Enregistrer' }).click()
     await expect(picker(page)).toHaveCount(0)
-    expect((await stored(page, lea()))?.outfit).toEqual({ shirt: 'bare', item: 'space-helmet' })
+    expect((await stored(page, lea()))?.outfit).toEqual({ shirt: 'own', item: 'space-helmet' })
+    expect((await stored(page, lea()))?.color).toBe('#65A30D')
   })
 })
 
@@ -265,7 +280,7 @@ test.describe('007 picker with WebGL', () => {
     await expect(preview(page)).toHaveAttribute('data-scenes-ready', 'true')
     await expect(preview(page).locator('canvas')).toHaveCount(1)
     await arrow(page, 'Accessoire', 'suivant').click()
-    await expect(preview(page)).toHaveAttribute('data-outfit', 'own|elf-hat')
+    await expect(preview(page)).toHaveAttribute('data-outfit', `${people.lea.color}|elf-hat`)
     await expect(preview(page)).toHaveAttribute('data-scenes-ready', 'true')
     expect(await page.locator('canvas').count()).toBeLessThanOrEqual(2)
   })

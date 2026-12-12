@@ -133,7 +133,7 @@ test.describe('007 sync', () => {
     await expect.poll(() => outfitOf(page, 'Léa')).toEqual(newer)
     await openPicker(page, 'Léa')
     await expect(choice(page, 'item')).toHaveText('Rien')
-    await expect(choice(page, 'shirt')).toHaveText('Ma couleur')
+    await expect(choice(page, 'shirt')).toHaveText('Vert')
     expect(serverOutfit(fake, lea.id)).toEqual(newer)
   })
 
@@ -156,7 +156,7 @@ test.describe('007 sync', () => {
     expect(data.attendance).toHaveLength(shared.attendance.length)
 
     await openPicker(page, 'Léa')
-    await expect(choice(page, 'shirt')).toHaveText('Ma couleur')
+    await expect(choice(page, 'shirt')).toHaveText('Vert')
     await expect(choice(page, 'item')).toHaveText('Rien')
     expect(serverOutfit(fake, personId('Léa'))).toBeUndefined()
   })

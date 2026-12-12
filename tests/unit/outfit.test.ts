@@ -10,6 +10,7 @@ import {
   SHIRT_WORN,
   choiceName,
   dotColour,
+  shirtRowValue,
   lookKey,
   outfitOfLook,
   resolveOutfit,
@@ -197,6 +198,20 @@ describe('shirtAsColour (009 contracts/storage.md "Migration table")', () => {
     expect(once.updatedAt).toBe(AT)
     expect(once.outfit).toEqual({ shirt: 'own', item: 'jetpack', feet: 'boots' })
     expect(shirtAsColour(once)).toBe(once)
+  })
+})
+
+// 009 R8: the value the picker's "Haut" row shows for the live person, never 'own'.
+describe('shirtRowValue', () => {
+  it.each<[string, { color: string; outfit?: Outfit }, string]>([
+    ['no outfit', { color: '#16A34A' }, '#16A34A'],
+    ["'own'", { color: '#16A34A', outfit: { shirt: SHIRT_WORN, item: 'none' } }, '#16A34A'],
+    ['an unknown shirt', { color: '#16A34A', outfit: { shirt: 'stripes', item: 'none' } }, '#16A34A'],
+    ['topless', { color: '#16A34A', outfit: { shirt: SHIRT_BARE, item: 'none' } }, SHIRT_BARE],
+    ['a lower-case palette colour', { color: '#16a34a' }, '#16A34A'],
+    ['a colour outside the 20', { color: '#123456' }, '#123456'],
+  ])('%s', (_name, person, shown) => {
+    expect(shirtRowValue(person)).toBe(shown)
   })
 })
 

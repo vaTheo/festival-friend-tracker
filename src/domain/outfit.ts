@@ -139,6 +139,10 @@ export function shirtAsColour<P extends { color: string; outfit?: Outfit }>(pers
   return { ...person, color: hex, outfit: { ...person.outfit, shirt: SHIRT_WORN } }
 }
 
+/** The "Haut" row's value for the live person (009 R8): `'bare'`, else the colour in palette case. */
+export const shirtRowValue = (person: { color: string; outfit?: Outfit }): string =>
+  person.outfit?.shirt === SHIRT_BARE ? SHIRT_BARE : (paletteHex(person.color) ?? person.color)
+
 /** The displayed dot colour (009 R5): derived, never stored, so "Torse nu" keeps `color` underneath. */
 export const dotColour = (person: { color: string; outfit?: Outfit }): string =>
   person.outfit?.shirt === SHIRT_BARE ? BARE_DOT : person.color

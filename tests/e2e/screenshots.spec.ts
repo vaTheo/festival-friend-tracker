@@ -556,7 +556,8 @@ test.describe('screenshots @screenshots', () => {
     await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
     await shoot(page, '53-picker')
     await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
-    await picker.getByRole('button', { name: 'Haut : précédent' }).click()
+    // 009: "Torse nu" is five steps back from Léa's "Vert" (the 20 colours then "Torse nu").
+    for (let i = 0; i < 5; i++) await picker.getByRole('button', { name: 'Haut : précédent' }).click()
     await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-outfit', 'bare|elf-hat')
     await shoot(page, '53b-picker-elf-hat-topless')
   })

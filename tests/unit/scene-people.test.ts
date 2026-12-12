@@ -37,6 +37,8 @@ describe('castOf', () => {
       attendance: [row('f', 'a'), row('f', 'b'), row('f', 'c')],
     } as AppData
     expect(castOf(data, 'f').map((m) => m.look)).toEqual(['#EA580C|none', '#2563EB|elf-hat', 'bare|none'])
+    // A topless member keeps Person.color (009: it is the colour that returns with the next shirt).
+    expect(castOf(data, 'f').map((m) => m.colour)).toEqual(['#EA580C', '#2563EB', '#16A34A'])
     expect(castMember(data.people[1])).toEqual({ personId: 'b', colour: '#2563EB', name: 'B', look: '#2563EB|elf-hat' })
   })
 })
