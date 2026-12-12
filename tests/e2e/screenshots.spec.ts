@@ -4,6 +4,8 @@ import type { AppData, Outfit } from '../../src/domain/types'
 import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
 import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
+import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
+import { ITEM_KEYS } from '../../src/domain/outfit'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
@@ -581,6 +583,61 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '54b-invite-people')
   })
 
+  // 007 T163 (R31 A, SC-002): per scene two casts that between them wear all 17 items (a: nine head and
+  // face items, b: the eight others; "Ma couleur", a fixed colour and topless mixed), festival under way,
+  // narrow, medium and wide stages through the two projects and the 1920 copy.
+  for (const scene of SCENE_KEYS) {
+    for (const cast of Object.keys(CAST_KEYS) as CastName[]) {
+      test(`50 outfits ${scene} cast ${cast}`, async ({ page }) => {
+        const people = castPeople(cast)
+        await openApp(page, { data: castData(scene, people), me: people[0].id, now: UNDER_WAY })
+        await showSceneWeek(page, '2027-06-07', 'juin 2027', [[castFestival(scene).id, scene]])
+        await shoot(page, `50-outfit-${scene}-${cast}`)
+      })
+    }
+  }
+
+  // 007 T163 (R31 B): the 17 items as cut-outs, read in the picker's preview at twice the pixels
+  // (Léa's "Accessoire" row, one press per item), three items per test.
+  test.describe('item cut-outs', () => {
+    test.use({ deviceScaleFactor: 2 })
+
+    for (let from = 0; from < ITEM_KEYS.length; from += 3) {
+      const keys = ITEM_KEYS.slice(from, from + 3)
+      test(`51 items ${keys[0]}..${keys[keys.length - 1]}`, async ({ page }) => {
+        await openApp(page)
+        await page.getByRole('button', { name: 'Personnes' }).click()
+        const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+        await lea.getByRole('button', { name: 'Personnage' }).click()
+        const picker = page.getByTestId('outfit-picker')
+        const preview = picker.getByTestId('outfit-preview')
+        await expect(preview).toHaveAttribute('data-preview', 'webgl')
+        for (let i = 0; i < from; i++) await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+        for (const key of keys) {
+          await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+          await expect(preview).toHaveAttribute('data-outfit', new RegExp(`\\|${key}$`))
+          await settled(page)
+          await preview.screenshot({ path: shotPath(page, `51-item-${key}`) })
+        }
+      })
+    }
+  })
+
+  // 007 T163 (R31 G, SC-004): fifteen friends in wings, totems and poi on one stage, the costliest items.
+  test('55 crowd in costly items', async ({ page }) => {
+    const costly = ['wings', 'totem', 'poi'] as const
+    const people = Array.from({ length: 15 }, (_, i) => ({
+      id: `p-crowd${i}`,
+      name: `Ami ${i + 1}`,
+      color: PALETTE[i % PALETTE.length],
+      updatedAt: stamp,
+      outfit: { shirt: 'own', item: costly[i % 3] },
+    }))
+    await openApp(page, { data: castData('living-festival', people), me: people[0].id, now: UNDER_WAY })
+    await showSceneWeek(page, '2027-06-07', 'juin 2027', [[castFestival('living-festival').id, 'living-festival']])
+    await shoot(page, '55-crowd-costly')
+  })
+
   // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
   test('27 scenes without WebGL', async ({ page }) => {
     await disableWebGL(page)
@@ -699,6 +756,48 @@ test.describe('screenshots @screenshots', () => {
       await dialog(page).getByRole('radio', { name: 'Après' }).click()
       await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150))
       await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600))
+    })
+
+    // 007 T163 (R31 F): a totem wearer in the circle's hand-holding act, the totem slung on the back
+    // because both hands are used; driven clock, 3 s into the festival's act (cut-out at twice the pixels).
+    test('54c totem set aside', async ({ page }) => {
+      const people = castPeople('b').slice(0, 4)
+      people[0] = { ...people[0], outfit: { shirt: 'own', item: 'totem' } }
+      await seed(page, { webgl: true, clock: 'install', data: castData('dance-circle', people), me: people[0].id, now: UNDER_WAY })
+      await page.goto('/')
+      const id = castFestival('dance-circle').id
+      await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === id && s.cast && s.outfits?.includes('p-b0=')), true)
+      await shootDriven(page, '54c-totem-set-aside', () => page.clock.runFor(3000))
+    })
+
+    // 007 T163 (R31 C, SC-002): the shared ambiance stages with an outfitted cast, before, during and
+    // after (the sleeping pile glows), on the card stage at twice the pixels. One scene covers all seven:
+    // the ambiances are the same engine stages.
+    test.describe('outfit ambiances', () => {
+      test.use({ deviceScaleFactor: 2 })
+
+      for (const [button, ambiance] of AMBIANCE_RADIOS) {
+        test(`52 outfit ambiance ${ambiance}`, async ({ page }) => {
+          const people = castPeople('a').slice(0, 6)
+          await seed(page, { webgl: true, clock: 'install', data: castData('camp', people), me: people[0].id, now: UNDER_WAY })
+          await page.goto('/')
+          const id = castFestival('camp').id
+          await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
+          await bars(page, id).first().click()
+          await expect(dialog(page)).toBeVisible()
+          const stage = dialog(page).getByTestId('card-stage')
+          await dialog(page).getByRole('radio', { name: button }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+          const ready = async () => {
+            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+            await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
+          }
+          const name = `52-outfit-${ambiance}`
+          await shootDriven(page, name, ready, { large: false })
+          await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
+        })
+      }
     })
 
     // T125 (SC-002, FR-024): "Avant" / "Pendant" / "Après" in two scenes' own decor, on the card and on

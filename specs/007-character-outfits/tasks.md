@@ -90,7 +90,7 @@ description: "Task list for feature 007 character outfits"
 
 ## Phase 7: Polish and proof (plan step 5)
 
-- [ ] T163 [P] {sonnet} Capture matrix per research R31 in `tests/e2e/screenshots.spec.ts` (two casts per scene covering all 17 items, three ambiances, captures 54-55) and the opt-in `@scenes` suite `tests/e2e/f7-pixels.spec.ts` (no item in the bar band, shirt pixels per shirt choice); copy captures to `/tmp/ratatouille/bootstrap-fft-t/007/` and open a sample per scene.
+- [x] T163 [P] {sonnet} Capture matrix per research R31 in `tests/e2e/screenshots.spec.ts` (two casts per scene covering all 17 items, three ambiances, captures 54-55) and the opt-in `@scenes` suite `tests/e2e/f7-pixels.spec.ts` (no item in the bar band, shirt pixels per shirt choice); copy captures to `/tmp/ratatouille/bootstrap-fft-t/007/` and open a sample per scene.
 - [ ] T164 {opus} SC-004 per research R32 and quickstart section 4: same-run comparison of 006 and 007 (16 festivals, every character in a costly item, one hovered), headless on the real GPU like T132, short and smart (owner D77); numbers and plain-words verdict in a new `specs/007-character-outfits/performance.md`; if over +10 %, apply the levers listed in plan.md and measure once more.
 - [x] T165 [P] {sonnet} Docs: book pages and ADR-0010 per research R33 (index and `SUMMARY.md`), every scene's `SCENE.md` checked, `AGENTS.md` scene rules; no `docs/` folder.
 - [ ] T166 {sonnet} Dead code and size sweep (no accessory leftovers, no unused exports, no colour literal, no `any`), `scripts/check-bundle.mjs` green, `npm run build`; `scene-engine` chunk size before/after in Notes.
