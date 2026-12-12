@@ -57,8 +57,6 @@ interface LivingStageInput {
   cast: readonly CastMember[]
   /** The renderer has WEBGL_multi_draw (`hasMultiDraw`): the cast is one batch; otherwise 003 instancing. */
   multiDraw?: boolean
-  /** Outfit items stand still in their neutral pose (the picker preview under reduced motion, 007). */
-  still?: boolean
 }
 
 /** What a stage plays now, as its overlay marker mirrors it (contracts/ui.md, R20). */
@@ -97,8 +95,8 @@ export interface LivingStage {
   /** True while something moves: a cast, or the last leaver's farewell. */
   animated(time: number): boolean
   status(time: number): StageStatus
-  /** Poses the live part for scene time `time` and syncs its instances; ends a finished farewell. */
-  pose(time: number): void
+  /** Poses the live part for scene time `time` and syncs its instances; ends a finished farewell. `still`: a frozen picture. */
+  pose(time: number, still?: boolean): void
   /** Poses the frozen accents at STILL_TIME, lets `draw` render `still`, then frees the merged decor buffers. */
   paintStill(draw: (root: THREE.Group, camera: THREE.OrthographicCamera) => void): void
   /** Compiles what the stage draws (still for a target, live and blit for the canvas), at most COMPILE_CAP_MS. */
@@ -171,7 +169,6 @@ class Living implements LivingStage {
   private ambiance: Ambiance
   private readonly castHere: boolean
   private readonly multiDraw: boolean
-  private readonly stillItems: boolean
   private cast: CastMember[]
   /** Everyone of the cast and of the running changes, by person id: leavers are built from it. */
   private members = new Map<string, CastMember>()
@@ -206,7 +203,6 @@ class Living implements LivingStage {
     this.ambiance = input.ambiance
     this.castHere = input.castHere
     this.multiDraw = input.multiDraw === true
-    this.stillItems = input.still === true
     this.cast = input.cast.slice()
     const { kind, water } = input.scenario.background
     this.background = createBackground(this.backgroundRoot, kind, STAGE_SKIES[kind], SUN_X)
@@ -304,7 +300,7 @@ class Living implements LivingStage {
     }
   }
 
-  pose(time: number) {
+  pose(time: number, still = false) {
     this.clock = Math.max(this.clock, time)
     if (this.stage && !this.animated(time)) {
       // The last leaver is gone: the stage is still again, its accents back in the picture.
@@ -321,8 +317,9 @@ class Living implements LivingStage {
     if (this.accentRoot.parent === this.live) for (const accent of this.accents) accent.update(time)
     this.live.updateMatrixWorld()
     // Outfit items after the scene's pose, on current matrices; `dress` leaves theirs current (007 R9).
+    // A frozen picture (reduced motion, still mode) shows them in their neutral pose (FR-010).
     if (this.stage) {
-      const ctx = { time, bounds: this.bounds, water: this.water !== null, still: this.stillItems }
+      const ctx = { time, bounds: this.bounds, water: this.water !== null, still }
       for (const character of this.made) dress(character, ctx)
     }
     this.syncInstances()

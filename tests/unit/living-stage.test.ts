@@ -676,18 +676,22 @@ describe('outfits (dress pass)', () => {
     expect(living.characters[0].wear!.copies[0].node.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(WATER_Y, 3)
   })
 
-  // Given a stage in still mode (the picker preview under reduced motion)
+  // Given a stage drawn as a frozen picture (reduced motion, governor still: the renderer's pose(t, true))
   // When it is posed at two times
-  // Then the items do not move
-  test('still mode: items stand still', () => {
+  // Then the items stand in their neutral pose (FR-010, picker edge case), while live frames move them (T167)
+  test('a frozen picture dresses the items in their neutral pose', () => {
     const { scenario } = fakeScenario({ outfit: { shirt: '#16A34A', item: 'elf-hat' } })
-    const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere: true, cast: [ANNA], still: true })
+    const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere: true, cast: [ANNA] })
     living.layout(SIZE)
     const tip = () => living.characters[0].root.getObjectByName('outfit-elf-hat-tip')!.rotation.z
     living.pose(1)
-    const first = tip()
+    const live = tip()
     living.pose(1.7)
-    expect(tip()).toBe(first)
+    expect(tip()).not.toBe(live)
+    living.pose(1, true)
+    expect(tip()).toBeCloseTo(0, 9)
+    living.pose(1.7, true)
+    expect(tip()).toBeCloseTo(0, 9)
   })
 
   // Given a stage "during", then the same stage "after"
