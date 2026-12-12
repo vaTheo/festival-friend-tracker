@@ -49,6 +49,7 @@ export const ITEM_KEYS: readonly ItemKey[] = ITEMS.map((i) => i.key)
 
 export type OutfitRow = 'shirt' | 'item'
 
+// Stored `accessory` field values (contracts/storage.md); not the seeded accessories removed in T145.
 export const ACCESSORY_CHOICES: readonly string[] = ['none', ...ITEM_KEYS]
 export const SHIRT_CHOICES: readonly string[] = ['own', ...PERSON_COLORS, 'bare']
 

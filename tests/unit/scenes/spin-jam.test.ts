@@ -42,8 +42,8 @@ describe('cast', () => {
 
   // Given a person, then the same person after someone in front left, and with another shirt colour
   // When the scene is built
-  // Then its head looks the same every time (by person id, not by place or colour), and nobody
-  // without an outfit wears a seeded accessory (007 FR-012): head, hair and face only
+  // Then its head looks the same every time (by person id, not by place or colour), and a person
+  // without an outfit is plain (007 FR-012): head, hair and face only, no worn item
   test('looks by person id, plain without an outfit', () => {
     const three = direct(castOf(3), SIZES.medium)
     const two = direct(castOf(3).slice(1), SIZES.medium)

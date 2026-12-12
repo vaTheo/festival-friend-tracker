@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
-import type { AppData } from '../../src/domain/types'
+import type { AppData, Outfit } from '../../src/domain/types'
 import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
 import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
@@ -145,6 +145,18 @@ function friendsAt(scene: SceneKey, count: number): AppData {
 }
 
 const fiveFriendsAt = (scene: SceneKey) => friendsAt(scene, 5)
+
+/** One outfit per friend of 26b: head, face, hand, both hands, back, waist and wrist items. */
+const OUTFIT_CAST: Outfit[] = [
+  { shirt: 'own', item: 'elf-hat' },
+  { shirt: 'bare', item: 'flower-crown' },
+  { shirt: PALETTE[5], item: 'kaleido-glasses' },
+  { shirt: 'own', item: 'totem' },
+  { shirt: 'own', item: 'poi' },
+  { shirt: 'own', item: 'wings' },
+  { shirt: 'own', item: 'flamingo-ring' },
+  { shirt: 'own', item: 'led-cat-ears' },
+]
 
 const AMBIANCE_RADIOS = [['Avant', 'before'], ['Pendant', 'during'], ['Après', 'after']] as const
 
@@ -505,6 +517,22 @@ test.describe('screenshots @screenshots', () => {
       await shoot(page, `26-scene-${scene}`)
     })
   }
+
+  // 007 T147: a full-outfit cast (eight people, eight items, one topless, one in another colour),
+  // in the calendar and on the card stage during the festival (the whole circle), both projects.
+  test('26b full-outfit cast', async ({ page }) => {
+    const data = friendsAt('dance-circle', OUTFIT_CAST.length)
+    data.people = data.people.map((p, i) => ({ ...p, outfit: OUTFIT_CAST[i] }))
+    await openApp(page, { data, me: 'p-0' })
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'dance-circle']])
+    await shoot(page, '26b-full-outfit-cast')
+    await openHellfest(page)
+    const stage = dialog(page).getByTestId('card-stage')
+    await dialog(page).getByRole('radio', { name: 'Pendant' }).click()
+    await expect(stage).toHaveAttribute('data-ambiance', 'during')
+    await expect(stage).toHaveAttribute('data-outfits', /p-7=/)
+    await shoot(page, '26b-full-outfit-cast-card')
+  })
 
   // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
   test('27 scenes without WebGL', async ({ page }) => {

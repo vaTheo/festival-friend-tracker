@@ -178,8 +178,8 @@ describe('cast', () => {
 
   // Given the same person on two stages
   // When its character is built
-  // Then it wears the same look (seeded by its id), and without an outfit no seeded accessory
-  // (007 FR-012): head, hair and face only
+  // Then it wears the same look (seeded by its id), and without an outfit it is plain
+  // (007 FR-012): head, hair and face only, no worn item
   test('looks by person id, plain without an outfit', () => {
     const a = direct(castOf(12), SIZES.medium)
     const b = direct(castOf(12).reverse(), SIZES.medium)
