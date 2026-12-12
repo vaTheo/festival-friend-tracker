@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { arc, easeInOut, lerp, seg, smoothstep, TAU, wrap } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Character, Side } from '@/features/scenes/engine/scenario'
+import { cupReach, handsBusy } from './hands'
 import { ell, type Marks } from './layout'
 import { bump, camSide, HALF, stand, walking, yawAt, type Act, type Fx } from './pose'
 
@@ -23,6 +24,7 @@ function juggleArms(c: Character, t: number) {
   const bL = Math.max(0, Math.sin(beat * Math.PI))
   const bR = Math.max(0, -Math.sin(beat * Math.PI))
   c.reach('L', 0.45 + (t < 4.6 ? bL * 0.35 : 0)).reach('R', 0.45 + (t < 4.6 ? bR * 0.35 : 0))
+  handsBusy(c, 'juggling')
 }
 
 /** The three balls in the cascade; `lost`: ball 1 has gone too high and is flown by the caller. */
@@ -114,7 +116,7 @@ function juggle(L: Marks): Act {
           fx.ball(1, fx.v.set(ballX, 0.1, z0 + 0.1))
         })
       return stand(x0 + 0.95, z0, 0, (c, fx) => {
-        c.armsUp(1, 'R').bounce(t, 1)
+        handsBusy(c.armsUp(1, 'R').bounce(t, 1), 'juggling', 'R')
         fx.ball(1, c.handWorld('R', fx.v))
       })
     },
@@ -192,14 +194,14 @@ function faceDance(L: Marks): Act {
         // High five: one jumps, the other ducks. Miss.
         return stand(cx + sgn * 0.42, cz, facing, (c, fx) => {
           if (i === 0) {
-            c.hop(seg(6.4, 7.0, t), 0.45).armsUp(1, camSide(facing))
+            handsBusy(c.hop(seg(6.4, 7.0, t), 0.45).armsUp(1, camSide(facing)), 'high five', camSide(facing))
             if (t > 7.0) fx.markOver(c, '?')
           } else c.squash(0.25 * bump(6.4, 7.1, t)).lean(0.4 * bump(6.4, 7.1, t))
         })
       }
       if (t < 8.1)
         return stand(cx + sgn * 0.32, cz, facing, (c, fx) => {
-          c.hop(seg(7.4, 8.0, t), 0.4).armsUp(1, camSide(facing))
+          handsBusy(c.hop(seg(7.4, 8.0, t), 0.4).armsUp(1, camSide(facing)), 'high five', camSide(facing))
           if (i === 0 && t > 7.6) fx.mark('heart', cx, 1.95, cz)
         })
       return stand(cx + sgn * 0.32, cz, facing, (c) => c.bounce(t, 1.2).clap(t))
@@ -225,7 +227,7 @@ function clubs(L: Marks): Act {
         return stand(me.x, me.z, yaw, (c) => {
           const throwing = m % 2 === i
           c.reach(side, throwing ? 0.6 + 0.6 * bump(0, 0.25, ph) : 0.5 + 0.3 * bump(0.55, 0.85, ph))
-          c.bounce(t, 1, 0.3)
+          handsBusy(c, 'club passing', side).bounce(t, 1, 0.3)
         })
       }
       // Pass 5 goes too high: on A's head. A sits down hard, B covers its mouth and runs to help.
@@ -241,7 +243,7 @@ function clubs(L: Marks): Act {
             } else if (t < 7.6) {
               c.tilt(0.4 * Math.sin(t * 6))
               fx.markOver(c, t < 6.6 ? '!' : '?')
-            } else c.armsUp(1, side).bounce(t, 1, 0.5)
+            } else handsBusy(c.armsUp(1, side), 'club passing', side).bounce(t, 1, 0.5)
           },
         }
       }
@@ -273,21 +275,22 @@ function tea(L: Marks): Act {
       const yaw = t < 1.4 ? toStall : t < 1.9 ? lerp(toStall, toOther, seg(1.4, 1.9, t)) : t < 4.6 ? toOther : t < 5.2 ? toStall * 0.9 : toOther
       return stand(x, cz, yaw, (c, fx) => {
         if (t > 1.1 && t < 5.0) fx.cup(c)
-        if (t < 1.4) c.reach('L', 0.8).reach('R', 0.8)
-        else if (t < 2.8) c.reach('L', 0.4 + 0.5 * bump(1.9, 2.8, t))
+        if (t < 1.4) cupReach(c, 0.8).reach('R', 0.8)
+        else if (t < 2.8) cupReach(c, 0.4 + 0.5 * bump(1.9, 2.8, t))
         else if (t < 4.6) {
           // Sip; the first burns its tongue and fans its mouth.
           if (i === 0 && t > 3.4) {
             c.hop(seg(3.4, 3.9, t), 0.3).wave(t, 'R')
             fx.markOver(c, '!')
           } else {
+            // The stall cup, or a chai wearer's own (it has no stall cup): at the lips.
             c.armL.rotation.x = -2.3
             c.head.rotation.x = -0.25
           }
           if (i === 1 && t > 3.5) c.bounce(t, 1.5).tilt(0.25)
-        } else if (t < 5.2) c.reach('L', 0.7).lean(0.3)
+        } else if (t < 5.2) cupReach(c, 0.7).lean(0.3)
         else if (t < 7.6) {
-          c.armsOut(0.55).reach('L', 0.65).reach('R', 0.65)
+          handsBusy(c.armsOut(0.55).reach('L', 0.65).reach('R', 0.65), 'hug')
           c.root.rotation.z = Math.sin(t * 3) * 0.1
           if (i === 0 && t > 5.6) fx.mark('heart', L.chai.x, 1.85, cz)
         } else c.wave(t, camSide(yaw))

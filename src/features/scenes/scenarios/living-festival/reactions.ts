@@ -6,6 +6,7 @@
 import { clamp, easeInOut, lerp, seg, TAU, wrap, type Spot, type TimedClick } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Director } from './director'
+import { handsBusy } from './hands'
 import { ell, type Marks } from './layout'
 import { bump, camSide, HALF, partly, stand, walking, yawAt, type Pose } from './pose'
 
@@ -183,7 +184,7 @@ function twirl(q: number, r: Reaction, start: Pose, s: number, t: number, direct
   if (s < 3.1) {
     const p = ring(m, a0 + tw)
     return stand(p.x, p.z, yawAt(p.x, p.z, m.x, m.z, 0.2), (c, fx) => {
-      c.reach('L', 0.85).reach('R', 0.85).lean(-0.35).walk(tw * 0.42 * STRIDE, 0.6).hop(wrap((s - 1.3) / 0.6, 1), 0.15)
+      handsBusy(c.reach('L', 0.85).reach('R', 0.85), 'twirl').lean(-0.35).walk(tw * 0.42 * STRIDE, 0.6).hop(wrap((s - 1.3) / 0.6, 1), 0.15)
       if (clicked && s > 2.0) fx.mark('heart', m.x, 1.9, m.z)
     })
   }

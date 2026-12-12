@@ -16,6 +16,7 @@ import { S } from '@/features/scenes/engine/scenery'
 import { CLUB_ACT, PASS_S, PASSES_END } from './acts-small'
 import { accents, backdrop } from './decor'
 import { backpackSpot, LEAVE_UP_S, LEAVE_WAVE_S, makeDirector, WALK_V, type Director } from './director'
+import { ownChai, ownDidgeridoo } from './hands'
 import { ambianceSpots, landmarks, pathLength, wayOut, type Marks } from './layout'
 import { applyPose, camSide, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
 import { activeReaction, reactionPose, reactions, type ClickWorld, type Reaction } from './reactions'
@@ -72,10 +73,11 @@ const hand2 = new THREE.Vector3()
 
 function makeProps(ctx: ScenarioContext, characters: readonly Character[]): Props {
   const { root, bounds } = ctx
-  // Cups held and drums at the knees go with the chibis; balls are one instanced swarm.
-  const cups = new Map(characters.map((c) => [c, c.hold(cup(TERRACOTTA), 'L')]))
+  // Cups held and drums at the knees go with the chibis; balls are one instanced swarm. A chai wearer
+  // sips its own cup instead of a stall cup, a didgeridoo wearer plays it instead of a drum (007 R16, R17).
+  const cups = new Map(characters.filter((c) => !ownChai(c)).map((c) => [c, c.hold(cup(TERRACOTTA), 'L')]))
   const drums = new Map(
-    characters.map((c) => {
+    characters.filter((c) => !ownDidgeridoo(c)).map((c) => {
       const d = drum(WOOD)
       d.name = 'drum'
       d.position.set(0, 0.15, 0.26)
