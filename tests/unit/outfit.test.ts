@@ -69,10 +69,10 @@ describe('choice rows', () => {
     expect(choiceName('item', 'bucket-hat')).toBe('Bob à motifs')
   })
 
-  // 009 FR-001: "Ma couleur" is gone; the row is the 20 colours then "Torse nu" (row values, never stored).
-  it('Haut row: the 20 colours in COLOR_NAMES order, then Torse nu', () => {
+  // 009 FR-001: "Ma couleur" is gone; the row is the 21 colours then "Torse nu" (row values, never stored).
+  it('Haut row: the 21 colours in COLOR_NAMES order, then Torse nu', () => {
     expect(SHIRT_CHOICES).toEqual([...PERSON_COLORS, 'bare'])
-    expect(SHIRT_CHOICES).toHaveLength(21)
+    expect(SHIRT_CHOICES).toHaveLength(22)
     expect(SHIRT_CHOICES).not.toContain('own')
     expect(SHIRT_CHOICES.slice(0, -1).map((c) => choiceName('shirt', c, '#16A34A'))).toEqual(
       PERSON_COLORS.map((c) => COLOR_NAMES[c]),
@@ -91,7 +91,7 @@ describe('choice rows', () => {
     expect(choiceName('shirt', '#dc2626', '#16A34A')).toBe('Rouge')
   })
 
-  it('a colour outside the 20 reads "Autre couleur"', () => {
+  it('a colour outside the 21 reads "Autre couleur"', () => {
     expect(choiceName('shirt', '#123456', '#123456')).toBe('Autre couleur')
     expect(choiceName('shirt', 'own', '#123456')).toBe('Autre couleur')
   })
@@ -102,15 +102,16 @@ describe('choice rows', () => {
     expect(stepChoice(ACCESSORY_CHOICES, 'none', -1)).toBe('glow-bracelets')
     expect(stepShirt('bare', 1)).toBe('#DC2626')
     expect(stepShirt('#DC2626', -1)).toBe('bare')
-    expect(stepShirt('#020202', 1)).toBe('bare')
+    expect(stepShirt('#020202', 1)).toBe('#7FFF00')
+    expect(stepShirt('#7FFF00', 1)).toBe('bare')
     expect(stepShirt('#16A34A', -1)).toBe('#65A30D')
     expect(stepShirt('#16A34A', 1)).toBe('#0D9488')
   })
 
-  it('Haut row: 21 presses from Rouge read the 20 names, Torse nu, then Rouge again', () => {
+  it('Haut row: 22 presses from Rouge read the 21 names, Torse nu, then Rouge again', () => {
     const names: string[] = []
     let value = '#DC2626'
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i < 22; i++) {
       value = stepShirt(value, 1)
       names.push(choiceName('shirt', value, '#16A34A'))
     }
@@ -214,7 +215,7 @@ describe('shirtRowValue', () => {
     ['an unknown shirt', { color: '#16A34A', outfit: { shirt: 'stripes', item: 'none' } }, '#16A34A'],
     ['topless', { color: '#16A34A', outfit: { shirt: SHIRT_BARE, item: 'none' } }, SHIRT_BARE],
     ['a lower-case palette colour', { color: '#16a34a' }, '#16A34A'],
-    ['a colour outside the 20', { color: '#123456' }, '#123456'],
+    ['a colour outside the 21', { color: '#123456' }, '#123456'],
   ])('%s', (_name, person, shown) => {
     expect(shirtRowValue(person)).toBe(shown)
   })

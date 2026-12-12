@@ -1,6 +1,6 @@
 /**
- * The 20 preset person colours (data-model.md `Person.color`, 009 FR-014): the 12 of 007, then 8 more
- * (D90). Each stays >= 60 RGB from every scene decor and outfit colour (tests/unit/scene-colors.test.ts);
+ * The 21 preset person colours (data-model.md `Person.color`, 009 FR-014): the 12 of 007, then 8 more
+ * (D90), then the standard CSS chartreuse, added after 009 and kept exact at the owner's request. Each stays >= 60 RGB from every scene decor and outfit colour (tests/unit/scene-colors.test.ts);
  * six of the 8 were nudged within their name to pass (009 data-model.md "Person colours"). The order is
  * the People swatch order and the "Haut" row order.
  */
@@ -25,6 +25,7 @@ export const PERSON_COLORS = [
   '#3BE183',
   '#9CE569',
   '#020202',
+  '#7FFF00',
 ] as const
 
 export type PersonColor = (typeof PERSON_COLORS)[number]
@@ -51,6 +52,7 @@ export const COLOR_NAMES: Record<PersonColor, string> = {
   '#3BE183': 'Menthe',
   '#9CE569': 'Lime',
   '#020202': 'Noir',
+  '#7FFF00': 'Chartreuse',
 }
 
 export const isPaletteColor = (color: string): boolean =>

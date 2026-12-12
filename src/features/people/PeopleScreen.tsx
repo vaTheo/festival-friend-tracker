@@ -48,7 +48,7 @@ interface PersonFormProps {
   onCancel(): void
 }
 
-/** "Nom" and the 20 colour swatches; "Ce nom existe déjà" under the name. */
+/** "Nom" and the 21 colour swatches; "Ce nom existe déjà" under the name. */
 function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
   const form = useForm<PersonFormValues>({
     resolver: zodResolver(makePersonFormSchema(people, editing?.id)),

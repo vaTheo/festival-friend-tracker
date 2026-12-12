@@ -53,14 +53,15 @@ const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
 
 describe('palette', () => {
-  // 009 FR-014: the 12 of 007 first (their order is the swatch and "Haut" row order), then the 8 of D90.
-  test('20 distinct #RRGGBB colours', () => {
-    expect(PERSON_COLORS).toHaveLength(20)
-    expect(new Set(PERSON_COLORS.map((c) => c.toUpperCase())).size).toBe(20)
+  // 009 FR-014: the 12 of 007 first (their order is the swatch and "Haut" row order), then the 8 of D90,
+  // then Chartreuse (added after 009).
+  test('21 distinct #RRGGBB colours', () => {
+    expect(PERSON_COLORS).toHaveLength(21)
+    expect(new Set(PERSON_COLORS.map((c) => c.toUpperCase())).size).toBe(21)
     for (const c of PERSON_COLORS) expect(c).toMatch(/^#[0-9A-F]{6}$/)
   })
 
-  test('the 20 French names, in order, one per colour', () => {
+  test('the 21 French names, in order, one per colour', () => {
     expect(PERSON_COLORS.map((c) => COLOR_NAMES[c])).toEqual([
       'Rouge',
       'Orange',
@@ -82,8 +83,9 @@ describe('palette', () => {
       'Menthe',
       'Lime',
       'Noir',
+      'Chartreuse',
     ])
-    expect(Object.keys(COLOR_NAMES)).toHaveLength(20)
+    expect(Object.keys(COLOR_NAMES)).toHaveLength(21)
   })
 
   // The 12 colours of 007 are stored on people today: a nudge moves a new colour, never one of these.
@@ -211,8 +213,8 @@ describe('freeColor (009 FR-005)', () => {
     expect(freeColor(using('#DC2626', '#ea580c'))).toBe(PERSON_COLORS[2])
   })
 
-  test('reaches the 20th colour, then wraps to the first when all 20 are used', () => {
-    expect(freeColor(using(...PERSON_COLORS.slice(0, 19)))).toBe(PERSON_COLORS[19])
+  test('reaches the 21st colour, then wraps to the first when all 21 are used', () => {
+    expect(freeColor(using(...PERSON_COLORS.slice(0, 20)))).toBe(PERSON_COLORS[20])
     expect(freeColor(using(...PERSON_COLORS))).toBe(PERSON_COLORS[0])
   })
 })
