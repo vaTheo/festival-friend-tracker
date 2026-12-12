@@ -575,7 +575,7 @@ test.describe('screenshots @screenshots', () => {
     await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
     await shoot(page, '53-picker')
     await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
-    // 009: "Torse nu" is five steps back from Léa's "Vert" (the 20 colours then "Torse nu").
+    // 009: "Torse nu" is five steps back from Léa's "Vert" (the 21 colours then "Torse nu").
     for (let i = 0; i < 5; i++) await picker.getByRole('button', { name: 'Haut : précédent' }).click()
     await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-outfit', 'bare|elf-hat')
     // The row's dot is the white ringed one of "Torse nu" (009 FR-004).
@@ -636,6 +636,7 @@ test.describe('screenshots @screenshots', () => {
   for (const [slug, person] of [
     ['topless', { outfit: { shirt: 'bare', item: 'none' } }],
     ['lime', { color: '#9CE569' }],
+    ['chartreuse', { color: '#7FFF00' }],
   ] as const) {
     test(`58 picker ${slug}`, async ({ page }) => {
       const data = { ...seedData, people: seedData.people.map((p) => (p.id === seedPeople.lea.id ? { ...p, ...person } : p)) }
@@ -645,21 +646,21 @@ test.describe('screenshots @screenshots', () => {
       await lea.getByRole('button', { name: 'Personnage', exact: true }).click()
       const picker = page.getByTestId('outfit-picker')
       await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
-      await expect(picker.getByTestId('shirt-swatch')).toHaveCount(21)
+      await expect(picker.getByTestId('shirt-swatch')).toHaveCount(22)
       await shoot(page, `58-picker-${slug}`)
     })
   }
 
-  // 59: the People form with its 20 swatches, and 20 friends in one scene, one per colour.
-  test('59 People form with 20 swatches', async ({ page }) => {
+  // 59: the People form with its 21 swatches, and 21 friends in one scene, one per colour.
+  test('59 People form with 21 swatches', async ({ page }) => {
     await openApp(page)
     await page.getByRole('button', { name: 'Personnes' }).click()
-    await expect(dialog(page).getByRole('radio')).toHaveCount(20)
+    await expect(dialog(page).getByRole('radio')).toHaveCount(21)
     await dialog(page).getByRole('radiogroup').scrollIntoViewIfNeeded()
-    await shoot(page, '59-people-form-20-swatches')
+    await shoot(page, '59-people-form-21-swatches')
   })
 
-  test('59b cast of 20 in one scene', async ({ page }) => {
+  test('59b cast of 21 in one scene', async ({ page }) => {
     const people = PERSON_COLORS.map((color, i) => ({
       id: `p-c${i}`,
       name: `Ami ${i + 1}`,
@@ -669,13 +670,13 @@ test.describe('screenshots @screenshots', () => {
     }))
     await openApp(page, { data: castData('living-festival', people), me: people[0].id, now: UNDER_WAY })
     await showSceneWeek(page, '2027-06-07', 'juin 2027', [[castFestival('living-festival').id, 'living-festival']])
-    await shoot(page, '59b-cast-of-20')
+    await shoot(page, '59b-cast-of-21')
   })
 
-  // 60: the light colours (Jaune, Bleu ciel, Menthe, Lime, Moutarde) as dots on bars and in a card.
+  // 60: the light colours (Jaune, Bleu ciel, Menthe, Lime, Moutarde, Chartreuse) as dots on bars and in a card.
   test('60 light colour dots', async ({ page }) => {
-    const light = ['#CAB700', '#68A7EA', '#3BE183', '#9CE569', '#CA8A04']
-    const lightNames = ['Jaune', 'Bleu ciel', 'Menthe', 'Lime', 'Moutarde']
+    const light = ['#CAB700', '#68A7EA', '#3BE183', '#9CE569', '#CA8A04', '#7FFF00']
+    const lightNames = ['Jaune', 'Bleu ciel', 'Menthe', 'Lime', 'Moutarde', 'Chartreuse']
     const people = light.map((color, i) => ({ id: `p-l${i}`, name: lightNames[i], color, updatedAt: stamp }))
     const data: AppData = {
       ...seedData,

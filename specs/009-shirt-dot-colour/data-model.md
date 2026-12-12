@@ -54,6 +54,7 @@ and Indigo pass as the spec gives them.
 | 18 | `#3BE183` (spec `#34D399`) | Menthe | yes (1.71) |
 | 19 | `#9CE569` (spec `#A3E635`) | Lime | yes (1.52) |
 | 20 | `#020202` (spec `#171717`) | Noir | no (20.75) |
+| 21 | `#7FFF00` (CSS chartreuse, added after 009, not nudged) | Chartreuse | yes (1.30) |
 
 Nudges (T170): the smallest RGB move from the spec value that passes every rule while keeping the
 name (hue within 14°, lightness within 0.1, saturation within 0.3 of the spec value) and staying at

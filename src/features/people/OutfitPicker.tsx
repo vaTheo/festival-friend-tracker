@@ -1,5 +1,5 @@
 // The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, contracts/ui.md "Outfit picker"): a
-// live preview and two rows, "Haut" (the 20 colours then "Torse nu", also as swatches) and "Accessoire",
+// live preview and two rows, "Haut" (the 21 colours then "Torse nu", also as swatches) and "Accessoire",
 // each stepped with wrap-around arrows. The draft lives here (009 data-model "Picker draft") and reaches the store only
 // through "Enregistrer"; every other way out drops it. A centred two-column dialog from 640 px, full
 // screen below.
@@ -41,7 +41,7 @@ interface Draft {
 
 const pick = (choices: readonly string[]) => choices[Math.floor(Math.random() * choices.length)]
 
-/** 007 R25: a uniform draw on both rows (21 "Haut" choices, "Rien" included), drawn again once if nothing changed. */
+/** 007 R25: a uniform draw on both rows (22 "Haut" choices, "Rien" included), drawn again once if nothing changed. */
 function randomLook(shown: ShownLook): { shirt: string; item: string } {
   const draw = () => ({ shirt: pick(SHIRT_CHOICES), item: pick(ACCESSORY_CHOICES) })
   const first = draw()
