@@ -1,0 +1,105 @@
+---
+description: "Task list for feature 009 shirt colour is the dot colour"
+---
+
+# Tasks: Shirt colour is the dot colour
+
+**Input**: design documents in `specs/009-shirt-dot-colour/` (spec.md, plan.md, research.md, data-model.md, contracts/ui.md, contracts/storage.md, quickstart.md)
+**Prerequisites**: feature 007 merged (main at `3267e8b` or later); branch `009-shirt-dot-colour` with the spec commits.
+**Tests**: tests first for every behaviour (project rule, `tests/AGENTS.md`): write the failing test, see it fail for the expected reason, then implement. A 007 test that encodes "the dot keeps `Person.color` while the shirt differs" is rewritten in the same task, never deleted.
+**Model tags (D74)**: `{opus}` for the data model and migration, the helpers and anything reflective (colour fitting, picker draft and swatch layout, SC-003 proof, final review); `{sonnet}` for simple well-specified work, docs and every review. Each batch closes with a `{sonnet}` review; an `{opus}` agent fixes what it finds.
+
+## Format: `[ID] [P?] [Story] {model} Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1 choose my colour by my shirt, US2 topless white dot, US3 one setting two places, US4 old data, US5 friends told apart (spec.md)
+- Rules for every task: work in `/home/tvincent/code/festival-friend-tracker-009`; distinct `FFT_DEV_PORT` / `FFT_PREVIEW_PORT` per parallel agent (5189/4189 and up); Playwright with `--workers=2`; never open a visible browser window (D75); stage explicit paths only; tick the task in this file in the same commit; new French text follows the inclusive wording of branch `008-inclusive-wording`.
+
+---
+
+## Phase 1: Setup
+
+- [ ] T168 {sonnet} Record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration). Record whether `008-inclusive-wording` is merged into main; if it is, rebase onto main first (research R19).
+- [ ] T169 {sonnet} Constitution (plan step 0, FR-011): through the `speckit-constitution` procedure replace the first rule of principle V in `.specify/memory/constitution.md` with the text of research R16; new Sync Impact Report head block (feature 009, owner decisions D88, D89), the 3.1.0 block moved under "Previous report"; version 3.1.0 → 3.2.0 and the date in the footer. No code.
+
+---
+
+## Phase 2: Foundational — colours, data rules and save (plan steps 1-2, blocks every story)
+
+**Purpose**: the 20 colours, the reading rule, the dot helpers and the one-write save; unit tests only.
+
+- [ ] T170 {opus} The 20 colours (FR-014, research R7): tests first — `tests/unit/people.test.ts` expects 20 colours and the 20 names in order; the existing distance tests in `tests/unit/scene-colors.test.ts` and `tests/unit/contrast.test.ts` and the bar-stop test in `tests/unit/bar-colors.test.ts` turn red with the spec's hex values. The readability rule (contrast ≥ 3 on white, or the ink edge) is tested in T171 with `needsDotEdge`. Then add the 8 colours and names to `src/domain/palette.ts`, nudging per R7 (person colour within its name first, else the smallest move of the conflicting constant in `src/domain/golden-hour.ts`, else stop and ask the owner). Write the final hex values and every moved constant into data-model.md "Person colours" and Notes below.
+- [ ] T171 {opus} Helpers and tokens (FR-002, FR-003, FR-007, FR-013, research R5, R6, R8): tests first in `tests/unit/outfit.test.ts` — `SHIRT_CHOICES` = 20 colours then `'bare'`, wrap both ways, `choiceName('shirt', value, colour)` (palette name, "Torse nu", the person colour's name for `'own'` and unknown, "Autre couleur" for a non-palette colour), `shirtAsColour` over every row of contracts/storage.md "Migration table" (same object back when nothing changes), `dotColour`, the invariant `resolveOutfit(p).shirt ?? BARE_DOT === dotColour(p)` over all shapes; in `tests/unit/contrast.test.ts` the edge check of R6 over SAND, WHITE, MUTED, BLUSH, DUSK and every `BAR_PAIRS` stop, and "each of the 20 colours has contrast ≥ 3 on white or `needsDotEdge`". Then `SHIRT_WORN`, `SHIRT_BARE`, `SHIRT_CHOICES`, `choiceName`, `shirtAsColour`, `dotColour`, `needsDotEdge` in `src/domain/outfit.ts`; `BARE_DOT`, `DOT_EDGE` in `src/domain/golden-hour.ts`.
+- [ ] T172 {opus} Reading rule and save (FR-002, FR-003, FR-009, FR-010, SC-005, research R3, R4): tests first — `tests/unit/schema.test.ts` (a hex shirt reads as the colour; unknown kept; tolerance cases unchanged), `tests/unit/store-v4.test.ts` (a v4 document with every shirt shape loads with no write, no backup key, no queued change; colour save = one write, `color` X and `shirt: 'own'`, one `updatedAt`, one queued change; "Torse nu" keeps `color`; a colour then restores it; swatch on a topless person keeps `'bare'`; unknown `#123456` survives a swatch save and an untouched save; no-op when colour and outfit are equal; a second store on the same storage reads the same `dotColour` and look). Rewrite the 007 cases that expected a hex back (`store-v4.test.ts:123-124`, `schema.test.ts:238`, `outfit.test.ts:90-91`). Then `personSchema` ends with `shirtAsColour` (`src/domain/schema.ts`) and `setOutfit` normalises and compares colour and outfit (`src/storage/store.ts`).
+- [ ] T173 [P] {sonnet} Sync (FR-008, US3-3, research R14): tests first in `tests/unit/sync-outfit.test.ts` with the fake transport — two devices, A saves orange through `setOutfit`, B later saves blue through `updatePerson`; after sync both hold blue and `dotColour` equals the look-key shirt on both; a pulled 007 row with a hex shirt reads as that colour and an unchanged pull writes nothing. Rewrite `sync-outfit.test.ts:133-138`. Confirm `src/sync/**` and `supabase/**` need no change.
+- [ ] T174 {sonnet} Review T169-T173 against FR-002, FR-003, FR-008..FR-011, FR-014, data-model.md and contracts/storage.md; typecheck and unit gates.
+
+**Checkpoint**: the colour is one value in memory and in every save; nothing visible changed yet except the 20 colours on the People form.
+
+---
+
+## Phase 3: User Story 2 + User Story 1 — dots everywhere (plan step 3, P1)
+
+**Goal**: every dot shows `dotColour`, with the ink edge on light dots.
+**Independent Test**: quickstart rows FR-002, FR-003, FR-007.
+
+- [ ] T175 [US2] {sonnet} Dot renderers (FR-002, FR-003, FR-007, FR-013, contracts/ui.md "Dots everywhere"): tests first — new `tests/unit/person-dot.test.tsx` (ink border class only when `needsDotEdge`), `tests/unit/festival-bar.test.tsx:87-111` rewritten (dot = `dotColour`, a topless attendee is white with the border, `title` = name). Then `src/features/people/PersonDot.tsx` (edge rule, comment), `src/features/calendar/FestivalBar.tsx` renders `PersonDot`, and `dotColour(person)` in `FestivalCard.tsx`, `AttendeePicker.tsx`, `IdentityPicker.tsx` (button and list), `PeopleScreen.tsx` (line dot). Update the comment in `src/domain/scene-people.ts` and `tests/unit/scene-people.test.ts` (colour = `Person.color`, a topless member keeps it).
+- [ ] T176 [US2] {sonnet} e2e dots: rewrite `expectDots` in `tests/e2e/f3-identity.spec.ts:114-126` (compare with the dot colour, keep the sand-ring check, check the ink border on a white dot); add `tests/e2e/f9-shirt-dot.spec.ts` "white dot visible" (seeded topless person: computed white fill and ink border on the bar, card, People line, identity button; print media keeps the border; bar `aria-label` and `title` still name the person). Desktop and phone.
+- [ ] T177 {sonnet} Review T175-T176 (FR-002, FR-003, FR-007, FR-013, SC-004), gates incl. full e2e and captures of a topless person on a light bar, a dark bar, the card and the header at desktop and phone.
+
+---
+
+## Phase 4: User Story 1 + User Story 3 — picker and People screen (plan step 4, P1/P2)
+
+**Goal**: choose the colour by the shirt, with the dot beside the row and swatches; the People screen changes the same colour.
+**Independent Test**: quickstart rows FR-001, FR-004, FR-005, FR-015, SC-001.
+
+- [ ] T178 [US1] {opus} Picker row, dot and preview (FR-001, FR-004, US1-2, US1-3, US1-5, research R8, R9, R11): tests first — rewrite `tests/unit/outfit-picker.test.tsx` (lines 51-200: 21 choices, no "Ma couleur", `outfit-dot` with `data-dot` hex or `white`, untouched row follows a rerendered colour and a touched row keeps the draft, save sends `{ ...outfit, shirt: draft or stored }`, unknown shirt saved back, "Autre couleur", "Au hasard" over 21) and `tests/e2e/f7-picker.spec.ts:38-82,260-271` (opens on "Vert" for Léa, `data-value="#16A34A"`; previous from "Vert" is "Vert pomme"; wrap "Noir" → "Torse nu" → "Rouge"; new `data-outfit` values). Then `src/features/people/OutfitPicker.tsx` (draft with `shirt: string | null`, shown value, `outfit-dot`, `swatchOf` removed) and `src/features/people/OutfitPreview.tsx` (shown colour in 3D and text mode).
+- [ ] T179 [US1] {opus} Picker swatches (FR-015, research R10, contracts/ui.md "Swatches under the row"): tests first — component tests (21 radios in `shirt-swatches` named "Haut", tap selects and moves row, dot and preview, roving tabindex, arrows, Home, End) and `tests/e2e/f9-shirt-dot.spec.ts` "swatches" at desktop and phone (44 × 44 px, no horizontal scroll at 375 × 812, footer visible). Then the radio group in `OutfitPicker.tsx` and the phone layout; capture the picker at 1280 × 800 and 375 × 812, open the captures, and write the final phone rule into contracts/ui.md "Keyboard and touch".
+- [ ] T180 [US3] {sonnet} People screen (FR-005, US2-3, US3-1, US3-2, research R12): tests first — `tests/unit/people.test.ts` (`freeColor` over 20, form default = `Person.color`) and `tests/e2e/us5-people.spec.ts` (20 swatches fit 375 px; swatch save on a topless person keeps the white dot). Then `src/features/people/PeopleScreen.tsx` (20 swatches, form keyed on `editing.id` and `editing.color`). Add to `f9-shirt-dot` "two places": swatch → picker row and preview; picker save → swatch `aria-checked`.
+- [ ] T181 {sonnet} Review T178-T180 (FR-001, FR-004, FR-005, FR-015, SC-001, contracts/ui.md "Outfit picker" and "People screen"), gates incl. full e2e and captures of the picker (row, dot, swatches, "Torse nu", a light colour) and the People form at desktop, wide and phone.
+
+---
+
+## Phase 5: User Stories 1-5 end to end (plan step 5)
+
+- [ ] T182 [P] [US1] {sonnet} `tests/e2e/f9-shirt-dot.spec.ts` stories: US1-1 save a colour (every dot and every `data-outfits` within 1 s, no reload), US1-2 cancel paths leave `fft:data` byte-for-byte unchanged, US2-1/US2-2 topless then a colour, US5 two friends in the same colour (bubbles and card names), SC-001 three taps on phone. Desktop and phone.
+- [ ] T183 [P] [US4] {sonnet} Rewrite the 007 specs (research R17): `tests/e2e/f7-outfit-scenes.spec.ts:5-9,86-126` (same colour, names tell apart; a swatch moves the shirt and the dot; topless stays white), `tests/e2e/f7-sync.spec.ts:84,119-155` (colour names, B's dots follow A; US3-3 two devices, later save wins with dot = shirt), `tests/e2e/f6-cast.spec.ts:101-125` (Sam's dot red from a legacy shirt); add `f9-shirt-dot` "007 data" (legacy cast of `tests/support/outfit-casts.ts`, each migration row, `fft:data` unchanged after load, no backup, empty queue) and reword the comment of `outfit-casts.ts`.
+- [ ] T184 [US2] {opus} SC-003 and SC-006 proof: `f9-shirt-dot` "scene sweep" (7 scenes × 3 ambiances × desktop row, phone row and card stage, legacy cast: each look-key shirt equals that person's dot colour, `bare` ↔ white) and "20 colours" (a cast of 20, look key = dot = colour); replace `tests/e2e/f7-pixels.spec.ts:80-110` by the identity test of research R17 (identical pixels for `{ X, 'own' }` and legacy `{ Y, X }`, positive control moves); run `FFT_DEV_PORT=5189 npm run scenes` and record the result in Notes.
+- [ ] T185 {sonnet} Review T182-T184 (US1-US5, SC-001..SC-006), gates incl. full e2e.
+
+---
+
+## Phase 6: Polish and proof (plan step 6)
+
+- [ ] T186 [P] {sonnet} Screenshot states 56-60 of quickstart section 3 in `tests/e2e/screenshots.spec.ts`; re-shoot the 007 picker and outfit states (`53`, `53c`, `50-outfit-*`, reword their comments); list the new states in `tests/AGENTS.md`; copy captures to `/tmp/ratatouille/bootstrap-fft-t/009/` and open each one; fix and repeat until clean.
+- [ ] T187 [P] {sonnet} Contracts and book (research R18): merge contracts/ui.md into `specs/001-festival-calendar-ui/contracts/ui.md`; "Amended by 009" lines and changed lines in `specs/007-character-outfits/contracts/ui.md`, `contracts/storage.md`, `data-model.md`; book pages `020-data-and-storage.md`, `030-ui-contract.md`, `040-design-system.md`, `040-golden-hour-tokens.md`, `050-scene-overlay.md`; pointers in ADR-0005 and ADR-0010; new `book/src/specs/architecture/700-adr/ADR-0011-shirt-colour-is-dot-colour.md` listed in `700-adr/README.md` and `book/src/SUMMARY.md`. No `docs/` folder.
+- [ ] T188 {sonnet} Dead code and leftovers: no "Ma couleur", `outfit-swatch` or `swatchOf` left (`grep -rn` over `src tests`); drop `Character.colour` if typecheck shows nobody reads it (`src/features/scenes/engine/characters.ts:350`); no colour literal, no `any`; `npm run build` and `scripts/check-bundle.mjs` green.
+- [ ] T189 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, data-model.md, contracts and the constitution 3.2.0, with fresh eyes; findings fixed; then final gates alone on the machine: `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run scenes`, `npm run screenshots` (captures opened), `npm run build`. Per-FR/SC verdict table in Notes, and the list of session calls for the owner: "Autre couleur", any nudged colour or moved decor constant, the name-bubble reading (R13), the phone picker layout, Moutarde gaining the edge.
+
+---
+
+## Dependencies and execution order
+
+- T168 → T169 → Phase 2 (T170 → T171 → T172; T173 after T172, in parallel with nothing else touching `src/storage`) → T174.
+- After T174: Phase 3 (T175 → T176 → T177) and Phase 4 (T178 → T179 → T180 → T181) run in parallel; their files are disjoint except `PeopleScreen.tsx` and `IdentityPicker.tsx` (T175 changes only the dot lines; T180 runs after T175 is merged).
+- Phase 5 after Phases 3 and 4: T182 and T183 in parallel, then T184, then T185.
+- Phase 6 last: T186 and T187 in parallel, then T188, then T189.
+
+## Parallel examples
+
+```text
+Phase 3 with Phase 4: the dot lane (T175-T177) and the picker lane (T178-T179) at once.
+Phase 5: T182 and T183 at once.
+Phase 6: T186 and T187 at once.
+```
+
+## Implementation strategy
+
+1. MVP = Phases 1-2 + T175 + T178: one colour in data, dots follow it, the picker row sets it.
+2. Then the swatches and People screen (T179-T180), the end-to-end proof (Phase 5), polish and docs (Phase 6).
+3. Stop and fix at each review; never leave the app red between commits.
+
+## Notes
+
+(Filled during implementation: baseline gates, final colour values, moved constants, `npm run scenes` result, verdict table.)
