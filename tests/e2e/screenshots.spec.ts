@@ -1,8 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
-import { bigData, emptyData, festivals, seed, seedData, stamp } from './fixtures'
-import { bars, calmScenes, disableWebGL, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
+import type { AppData, Outfit } from '../../src/domain/types'
+import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
+import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
+import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
+import { ITEM_KEYS } from '../../src/domain/outfit'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
@@ -14,6 +17,8 @@ import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './sup
 const dialog = (page: Page) => page.getByRole('dialog')
 
 const LARGE = { width: 1920, height: 1080 }
+const PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#4F46E5']
+const NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max', 'Nina']
 
 /** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
 async function settled(page: Page) {
@@ -26,6 +31,9 @@ async function settled(page: Page) {
   // T073: an open festival card waits for its stage (scene drawn on desktop, gradient at once otherwise).
   const stage = page.getByTestId('card-stage')
   if ((await stage.count()) > 0) await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
+  // 007 T156: an open outfit picker waits for its preview (portrait drawn, or the text without WebGL).
+  const preview = page.getByTestId('outfit-preview')
+  if ((await preview.count()) > 0) await expect(preview).toHaveAttribute('data-scenes-ready', 'true')
   // T082: the page loader fades out once the scenes are ready; the capture shows the calendar, not the fade.
   await expect(page.getByTestId('page-loader')).toHaveCount(0)
 }
@@ -111,7 +119,7 @@ async function freezeOnAppear(page: Page, selector: string, at: number) {
  * `shoot` for a page on the installed, paused clock: frames only run inside `runFor`, so `settled`'s
  * rAF wait would never resolve. Frames are driven until the scenes are drawn, then `freeze` runs again.
  */
-async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>) {
+async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>, { large = true } = {}) {
   const capture = async () => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
     const overlay = page.locator('[data-testid="scene-overlay"]')
@@ -122,7 +130,7 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
   }
   await capture()
   const size = page.viewportSize()
-  if (test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
+  if (!large || test.info().project.name !== 'desktop' || !size || size.width === LARGE.width) return
   await page.setViewportSize(LARGE)
   // A resize keeps readiness true: two driven frames let the measure pass redraw at the new size.
   await page.clock.runFor(100)
@@ -130,8 +138,53 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
   await page.setViewportSize(size)
 }
 
+/** Hellfest alone, stored with `scene`, `count` friends coming (006 T118, T125, T134). */
+function friendsAt(scene: SceneKey, count: number): AppData {
+  const people = NAMES.slice(0, count).map((name, i) => ({ id: `p-${i}`, name, color: PALETTE[i], updatedAt: stamp }))
+  return {
+    version: 3,
+    people,
+    festivals: [{ ...festivals.hellfest, scene }],
+    attendance: people.map((p) => ({ festivalId: festivals.hellfest.id, personId: p.id, updatedAt: stamp })),
+  }
+}
+
+const fiveFriendsAt = (scene: SceneKey) => friendsAt(scene, 5)
+
+/** One outfit per friend of 26b: head, face, hand, both hands, back, waist and wrist items. */
+const OUTFIT_CAST: Outfit[] = [
+  { shirt: 'own', item: 'elf-hat' },
+  { shirt: 'bare', item: 'flower-crown' },
+  { shirt: PALETTE[5], item: 'kaleido-glasses' },
+  { shirt: 'own', item: 'totem' },
+  { shirt: 'own', item: 'poi' },
+  { shirt: 'own', item: 'wings' },
+  { shirt: 'own', item: 'flamingo-ring' },
+  { shirt: 'own', item: 'led-cat-ears' },
+]
+
+const AMBIANCE_RADIOS = [['Avant', 'before'], ['Pendant', 'during'], ['Après', 'after']] as const
+
+// Scene time is page time (rAF ms); the "before" act loops every 30 s and its campers sit by pitched
+// tents, backpacks down, from 9 to 23 s (BEFORE_LOOP, SETTLED in src/features/scenes/engine/ambiances.ts).
+const BEFORE_LOOP_S = 30
+const SETTLED_AT_S = 12
+
+/** Page milliseconds until the next "before" loop reaches SETTLED_AT_S. */
+async function msToSettledCamp(page: Page): Promise<number> {
+  const nowS = (await page.evaluate(() => performance.now())) / 1000
+  return Math.round((((SETTLED_AT_S - (nowS % BEFORE_LOOP_S)) % BEFORE_LOOP_S) + BEFORE_LOOP_S) % BEFORE_LOOP_S * 1000) + 300
+}
+
+/** The box of Hellfest's calendar cast segment, once its stages all show `ambiance` (desktop). */
+async function hellfestCastBox(page: Page, ambiance: string) {
+  const mine = async () => (await sceneStages(page)).filter((s) => s.festivalId === festivals.hellfest.id)
+  await driveUntil(page, async () => (await mine()).every((s) => s.ambiance === ambiance), true)
+  return (await mine()).find((s) => s.cast)!.box
+}
+
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
-  await seed(page, options)
+  await seed(page, { webgl: true, ...options })
   await page.goto('/')
   await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
 }
@@ -151,22 +204,16 @@ async function pickLea(page: Page) {
 }
 
 /**
- * Puts `monday`'s week on the top row. Desktop: waits until each festival of `stages` has a stage
- * of that kind (any kind when null), so the capture is not taken on the previous scroll position's
- * markers. Phone: scenes stay off below 768 px, the same week is captured without any stage.
+ * Puts `monday`'s week on the top row and waits until each festival of `stages` has a stage of that
+ * scene (any scene when null), so the capture is not taken on the previous scroll position's markers.
  */
 async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
   await scrollToWeek(page, monday)
   await expect(page.getByTestId('calendar-month-label')).toHaveText(month)
-  if (test.info().project.name !== 'desktop') {
-    await scenesReady(page)
-    await expect(page.getByTestId('scene-stage')).toHaveCount(0)
-    return
-  }
   await expect
     .poll(async () => {
       const shown = await sceneStages(page)
-      return stages.filter(([id, kind]) => !shown.some((s) => s.festivalId === id && (!kind || s.kind === kind)))
+      return stages.filter(([id, scene]) => !shown.some((s) => s.festivalId === id && (!scene || s.scene === scene)))
     })
     .toEqual([])
 }
@@ -257,7 +304,12 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page)
     await page.getByRole('button', { name: /Je suis : Théo/ }).click()
     await expect(page.getByRole('button', { name: 'Gérer les personnes' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mon personnage' })).toBeVisible()
     await shoot(page, '09-identity-picker')
+    // 007 T157: the same menu leads to Théo's own picker.
+    await page.getByRole('button', { name: 'Mon personnage' }).click()
+    await expect(page.getByTestId('outfit-picker').getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    await shoot(page, '09b-identity-my-character')
   })
 
   test('10 people screen', async ({ page }) => {
@@ -295,6 +347,21 @@ test.describe('screenshots @screenshots', () => {
     await openHellfest(page)
     await dialog(page).getByRole('button', { name: 'Modifier' }).click()
     await shoot(page, '13-edit-form')
+  })
+
+  test('13b edit form scene', async ({ page }) => {
+    await openApp(page)
+    await openHellfest(page)
+    await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+    await dialog(page).getByLabel('Scène', { exact: true }).scrollIntoViewIfNeeded()
+    await shoot(page, '13b-edit-form-scene')
+  })
+
+  test('13c card scene line', async ({ page }) => {
+    await openApp(page)
+    await openHellfest(page)
+    await expect(dialog(page).getByText(/^Scène : /)).toBeVisible()
+    await shoot(page, '13c-card-scene-line')
   })
 
   test('14 card attendee picker', async ({ page }) => {
@@ -428,12 +495,12 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // 003 Story 2 (T047): sky windows must sit inside their days, under bars and day chips, never
-  // over the weekday header. The phone captures the same weeks with scenes off.
+  // over the weekday header. The phone captures the same weeks with its narrower stages (T129).
   test('24 scenes in June', async ({ page }) => {
     await openApp(page)
     await showSceneWeek(page, '2027-06-07', 'juin 2027', [
       [festivals.nuitsSonores.id, null],
-      [festivals.hellfest.id, 'river'],
+      [festivals.hellfest.id, 'living-festival'],
     ])
     await shoot(page, '24-scenes-june')
   })
@@ -441,36 +508,141 @@ test.describe('screenshots @screenshots', () => {
   test('25 scenes across a week boundary', async ({ page }) => {
     await openApp(page)
     // Hellfest (Fri 18 → Mon 21) has one stage per week row; Download under it on 20–21 June.
-    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'living-festival']])
     await shoot(page, '25-scenes-crossing-week')
   })
 
   test('26 dancefloor scene', async ({ page }) => {
     await openApp(page)
-    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'dancefloor']])
+    await showSceneWeek(page, '2027-07-12', 'juillet 2027', [[festivals.hadra.id, 'living-festival']])
     await shoot(page, '26-scene-dancefloor')
   })
 
-  // T051: Rock en Seine (27–29 August) is the fixture that rolls circus (tasks.md, T038 table).
-  test('26b circus scene', async ({ page }) => {
-    await openApp(page)
-    await showSceneWeek(page, '2027-08-23', 'août 2027', [[festivals.rockEnSeine.id, 'circus']])
-    await shoot(page, '26b-scene-circus')
+  // 006 T118: one capture per scene, Hellfest stored with that scene and five friends coming.
+  // Both projects since T129: the phone shows the narrow width class of each scene.
+  for (const scene of SCENE_KEYS) {
+    test(`26-${scene} scene with five people`, async ({ page }) => {
+      await openApp(page, { data: fiveFriendsAt(scene), me: 'p-0' })
+      await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, scene]])
+      await shoot(page, `26-scene-${scene}`)
+    })
+  }
+
+  // 007 T147: a full-outfit cast (eight people, eight items, one topless, one in another colour),
+  // in the calendar and on the card stage during the festival (the whole circle), both projects.
+  test('26b full-outfit cast', async ({ page }) => {
+    const data = friendsAt('dance-circle', OUTFIT_CAST.length)
+    data.people = data.people.map((p, i) => ({ ...p, outfit: OUTFIT_CAST[i] }))
+    await openApp(page, { data, me: 'p-0' })
+    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'dance-circle']])
+    await shoot(page, '26b-full-outfit-cast')
+    await openHellfest(page)
+    const stage = dialog(page).getByTestId('card-stage')
+    await dialog(page).getByRole('radio', { name: 'Pendant' }).click()
+    await expect(stage).toHaveAttribute('data-ambiance', 'during')
+    await expect(stage).toHaveAttribute('data-outfits', /p-7=/)
+    await shoot(page, '26b-full-outfit-cast-card')
   })
 
-  // T052: Hellfest (camping) is river by rule; its week of 14 June shows the lagoon and campers.
-  test('26c river scene', async ({ page }) => {
+  // 007 T156: the outfit picker opened from Léa's "Personnage" button, on the plain look then dressed
+  // (elf hat, topless) after the arrows; desktop two columns, phone full screen.
+  test('53 outfit picker', async ({ page }) => {
     await openApp(page)
-    await showSceneWeek(page, '2027-06-14', 'juin 2027', [[festivals.hellfest.id, 'river']])
-    await shoot(page, '26c-scene-river')
+    await page.getByRole('button', { name: 'Personnes' }).click()
+    const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    await shoot(page, '53d-people-personnage')
+    await lea.getByRole('button', { name: 'Personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    await shoot(page, '53-picker')
+    await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+    await picker.getByRole('button', { name: 'Haut : précédent' }).click()
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-outfit', 'bare|elf-hat')
+    await shoot(page, '53b-picker-elf-hat-topless')
+  })
+
+  // 007 T156 (FR-018): without WebGL the preview names the choices and describes the item.
+  test('53c outfit picker without WebGL', async ({ page }) => {
+    await openApp(page, { webgl: false })
+    await page.getByRole('button', { name: 'Personnes' }).click()
+    const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    await lea.getByRole('button', { name: 'Personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    for (let i = 0; i < 5; i++) await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'text')
+    await shoot(page, '53c-picker-no-webgl')
+  })
+
+  // 007 T158 (FR-021): the invitation in the header beside the identity button, and on "me"'s People line.
+  test('54 outfit invitation', async ({ page }) => {
+    await openApp(page, { webgl: false })
+    await expect(page.getByTestId('outfit-invite')).toBeVisible()
+    await shoot(page, '54-invite-header')
+    await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+    await expect(dialog(page).getByTestId('outfit-invite')).toBeVisible()
+    await shoot(page, '54b-invite-people')
+  })
+
+  // 007 T163 (R31 A, SC-002): per scene two casts that between them wear all 17 items (a: nine head and
+  // face items, b: the eight others; "Ma couleur", a fixed colour and topless mixed), festival under way,
+  // narrow, medium and wide stages through the two projects and the 1920 copy.
+  for (const scene of SCENE_KEYS) {
+    for (const cast of Object.keys(CAST_KEYS) as CastName[]) {
+      test(`50 outfits ${scene} cast ${cast}`, async ({ page }) => {
+        const people = castPeople(cast)
+        await openApp(page, { data: castData(scene, people), me: people[0].id, now: UNDER_WAY })
+        await showSceneWeek(page, '2027-06-07', 'juin 2027', [[castFestival(scene).id, scene]])
+        await shoot(page, `50-outfit-${scene}-${cast}`)
+      })
+    }
+  }
+
+  // 007 T163 (R31 B): the 17 items as cut-outs, read in the picker's preview at twice the pixels
+  // (Léa's "Accessoire" row, one press per item), three items per test.
+  test.describe('item cut-outs', () => {
+    test.use({ deviceScaleFactor: 2 })
+
+    for (let from = 0; from < ITEM_KEYS.length; from += 3) {
+      const keys = ITEM_KEYS.slice(from, from + 3)
+      test(`51 items ${keys[0]}..${keys[keys.length - 1]}`, async ({ page }) => {
+        await openApp(page)
+        await page.getByRole('button', { name: 'Personnes' }).click()
+        const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+        await lea.getByRole('button', { name: 'Personnage' }).click()
+        const picker = page.getByTestId('outfit-picker')
+        const preview = picker.getByTestId('outfit-preview')
+        await expect(preview).toHaveAttribute('data-preview', 'webgl')
+        for (let i = 0; i < from; i++) await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+        for (const key of keys) {
+          await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+          await expect(preview).toHaveAttribute('data-outfit', new RegExp(`\\|${key}$`))
+          await settled(page)
+          await preview.screenshot({ path: shotPath(page, `51-item-${key}`) })
+        }
+      })
+    }
+  })
+
+  // 007 T163 (R31 G, SC-004): fifteen friends in wings, totems and poi on one stage, the costliest items.
+  test('55 crowd in costly items', async ({ page }) => {
+    const costly = ['wings', 'totem', 'poi'] as const
+    const people = Array.from({ length: 15 }, (_, i) => ({
+      id: `p-crowd${i}`,
+      name: `Ami ${i + 1}`,
+      color: PALETTE[i % PALETTE.length],
+      updatedAt: stamp,
+      outfit: { shirt: 'own', item: costly[i % 3] },
+    }))
+    await openApp(page, { data: castData('living-festival', people), me: people[0].id, now: UNDER_WAY })
+    await showSceneWeek(page, '2027-06-07', 'juin 2027', [[castFestival('living-festival').id, 'living-festival']])
+    await shoot(page, '55-crowd-costly')
   })
 
   // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
   test('27 scenes without WebGL', async ({ page }) => {
     await disableWebGL(page)
     await openApp(page)
-    const expected = test.info().project.name === 'desktop' ? 'unsupported' : 'off'
-    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', expected)
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'unsupported')
     await shoot(page, '27-scenes-no-webgl')
   })
 
@@ -478,11 +650,11 @@ test.describe('screenshots @screenshots', () => {
   test.describe('scenes animated', () => {
     test.use({ reducedMotion: 'no-preference' })
 
-    // T073 (Story 5): the card stage animated on desktop (the kind's card cap under the dates pill); phone
-    // keeps the sunset gradient only. Installed clock: the governor reads page time, so six busy
-    // workers cannot step the card scene down to 3 characters before the capture.
+    // T073 (Story 5): the 220 px card stage animated with the whole cast, desktop and phone (T129).
+    // Installed clock: the governor reads page time, so six busy workers cannot step the card scene
+    // down to still before the capture.
     test('31 card stage', async ({ page }) => {
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
@@ -490,30 +662,27 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
     })
 
-    // T090: a calendar stage animates while hovered; the pointer rests on the first one. Installed
-    // clock, as 31: on the real clock six busy workers stepped the governor down to still mode during
-    // the intro, and a hover then animates nothing.
+    // 006 R8: stages with friends animate without hover; on desktop the pointer rests on the first one
+    // (30 fps), a phone has no hover. Installed clock, as 31: on the real clock six busy workers could
+    // step the governor down to still.
     test('32 fifty festivals', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
-      await seed(page, { clock: 'install', data: bigData(), me: 'p0' })
+      await seed(page, { webgl: true, clock: 'install', data: bigData(), me: 'p0' })
       await page.goto('/')
       await driveUntil(page, () => page.getByTestId('festival-bar').count().then((n) => n > 0), true)
-      await calmScenes(page)
       await driveUntil(page, async () => (await sceneStages(page)).length > 0, true)
       const [first] = await sceneStages(page)
-      await hoverStage(page, first.festivalId, first.segment)
+      if (testInfo.project.name === 'desktop') await hoverStage(page, first.festivalId, first.segment)
       await driveUntil(page, () => sceneState(page), 'running')
       await shootDriven(page, '32-fifty-festivals', () => page.clock.runFor(100))
     })
 
-    // T090: Hellfest's stage a fifth of a second after the pointer left, easing back to its still
-    // picture (live scene slowing under the fading-in still one); its neighbours stay still.
+    // T090, 006 R8: Hellfest's stage a fifth of a second after the pointer left, easing back from 30
+    // to the ambient 12 pictures a second; its decor-only second row stays still.
     test('34 stage easing', async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'scenes and hover are desktop only')
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
-      await calmScenes(page)
       await scrollToWeek(page, '2027-06-14')
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id), true)
       await hoverStage(page, festivals.hellfest.id, 0)
@@ -522,23 +691,167 @@ test.describe('screenshots @screenshots', () => {
       await page.mouse.move(1, 1)
       await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
     })
+
+    // 006 T120-T121: Sam clicked (tapped on the phone, T129) on Hellfest's stage, his reaction 0.4 s in,
+    // his name bubble above his head.
+    test('35 scene click reaction', async ({ page }, testInfo) => {
+      await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await scrollToWeek(page, '2027-06-14')
+      const sam = seedPeople.sam.id
+      await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
+      const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
+      if (testInfo.project.name === 'phone') await page.touchscreen.tap(head.x, head.y)
+      else await page.mouse.click(head.x, head.y)
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.reaction === sam), true)
+      await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300))
+    })
+
+    // 006 T136: Sam clicked (tapped on the phone) on Hellfest's card stage, his reaction 0.4 s in, his
+    // name bubble inside the card stage.
+    test('35b card click reaction', async ({ page }, testInfo) => {
+      await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      const stage = dialog(page).getByTestId('card-stage')
+      await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+      const sam = seedPeople.sam.id
+      const cardHeads = () => stage.locator('canvas').evaluate((el) => (el as HTMLCanvasElement & { __fftSceneInfo: { heads(): { personId: string; x: number; y: number }[] } }).__fftSceneInfo.heads())
+      await driveUntil(page, async () => (await cardHeads()).some((h) => h.personId === sam), true)
+      const head = (await cardHeads()).find((h) => h.personId === sam)!
+      if (testInfo.project.name === 'phone') await page.touchscreen.tap(head.x, head.y)
+      else await page.mouse.click(head.x, head.y)
+      await driveUntil(page, () => stage.getAttribute('data-reaction'), sam)
+      await expect(stage.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
+      await shootDriven(page, '35b-card-click-reaction', () => page.clock.runFor(300))
+    })
+
+    // 006 T121: the mouse over Sam's head, no click: only the name bubble, over the bars' row.
+    test('36 scene hover name', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'hover is a fine-pointer gesture')
+      await seed(page, { webgl: true, clock: 'install', data: hellfestOnlyData })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await scrollToWeek(page, '2027-06-14')
+      const sam = seedPeople.sam.id
+      await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
+      const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
+      await page.mouse.move(head.x - 3, head.y)
+      await page.mouse.move(head.x, head.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
+      await shootDriven(page, '36-scene-hover-name', () => page.clock.runFor(300))
+    })
+
+    // 006 T124: Hellfest's card under a date before the festival, the switch on "Avant"; then "Après" pressed
+    // and captured 150 ms into the 0.3 s cross-fade, and once it has settled.
+    test('37 ambiance switch', async ({ page }) => {
+      await seed(page, { webgl: true, clock: 'install' })
+      await page.goto('/')
+      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      await openHellfest(page)
+      const stage = dialog(page).getByTestId('card-stage')
+      await shootDriven(page, '37-ambiance-before', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
+      await dialog(page).getByRole('radio', { name: 'Après' }).click()
+      await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150))
+      await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600))
+    })
+
+    // 007 T163 (R31 F): a totem wearer in the circle's hand-holding act, the totem slung on the back
+    // because both hands are used; driven clock, 3 s into the festival's act (cut-out at twice the pixels).
+    test('54c totem set aside', async ({ page }) => {
+      const people = castPeople('b').slice(0, 4)
+      people[0] = { ...people[0], outfit: { shirt: 'own', item: 'totem' } }
+      await seed(page, { webgl: true, clock: 'install', data: castData('dance-circle', people), me: people[0].id, now: UNDER_WAY })
+      await page.goto('/')
+      const id = castFestival('dance-circle').id
+      await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
+      await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === id && s.cast && s.outfits?.includes('p-b0=')), true)
+      await shootDriven(page, '54c-totem-set-aside', () => page.clock.runFor(3000))
+    })
+
+    // 007 T163 (R31 C, SC-002): the shared ambiance stages with an outfitted cast, before, during and
+    // after (the sleeping pile glows), on the card stage at twice the pixels. One scene covers all seven:
+    // the ambiances are the same engine stages.
+    test.describe('outfit ambiances', () => {
+      test.use({ deviceScaleFactor: 2 })
+
+      for (const [button, ambiance] of AMBIANCE_RADIOS) {
+        test(`52 outfit ambiance ${ambiance}`, async ({ page }) => {
+          const people = castPeople('a').slice(0, 6)
+          await seed(page, { webgl: true, clock: 'install', data: castData('camp', people), me: people[0].id, now: UNDER_WAY })
+          await page.goto('/')
+          const id = castFestival('camp').id
+          await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
+          await bars(page, id).first().click()
+          await expect(dialog(page)).toBeVisible()
+          const stage = dialog(page).getByTestId('card-stage')
+          await dialog(page).getByRole('radio', { name: button }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+          const ready = async () => {
+            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+            await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
+          }
+          const name = `52-outfit-${ambiance}`
+          await shootDriven(page, name, ready, { large: false })
+          await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
+        })
+      }
+    })
+
+    // T125 (SC-002, FR-024): "Avant" / "Pendant" / "Après" in two scenes' own decor, on the card and on
+    // the calendar. Twice the pixels: the 220 px card stage and Hellfest's calendar stages are also cut
+    // out on their own, so backpacks, tents and the sleeping pile's "z" read (both projects since T129).
+    test.describe('ambiances per scene', () => {
+      test.use({ deviceScaleFactor: 2 })
+
+      for (const scene of ['swim', 'camp'] as const) {
+        for (const [button, ambiance] of AMBIANCE_RADIOS) {
+          test(`40 ambiance ${scene} ${ambiance}`, async ({ page }) => {
+            const name = `40-ambiance-${scene}-${ambiance}`
+            await seed(page, { webgl: true, clock: 'install', data: fiveFriendsAt(scene), me: 'p-0' })
+            await page.goto('/')
+            await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+            await scrollToWeek(page, '2027-06-14')
+            await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id && s.scene === scene), true)
+            await openHellfest(page)
+            const stage = dialog(page).getByTestId('card-stage')
+            await dialog(page).getByRole('radio', { name: button }).click()
+            await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+            // 0.6 s: the 0.3 s cross-fade is over, the act itself is caught a little way in.
+            // No 1920 pass: the cut-outs below carry the detail, at twice the pixels.
+            const ready = async () => {
+              await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+              await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
+            }
+            await shootDriven(page, `${name}-card`, ready, { large: false })
+            await stage.screenshot({ path: shotPath(page, `${name}-card-stage`) })
+            await page.keyboard.press('Escape')
+            await expect(dialog(page)).toHaveCount(0)
+            await shootDriven(page, `${name}-calendar`, () => page.clock.runFor(600), { large: false })
+            await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, ambiance) })
+          })
+        }
+      }
+    })
   })
 
-  // T082: the festive page loader, sun most of the way up over the mandala. Desktop only: the phone
-  // never shows it. The paused clock keeps the scenes from getting ready (no idle callback, no frame),
+  // T082: the festive page loader, sun most of the way up over the mandala, on both projects since
+  // T129. The paused clock keeps the scenes from getting ready (no idle callback, no frame),
   // so the loader stays; its CSS animations are paused at a fixed time, like the micro-animations.
   test.describe('page loader', () => {
     test.use({ reducedMotion: 'no-preference' })
 
     test('33 page loader', async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'the loader waits for desktop scenes only')
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       const loader = page.getByTestId('page-loader')
       await expect(loader).toBeVisible()
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
       await freezeAnimations(loader, LOADER_AT)
       await page.screenshot({ path: shotPath(page, '33-page-loader') })
+      if (testInfo.project.name !== 'desktop') return
       await page.setViewportSize(LARGE)
       await freezeAnimations(loader, LOADER_AT)
       await page.screenshot({ path: shotPath(page, '33-page-loader') })
@@ -552,7 +865,7 @@ test.describe('screenshots @screenshots', () => {
 
     test('28 sunrise midway', async ({ page }) => {
       // Installed paused clock: the app's 1.5 s fallback that ends the sunrise only runs inside `runFor`.
-      await seed(page, { clock: 'install' })
+      await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await page.getByRole('button', { name: 'Ajouter un festival' }).click()
@@ -569,7 +882,7 @@ test.describe('screenshots @screenshots', () => {
     })
 
     test('29 dot pulse', async ({ page }) => {
-      await seed(page, { clock: 'install', me: 'p-lea' })
+      await seed(page, { webgl: true, clock: 'install', me: 'p-lea' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
@@ -634,7 +947,7 @@ test.describe('screenshots code screen @screenshots', () => {
   async function openCodeScreen(page: Page): Promise<FakeSupabase> {
     const fake = new FakeSupabase()
     fake.changeCode(GROUP_CODE)
-    await seed(page)
+    await seed(page, { webgl: true })
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')
@@ -687,7 +1000,7 @@ test.describe('screenshots code screen @screenshots', () => {
     fake.changeCode(GROUP_CODE)
     const token = fake.issueToken()
     fake.changeCode('nouveau-code-123')
-    await seed(page, { sync: { joined: true, token } })
+    await seed(page, { webgl: true, sync: { joined: true, token } })
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')
@@ -716,7 +1029,7 @@ test.describe('screenshots sync indicator @screenshots', () => {
     fake.changeCode(GROUP_CODE)
     fillFake(fake, shared)
     fake.offline = offline
-    await seed(page, { data: shared, me: theo.id, sync: { joined: true, token: fake.issueToken(), queue: offline ? queue : [] } })
+    await seed(page, { webgl: true, data: shared, me: theo.id, sync: { joined: true, token: fake.issueToken(), queue: offline ? queue : [] } })
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')
@@ -748,4 +1061,32 @@ test.describe('screenshots sync indicator @screenshots', () => {
     expect(sentence.y + sentence.height).toBeLessThanOrEqual(header.y + header.height)
     await shoot(page, '47b-sync-offline-pending-768', { large: false })
   })
+})
+
+// T134 (SC-002): the owner's gallery, 7 scenes x 1, 2, 5, 8 people x before/during/after, one cut-out
+// of the 220 px card stage each, both projects. One page load per scene and size: the three acts are
+// switched with the card's radios. Not part of `npm run screenshots`; run with
+// `npm run screenshots -- --grep @gallery`, captures land in test-results/screenshots/gallery/.
+test.describe('gallery @gallery', () => {
+  test.use({ reducedMotion: 'no-preference' })
+
+  for (const scene of SCENE_KEYS) {
+    for (const count of [1, 2, 5, 8]) {
+      test(`gallery ${scene} ${count}`, async ({ page }) => {
+        await seed(page, { webgl: true, clock: 'install', data: friendsAt(scene, count), me: 'p-0' })
+        await page.goto('/')
+        await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+        await openHellfest(page)
+        const stage = dialog(page).getByTestId('card-stage')
+        for (const [button, ambiance] of AMBIANCE_RADIOS) {
+          await dialog(page).getByRole('radio', { name: button }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+          await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+          // 0.6 s: the cross-fade is over; "before" waits for the settled camp like test 40.
+          await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
+          await stage.screenshot({ path: shotPath(page, `gallery/${scene}-${count}-${ambiance}`) })
+        }
+      })
+    }
+  }
 })

@@ -55,6 +55,7 @@ cycle:  queue snapshot ─► fft_push in batches of 100
   a pull wait for pushes in progress, so no change is skipped (FR-026).
 - Clocks: a device's `updatedAt` more than 5 minutes ahead of the server is capped to server time
   plus 5 minutes. A smaller clock skew is accepted (see [Limits](800-limits-roadmap.md)).
+- A person's data carries their outfit (feature 007): `{ name, color, outfit? }`. The latest save wins on the whole person, as for name and colour, and the server needs no change.
 - Deletions are tombstones. A deleted festival or person also ends its attendance rows, and an edit
   made later offline does not bring it back.
 

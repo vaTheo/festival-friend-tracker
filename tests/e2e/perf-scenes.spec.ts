@@ -280,7 +280,7 @@ const read = (page: Page, from = 0) => page.evaluate((from) => (window as unknow
  */
 async function openBench(page: Page, data: AppData, me: string, pin = true): Promise<number> {
   await page.addInitScript(instrumentPage, pin)
-  await seed(page, { data, me })
+  await seed(page, { webgl: true, data, me })
   await page.addInitScript(wrapAppClock)
   const start = Date.now()
   await page.goto('/')
@@ -412,7 +412,7 @@ async function measureWindow(page: Page, browserCdp: CDPSession) {
 }
 
 test.beforeEach(async ({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px; the bench is desktop only')
+  test.skip(testInfo.project.name !== 'desktop', 'the bench is desktop only (owner laptop method, R23)')
 })
 
 type LoadSample = Record<string, number | null>
@@ -465,8 +465,8 @@ async function loadSample(page: Page): Promise<{ sample: LoadSample; stuck?: unk
 
 // Governor live (not pinned): how long a fresh page takes to draw its scenes, and how long they stay
 // animated at full detail before the governor steps down (null: still running after GOVERNOR_MS).
-// Since T090 nothing is hovered here, so the scenes also turn still when the ~2.5 s intro ends: a
-// `readyToStillMs` of null with `data-scene-state` still means the intro ended before any step down.
+// Nothing is hovered here: since T108 every stage with friends moves on the 12 fps ambient beat (30
+// only under hover), so the canvas stays running and a null `readyToStillMs` means no step down.
 // One test per sample: page.clock belongs to the context, so a second page of the same context would
 // get the fake `performance` before the bench could keep the real one.
 for (let i = 1; i <= LOAD_SAMPLES; i++) {
@@ -522,7 +522,7 @@ test('scene bench: animated frames, Hadra dancefloor week @bench', async ({ page
   await calendarRunning(page)
   await scrollToWeek(page, '2027-07-12')
   await expect
-    .poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hadra.id && s.kind === 'dancefloor'))
+    .poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hadra.id && s.cast))
     .toBe(true)
   await calendarRunning(page, festivals.hadra.id)
   report('framesHadra', await measureWindow(page, browserCdp))

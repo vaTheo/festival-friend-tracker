@@ -22,9 +22,16 @@ may change.
   the hierarchy, the animations and the unit tests keep working on them; each render copies their
   world matrices. The instanced rim material uses the exact normal matrix (three's default is
   wrong for sheared matrices). Transparent parts are not instanced.
+- **Feature 006 update (research R7).** `engine/instancing.ts` became `engine/batching.ts`. Where
+  the browser has `WEBGL_multi_draw`, a living stage draws every plain opaque part of its cast
+  root in one `BatchedMesh` (exact normal for the batching matrix, ink marked unlit per instance)
+  and its transparent character parts as instances sorted back to front; without the extension
+  it keeps the character instancing above, with the same picture (FR-039).
 - **Baked rigid props.** Prop parts marked `rigid()` are merged per prop group into one
   vertex-colour toon mesh and one vertex-colour flat mesh, keeping their add order. The `rigid()`
   contract: never mark a part an update or gag moves, scales or hides, nor its ancestors.
+  Feature 006 (T108) removed `rigid()` and `bakeStatic` with the 003 kinds: a scenario's backdrop
+  is merged whole by `mergeStatic` and painted once into the stage's still picture.
 - **Pixel-diff gate.** Every change of this kind is checked against captures taken before it at
   1280×800 and 1920×1080 (scenes, card stage, loader, 50 festivals). A change that moves an
   outline or a toon band visibly is reverted (the head, hair and bush tessellation were).
@@ -38,7 +45,9 @@ may change.
   dispose, and about 38 KB of instance matrices uploaded per frame on the 50-festival view.
 - New program variants (`rim-vc`, `rim-instanced`, vertex-colour flat, instanced halos) must be
   compiled by the prewarm samples; `tests/unit/scene-prewarm.test.ts` guards it.
-- The instanced normal patch depends on three's `defaultnormal_vertex` chunk text and throws if
-  it changes on a three upgrade.
-- A new activity gear painted with a character's outfit must join `OUTFIT_GEAR`, or the in-place
-  recolour would leave it stale (a unit test compares a retinted stage with a fresh build).
+- The instanced and batched normal patches depend on three's `defaultnormal_vertex`,
+  `color_vertex` and `opaque_fragment` text and throw if it changes on a three upgrade;
+  `tests/unit/scene-batching.test.ts` fails first.
+- Feature 006 (T108): the in-place recolour (`retint`, `OUTFIT_GEAR`) is gone with the 003
+  scenes; a cast change rebuilds only the cast drawer of the living stage. The prewarm samples are
+  living stages (`sampleStages`), checked with and without multi-draw.

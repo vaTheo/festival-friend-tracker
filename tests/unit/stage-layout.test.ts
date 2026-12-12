@@ -2,7 +2,7 @@
 // tested on plain rects: a fake grid of 7-cell week rows and bar segments stacked in lanes.
 import { describe, expect, test } from 'vitest'
 import { addDays } from '@/domain/dates'
-import { coveredDays, stageSpans, weekIndex } from '@/domain/stage-layout'
+import { castSegmentOf, coveredDays, MIN_CAST_WIDTH, MIN_DECOR_WIDTH, stageSpans, weekIndex, widthClass } from '@/domain/stage-layout'
 import type { CellBox, SegmentBox, StageBox } from '@/domain/stage-layout'
 import type { Festival, IsoDate } from '@/domain/types'
 
@@ -300,11 +300,11 @@ describe('stageSpans', () => {
     expect(stages[0].days).toBe(1)
   })
 
-  // Given des cellules de 60 px de large
+  // Given des cellules de 36 px de large
   // When un festival y possède un seul jour puis deux jours
-  // Then la scène d'un jour (60 px < 72) est supprimée, celle de deux jours (120 px) est gardée
-  test('stages narrower than 72 px are dropped', () => {
-    const cellW = 60
+  // Then la scène d'un jour (36 px < 40) est supprimée, celle de deux jours (72 px) est gardée
+  test('stages narrower than 40 px are dropped', () => {
+    const cellW = 36
     const stages = stageSpans(
       grid({ rows: 1, cellW }),
       [bar('one', { row: 0, from: 0, to: 0, lane: 0, cellW }), bar('two', { row: 0, from: 3, to: 4, lane: 0, cellW })],
@@ -313,7 +313,20 @@ describe('stageSpans', () => {
         ['two', '2027-06-17'],
       ]),
     )
-    expect(stages.map((s) => [s.festivalId, s.right - s.left])).toEqual([['two', 120]])
+    expect(stages.map((s) => [s.festivalId, s.right - s.left])).toEqual([['two', 72]])
+  })
+
+  // Given une cellule de téléphone d'environ 49 px (R12)
+  // When un festival d'un jour y tient
+  // Then sa scène de décor est gardée (l'ancien minimum de 72 px la perdait)
+  test('a one-day phone cell of 49 px keeps its decor stage', () => {
+    const cellW = 49
+    const stages = stageSpans(
+      grid({ rows: 1, cellW }),
+      [bar('one', { row: 0, from: 2, to: 2, lane: 0, cellW })],
+      starts([['one', '2027-06-16']]),
+    )
+    expect(stages.map((s) => s.right - s.left)).toEqual([49])
   })
 
   // Given des lignes de 50 px de haut puis de 56 px
@@ -335,17 +348,17 @@ describe('stageSpans', () => {
     expect(enough[0].bottom - enough[0].top).toBe(56)
   })
 
-  // Given une scène d'exactement 72 × 56 px
+  // Given une scène d'exactement 40 × 56 px
   // When on calcule les scènes
   // Then elle est gardée : les seuils sont inclusifs
-  test('a stage of exactly 72 × 56 px is kept', () => {
+  test('a stage of exactly 40 × 56 px is kept', () => {
     const stages = stageSpans(
-      grid({ rows: 1, cellW: 72, cellH: 56 }),
-      [{ festivalId: 'f', left: 146, right: 214, top: 24, bottom: 44 }],
+      grid({ rows: 1, cellW: 40, cellH: 56 }),
+      [{ festivalId: 'f', left: 82, right: 118, top: 24, bottom: 44 }],
       starts([['f', '2027-06-16']]),
     )
     expect(stages).toEqual([
-      { festivalId: 'f', segment: 0, days: 1, firstDate: '2027-06-16', left: 144, top: 0, right: 216, bottom: 56 },
+      { festivalId: 'f', segment: 0, days: 1, firstDate: '2027-06-16', left: 80, top: 0, right: 120, bottom: 56 },
     ])
   })
 
@@ -378,5 +391,67 @@ describe('stageSpans', () => {
       ['c', 0, '2027-06-17', 4],
     ])
     expect(stages.reduce((sum, s) => sum + s.days, 0)).toBe(14)
+  })
+})
+
+
+describe('widthClass', () => {
+  // Given des largeurs autour des seuils 260 et 700 px
+  // When on les classe
+  // Then narrow < 260, medium < 700, wide au-delà
+  test('splits at 260 and 700 px, lower bound inclusive', () => {
+    expect([0, 259, 260, 699, 700, 2000].map(widthClass)).toEqual(['narrow', 'narrow', 'medium', 'medium', 'wide', 'wide'])
+  })
+})
+
+describe('castSegmentOf', () => {
+  const today = '2027-06-16'
+  // 1280 px desktop cells are about 180 px wide, phone cells about 53 px.
+  const DESKTOP = 180
+  const PHONE = 53
+
+  // Given a festival over three week rows (Sat 12 → Wed 23 June 2027: 2, 7 and 3 days)
+  // When today is inside it
+  // Then the row holding today carries the cast, even when another row is wider
+  test('the segment holding today wins over a wider one', () => {
+    const festival = { startDate: '2027-06-12', endDate: '2027-06-23' }
+    expect(castSegmentOf(festival, DESKTOP, '2027-06-21')).toBe(2)
+    expect(castSegmentOf(festival, DESKTOP, '2027-06-13')).toBe(0)
+  })
+
+  // Given today in a one-day row too narrow for a cast on a phone (53 px < 90 px)
+  // When the segment is chosen
+  // Then that row is skipped for the widest one
+  test('a too narrow segment holding today is skipped for the widest', () => {
+    const festival = { startDate: '2027-06-13', endDate: '2027-06-16' }
+    expect(castSegmentOf(festival, PHONE, '2027-06-13')).toBe(1)
+    expect(castSegmentOf(festival, DESKTOP, '2027-06-13')).toBe(0)
+  })
+
+  // Given today outside the festival
+  // When the segment is chosen
+  // Then the row with the most days wins, the first on a tie
+  test('without today, the widest wins and the first on a tie', () => {
+    expect(castSegmentOf({ startDate: '2027-06-12', endDate: '2027-06-15' }, DESKTOP, '2027-08-01')).toBe(0)
+    expect(castSegmentOf({ startDate: '2027-06-11', endDate: '2027-06-15' }, DESKTOP, '2027-08-01')).toBe(0)
+    expect(castSegmentOf({ startDate: '2027-06-13', endDate: '2027-06-15' }, DESKTOP, '2027-08-01')).toBe(1)
+  })
+
+  // Given a one-day festival on a phone, or cells not measured yet
+  // When the segment is chosen
+  // Then no segment: the cast stays in the card
+  test('null when no segment reaches 90 px', () => {
+    expect(castSegmentOf({ startDate: today, endDate: today }, PHONE, today)).toBeNull()
+    expect(castSegmentOf({ startDate: today, endDate: today }, 0, today)).toBeNull()
+  })
+
+  // Given a one-day segment exactly 90 px wide
+  // When the segment is chosen
+  // Then the threshold is inclusive, and the last day of a segment holds today
+  test('thresholds are inclusive and the last day of a segment holds today', () => {
+    expect(MIN_DECOR_WIDTH).toBe(40)
+    expect(castSegmentOf({ startDate: '2027-06-13', endDate: '2027-06-16' }, MIN_CAST_WIDTH, '2027-06-13')).toBe(0)
+    expect(castSegmentOf({ startDate: '2027-06-13', endDate: '2027-06-16' }, MIN_CAST_WIDTH - 1, '2027-06-13')).toBe(1)
+    expect(castSegmentOf({ startDate: '2027-06-08', endDate: '2027-06-16' }, DESKTOP, '2027-06-13')).toBe(0)
   })
 })

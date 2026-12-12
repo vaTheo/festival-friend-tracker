@@ -1,13 +1,17 @@
 // Stages of the visible weeks (003 R6): any layout or data change marks the grid dirty, and one
-// animation frame then measures it, lays out the stages and pairs each with its seeded scene.
-// A pass that changes nothing publishes nothing; a new layout reaches the engine in that same frame.
+// animation frame then measures it, lays out the stages and gives each its festival's cast, scene,
+// ambiance and cast flag (006 R12). A pass that changes nothing publishes nothing; a new layout
+// reaches the engine in that same frame, and the engine turns a new cast into a walk-in or a farewell.
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { Ambiance } from '@/domain/ambiance'
 import { startOfWeek } from '@/domain/dates'
-import { sceneSpec, type SceneSpec } from '@/domain/scene-spec'
-import { stageSpans, type StageBox } from '@/domain/stage-layout'
+import { castOf, type CastMember } from '@/domain/scene-people'
+import { effectiveScene } from '@/domain/scene-pick'
+import { castSegmentOf, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { afterPaint } from './after-paint'
-import { addedAttendees, JUMP_WINDOW_MS, jumpingCharacters, requestJump } from './jump-request'
+import type { StageScene } from './engine/scenario'
+import { ambianceOf, currentDay, subscribeAmbiance } from './ambiance-store'
 import { measureGrid } from './measure'
 
 export interface SceneStage {
@@ -15,7 +19,13 @@ export interface SceneStage {
   box: StageBox
   /** Height under the lowest bar of the row: the camera fits the scene there (R19 scaling rule). */
   freeHeight: number
-  spec: SceneSpec
+  /** A festival scene; the picker preview leases the warm engine with `portrait` (007 R22). */
+  scene: StageScene
+  /** The festival's whole cast, in attendance order; the same array while it is unchanged. */
+  cast: readonly CastMember[]
+  /** This segment carries the cast (R12); the other segments of the festival are decor only. */
+  castHere: boolean
+  ambiance: Ambiance
 }
 
 export interface StagesLayout {
@@ -44,12 +54,6 @@ interface StagesInput {
   festivals: Festival[]
   people: Person[]
   attendance: Attendance[]
-  /** Governor level 1 cap (FR-026); undefined keeps the stage cap. */
-  maxCharacters: number | undefined
-  /** A new attendee's character starts (true) or ends (false) its jump on stage `key` (003 R14). */
-  onJump?(key: string, playing: boolean): void
-  /** Festival `id` has a jump to play: its stages must animate though not hovered (T090). */
-  onPlay?(festivalId: string): void
   /**
    * Called from the measure frame itself with each new layout, before React renders it: the engine
    * draws in the frame the cells scrolled in, never one frame behind them (003 R1 of the perf pass).
@@ -61,67 +65,44 @@ interface StagesInput {
 interface Derived {
   byId: Map<string, Festival>
   startDates: Map<string, IsoDate>
-  /** Festival id → ids of its attendees. */
-  attendees: Map<string, Set<string>>
-  /** Festival id → attendee colours, filled on first use by a visible stage. */
-  colors: Map<string, string[]>
+  /** Festival id → cast, filled on first use by a visible stage. */
+  casts: Map<string, readonly CastMember[]>
 }
 
 /** Identifies a stage across layouts, as the engine and the markers do. */
 export const stageKeyOf = (box: StageBox) => `${box.festivalId}:${box.segment}`
 
-/** Registers the jump of the characters wearing the colour of a just-added attendee. */
-function askJump(spec: SceneSpec, key: string, input: StagesInput, festivalId: string, added: Set<string>) {
-  const onJump = input.onJump
-  if (!onJump) return
-  const characters = jumpingCharacters(spec, input.people, input.attendance, festivalId, added)
-  if (characters.length === 0) return
-  // Before the engine gets the new spec (same frame): the jump starts on its first animated frame.
-  input.onPlay?.(festivalId)
-  requestJump(spec, {
-    characters,
-    before: performance.now() + JUMP_WINDOW_MS,
-    onStart: () => onJump(key, true),
-    onEnd: () => onJump(key, false),
-  })
-}
-
-// Same key → same spec object, so a scroll re-lays out boxes without re-seeding scenes.
-function specKey(festival: Festival, segment: number, days: number, colors: string[], maxCharacters: number | undefined) {
-  return [festival.id, segment, days, festival.camping, festival.musicStyle, colors.join(','), maxCharacters].join('|')
-}
-
-function derive({ festivals, attendance }: StagesInput): Derived {
-  const attendees = new Map<string, Set<string>>()
-  for (const { festivalId, personId } of attendance) {
-    const ids = attendees.get(festivalId)
-    if (ids) ids.add(personId)
-    else attendees.set(festivalId, new Set([personId]))
-  }
+function derive({ festivals }: StagesInput): Derived {
   return {
     byId: new Map(festivals.map((f) => [f.id, f])),
     startDates: new Map(festivals.map((f) => [f.id, f.startDate])),
-    attendees,
-    colors: new Map(),
+    casts: new Map(),
   }
 }
 
-function attendeeColors(input: StagesInput, derived: Derived, festivalId: string): string[] {
-  let colors = derived.colors.get(festivalId)
-  if (!colors) {
-    const ids = derived.attendees.get(festivalId)
-    // Display order of the bar dots: people order, as RollingCalendar lists attendees.
-    colors = ids ? input.people.filter((p) => ids.has(p.id)).map((p) => p.color) : []
-    derived.colors.set(festivalId, colors)
+const sameCast = (a: readonly CastMember[], b: readonly CastMember[]) =>
+  a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.name === b[i].name && m.look === b[i].look)
+
+/**
+ * The festival's cast, the array published before when nothing in it changed: an unrelated edit
+ * re-derives every lookup, and a new array would read as a cast change to the stage comparison.
+ */
+function castFor(input: StagesInput, derived: Derived, shown: Map<string, readonly CastMember[]>, festivalId: string) {
+  let cast = derived.casts.get(festivalId)
+  if (!cast) {
+    const next = castOf(input, festivalId)
+    const before = shown.get(festivalId)
+    cast = before && sameCast(before, next) ? before : next
+    derived.casts.set(festivalId, cast)
   }
-  return colors
+  return cast
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) <= 0.5
 
 /**
- * Same stages (keys in order, spec objects, boxes and free height within 0.5 px) under the same
- * header: a re-measure after a hover or an unrelated mutation must not re-render nor redraw.
+ * Same stages (keys in order, casts by identity, scene, flags, boxes and free height within 0.5 px)
+ * under the same header: a re-measure after a hover or an unrelated mutation must not re-render nor redraw.
  */
 export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
   if (a.viewTop !== b.viewTop || a.stages.length !== b.stages.length) return false
@@ -130,7 +111,10 @@ export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
     const x = s.box
     const y = t.box
     return (
-      s.spec === t.spec &&
+      s.cast === t.cast &&
+      s.scene === t.scene &&
+      s.castHere === t.castHere &&
+      s.ambiance === t.ambiance &&
       x.festivalId === y.festivalId &&
       x.segment === y.segment &&
       x.days === y.days &&
@@ -144,68 +128,45 @@ export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
   })
 }
 
-function layoutStages(
-  scroller: HTMLElement,
-  input: StagesInput,
-  derived: Derived,
-  cache: Map<string, SceneSpec>,
-  added: Map<string, Set<string>>,
-): StagesLayout {
+function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derived, shown: Map<string, readonly CastMember[]>): StagesLayout {
   const { cells, segments, barBottoms, viewTop } = measureGrid(scroller)
   const { byId, startDates } = derived
-  const used = new Map<string, SceneSpec>()
-  const stages: SceneStage[] = []
+  // Read per pass, not per data change, from the card's source: both turn at the same midnight.
+  const today = currentDay()
   // The moving festival's preview still owns its cells (no other scene slides under it), unstaged.
   const hidden = scroller.dataset.stagesHidden
-  for (const box of stageSpans(cells, segments, startDates)) {
-    const festival = byId.get(box.festivalId)
-    if (!festival || festival.id === hidden) continue
-    const colors = attendeeColors(input, derived, festival.id)
-    const key = specKey(festival, box.segment, box.days, colors, input.maxCharacters)
-    const cached = cache.get(key)
-    const spec =
-      cached ??
-      sceneSpec({
-        festivalId: festival.id,
-        camping: festival.camping,
-        musicStyle: festival.musicStyle,
-        attendeeColors: colors,
-        segment: box.segment,
-        days: box.days,
-        maxCharacters: input.maxCharacters,
-      })
-    const fresh = added.get(festival.id)
-    if (!cached && fresh) askJump(spec, stageKeyOf(box), input, festival.id, fresh)
-    used.set(key, spec)
+  const spans = stageSpans(cells, segments, startDates).filter((box) => byId.has(box.festivalId) && box.festivalId !== hidden)
+  // Every day cell has the same width; the cast row comes from the dates, not from the rows in view.
+  const dayWidth = cells.length > 0 ? cells[0].right - cells[0].left : 0
+  const castRows = new Map(spans.map(({ festivalId }) => [festivalId, castSegmentOf(byId.get(festivalId)!, dayWidth, today)]))
+  const stages = spans.map((box): SceneStage => {
+    const festival = byId.get(box.festivalId)!
     const barBottom = barBottoms.get(startOfWeek(box.firstDate)) ?? box.top
-    stages.push({ box, freeHeight: box.bottom - Math.max(box.top, barBottom), spec })
-  }
-  // Keep only what is on screen: the cache never grows with the scrolled range.
-  cache.clear()
-  for (const [key, spec] of used) cache.set(key, spec)
+    return {
+      box,
+      freeHeight: box.bottom - Math.max(box.top, barBottom),
+      scene: effectiveScene(festival),
+      cast: castFor(input, derived, shown, festival.id),
+      castHere: castRows.get(box.festivalId) === box.segment,
+      ambiance: ambianceOf(festival, today),
+    }
+  })
   return { stages, viewTop }
 }
 
-/**
- * Null until the first measure; afterwards the stages of the visible rows. `enabled` false
- * (below SCENES_QUERY) observes nothing and measures nothing.
- */
+/** Null until the first measure; afterwards the stages of the visible rows, at every width (006 T129). */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
-  { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }: StagesInput,
-  enabled: boolean,
+  { festivals, people, attendance, onLayout }: StagesInput,
 ): StagesLayout | null {
   const [layout, setLayout] = useState<StagesLayout | null>(null)
-  const input = useRef<StagesInput>({ festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay })
+  const input = useRef<StagesInput>({ festivals, people, attendance, onLayout })
   const derived = useRef<Derived | null>(null)
-  // Attendees added since the last measure pass; that pass hands them to the new specs, then forgets.
-  const added = useRef(new Map<string, Set<string>>())
   const markDirty = useRef<() => void>(() => {})
 
   useEffect(() => {
     const scroller = scrollerRef.current
-    if (!enabled || !scroller) return
-    const cache = new Map<string, SceneSpec>()
+    if (!scroller) return
     let frame = 0
     let shown: StagesLayout | null = null
     // A resized canvas must be redrawn even when every box stayed put (still mode has no loop).
@@ -215,10 +176,9 @@ export function useStages(
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        const pending = added.current
-        added.current = new Map()
         derived.current ??= derive(input.current)
-        const next = layoutStages(scroller, input.current, derived.current, cache, pending)
+        const casts = new Map(shown?.stages.map((stage) => [stage.box.festivalId, stage.cast]))
+        const next = layoutStages(scroller, input.current, derived.current, casts)
         if (!resized && shown && sameLayout(shown, next)) return
         resized = false
         shown = next
@@ -231,6 +191,8 @@ export function useStages(
       dirty()
     })
     markDirty.current = dirty
+    // A card switch changes a festival's ambiance with no box moving (FR-025); midnight too (FR-023).
+    const unsubscribe = subscribeAmbiance(dirty)
     scroller.addEventListener('scroll', dirty, { passive: true })
     scroller.addEventListener(STAGES_DIRTY, dirty)
     resize?.observe(scroller)
@@ -242,6 +204,7 @@ export function useStages(
     dirty()
     return () => {
       markDirty.current = () => {}
+      unsubscribe()
       cancelAnimationFrame(frame)
       scroller.removeEventListener('scroll', dirty)
       scroller.removeEventListener(STAGES_DIRTY, dirty)
@@ -249,35 +212,24 @@ export function useStages(
       mutations.disconnect()
       setLayout(null)
     }
-  }, [scrollerRef, enabled])
+  }, [scrollerRef])
 
-  // Festival or people edits and a governor step change kinds, colours and counts even when no box moves.
+  // Festival or people edits change casts, colours and ambiances even when no box moves.
   useEffect(() => {
     const apply = () => {
       const before = input.current
-      // Without scenes no pass would consume them.
-      if (enabled && before.attendance !== attendance) {
-        for (const [id, personIds] of addedAttendees(before, { festivals, attendance })) {
-          added.current.set(id, new Set([...(added.current.get(id) ?? []), ...personIds]))
-        }
-      }
       const changed = before.festivals !== festivals || before.people !== people || before.attendance !== attendance
       if (changed) derived.current = null
-      input.current = { festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay }
+      input.current = { festivals, people, attendance, onLayout }
       markDirty.current()
     }
     const now = input.current
-    // T083: a "Je viens" click re-seeds that festival's scenes only once its label has painted; until
-    // then every pass (the bar's new dot mutates the grid) still uses the previous attendance.
-    const attendanceOnly =
-      enabled &&
-      now.attendance !== attendance &&
-      now.festivals === festivals &&
-      now.people === people &&
-      now.maxCharacters === maxCharacters
+    // T083: a "Je viens" click reaches the scenes only once its label has painted; until then every
+    // pass (the bar's new dot mutates the grid) still uses the previous attendance.
+    const attendanceOnly = now.attendance !== attendance && now.festivals === festivals && now.people === people
     if (attendanceOnly) return afterPaint(apply)
     apply()
-  }, [festivals, people, attendance, maxCharacters, onJump, onLayout, onPlay, enabled])
+  }, [festivals, people, attendance, onLayout])
 
   return layout
 }

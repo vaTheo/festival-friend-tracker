@@ -1,36 +1,44 @@
 // The card stage's warm engine (003 R15, perf pass G13/R5): one canvas and one context reused from
 // card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
-// on a lost context and after a governor step down. The engine module is a fake: no WebGL in jsdom.
+// and on a lost context. The engine module is a fake: no WebGL in jsdom.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { sceneSpec } from '@/domain/scene-spec'
-import type { SceneEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
+import type { HoverEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
-import { acquireCardEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/festival/card-engine'
+import { acquireWarmEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/festival/card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
-interface FakeEngine extends SceneEngine {
+interface FakeEngine extends HoverEngine {
   canvas: HTMLCanvasElement
   opts: SceneEngineOptions
   stages: SceneStage[][]
+  /** Every `hover` call, in order. */
+  hovers: (string | null)[]
   disposed: boolean
 }
 
 let engines: FakeEngine[] = []
 
 function fakeModule(fail = false): EngineModule {
-  const createSceneEngine = (canvas: HTMLCanvasElement, opts: SceneEngineOptions): SceneEngine => {
+  const createSceneEngine = (canvas: HTMLCanvasElement, opts: SceneEngineOptions): HoverEngine => {
     if (fail) throw new Error('no WebGL')
     const engine: FakeEngine = {
       canvas,
       opts,
       stages: [],
+      hovers: [],
       disposed: false,
       setStages(stages) {
         engine.stages.push(stages)
       },
       redraw() {},
       setMode() {},
+      pick: () => null,
+      head: () => null,
+      click: () => false,
+      hover(key) {
+        engine.hovers.push(key)
+      },
       dispose() {
         engine.disposed = true
         // The real renderer loses its context on dispose.
@@ -47,13 +55,16 @@ function fakeModule(fail = false): EngineModule {
 
 const owner = (): CardOwner & { states: boolean[] } => {
   const states: boolean[] = []
-  return { states, onState: (_s, ready) => states.push(ready), onDetail: () => {} }
+  return { states, onState: (_s, ready) => states.push(ready) }
 }
 
 const stage = (festivalId: string): SceneStage => ({
   box: { left: 0, top: 0, right: 600, bottom: 160, festivalId, segment: -1, days: 7, firstDate: '2027-06-14' },
   freeHeight: 104,
-  spec: sceneSpec({ festivalId, camping: false, musicStyle: '', attendeeColors: [], segment: -1, days: 7 }),
+  scene: 'dance-circle',
+  cast: [{ personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' }],
+  castHere: true,
+  ambiance: 'before',
 })
 
 beforeEach(() => {
@@ -73,10 +84,10 @@ describe('card engine', () => {
   // Then one engine and one canvas served both: no second context, no recompile
   test('card to card reuses one engine and one canvas', () => {
     const mod = fakeModule()
-    const first = acquireCardEngine(mod, 'running', owner())
+    const first = acquireWarmEngine(mod, 'running', owner())
     first.setStages([stage('f-a')])
     first.release()
-    const second = acquireCardEngine(mod, 'running', owner())
+    const second = acquireWarmEngine(mod, 'running', owner())
     second.setStages([stage('f-b')])
     expect(engines).toHaveLength(1)
     expect(second.canvas).toBe(first.canvas)
@@ -89,7 +100,7 @@ describe('card engine', () => {
   // When the card closes
   // Then the canvas leaves the box and the stage is parked off view (loop stopped, SC-010)
   test('release detaches the canvas and parks the stage out of view', () => {
-    const lease = acquireCardEngine(fakeModule(), 'running', owner())
+    const lease = acquireWarmEngine(fakeModule(), 'running', owner())
     const box = document.createElement('div')
     document.body.append(box)
     box.append(lease.canvas)
@@ -101,7 +112,7 @@ describe('card engine', () => {
     const parked = engines[0].stages.at(-1)!
     expect(parked).toHaveLength(1)
     expect(parked[0].box.bottom).toBeLessThanOrEqual(0)
-    expect(parked[0].spec).toBe(engines[0].stages[0][0].spec)
+    expect(parked[0].cast).toBe(engines[0].stages[0][0].cast)
     expect(engines[0].disposed).toBe(false)
   })
 
@@ -110,15 +121,15 @@ describe('card engine', () => {
   // Then the engine is freed only in the first case
   test('idle for 30 s frees the context, a new open cancels it', () => {
     const mod = fakeModule()
-    acquireCardEngine(mod, 'running', owner()).release()
+    acquireWarmEngine(mod, 'running', owner()).release()
     vi.advanceTimersByTime(CARD_IDLE_MS - 1)
-    const lease = acquireCardEngine(mod, 'running', owner())
+    const lease = acquireWarmEngine(mod, 'running', owner())
     vi.advanceTimersByTime(CARD_IDLE_MS)
     expect(engines[0].disposed).toBe(false)
     lease.release()
     vi.advanceTimersByTime(CARD_IDLE_MS)
     expect(engines[0].disposed).toBe(true)
-    acquireCardEngine(mod, 'running', owner())
+    acquireWarmEngine(mod, 'running', owner())
     expect(engines).toHaveLength(2)
   })
 
@@ -127,28 +138,28 @@ describe('card engine', () => {
   // Then it is freed at once; an open card keeps it until it closes (robustness)
   test('hidden tab and lost context free an idle engine', () => {
     const mod = fakeModule()
-    acquireCardEngine(mod, 'running', owner()).release()
+    acquireWarmEngine(mod, 'running', owner()).release()
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     document.dispatchEvent(new Event('visibilitychange'))
     expect(engines[0].disposed).toBe(true)
     visibility.mockReturnValue('visible')
 
-    const open = acquireCardEngine(mod, 'running', owner())
+    const open = acquireWarmEngine(mod, 'running', owner())
     open.canvas.dispatchEvent(new Event('webglcontextlost'))
     expect(engines[1].disposed).toBe(false)
     open.release()
     expect(engines[1].disposed).toBe(true)
   })
 
-  // Given a card whose governor stepped down (level 1)
-  // When it closes
-  // Then its engine is freed so the next card starts at full detail, as a fresh engine did
-  test('a stepped-down engine is not reused', () => {
+  // Given the card engine (006 R18: no governor coupling since T129)
+  // When a card closes
+  // Then the lease never listened to the governor and the engine stays warm for the next card
+  test('the card lease ignores the governor', () => {
     const mod = fakeModule()
-    const lease = acquireCardEngine(mod, 'running', owner())
-    engines[0].opts.onDetail?.(1)
+    const lease = acquireWarmEngine(mod, 'running', owner())
+    expect(engines[0].opts.onDetail).toBeUndefined()
     lease.release()
-    expect(engines[0].disposed).toBe(true)
+    expect(engines[0].disposed).toBe(false)
   })
 
   // Given StrictMode's mount, unmount, mount of one card, then a second card taking over an open one
@@ -157,10 +168,10 @@ describe('card engine', () => {
   test('double mount and takeover keep one engine and route reports to the owner', () => {
     const mod = fakeModule()
     const a = owner()
-    acquireCardEngine(mod, 'running', a).release()
-    const again = acquireCardEngine(mod, 'running', a)
+    acquireWarmEngine(mod, 'running', a).release()
+    const again = acquireWarmEngine(mod, 'running', a)
     const b = owner()
-    const taken = acquireCardEngine(mod, 'still', b)
+    const taken = acquireWarmEngine(mod, 'still', b)
     again.release()
     again.setStages([stage('f-a')])
     engines[0].opts.onState('running', true)
@@ -172,12 +183,47 @@ describe('card engine', () => {
     taken.release()
   })
 
+  // Given a card that closed, then the outfit picker's preview (007 R22: the warm engine's second owner)
+  // When the preview leases the engine with the portrait stage
+  // Then the same engine and canvas draw it: still two WebGL contexts at most on the page
+  test('the outfit preview reuses the card engine with its portrait stage', () => {
+    const mod = fakeModule()
+    const card = acquireWarmEngine(mod, 'running', owner())
+    card.setStages([stage('f-a')])
+    card.release()
+    const preview = acquireWarmEngine(mod, 'running', owner())
+    preview.setStages([{ ...stage('outfit-preview'), scene: 'portrait', ambiance: 'during' }])
+    expect(engines).toHaveLength(1)
+    expect(preview.canvas).toBe(card.canvas)
+    expect(engines[0].stages.at(-1)!.map((s) => s.scene)).toEqual(['portrait'])
+    preview.release()
+  })
+
+  // Given the outfit preview, an owner that asks to be driven like a hovered stage (007 R22, 30 fps)
+  // When it sets its stage, switches mode and lets go; and a card that does not ask
+  // Then the engine hovers the preview's stage after each, hovers nothing on release, and never for the card
+  test('a hovered owner drives its stage at the hover rate until released', () => {
+    const mod = fakeModule()
+    const card = acquireWarmEngine(mod, 'running', owner())
+    card.setStages([stage('f-a')])
+    card.setMode('still')
+    expect(engines[0].hovers).toEqual([])
+    const preview = acquireWarmEngine(mod, 'running', { ...owner(), hovered: true })
+    preview.setStages([{ ...stage('outfit-preview'), scene: 'portrait' }])
+    expect(engines[0].hovers.at(-1)).toBe('outfit-preview:-1')
+    preview.setMode('running')
+    // A mode switch hovers again from scratch: the engine only starts easing a stage that moves.
+    expect(engines[0].hovers.slice(-2)).toEqual([null, 'outfit-preview:-1'])
+    preview.release()
+    expect(engines[0].hovers.at(-1)).toBeNull()
+  })
+
   // Given a browser without WebGL
   // When a card asks for the engine
   // Then the error reaches the card (gradient only) and nothing is kept
   test('creation failure throws and keeps nothing', () => {
-    expect(() => acquireCardEngine(fakeModule(true), 'running', owner())).toThrow()
-    acquireCardEngine(fakeModule(), 'running', owner())
+    expect(() => acquireWarmEngine(fakeModule(true), 'running', owner())).toThrow()
+    acquireWarmEngine(fakeModule(), 'running', owner())
     expect(engines).toHaveLength(1)
   })
 })

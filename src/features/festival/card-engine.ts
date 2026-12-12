@@ -1,31 +1,39 @@
-// The card stage's one warm scene engine (003 R15, perf pass G13/R5): opening a card, or going from
-// card to card, reuses one canvas and one WebGL context instead of creating, compiling and losing
-// a context each time. Never more than one card context, so the page keeps two at most.
-import type { DetailLevel } from '@/features/scenes/governor'
-import type { EngineMode, EngineState, SceneEngine } from '@/features/scenes/engine/scene-engine'
+// The one warm scene engine (003 R15, perf pass G13/R5) of its two owners: the festival card stage
+// and the outfit picker's preview (007 R22, never visible together; the newer owner takes over).
+// Opening a card or the picker reuses one canvas and one WebGL context instead of creating,
+// compiling and losing a context each time, so the page keeps two contexts at most. The lease
+// ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
+import type { EngineMode, EngineState, HoverEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 export interface CardOwner {
   onState(state: EngineState, ready: boolean): void
-  onDetail(level: DetailLevel): void
+  /** What the card stage plays now (its click reaction), as the engine reports it. */
+  onStatus?(statuses: StageStatuses): void
+  /** Drives the owner's stage like a hovered one, 30 fps: the outfit preview (007 R22, FR-005). */
+  hovered?: boolean
 }
 
 export interface CardLease {
   canvas: HTMLCanvasElement
   setStages(stages: SceneStage[]): void
   setMode(mode: EngineMode): void
+  /** The character under stage point (x, y), with the card's larger pick radius (R10); null when none. */
+  pick(x: number, y: number): SceneHit | null
+  /** Plays the click reaction of `hit` (not under reduced motion, FR-037). */
+  click(hit: SceneHit): void
+  /** Top of that character's head in stage coordinates; null while it is not drawn. */
+  head(key: string, personId: string): { x: number; y: number } | null
   release(): void
 }
 
 interface Slot {
   canvas: HTMLCanvasElement
-  engine: SceneEngine
+  engine: HoverEngine
   owner: CardOwner | null
   stages: SceneStage[]
-  /** Governor level reached: a stepped-down engine is not handed to the next card. */
-  level: DetailLevel
   /** The context was lost while a card used it: replaced once that card lets go. */
   lost: boolean
 }
@@ -64,14 +72,10 @@ function create(mod: EngineModule, mode: EngineMode): Slot {
   const engine = mod.createSceneEngine(canvas, {
     mode,
     onState: (state, ready) => ref.slot?.owner?.onState(state, ready),
-    onDetail: (level) => {
-      if (!ref.slot) return
-      ref.slot.level = level
-      ref.slot.owner?.onDetail(level)
-    },
+    onStatus: (statuses) => ref.slot?.owner?.onStatus?.(statuses),
     prewarm: false,
   })
-  ref.slot = { canvas, engine, owner: null, stages: [], level: 0, lost: false }
+  ref.slot = { canvas, engine, owner: null, stages: [], lost: false }
   canvas.addEventListener('webglcontextlost', onLost)
   document.addEventListener('visibilitychange', onHidden)
   return ref.slot
@@ -92,30 +96,37 @@ export function disposeCardEngine() {
 
 // Parked out of view, the last scene keeps its materials, so its shader programs stay compiled for
 // the next card, while the engine sees no visible stage: paused, its loop stopped (SC-010).
-function parked({ box, freeHeight, spec }: SceneStage): SceneStage {
+function parked(stage: SceneStage): SceneStage {
+  const { box } = stage
   const height = box.bottom - box.top
-  return { box: { ...box, top: -2 * height, bottom: -height }, freeHeight, spec }
+  return { ...stage, box: { ...box, top: -2 * height, bottom: -height } }
 }
+
+// Same key as the engine's own stage key; not imported, so `three` stays out of the main bundle.
+const keyOf = (stage: SceneStage | undefined) => (stage ? `${stage.box.festivalId}:${stage.box.segment}` : null)
 
 function release(owned: Slot, owner: CardOwner) {
   if (slot !== owned || owned.owner !== owner) return
   owned.owner = null
+  if (owner.hovered) owned.engine.hover(null)
   owned.engine.setStages(owned.stages.map(parked), 0)
   owned.canvas.classList.remove(SHOWN_CLASS)
   owned.canvas.remove()
-  // A stepped-down governor never steps back up: the next card starts at full detail, as before.
-  if (owned.lost || owned.level > 0) return disposeCardEngine()
+  if (owned.lost) return disposeCardEngine()
   idleTimer = window.setTimeout(disposeCardEngine, CARD_IDLE_MS)
 }
 
 /**
- * The card engine for `owner`, created on first use and kept warm between cards; a newer owner
- * takes it over (the canvas moves to its box). Throws when WebGL is unavailable.
+ * The warm engine for `owner` (a card stage or the outfit preview), created on first use and kept
+ * warm between leases; a newer owner takes it over (the canvas moves to its box). Throws when
+ * WebGL is unavailable.
  */
-export function acquireCardEngine(mod: EngineModule, mode: EngineMode, owner: CardOwner): CardLease {
+export function acquireWarmEngine(mod: EngineModule, mode: EngineMode, owner: CardOwner): CardLease {
   cancelIdle()
   slot ??= create(mod, mode)
   const owned = slot
+  // A takeover from the preview: its stage is not hovered any more.
+  if (owned.owner?.hovered) owned.engine.hover(null)
   owned.owner = owner
   owned.canvas.classList.remove(SHOWN_CLASS)
   owned.engine.setMode(mode)
@@ -125,10 +136,21 @@ export function acquireCardEngine(mod: EngineModule, mode: EngineMode, owner: Ca
       if (slot !== owned || owned.owner !== owner) return
       owned.stages = stages
       owned.engine.setStages(stages, 0)
+      if (owner.hovered) owned.engine.hover(keyOf(stages[0]))
     },
     setMode(mode) {
-      if (slot === owned && owned.owner === owner) owned.engine.setMode(mode)
+      if (slot !== owned || owned.owner !== owner) return
+      owned.engine.setMode(mode)
+      // The engine eases only a stage that moves when hovered: after a still spell, hover it anew.
+      if (!owner.hovered) return
+      owned.engine.hover(null)
+      owned.engine.hover(keyOf(owned.stages[0]))
     },
+    pick: (x, y) => (slot === owned && owned.owner === owner ? owned.engine.pick(x, y) : null),
+    click(hit) {
+      if (slot === owned && owned.owner === owner) owned.engine.click(hit)
+    },
+    head: (key, personId) => (slot === owned && owned.owner === owner ? owned.engine.head(key, personId) : null),
     release: () => release(owned, owner),
   }
 }

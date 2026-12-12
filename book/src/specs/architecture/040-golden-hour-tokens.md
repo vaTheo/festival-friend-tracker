@@ -103,7 +103,7 @@ FullCalendar hashes its class names, so the look goes through its theme variable
   the cell backgrounds of `dayCellClass`, the weekday type scale in `dayHeaderInnerClass` (the theme
   sizes the inner element) and the popover surface.
 - `dayCellClass`: sand cells (`bg-background!`), `blush/20` on weekend days that no festival
-  covers, `scene-cell bg-transparent!` on covered days while scenes are on (desktop, `SCENES_QUERY`,
+  covers, `scene-cell bg-transparent!` on covered days (every width since 006 T129,
   research R8) so the scene shows through, and still `range-start` for the phone two-tap start, checked
   first. Covered days come from `coveredDays` in `src/domain/stage-layout.ts`; the callback is
   memoised on the range start, the covered days (memoised on the festivals) and `scenesOn`.
@@ -123,8 +123,8 @@ FullCalendar hashes its class names, so the look goes through its theme variable
 The WebGL canvas cannot read CSS variables, so the sky shader (`engine/shaders.ts`) takes its
 colours from `src/domain/golden-hour.ts`:
 
-- gradient, sun halo and dunes from `SceneSpec.sky` (`SKY_DANCEFLOOR`, `SKY_CIRCUS`, `SKY_RIVER`
-  mixed toward the bar colours);
+- gradient, sun halo and dunes from `STAGE_SKIES[kind]` (`dancefloor`, `circus`, `river`, the
+  background kind a scenario picks) mixed toward the bar colours;
 - the retro sun disc from `SUN_DISC_LOW` → `SUN_DISC_HIGH` and its inner glow from `SUN_GLOW`, read
   as **linear** values (`LinearSRGBColorSpace`), as the mock-up writes them as raw shader `vec3`;
   that keeps the disc's light, washed-out look;
@@ -137,6 +137,15 @@ scene. The meadow is `OLIVE` at 0.55 opacity over the sand ground, bushes pick o
 shades, tree crowns pick from olive, olive deep, olive and mango (an occasional warm crown, the
 mock-up's autumn trees). Both lean yellow (hue about 67°) so the toon shading never turns them grey
 or muddy beside the magenta sky and the turquoise water.
+
+Other canvas-only palettes in `golden-hour.ts` (006), all constants because the shaders and
+materials cannot read CSS: `FLOWER_COLOURS` and `FLOWER_STEM`, `ANIMAL_COLOURS` per `AnimalKind` with
+the small animal parts (`BEAK`, `EYE`, `DOG_EAR`, `OWL_BELLY`, `FROG_MOUTH`, `BUTTERFLY_SPOT`,
+`PARROT`, `DOG_CREAM`), `HEART` and `HEART_DARK` (comic marks), and the scene decor shades (`WOOD`,
+`STONES`, `ALLEY`, `BUNTING_B`, `SPIN_BLOCK`, `SMOKE`, `SPIN_TRAIL`). `SCENE_DECOR_COLORS` lists the
+decor shades that `tests/unit/scene-colors.test.ts` keeps at least 60 RGB away from every person colour, and `SCENE_CLEAR` is the transparent canvas clear colour.
+`OUTFIT_ITEM_COLOURS` (feature 007) holds the fixed colours of the 17 outfit items, painted per vertex so every wearer shares one geometry; each is kept at least 60 RGB away from every person colour by `tests/unit/scene-colors.test.ts`, so an item never reads as a person. A person's shirt colour is a person colour, or "Torse nu" (constitution V, 3.1.0).
+The scenarios import them and hold no colour literal (`no-color-literals`).
 
 ## Header mandala
 

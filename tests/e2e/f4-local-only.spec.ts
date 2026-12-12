@@ -18,8 +18,8 @@ const version1 = JSON.stringify({
 test.describe('Feature 004: fft:data version 1 still opens', () => {
   // Given a version 1 document left by the previous app, Théo as identity
   // When the calendar opens and Théo clicks « Je viens » on Nuits sonores
-  // Then the bars show, nothing is rewritten on load, and the save stores version 2 with stamps
-  test('a version 1 document shows its bars and is saved as version 2 by « Je viens »', async ({ page }) => {
+  // Then the bars show, nothing is rewritten on load, and the save stores the current version (4 since feature 007) with stamps
+  test('a version 1 document shows its bars and is saved as the current version by « Je viens »', async ({ page }) => {
     await seed(page, { rawData: version1 })
     await page.goto('/')
     await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
@@ -32,7 +32,7 @@ test.describe('Feature 004: fft:data version 1 still opens', () => {
     await expect(dialog.getByRole('button', { name: 'Je ne viens plus' })).toBeVisible()
 
     const saved = await storedData(page)
-    expect(saved.version).toBe(2)
+    expect(saved.version).toBe(4)
     expect(saved.people.map((p) => p.updatedAt)).toEqual(seedData.people.map(() => EPOCH))
     expect(saved.attendance).toContainEqual({ festivalId: festivals.hellfest.id, personId: people.theo.id, updatedAt: EPOCH })
     expect(saved.attendance).toContainEqual({

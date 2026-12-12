@@ -83,42 +83,42 @@ covers the first load while the scenes get ready, up to about 5 s.
   the horizon (`animate-loader-sunrise`, `--dur-loader` 2.4 s, spring easing), three reflection
   strokes on the water, the Shrikhand label "Le festival se prépare…" and the sunset band at the
   bottom. Tokens only (`src/features/shell/PageLoader.tsx`, keyframes in `src/index.css`).
-- Lifecycle (`usePageLoader`): shown from the first render only at ≥ 768 px, motion allowed and
-  WebGL2 present. It fades out (`--dur-glow`) on the first scenes-ready signal
+- Lifecycle (`usePageLoader`): shown from the first render at every width (006 T129), motion
+  allowed and WebGL2 present. It fades out (`--dur-glow`) on the first scenes-ready signal
   (`src/features/shell/page-ready.ts`, latched by `SceneOverlay`), the first pointer down or key
-  press, or 5 s after navigation start; it disappears without fade when scenes are `unsupported`,
-  reduced motion turns on or the page narrows below 768 px.
+  press, or 5 s after navigation start; it disappears without fade when scenes are `unsupported`
+  or reduced motion turns on.
 - It never blocks: `pointer-events: none` from its first frame, so the calendar under it is already
   usable; the app root is `aria-busy` while it shows and the loader itself is a `role="status"`
   outside that root. The calendar and bars render underneath at the same time, so the SC-011 "load
   to first bar" measure is unchanged; a missed `@perf` budget is reported, not blocking.
 - Tests: `f3-robust` "festive page loader" (engine requests held on the paused clock, 5 s bound,
-  click through, no WebGL, never on phone or under reduced motion); capture `33-page-loader`
-  (desktop, animations paused at 1.1 s). Captures taken through `shoot()`/`shootDriven()` wait for
+  click through, no WebGL, never under reduced motion; both projects); capture `33-page-loader`
+  (desktop and phone, animations paused at 1.1 s). Captures taken through `shoot()`/`shootDriven()` wait for
   the loader to be gone.
 
 ## Scenes
 
-- Desktop only (≥ 768 px, `SCENES_QUERY`): one WebGL canvas behind the scroller draws, through
-  per-stage viewport and scissor, a small scene behind the day cells of each visible festival row.
-  Below 768 px the overlay root stays with `data-scene-state="off"` and the engine chunk is never
-  requested.
-- Three kinds, picked from the festival alone: `river` for camping festivals, `dancefloor` for
-  psytrance-style music, otherwise a roll seeded on the festival id among the three (`sceneKind`
-  in `src/domain/scene-spec.ts`); every row and the card stage of a festival share it.
-  Sky, crowd, props and rare gags are seeded from the festival id and row, so a scene looks the same
-  on every load. Characters wearing a person's colour are that festival's attendees; the others wear
-  scene outfits.
+- Every width (006 T129, FR-032): one WebGL canvas behind the scroller draws, through per-stage
+  viewport and scissor, a small scene behind the day cells of each visible festival row. On a phone
+  a one-day stage (about 53 px) shows the decor only; the cast goes to a segment of at least 90 px,
+  otherwise only to the card (R12). A tap acts as a click on a character.
+- Living scenes (feature 006): one character per friend who comes, in their exact colour, playing
+  together; a friend who joins walks in, one who leaves waves and walks off. The cast stands on one
+  segment of the festival (the one holding today, else the widest); the other rows show the decor
+  alone. Every festival shows Le cercle until the seven scenes are wired (US2). Decor is seeded
+  from the scene and the festival id, looks from the person id, so a scene looks the same on every
+  load.
 - Imagery stays respectful (FR-020): the mandala is an abstract string-art web, with no devotional
   figure, script or drug imagery.
 - `three` loads in a lazy `scene-engine` chunk after the first screen (SC-011). A frame-time
-  governor lowers detail (fewer characters, 20 fps, then still) when frames stay expensive; the loop
+  governor turns the scenes still when frames stay expensive (006: no fewer characters); the loop
   stops when no stage is visible or the tab is hidden; a lost context recovers on restore; no WebGL
   leaves the calendar unchanged (FR-024 to FR-026).
 - Scenes are decorative: `aria-hidden`, no pointer events, all information stays in the bars, dots
   and labels. Tests wait for `data-scenes-ready="true"` on the overlay root (FR-029).
-- On desktop the festival card opens with a 160 px `card-stage` that draws the festival's larger
-  scene with a second, short-lived engine; phone and no-WebGL keep the sunset gradient.
+- On desktop the festival card opens with a 160 px `card-stage` that draws the festival's living
+  stage with its whole cast through a second, warm engine; phone and no-WebGL keep the sunset gradient.
 
 Details: [Scene Overlay](050-scene-overlay.md); test hooks: [UI Contract](030-ui-contract.md).
 
@@ -133,7 +133,7 @@ Details: [Scene Overlay](050-scene-overlay.md); test hooks: [UI Contract](030-ui
 | `02-filled-calendar` | header, mandala, month label, wristband bars, scenes |
 | `07-festival-card` | panel surface and the card stage |
 | `24-scenes-june`, `25-scenes-crossing-week` | several stages, a festival crossing a week |
-| `26-scene-dancefloor`, `26b-scene-circus`, `26c-scene-river` | one stage of each kind |
+| `26-scene-dancefloor`, `26-scene-<key>` (seven keys, desktop) | one stage of each scene |
 | `33-page-loader` | the festive page loader, sun mid-rise (desktop only) |
 | `27-scenes-no-webgl` | the calendar without WebGL |
 | `30-toast-undo` | the dusk toast and the undo icon |

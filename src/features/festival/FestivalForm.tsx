@@ -6,6 +6,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { isSceneKey, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
 import { festivalFormSchema, type FestivalFormInput, type FestivalFormValues } from '@/domain/schema'
 import type { Festival, Person } from '@/domain/types'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
@@ -38,6 +39,8 @@ export function festivalToForm(festival: Festival): FestivalFormInput {
     eventUrl: festival.eventUrl ?? '',
     ticketUrl: festival.ticketUrl ?? '',
     notes: festival.notes,
+    // `updateFestival` rebuilds the record from these values: a scene left out here would be lost.
+    ...(festival.scene && { scene: festival.scene }),
   }
 }
 
@@ -105,6 +108,10 @@ export function FestivalForm({
     />
   )
 
+  // The first option names the scene FR-028 would pick from the fields as they stand (FR-027).
+  const [name, startDate, endDate, camping, musicStyle, notes] = form.watch(['name', 'startDate', 'endDate', 'camping', 'musicStyle', 'notes'])
+  const autoScene = pickScene({ name, startDate, endDate, camping, musicStyle, notes })
+
   return (
     <Form {...form}>
       <form noValidate onSubmit={form.handleSubmit((values) => onSubmit(values, attendees))} className="grid gap-4">
@@ -130,6 +137,32 @@ export function FestivalForm({
                 <Textarea rows={4} className="rounded-xl bg-card" {...field} />
               </FormControl>
               <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="scene"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Scène</FormLabel>
+              <FormControl>
+                <select
+                  name="scene"
+                  className={`${FIELD} w-full border border-input px-2.5 text-base md:text-sm`}
+                  value={field.value ?? ''}
+                  onChange={(e) => field.onChange(isSceneKey(e.target.value) ? e.target.value : undefined)}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                >
+                  <option value="">{`Automatique (${SCENE_NAMES[autoScene]})`}</option>
+                  {SCENE_KEYS.map((key) => (
+                    <option key={key} value={key}>
+                      {SCENE_NAMES[key]}
+                    </option>
+                  ))}
+                </select>
+              </FormControl>
             </FormItem>
           )}
         />

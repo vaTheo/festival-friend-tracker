@@ -106,7 +106,7 @@ describe('store.moveFestivalDates', () => {
   })
 
   test('read-only: refused, nothing saved', () => {
-    const raw = JSON.stringify({ ...data, version: 3 })
+    const raw = JSON.stringify({ ...data, version: 5 })
     const storage = new FakeStorage({ [DATA_KEY]: raw })
     const store = createAppStore(storage, now)
     expect(store.moveFestivalDates('f1', '2027-06-25', '2027-06-29')).toBe(false)

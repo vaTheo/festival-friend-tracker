@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { fnv1a, mulberry32, pick, range, shuffle } from '@/domain/seed'
 
-// Bars, scenes and gags derive from these streams (data-model.md "Seed"): any drift in the
+// Bars, scenes and clicks derive from these streams (data-model.md "Seed"): any drift in the
 // algorithms reshuffles every festival's look, so the outputs are pinned to known vectors.
 
 describe('fnv1a', () => {

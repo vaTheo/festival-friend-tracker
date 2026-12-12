@@ -262,6 +262,7 @@
 /* Scenes and the mandala are decoration: paper gets the calendar only. */
 @media print {
     [data-testid="scene-overlay"],
+    [data-testid="scene-name-layer"],
     [data-testid="header-mandala"],
     [data-testid="card-stage"],
     [data-testid="page-loader"] {

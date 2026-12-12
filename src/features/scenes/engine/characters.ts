@@ -10,18 +10,30 @@ import {
   MAGENTA,
   MANGO,
   MUTED,
-  SAND,
   SCENE_HAIR,
-  SCENE_OUTFITS,
   SCENE_PANTS,
   SCENE_SKIN,
-  SUN,
   SUN_GLOW,
   WHITE,
 } from '@/domain/golden-hour'
-import type { Accessory, CharacterSpec } from '@/domain/scene-spec'
-import { pick } from '@/domain/seed'
+import { outfitOfLook } from '@/domain/outfit'
+import type { CastMember } from '@/domain/scene-people'
+import { fnv1a, mulberry32, pick } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
+import { momentHand, poseMoment } from './dress'
+import { wear } from './outfits'
+import type { Character, CharacterOptions, DressState, Side } from './scenario'
+
+/** What a chibi wears: the shirt colour (null: topless, research R11); its item is added by `wear`. */
+interface ChibiLooks {
+  shirt: string | null
+}
+
+// World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; 003 T050 raised 1.35 → 1.55
+// (≈ 46 % of the free height): at 1.35 a dancer's pose did not read in a 65 px free height.
+export const CHARACTER_SCALE = 1.55
+/** Feet (about -0.03) to top of head (0.87) in chibi local units. */
+export const CHIBI_HEIGHT = 0.9
 
 /** Three toon steps (dark, mid, lit), nearest-filtered so the bands stay hard. */
 const gradientMap = (() => {
@@ -168,7 +180,6 @@ export const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
   circle: new THREE.CircleGeometry(1, 20),
   torus: new THREE.TorusGeometry(1, 0.16, 8, 24),
-  bandana: new THREE.TorusGeometry(0.2, 0.035, 6, 18),
   cone: new THREE.ConeGeometry(1, 1, 12),
   dome: new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
 }
@@ -196,7 +207,6 @@ const shadowMat = new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, 
 const inkMat = new THREE.MeshBasicMaterial({ color: INK })
 // The mock-up's pink cheeks (no palette constant): coral at a lower opacity reads the same over skin.
 const blushMat = new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.6 })
-const CROWN_FLOWERS = [SUN, CORAL, MAGENTA, WHITE, SUN_GLOW] as const
 
 export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const result = new THREE.Mesh(geometry, material)
@@ -218,7 +228,7 @@ export function stretch(target: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, 
 }
 
 export interface Chibi {
-  /** Named `character`; tests and the activity ports find characters by that name. */
+  /** Named `character`; tests and the batching find characters by that name. */
   root: THREE.Group
   body: THREE.Group
   head: THREE.Group
@@ -227,54 +237,16 @@ export interface Chibi {
   legL: THREE.Group
   legR: THREE.Group
   shadow: THREE.Mesh
-  /** Every mesh drawn with `toon(spec.outfit)` (torso, both sleeves): an attendance change recolours them in place. */
-  outfit: THREE.Mesh[]
-  /** Idle bounce for now; the activity ports (T050–T052) replace it per activity. */
-  update(time: number): void
-}
-
-function addAccessory(head: THREE.Group, body: THREE.Group, accessory: Accessory, rng: Rng) {
-  if (accessory === 'crown') {
-    const ring = mesh(G.bandana, toon(SCENE_OUTFITS[3]), 0, 0.13, 0)
-    ring.rotation.x = Math.PI / 2 - 0.25
-    ring.scale.setScalar(0.82)
-    head.add(ring)
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2
-      head.add(mesh(G.ball, toon(pick(rng, CROWN_FLOWERS)), Math.cos(a) * 0.165, 0.14, Math.sin(a) * 0.165 - 0.02))
-    }
-  } else if (accessory === 'bandana') {
-    const band = mesh(G.bandana, toon(pick(rng, SCENE_OUTFITS)), 0, 0.07, 0)
-    band.rotation.x = Math.PI / 2 - 0.2
-    head.add(band)
-  } else if (accessory === 'hat') {
-    const brim = mesh(G.cyl, toon(INK), 0, 0.17, 0)
-    brim.scale.set(0.26, 0.02, 0.26)
-    const crown = mesh(G.cyl, toon(INK), 0, 0.3, 0)
-    crown.scale.set(0.15, 0.26, 0.15)
-    const band = mesh(G.cyl, toon(CORAL), 0, 0.22, 0)
-    band.scale.set(0.155, 0.05, 0.155)
-    head.add(brim, crown, band)
-  } else if (accessory === 'fringe') {
-    const color = pick(rng, SCENE_OUTFITS)
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11 - 0.5) * Math.PI * 1.1
-      const strand = mesh(G.cyl, toon(i % 2 ? color : SAND), Math.sin(a) * 0.125, 0, Math.cos(a) * 0.11)
-      strand.scale.set(0.012, 0.1, 0.012)
-      body.add(strand)
-    }
-  }
 }
 
 /** Sleeve in the shirt colour and a skin hand, pivoting at the shoulder. */
-function arm(body: THREE.Group, side: number, outfit: string, skin: string): { pivot: THREE.Group; sleeve: THREE.Mesh } {
+function arm(body: THREE.Group, side: number, shirt: string, skin: string): THREE.Group {
   const pivot = new THREE.Group()
   pivot.position.set(side * 0.15, 0.25, 0)
-  const sleeve = mesh(G.limb, toon(outfit), 0, -0.1, 0)
-  pivot.add(sleeve, mesh(G.hand, toon(skin), 0, -0.2, 0))
+  pivot.add(mesh(G.limb, toon(shirt), 0, -0.1, 0), mesh(G.hand, toon(skin), 0, -0.2, 0))
   pivot.rotation.z = side * 0.15
   body.add(pivot)
-  return { pivot, sleeve }
+  return pivot
 }
 
 function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
@@ -286,20 +258,20 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 }
 
 /**
- * The shirt is strictly `spec.outfit` (an attendee's exact colour, FR-019); skin, hair, pants and
- * accessory colours come from `rng`, the scene's seeded stream, in a fixed draw order.
+ * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
+ * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order.
  */
-export function chibi(spec: CharacterSpec, rng: Rng): Chibi {
+export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const skin = pick(rng, SCENE_SKIN)
   const hair = pick(rng, SCENE_HAIR)
   const pants = pick(rng, SCENE_PANTS)
+  const shirt = looks.shirt ?? skin
   const root = new THREE.Group()
   root.name = 'character'
-  root.userData.activity = spec.activity
   const body = new THREE.Group()
   body.position.y = 0.2
   root.add(body)
-  const torso = mesh(G.torso, toon(spec.outfit), 0, 0.15, 0)
+  const torso = mesh(G.torso, toon(shirt), 0, 0.15, 0)
   torso.scale.set(1, 1, 0.85)
   body.add(torso)
 
@@ -311,12 +283,9 @@ export function chibi(spec: CharacterSpec, rng: Rng): Chibi {
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
   head.add(new THREE.Mesh(FACE_INK, inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
-  addAccessory(head, body, spec.accessory, rng)
 
-  const left = arm(body, -1, spec.outfit, skin)
-  const right = arm(body, 1, spec.outfit, skin)
-  const armL = left.pivot
-  const armR = right.pivot
+  const armL = arm(body, -1, shirt, skin)
+  const armR = arm(body, 1, shirt, skin)
   const legL = leg(root, -1, pants)
   const legR = leg(root, 1, pants)
   const shadow = mesh(G.circle, shadowMat, 0, 0.004, 0)
@@ -324,29 +293,7 @@ export function chibi(spec: CharacterSpec, rng: Rng): Chibi {
   shadow.scale.set(0.24, 0.16, 1)
   root.add(shadow)
 
-  if (spec.activity === 'dj') {
-    // Headphones mark the dj; the booth around it is T050's `A_dj` port.
-    const dj = new THREE.Group()
-    dj.name = 'dj'
-    const phones = mesh(G.torus, toon(INK), 0, 0.08, 0)
-    phones.scale.set(0.215, 0.215, 0.5)
-    dj.add(phones)
-    for (const side of [-1, 1]) dj.add(mesh(G.ball, toon(CORAL), side * 0.21, 0, 0))
-    head.add(dj)
-    shadow.visible = false
-  }
-
-  const update = (time: number) => {
-    const beat = time * 2.4 * spec.speed + spec.phase
-    const s = Math.abs(Math.sin(beat))
-    root.position.y = s * 0.05
-    body.scale.set(1 + (1 - s) * 0.04, 1 - (1 - s) * 0.04, 1)
-    armL.rotation.z = -0.15 - Math.sin(beat) * 0.12
-    armR.rotation.z = 0.15 - Math.sin(beat) * 0.12
-    head.rotation.z = Math.sin(beat * 0.5) * 0.06
-    shadow.scale.set(0.24 - s * 0.03, 0.16 - s * 0.02, 1)
-  }
-  return { root, body, head, armL, armR, legL, legR, shadow, outfit: [torso, left.sleeve, right.sleeve], update }
+  return { root, body, head, armL, armR, legL, legR, shadow }
 }
 
 /** Warm hemisphere and a low orange key light from the front left, as in the mock-up. */
@@ -354,4 +301,230 @@ export function sceneLights(): THREE.Object3D[] {
   const key = new THREE.DirectionalLight(SUN_GLOW, 2.2)
   key.position.set(-2, 4, 6)
   return [new THREE.HemisphereLight(MUTED, MAGENTA, 1.45), key]
+}
+
+const ARM_REST = 0.15
+const HEAD_TURN = 1.1
+
+function armOf(c: Chibi, side: Side): THREE.Group {
+  return side === 'L' ? c.armL : c.armR
+}
+
+/** Outward z sign per arm: + raises the right arm, - the left one. */
+function outward(side: Side): number {
+  return side === 'L' ? -1 : 1
+}
+
+function wrapAngle(a: number): number {
+  return Math.atan2(Math.sin(a), Math.cos(a))
+}
+
+/**
+ * A scene character for `person` (006, spike shared/character.ts): world-unit root, named parts,
+ * absolute pose helpers. Looks are seeded by person id only, so a friend looks the same in every
+ * scene and two friends in one shirt colour still differ (R4); shirt and item come from the outfit.
+ * `glow`: the stage is in the "after" ambiance, glowing items are drawn unlit (007 FR-010).
+ */
+export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}, glow = false): Character {
+  // No outfit = plain (007 FR-012): the look key alone dresses a character, nothing is seeded.
+  const outfit = options.outfit ?? outfitOfLook(person.look, person.colour)
+  const c = chibi({ shirt: outfit.shirt }, mulberry32(fnv1a(`person:${person.personId}:looks`)))
+  const S = CHARACTER_SCALE
+  c.root.scale.setScalar(S)
+  // Yaw outermost, so lieDown/lean pitch happens in the character's own frame whatever it faces.
+  c.root.rotation.order = 'YXZ'
+  if (options.leaver) c.root.userData.leaver = true
+  const grips = { L: new THREE.Group(), R: new THREE.Group() }
+  grips.L.name = 'grip-L'
+  grips.R.name = 'grip-R'
+  grips.L.position.set(0, -0.2, 0)
+  grips.R.position.set(0, -0.2, 0)
+  c.armL.add(grips.L)
+  c.armR.add(grips.R)
+  const worn = wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, outfit.item, glow)
+  const dressing: DressState = { L: false, R: false, plant: false, moment: null, momentHand: null }
+
+  const self: Character = {
+    id: person.personId,
+    index,
+    colour: person.colour,
+    root: c.root,
+    body: c.body,
+    head: c.head,
+    armL: c.armL,
+    armR: c.armR,
+    legL: c.legL,
+    legR: c.legR,
+    shadow: c.shadow,
+    wear: worn,
+    dressing,
+    rest() {
+      c.root.position.y = 0
+      c.root.rotation.x = 0
+      c.root.rotation.z = 0
+      c.root.visible = true
+      c.body.position.set(0, 0.2, 0)
+      c.body.rotation.set(0, 0, 0)
+      c.body.scale.set(1, 1, 1)
+      c.head.position.set(0, 0.47, 0)
+      c.head.rotation.set(0, 0, 0)
+      c.armL.rotation.set(0, 0, -ARM_REST)
+      c.armR.rotation.set(0, 0, ARM_REST)
+      c.legL.rotation.set(0, 0, 0)
+      c.legR.rotation.set(0, 0, 0)
+      c.shadow.position.set(0, 0.004, 0)
+      c.shadow.scale.set(0.24, 0.16, 1)
+      c.shadow.visible = true
+      dressing.L = false
+      dressing.R = false
+      dressing.plant = false
+      dressing.moment = null
+      dressing.momentHand = null
+      return self
+    },
+    place(x, z) {
+      c.root.position.x = x
+      c.root.position.z = z
+      return self
+    },
+    face(angle) {
+      c.root.rotation.y = angle
+      return self
+    },
+    faceTowards(x, z, towardCamera = 0) {
+      // Blend towards 0 (the camera): a pure profile hides the far arm behind the big head.
+      c.root.rotation.y = Math.atan2(x - c.root.position.x, z - c.root.position.z) * (1 - towardCamera)
+      return self
+    },
+    faceCharacter(other, towardCamera = 0) {
+      return self.faceTowards(other.root.position.x, other.root.position.z, towardCamera)
+    },
+    lookAt(x, z) {
+      const want = Math.atan2(x - c.root.position.x, z - c.root.position.z)
+      c.head.rotation.y = THREE.MathUtils.clamp(wrapAngle(want - c.root.rotation.y), -HEAD_TURN, HEAD_TURN)
+      return self
+    },
+    walk(phase, amount = 1) {
+      const s = Math.sin(phase)
+      c.legL.rotation.x = s * 0.7 * amount
+      c.legR.rotation.x = -s * 0.7 * amount
+      c.armL.rotation.x = -s * 0.6 * amount
+      c.armR.rotation.x = s * 0.6 * amount
+      c.root.position.y += Math.abs(Math.cos(phase)) * 0.035 * amount * S
+      return self
+    },
+    bounce(time, speed = 1, amount = 1) {
+      const beat = time * 2.4 * speed
+      const s = Math.abs(Math.sin(beat))
+      c.root.position.y += s * 0.05 * amount * S
+      c.body.scale.set(1 + (1 - s) * 0.04 * amount, 1 - (1 - s) * 0.04 * amount, 1)
+      c.armL.rotation.z -= Math.sin(beat) * 0.12 * amount
+      c.armR.rotation.z -= Math.sin(beat) * 0.12 * amount
+      c.head.rotation.z += Math.sin(beat * 0.5) * 0.06 * amount
+      return self
+    },
+    stomp(time, speed = 1) {
+      const s = Math.sin(time * 2.4 * speed * Math.PI)
+      const hit = Math.abs(s)
+      c.legL.rotation.x = -Math.max(0, s) * 0.9
+      c.legR.rotation.x = -Math.max(0, -s) * 0.9
+      c.root.position.y += hit * 0.04 * S
+      c.body.rotation.x = 0.15
+      c.armL.rotation.x = -0.7 - hit * 0.3
+      c.armR.rotation.x = -0.7 - hit * 0.3
+      c.head.rotation.x = 0.1 + hit * 0.08
+      return self
+    },
+    armsUp(amount = 1, side = 'both') {
+      const lift = amount * 2.75
+      if (side !== 'R') c.armL.rotation.z = -ARM_REST - lift
+      if (side !== 'L') c.armR.rotation.z = ARM_REST + lift
+      return self
+    },
+    wave(time, side = 'R') {
+      self.armsUp(0.9, side)
+      armOf(c, side).rotation.z += Math.sin(time * 12) * 0.3 * outward(side)
+      return self
+    },
+    clap(time, speed = 1) {
+      const closed = 0.5 + 0.5 * Math.cos(time * Math.PI * 4 * speed)
+      c.armL.rotation.x = -1.25
+      c.armR.rotation.x = -1.25
+      c.armL.rotation.z = -ARM_REST + 0.85 * closed
+      c.armR.rotation.z = ARM_REST - 0.85 * closed
+      return self.busyHands()
+    },
+    reach(side, amount = 1) {
+      armOf(c, side).rotation.x = (-Math.PI / 2) * amount
+      armOf(c, side).rotation.z = outward(side) * 0.05
+      return self.busyHands(side)
+    },
+    armsOut(amount = 1) {
+      const a = ARM_REST + amount * (Math.PI / 2 - ARM_REST)
+      c.armL.rotation.z = -a
+      c.armR.rotation.z = a
+      return self
+    },
+    sit() {
+      c.legL.rotation.x = -Math.PI / 2
+      c.legR.rotation.x = -Math.PI / 2
+      c.root.position.y -= 0.15 * S
+      c.shadow.position.y += 0.15
+      return self
+    },
+    lieDown() {
+      c.root.rotation.x = -Math.PI / 2
+      c.root.position.y += 0.13 * S
+      c.shadow.visible = false
+      return self
+    },
+    hop(u, height = 0.5) {
+      const k = THREE.MathUtils.clamp(u, 0, 1)
+      const lift = 4 * k * (1 - k) * height
+      c.root.position.y += lift
+      const ground = k < 0.12 ? 1 - k / 0.12 : k > 0.88 ? (k - 0.88) / 0.12 : 0
+      self.squash(ground * 0.12 - (1 - ground) * 0.06)
+      self.armsUp(0.55 * Math.sin(Math.PI * k))
+      c.shadow.scale.multiplyScalar(1 - 0.5 * Math.sin(Math.PI * k))
+      c.shadow.position.y -= lift / S
+      return self
+    },
+    lean(angle) {
+      c.body.rotation.x = angle
+      return self
+    },
+    tilt(angle) {
+      c.head.rotation.z = angle
+      return self
+    },
+    squash(amount) {
+      c.body.scale.set(1 + amount * 0.5, 1 - amount, 1 + amount * 0.5)
+      return self
+    },
+    hold(object, side = 'R') {
+      grips[side].add(object)
+      return object
+    },
+    handWorld(side, target) {
+      return grips[side].getWorldPosition(target)
+    },
+    headWorld(target) {
+      return c.head.getWorldPosition(target)
+    },
+    busyHands(side = 'both', options = {}) {
+      if (side !== 'R') dressing.L = true
+      if (side !== 'L') dressing.R = true
+      if (options.plant) dressing.plant = true
+      return self
+    },
+    itemMoment(kind, time) {
+      const hand = worn ? momentHand(self, worn, kind) : null
+      if (!hand) return false
+      dressing.moment = kind
+      dressing.momentHand = hand
+      poseMoment(self, kind, hand, time)
+      return true
+    },
+  }
+  return self.rest()
 }

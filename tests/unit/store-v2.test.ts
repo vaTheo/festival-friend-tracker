@@ -72,22 +72,22 @@ const stored = (storage: FakeStorage): AppData => JSON.parse(storage.getItem(DAT
 describe('fft:data version 2', () => {
   // Given no stored document
   // When the store opens
-  // Then it holds the empty version 2 document
-  test('an empty store is version 2', () => {
+  // Then it holds the empty current document (version 4 since feature 007)
+  test('an empty store is version 4', () => {
     const store = createAppStore(new FakeStorage(), now)
-    expect(store.getState().data).toEqual({ version: 2, festivals: [], people: [], attendance: [] })
+    expect(store.getState().data).toEqual({ version: 4, festivals: [], people: [], attendance: [] })
   })
 
   // Given a valid version 1 document
   // When the store opens
-  // Then it reads as version 2 with the epoch stamp on every person and row, and storage is untouched
-  test('a version 1 document loads as version 2 with epoch stamps, not rewritten on load', () => {
+  // Then it reads as the current version with the epoch stamp on every person and row, and storage is untouched
+  test('a version 1 document loads as version 4 with epoch stamps, not rewritten on load', () => {
     const { storage, store } = storeWith(v1)
     const raw = storage.getItem(DATA_KEY)
     const { data, error, readOnly } = store.getState()
     expect(error).toBeNull()
     expect(readOnly).toBe(false)
-    expect(data.version).toBe(2)
+    expect(data.version).toBe(4)
     expect(data.people.map((p) => p.updatedAt)).toEqual([EPOCH, EPOCH])
     expect(data.attendance).toEqual([{ festivalId: 'f1', personId: 'p1', updatedAt: EPOCH }])
     expect(data.festivals).toEqual(v1.festivals)
@@ -97,12 +97,12 @@ describe('fft:data version 2', () => {
 
   // Given a version 1 document
   // When the next action saves ("Je viens" on another festival)
-  // Then the stored document is version 2, migrated rows keep the epoch, the new pair gets now
-  test('a version 1 document is saved as version 2 by the next action', () => {
+  // Then the stored document is the current version, migrated rows keep the epoch, the new pair gets now
+  test('a version 1 document is saved as version 4 by the next action', () => {
     const { storage, store } = storeWith(v1)
     expect(store.toggleAttendance('f2')).toBe(true)
     const saved = stored(storage)
-    expect(saved.version).toBe(2)
+    expect(saved.version).toBe(4)
     expect(saved.people.map((p) => p.updatedAt)).toEqual([EPOCH, EPOCH])
     expect(saved.attendance).toEqual([
       { festivalId: 'f1', personId: 'p1', updatedAt: EPOCH },
@@ -144,11 +144,11 @@ describe('fft:data version 2', () => {
     expect(stored(storage).festivals).toHaveLength(1)
   })
 
-  // Given a version 3 document
+  // Given a version 5 document (newer than this app, feature 007)
   // When the store opens and an action runs
   // Then it is read-only with the newer-version message and storage is never written
-  test('a version 3 document is read-only', () => {
-    const doc = { ...v2, version: 3 }
+  test('a version 5 document is read-only', () => {
+    const doc = { ...v2, version: 5 }
     const { storage, store } = storeWith(doc)
     expect(store.getState().readOnly).toBe(true)
     expect(store.getState().error).toBe(storageMessages.newerVersion)
@@ -209,5 +209,77 @@ describe('fft:data version 2', () => {
     expect(stored(storage).festivals.find((f) => f.id === 'f1')).toMatchObject({ createdAt: OLD, updatedAt: NOW })
     expect(store.moveFestivalDates('f2', '2027-08-01', '2027-08-02')).toBe(true)
     expect(stored(storage).festivals.find((f) => f.id === 'f2')?.updatedAt).toBe(NOW)
+  })
+})
+
+// Feature 006 (R14, contracts/storage.md): version 3 adds the optional `Festival.scene`; a version 2
+// document has no scene anywhere (all Automatique) and is read as is, written as the current version
+// (4 since feature 007) on the next save.
+describe('fft:data version 3', () => {
+  // Given a valid version 2 document
+  // When the store opens
+  // Then it reads as version 4, every festival unchanged and without scene, and storage is untouched
+  test('a version 2 document loads as version 4, not rewritten on load', () => {
+    const { storage, store } = storeWith(v2)
+    const raw = storage.getItem(DATA_KEY)
+    const { data, error, readOnly } = store.getState()
+    expect(error).toBeNull()
+    expect(readOnly).toBe(false)
+    expect(data).toEqual({ ...v2, version: 4 })
+    expect(data.festivals.every((f) => !('scene' in f))).toBe(true)
+    expect(storage.getItem(DATA_KEY)).toBe(raw)
+    expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
+  })
+
+  // Given a version 2 document
+  // When the next action saves
+  // Then the stored document is version 4 and the untouched festivals are kept as they were
+  test('a version 2 document is saved as version 4 by the next action', () => {
+    const { storage, store } = storeWith(v2)
+    expect(store.toggleAttendance('f2')).toBe(true)
+    const saved = stored(storage)
+    expect(saved.version).toBe(4)
+    expect(saved.festivals).toEqual(v2.festivals)
+  })
+
+  // Given a version 3 document with a scene on one festival and an unknown scene on another
+  // When the store opens and an action saves
+  // Then the known scene is kept, the unknown one reads as absent, nothing is backed up
+  test('scene kept, unknown scene read as absent, no backup', () => {
+    const doc = { ...v2, version: 3, festivals: [{ ...festival('f1'), scene: 'swim' }, { ...festival('f2'), scene: 'volcano' }] }
+    const { storage, store } = storeWith(doc)
+    expect(store.getState().error).toBeNull()
+    expect(store.getState().readOnly).toBe(false)
+    expect(store.getState().data.festivals).toEqual([{ ...festival('f1'), scene: 'swim' }, festival('f2')])
+    expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
+    expect(store.toggleAttendance('f2')).toBe(true)
+    expect(stored(storage).festivals).toEqual([{ ...festival('f1'), scene: 'swim' }, festival('f2')])
+  })
+
+  // Given a festival with a scene
+  // When its dates move or an edit carries the scene
+  // Then the scene is kept; an edit with `scene: undefined` (Automatique) saves no scene key
+  test('festival writers keep a scene and never store an explicit undefined', () => {
+    const doc = { ...v2, version: 3, festivals: [{ ...festival('f1'), scene: 'camp' }, festival('f2')] }
+    const { storage, store } = storeWith(doc)
+    expect(store.moveFestivalDates('f1', '2027-08-01', '2027-08-02')).toBe(true)
+    expect(stored(storage).festivals[0].scene).toBe('camp')
+    expect(store.updateFestival('f2', { ...values, scene: 'parade' })).toBe(true)
+    expect(stored(storage).festivals[1].scene).toBe('parade')
+    expect(store.updateFestival('f2', { ...values, scene: undefined })).toBe(true)
+    expect(store.getState().data.festivals[1]).not.toHaveProperty('scene')
+    const id = store.addFestival({ ...values, scene: undefined })!
+    expect(store.getState().data.festivals.find((f) => f.id === id)).not.toHaveProperty('scene')
+  })
+
+  // Given a festival saved as Automatique through a writer that passed `scene: undefined`
+  // When the store reloads what it wrote
+  // Then the festival keeps its object (sameRecord sees the same keys) and nothing is queued again
+  test('an Automatique save keeps structural sharing on reload', () => {
+    const { store } = storeWith(v2)
+    const id = store.addFestival({ ...values, scene: undefined })!
+    const before = store.getState().data.festivals.find((f) => f.id === id)
+    store.reload()
+    expect(store.getState().data.festivals.find((f) => f.id === id)).toBe(before)
   })
 })

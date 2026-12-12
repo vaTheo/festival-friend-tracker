@@ -15,6 +15,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
+  // One artifact folder per port: two runs in one worktree otherwise wipe each other's traces
+  // (ENOENT on .playwright-artifacts) and a --grep run no longer clears test-results/screenshots/.
+  outputDir: `test-results/pw-${port}`,
   use: {
     baseURL,
     locale: 'fr-FR',

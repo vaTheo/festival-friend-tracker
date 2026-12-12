@@ -1,0 +1,500 @@
+// Shared "before" and "after" acts (006 T123, FR-024, scenes.md "The scene follows the calendar"),
+// built instead of a scene's own acts outside the festival's dates, in its decor through its spot list
+// (`Scenario.ambianceSpots`). Before: the friends walk in with backpacks, drop them, pitch small
+// tents in pairs, wave, then sit and chat; at the loop's end they strike camp and walk off, to arrive
+// again. After: they sleep in a pile with floating "z". Every pose is a pure function of (time, cast,
+// change, clicks, bounds) like the scenes' (FR-014); a cast change moves everyone to the new layout.
+import * as THREE from 'three'
+import { SAND } from '@/domain/golden-hour'
+import { bump, clamp, easeInOut, lerp, lerpAngle, seg, wrap, yawTo, type Spot, type TimedClick } from '@/domain/motion'
+import type { PeopleChange } from '@/domain/scene-people'
+import { pick, type Rng } from '@/domain/seed'
+import { handProp } from './hand-props'
+import { EXIT_MARGIN, goodbye, STRIDE } from './kit'
+import { mark } from './marks'
+import { camSide, type AmbianceSpots, type Bounds, type Character, type ScenarioContext, type Stage } from './scenario'
+import { domeTent, QUIET_CLOTH } from './scenery'
+
+/** Seconds of one "before" loop: arrive, pitch, wave, chat, strike camp, walk off. */
+export const BEFORE_LOOP = 30
+/** Loop seconds when every camper stands or sits at its spot by a pitched tent. */
+export const SETTLED = { from: 9, to: 23 } as const
+/** Seconds a backpack topple lasts (click before the festival). */
+export const TOPPLE_S = 2.4
+/** Seconds a sleeper takes to sit up, yawn and flop back (click after the festival). */
+export const YAWN_S = 2.6
+/** Acts that use one hand (007 FR-011): the hand item moves to the other (scenes.md lists them). */
+export const ONE_HAND_ACTS = ['hammer'] as const
+
+// The "before" loop (seconds): arrivals spread over STAGGER_S, walks clamped to WALK_MIN..WALK_MAX.
+const STAGGER_S = 1.6
+const WALK_V = 2.4
+const WALK_MIN = 1.2
+const WALK_MAX = 3.4
+const DROP_S = 0.6
+const PITCH_S = 2.6
+const WAVE_S = 2.2
+const STRIKE_AT = 23.5
+const STRIKE_S = 1
+const PICKUP_S = 0.6
+const LEAVE_STAGGER_S = 0.8
+/** A cast change: stayers move to the new layout, newcomers walk in then settle, leavers get up first. */
+const MOVE_S = 1.2
+const JOIN_S = 3.2
+const SETTLE_S = 0.6
+const GET_UP_S = 0.5
+// Tents (scale of the scenery dome tent) and campers: two per tent, one at each side.
+const TENT_SCALE = 0.95
+const TENT_GAP = 1.7
+const PAIR_DX = 0.55
+const PERSON_DZ = 0.2
+// The pile: rows ROW_Z apart in depth, layers LAYER_Y apart in height, at most MAX_ROWS rows.
+const ROW_Z = 0.3
+const LAYER_Y = 0.24
+const MAX_ROWS = 5
+/** Hip height of a chibi in its own units: a sleeper sits up around it. */
+const HIP = 0.2
+const Z_MARKS = 3
+const Z_PERIOD = 2.4
+
+type Ground = AmbianceSpots['ground']
+
+/** A sleeper's place in the pile: body middle (x, z), layer from the ground, head side (-1 left). */
+interface PileSlot extends Spot {
+  layer: number
+  dir: -1 | 1
+}
+
+/** Tent spots on `ground`, two campers each: up to three staggered rows, at most TENT_GAP apart. */
+export function tentSpots(ground: Ground, count: number): Spot[] {
+  const lo = Math.min(ground.x0 + PAIR_DX, (ground.x0 + ground.x1) / 2)
+  const span = Math.max(0, ground.x1 - PAIR_DX - lo)
+  const depth = ground.front - ground.back - PERSON_DZ
+  const fit = Math.floor(span / TENT_GAP) + 1
+  const rows = Math.max(1, Math.min(depth >= 0.8 ? 3 : depth >= 0.35 ? 2 : 1, Math.ceil(count / fit)))
+  const back = ground.back
+  const front = Math.max(back, ground.front - PERSON_DZ)
+  return Array.from({ length: count }, (_, k) => {
+    const row = k % rows
+    const inRow = Math.ceil((count - row) / rows)
+    const j = Math.floor(k / rows)
+    const gap = inRow > 1 ? Math.min(TENT_GAP, span / (inRow - 1 + (rows > 1 ? 0.5 : 0))) : 0
+    const stagger = rows > 1 && row % 2 === 1 ? gap / 2 : 0
+    const width = (inRow - 1) * gap + (rows > 1 ? gap / 2 : 0)
+    const x = lo + (span - width) / 2 + j * gap + stagger
+    return { x, z: rows > 1 ? lerp(back, front, row / (rows - 1)) : (back + front) / 2 }
+  })
+}
+
+/** The sleep pile of `n` around `pile`: a heap of rows and layers, bodies of `body` length kept on `ground`. */
+export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4): PileSlot[] {
+  let rows = 1
+  while ((rows * (rows + 1)) / 2 < n && rows < MAX_ROWS) rows++
+  const cols = Math.max(1, Math.ceil(n / ((rows * (rows + 1)) / 2)))
+  const width = ground.x1 - ground.x0
+  const gap = cols > 1 ? Math.max(0, Math.min(body * 0.85, (width - body) / (cols - 1))) : 0
+  const rowZ = rows > 1 ? Math.min(ROW_Z, (ground.front - ground.back) / (rows - 1)) : 0
+  const half = ((cols - 1) * gap + body) / 2
+  const cx = half * 2 <= width ? clamp(pile.x, ground.x0 + half, ground.x1 - half) : (ground.x0 + ground.x1) / 2
+  const cz = clamp(pile.z, ground.back + ((rows - 1) * rowZ) / 2, ground.front - ((rows - 1) * rowZ) / 2)
+  const slots: PileSlot[] = []
+  for (let layer = 0; layer < rows && slots.length < n; layer++) {
+    const inLayer = rows - layer
+    const order = Array.from({ length: inLayer }, (_, r) => r).sort((a, b) => Math.abs(a - (inLayer - 1) / 2) - Math.abs(b - (inLayer - 1) / 2) || a - b)
+    for (let c = 0; c < cols; c++) {
+      for (const r of order) {
+        // Upper layers lie a little aside: a heap, not a stack.
+        const aside = cx + (c - (cols - 1) / 2) * gap + (layer % 2 === 1 ? 0.15 : 0)
+        const x = width >= body ? clamp(aside, ground.x0 + body / 2, ground.x1 - body / 2) : aside
+        slots.push({ x, z: cz + (r - (inLayer - 1) / 2) * rowZ, layer, dir: (r + layer + c) % 2 === 0 ? -1 : 1 })
+      }
+    }
+  }
+  return slots.slice(0, n)
+}
+
+/** Everything a pose sets; numbers blend across a cast change, flags come from the newer pose. */
+interface Pose {
+  x: number
+  z: number
+  /** Lift above the ground (a pile layer, a hop). */
+  y: number
+  yaw: number
+  visible: boolean
+  stride: number
+  walk: number
+  sit: number
+  lie: number
+  crouch: number
+  bow: number
+  hammer: number
+  wave: number
+  chat: number
+  /** Backpack on the back / on the ground by the camper's spot. */
+  worn: boolean
+  dropped: boolean
+}
+
+const STILL: Pose = { x: 0, z: 0, y: 0, yaw: 0, visible: true, stride: 0, walk: 0, sit: 0, lie: 0, crouch: 0, bow: 0, hammer: 0, wave: 0, chat: 0, worn: false, dropped: false }
+const NUMBERS = ['x', 'z', 'y', 'sit', 'lie', 'crouch', 'bow', 'hammer', 'wave', 'chat'] as const
+
+function blend(a: Pose, b: Pose, k: number): Pose {
+  const out = { ...b, yaw: lerpAngle(a.yaw, b.yaw, k) }
+  for (const key of NUMBERS) out[key] = lerp(a[key], b[key], k)
+  return out
+}
+
+/** A walk from `from` to `to` at progress k, facing the way (blended towards the camera). */
+function walking(from: Spot, to: Spot, k: number, base: Partial<Pose> = {}): Pose {
+  const d = Math.hypot(to.x - from.x, to.z - from.z)
+  return { ...STILL, ...base, x: lerp(from.x, to.x, k), z: lerp(from.z, to.z, k), yaw: yawTo(from, to, 0.25), stride: k * d * STRIDE, walk: 1 }
+}
+
+/** One camper of the "before" act in one layout. */
+interface Camper {
+  spot: Spot
+  tent: Spot
+  /** Side of its tent it stands on: its pack lies further out. */
+  side: -1 | 1
+  partner: Spot | null
+  enter: Spot
+  exit: Spot
+  arriveAt: number
+  walkIn: number
+  leaveAt: number
+  walkOut: number
+  /** When its tent starts going up (the first of the pair to drop its pack). */
+  tentAt: number
+}
+
+interface Camp {
+  campers: Map<string, Camper>
+  tents: { spot: Spot; at: number }[]
+}
+
+const walkTime = (a: Spot, b: Spot, v: number) => clamp(Math.hypot(b.x - a.x, b.z - a.z) / v, WALK_MIN, WALK_MAX)
+
+function camp(ids: readonly string[], ground: Ground, b: Bounds, from: -1 | 1, rng: (label: string) => Rng): Camp {
+  const spots = tentSpots(ground, Math.ceil(ids.length / 2))
+  const campers = new Map<string, Camper>()
+  ids.forEach((id, i) => {
+    const tent = spots[Math.floor(i / 2)]
+    const side = i % 2 === 0 ? -1 : 1
+    const spot = { x: clamp(tent.x + side * PAIR_DX, ground.x0, ground.x1), z: tent.z + PERSON_DZ }
+    const mate = i % 2 === 0 ? i + 1 : i - 1
+    const enter = { x: from * (b.width / 2 + EXIT_MARGIN), z: spot.z }
+    const exit = { x: -from * (b.width / 2 + EXIT_MARGIN), z: spot.z }
+    const arriveAt = STAGGER_S * rng(`arrive:${id}`)()
+    const walkIn = walkTime(enter, spot, WALK_V)
+    campers.set(id, {
+      spot,
+      tent,
+      side,
+      partner: mate < ids.length ? { x: tent.x - side * PAIR_DX, z: spot.z } : null,
+      enter,
+      exit,
+      arriveAt,
+      walkIn,
+      leaveAt: STRIKE_AT + STRIKE_S + PICKUP_S + LEAVE_STAGGER_S * rng(`leave:${id}`)(),
+      walkOut: walkTime(spot, exit, WALK_V),
+      tentAt: arriveAt + walkIn + DROP_S,
+    })
+  })
+  const tents = spots.map((spot, k) => ({ spot, at: Math.min(...ids.slice(2 * k, 2 * k + 2).map((id) => campers.get(id)?.tentAt ?? Infinity)) }))
+  for (const [id, c] of campers) c.tentAt = tents[Math.floor(ids.indexOf(id) / 2)].at
+  return { campers, tents }
+}
+
+/** Height of a tent pitched at `at` (0: packed away), at loop time u. */
+function tentHeight(u: number, at: number): number {
+  if (u < at || u >= STRIKE_AT + STRIKE_S) return 0
+  if (u >= STRIKE_AT) return 0.1 + 0.9 * (1 - easeInOut(seg(STRIKE_AT, STRIKE_AT + STRIKE_S, u)))
+  const k = seg(at, at + PITCH_S, u)
+  // Poles go in with a wobble: a little overshoot before it stands.
+  return 0.1 + 0.9 * (easeInOut(k) + 0.15 * Math.sin(Math.PI * k) * k)
+}
+
+function camperPose(c: Camper, time: number): Pose {
+  const u = wrap(time, BEFORE_LOOP)
+  const arrived = c.arriveAt + c.walkIn
+  const dropEnd = arrived + DROP_S
+  const tentDone = c.tentAt + PITCH_S
+  const waveAt = Math.max(dropEnd, tentDone)
+  const idleAt = waveAt + WAVE_S
+  const atTent = yawTo(c.spot, c.tent, 0.3)
+  const chatting = c.partner ? yawTo(c.spot, c.partner, 0.45) : 0
+  const at: Pose = { ...STILL, x: c.spot.x, z: c.spot.z, dropped: true }
+  if (u < c.arriveAt) return { ...STILL, x: c.enter.x, z: c.enter.z, visible: false, worn: true }
+  if (u < arrived) return walking(c.enter, c.spot, (u - c.arriveAt) / c.walkIn, { worn: true })
+  if (u < dropEnd) {
+    const worn = u < arrived + DROP_S / 2
+    return { ...at, yaw: lerpAngle(yawTo(c.enter, c.spot, 0.25), atTent, seg(arrived, arrived + 0.3, u)), bow: bump(arrived, dropEnd, u), worn, dropped: !worn }
+  }
+  if (u < waveAt) return { ...at, yaw: atTent, crouch: seg(dropEnd, dropEnd + 0.25, u) * (1 - seg(waveAt - 0.25, waveAt, u)), hammer: 1 }
+  if (u < idleAt) return { ...at, yaw: lerpAngle(atTent, 0, seg(waveAt, waveAt + 0.3, u)), wave: 1, y: 0.12 * bump(waveAt, waveAt + 0.45, u) }
+  if (u < STRIKE_AT) {
+    const sit = seg(idleAt, idleAt + 0.5, u) * (1 - seg(STRIKE_AT - 0.4, STRIKE_AT, u))
+    return { ...at, yaw: lerpAngle(0, chatting, seg(idleAt, idleAt + 0.5, u) * (1 - seg(STRIKE_AT - 0.4, STRIKE_AT, u))), sit, chat: 1 }
+  }
+  const packed = STRIKE_AT + STRIKE_S
+  if (u < packed) return { ...at, yaw: lerpAngle(0, atTent, seg(STRIKE_AT, STRIKE_AT + 0.3, u)), crouch: bump(STRIKE_AT, packed, u), hammer: 0.4 * bump(STRIKE_AT, packed, u) }
+  if (u < c.leaveAt) {
+    const worn = u >= packed + PICKUP_S / 2
+    return { ...at, yaw: lerpAngle(atTent, 0, seg(packed, packed + 0.3, u)), bow: bump(packed, packed + PICKUP_S, u), worn, dropped: !worn }
+  }
+  if (u < c.leaveAt + c.walkOut) return walking(c.spot, c.exit, (u - c.leaveAt) / c.walkOut, { worn: true })
+  return { ...STILL, x: c.exit.x, z: c.exit.z, visible: false, worn: true }
+}
+
+/** One sleeper of the "after" act in one layout: feet at (x, z), lying towards `dir`. */
+function sleeperPose(slot: PileSlot, body: number): Pose {
+  return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, y: slot.layer * LAYER_Y, yaw: (-slot.dir * Math.PI) / 2, lie: 1 }
+}
+
+/** Legs, root height and pitch for sitting, crouching, lying and a lift. */
+function bend(c: Character, p: Pose, S: number) {
+  const legs = (-Math.PI / 2) * p.sit - 0.7 * p.crouch
+  c.legL.rotation.x += legs
+  c.legR.rotation.x += legs
+  c.root.position.y += -0.15 * S * p.sit - 0.08 * S * p.crouch + 0.13 * S * p.lie + p.y
+  c.shadow.position.y += 0.15 * p.sit + 0.08 * p.crouch
+  c.lean(0.45 * p.crouch + 0.5 * p.bow)
+  if (p.lie > 0) c.root.rotation.x = (-Math.PI / 2) * p.lie
+  if (p.lie > 0.3 || p.y > 0.05) c.shadow.visible = false
+}
+
+function apply(c: Character, p: Pose, time: number, phase: number, S: number) {
+  c.place(p.x, p.z).face(p.yaw)
+  c.root.visible = p.visible
+  if (p.walk > 0) c.walk(p.stride, p.walk)
+  bend(c, p, S)
+  const side = camSide(p.yaw)
+  if (p.hammer > 0) c.armsUp((0.25 + 0.45 * Math.abs(Math.sin(time * 9 + phase))) * p.hammer, side).busyHands(side)
+  if (p.wave > 0.5) c.wave(time, side)
+  if (p.chat > 0) c.head.rotation.x += 0.1 * p.chat * Math.max(0, Math.sin(time * 2.3 + phase * 3))
+}
+
+/** Largest value of the reaction curve `f` over the clicks on `id` still playing: a click mid-reaction never snaps. */
+function reaction(clicks: readonly TimedClick[], id: string, time: number, duration: number, f: (s: number) => number): number {
+  let v = 0
+  for (const click of clicks) if (click.id === id && time >= click.time && time - click.time < duration) v = Math.max(v, f(time - click.time))
+  return v
+}
+
+const toppleCurve = (s: number) => easeInOut(seg(0, 0.5, s)) * (1 - easeInOut(seg(1.6, 2.2, s)))
+const staggerCurve = (s: number) => bump(0, 0.9, s)
+const sitUpCurve = (s: number) => easeInOut(seg(0, 0.45, s)) * (1 - easeInOut(seg(1.9, 2.4, s)))
+const yawnCurve = (s: number) => bump(0.35, 2, s)
+
+/** The backpack's weight: settled, it tips its wearer onto its back, legs kicking; walking, a stagger. */
+function topple(c: Character, p: Pose, clicks: readonly TimedClick[], time: number): boolean {
+  if (p.walk > 0) {
+    const k = reaction(clicks, c.id, time, 0.9, staggerCurve)
+    if (k > 0) {
+      c.lean(-0.5 * k)
+      c.armsOut(0.8 * k)
+      c.armL.rotation.x = Math.sin(time * 16) * 0.8 * k
+      c.armR.rotation.x = -Math.sin(time * 16) * 0.8 * k
+    }
+    return false
+  }
+  const k = reaction(clicks, c.id, time, TOPPLE_S, toppleCurve)
+  if (k === 0) return false
+  c.root.rotation.x = -1.25 * k
+  const kick = Math.sin(time * 14) * 0.35 * k
+  c.legL.rotation.x += -0.6 * k + kick
+  c.legR.rotation.x += -0.6 * k - kick
+  c.armsOut(0.7 * k)
+  c.armL.rotation.x = kick
+  c.armR.rotation.x = -kick
+  return true
+}
+
+/** A click wakes a sleeper: it sits up around its hips, stretches its arms in a yawn and flops back. */
+function yawn(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, S: number): Pose {
+  const k = reaction(clicks, c.id, time, YAWN_S, sitUpCurve) * p.lie
+  if (k === 0) return p
+  const head = { x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) }
+  return { ...p, x: p.x + head.x * HIP * S * k, z: p.z + head.z * HIP * S * k, lie: p.lie - k, sit: p.sit + k, yaw: p.yaw * (1 - 0.35 * k) }
+}
+
+/** The scene's ground inside the feet range, widened (still on stage) to hold one sleeper lying across. */
+function roomy(g: Ground, b: Bounds, body: number): Ground {
+  const need = Math.min(body + 0.1, b.right - b.left)
+  const x0 = Math.max(g.x0, b.left)
+  const x1 = Math.min(g.x1, b.right)
+  if (x1 - x0 >= need) return { ...g, x0, x1 }
+  const lo = clamp((x0 + x1) / 2 - need / 2, b.left, b.right - need)
+  return { ...g, x0: lo, x1: lo + need }
+}
+
+interface Act {
+  pose(id: string, time: number, previous: boolean): Pose
+}
+
+function stagePose(act: Act, change: PeopleChange | null, id: string, time: number, b: Bounds, from: -1 | 1): Pose {
+  const now = act.pose(id, time, false)
+  if (!change) return now
+  const s = time - change.at
+  if (change.previous.includes(id)) return blend(act.pose(id, time, true), now, easeInOut(clamp(s / MOVE_S)))
+  // A newcomer walks in from the side to where the act will want it, then settles into the act.
+  const target = act.pose(id, change.at + JOIN_S, false)
+  const enter = { x: from * (b.width / 2 + EXIT_MARGIN), z: target.z }
+  const walkS = clamp(Math.hypot(target.x - enter.x, target.z - enter.z) / WALK_V, 1, JOIN_S - SETTLE_S)
+  if (s < 0) return { ...STILL, x: enter.x, z: enter.z, visible: false, worn: true }
+  if (s < walkS) return walking(enter, target, s / walkS, { worn: now.worn || now.dropped })
+  const standing = { ...STILL, x: target.x, z: target.z, yaw: yawTo(enter, target, 0.25), worn: now.worn || now.dropped }
+  return s < JOIN_S ? blend(standing, now, easeInOut(seg(walkS, JOIN_S, s))) : now
+}
+
+/** The "before" or "after" act of `ctx` in its scene's decor (`spots`), built instead of the scene's own. */
+export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage {
+  const b = ctx.bounds
+  const S = b.characterScale
+  const body = b.characterHeight
+  const ground = roomy(spots.ground, b, body)
+  // They come in by the side nearest their ground and leave by the other.
+  const from: -1 | 1 = (ground.x0 + ground.x1) / 2 > 0 ? 1 : -1
+  const before = ctx.ambiance === 'before'
+  const ids = ctx.cast.map((m) => m.personId)
+  const previous = ctx.change?.previous ?? ids
+  const camps = before ? { now: camp(ids, ground, b, from, ctx.rng), was: camp(previous, ground, b, from, ctx.rng) } : null
+  const piles = { now: pileSlots(ground, spots.pile, ids.length, body), was: pileSlots(ground, spots.pile, previous.length, body) }
+  const act: Act = {
+    pose(id, time, was) {
+      if (camps) {
+        const c = (was ? camps.was : camps.now).campers.get(id)
+        return c ? camperPose(c, time) : STILL
+      }
+      const slot = was ? piles.was[previous.indexOf(id)] : piles.now[ids.indexOf(id)]
+      return slot ? sleeperPose(slot, body) : STILL
+    },
+  }
+  const phases = new Map([...ctx.cast, ...ctx.leavers].map((m) => [m.personId, ctx.rng(`phase:${m.personId}`)() * 6]))
+  const characters = ctx.cast.map((m) => ctx.makeCharacter(m))
+  const leavers = ctx.leavers.map((m) => ctx.makeCharacter(m, { leaver: true }))
+  const packs = new Map<string, { worn: THREE.Mesh; dropped: THREE.Mesh }>()
+  if (before) {
+    for (const c of [...characters, ...leavers]) {
+      const colour = pick(ctx.rng(`pack:${c.id}`), QUIET_CLOTH)
+      const worn = handProp('backpack', colour)
+      worn.position.set(0, 0.03, -0.12)
+      c.body.add(worn)
+      const dropped = handProp('backpack', colour)
+      dropped.name = 'ambiance-pack'
+      dropped.scale.setScalar(S)
+      ctx.root.add(dropped)
+      packs.set(c.id, { worn, dropped })
+    }
+  }
+  const tentCount = camps ? Math.max(camps.now.tents.length, camps.was.tents.length) : 0
+  const tents = Array.from({ length: tentCount }, (_, k) => {
+    const g = new THREE.Group()
+    g.name = 'ambiance-tent'
+    g.add(domeTent(ctx.rng(`tent:${k}`)))
+    ctx.root.add(g)
+    return g
+  })
+  const zs = before ? [] : Array.from({ length: Z_MARKS }, () => mark('z', SAND))
+  for (const z of zs) ctx.root.add(z)
+  const head = new THREE.Vector3()
+
+  function packsFor(c: Character, p: Pose, toppled: boolean) {
+    const pack = packs.get(c.id)
+    if (!pack) return
+    pack.worn.visible = p.worn || toppled
+    pack.dropped.visible = p.visible && p.dropped && !toppled
+    const side = c.index % 2 === 0 ? -1 : 1
+    pack.dropped.position.set(p.x + side * 0.32, 0.1 * S, p.z - 0.12)
+    pack.dropped.rotation.y = side * 0.5
+  }
+
+  function poseTents(time: number) {
+    if (!camps) return
+    const k = ctx.change ? easeInOut(clamp((time - ctx.change.at) / MOVE_S)) : 1
+    const u = wrap(time, BEFORE_LOOP)
+    tents.forEach((g, j) => {
+      const now = camps.now.tents[j]
+      const was = camps.was.tents[j]
+      const tent = now ?? was
+      const spot = now && was ? { x: lerp(was.spot.x, now.spot.x, k), z: lerp(was.spot.z, now.spot.z, k) } : tent.spot
+      const presence = now && was ? 1 : now ? k : 1 - k
+      const h = tentHeight(u, tent.at) * presence
+      g.visible = h > 0.01
+      g.position.set(spot.x, 0, spot.z)
+      g.scale.set(TENT_SCALE * Math.max(presence, 0.01), TENT_SCALE * Math.max(h, 0.01), TENT_SCALE * Math.max(presence, 0.01))
+    })
+  }
+
+  function poseZs(time: number) {
+    zs.forEach((z, j) => {
+      const t = time + j * (Z_PERIOD / Z_MARKS)
+      const u = wrap(t, Z_PERIOD) / Z_PERIOD
+      const sleeper = characters.length ? characters[(Math.floor(t / Z_PERIOD) * 7 + j * 3) % characters.length] : null
+      z.visible = false
+      if (!sleeper || !sleeper.root.visible || sleeper.root.rotation.x > -1.3) return
+      sleeper.headWorld(head)
+      const size = 0.24 * Math.sin(Math.PI * u)
+      if (size < 0.02) return
+      const zz = head.z + 0.3
+      z.visible = true
+      z.scale.setScalar(size)
+      z.position.set(head.x + 0.2 + 0.25 * u, Math.min(head.y + 0.25 + 0.55 * u, b.ceiling(zz) - size - 0.05), zz)
+    })
+  }
+
+  function update(time: number, clicks: readonly TimedClick[]) {
+    characters.forEach((c) => {
+      const phase = phases.get(c.id) ?? 0
+      let p = stagePose(act, ctx.change, c.id, time, b, from)
+      if (!before) p = yawn(c, p, clicks, time, S)
+      apply(c, p, time, phase, S)
+      if (before) {
+        const toppled = p.visible && topple(c, p, clicks, time)
+        packsFor(c, p, toppled)
+        // The chat by the tents is a quiet moment: a chai cup is sipped (FR-010); a topple flails instead.
+        if (!toppled && p.chat > 0.5) c.itemMoment('quiet', time)
+      } else sleep(c, p, clicks, time, phase)
+    })
+    for (const c of leavers) farewell(c, time)
+    poseTents(time)
+    poseZs(time)
+  }
+
+  /** A sleeper breathes; some sleep with an arm over the head, and a leg kicks in a dream now and then. */
+  function sleep(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, phase: number) {
+    const stretch = reaction(clicks, c.id, time, YAWN_S, yawnCurve)
+    if (stretch > 0) {
+      c.armsUp(0.95 * stretch)
+      c.head.rotation.x = -0.35 * stretch
+      c.squash(-0.08 * stretch)
+      return
+    }
+    if (p.lie < 0.9) return
+    c.squash(0.04 * Math.sin(time * 1.7 + phase))
+    if (phase > 3) c.armsUp(0.85, phase > 4.5 ? 'L' : 'R')
+    const dream = bump(0, 0.6, wrap(time + phase * 2, 9))
+    c.legL.rotation.x -= 0.5 * dream
+  }
+
+  /** A leaver gets up from where it was (sitting or asleep), then waves and walks off (the kit's goodbye). */
+  function farewell(c: Character, time: number) {
+    const change = ctx.change
+    if (!change) return
+    const was = act.pose(c.id, change.at, true)
+    goodbye(c, { x: was.x, z: was.z }, time, change, b, { waveS: GET_UP_S + 0.3 })
+    const k = 1 - easeInOut(seg(0, GET_UP_S, time - change.at))
+    if (k > 0) {
+      c.face(lerpAngle(c.root.rotation.y, was.yaw, k))
+      bend(c, { ...STILL, sit: was.sit * k, lie: was.lie * k, y: was.y * k }, S)
+    }
+    if (!was.visible) c.root.visible = false
+    const pack = packs.get(c.id)
+    if (pack) {
+      pack.worn.visible = true
+      pack.dropped.visible = false
+    }
+  }
+
+  return { characters, update }
+}

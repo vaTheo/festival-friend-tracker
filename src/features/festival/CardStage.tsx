@@ -1,44 +1,45 @@
-// Card stage (003 Story 5, FR-032, R15, contracts/ui-delta "Festival card stage"): a 160 px sunset box
-// at the top of the festival card. On desktop with WebGL the page's second scene engine, kept warm
-// between cards (card-engine.ts), draws the festival's larger stage there once the card has painted;
-// phone or no WebGL keep the gradient.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { sceneSpec } from '@/domain/scene-spec'
-import type { Festival } from '@/domain/types'
+// Card stage (003 Story 5, 006 FR-033, R18, contracts/ui.md "Festival card"): a 220 px sunset box at
+// the top of the festival card. With WebGL, on every width (T129), the page's second scene engine, kept
+// warm between cards (card-engine.ts), draws the festival's living stage there, with its whole cast,
+// once the card has painted; without WebGL the gradient stays. A click or tap on one of its characters
+// plays its reaction and names it, as on the calendar (FR-019, FR-020, R10: larger card pick radius).
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { castMember, outfitsMarker, type CastMember } from '@/domain/scene-people'
+import { effectiveScene } from '@/domain/scene-pick'
+import type { Festival, Person } from '@/domain/types'
+import { afterOpenAnimation, nextFrame } from '@/features/scenes/after-open'
 import { afterPaint } from '@/features/scenes/after-paint'
-import { detailOf, type DetailLevel } from '@/features/scenes/governor'
-import { REDUCED_MOTION_QUERY, SCENES_QUERY, useMediaQuery } from '@/lib/use-media-query'
-import { acquireCardEngine, type CardLease } from './card-engine'
+import type { SceneHit } from '@/features/scenes/engine/scene-engine'
+import { useAmbiance } from '@/features/scenes/ambiance-store'
+import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget } from '@/features/scenes/NameBubbles'
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { acquireWarmEngine, type CardLease } from './card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 interface CardStageProps {
   festival: Festival
-  /** Exact `Person.color` of the people coming, in display order. */
-  attendeeColors: string[]
+  /** The people coming, in display order: the card's cast. */
+  attendees: Person[]
 }
 
 // The box height (inline style) and the camera's stage bottom: one value for both.
-const STAGE_HEIGHT = 160
-// Camera fit height (R19 scaling rule): the ground under the dates pill, so the characters stand
-// below it and the kind's card cap (16 dancers, 8 acts, 9 campers) fits across the sheet width
-// instead of 3 oversized ones.
-const FREE_HEIGHT = 104
-// data-model "SceneInput": the card stage is a whole week wide (count rule up to the kind's card cap).
+const STAGE_HEIGHT = 220
+// Camera fit height (R19 scaling rule): the ground under the dates pill (56 px), so the characters stand below it.
+const FREE_HEIGHT = 164
+// data-model "Stage": the card stage is one more stage, a week wide, segment -1.
 const CARD_DAYS = 7
 const CARD_SEGMENT = -1
 
-/** Resolves once the sheet around `el` has finished its open animation (instant under reduced motion). */
-function afterOpenAnimation(el: HTMLElement): Promise<void> {
-  const sheet = el.closest<HTMLElement>('[data-slot="sheet-content"]')
-  const running = typeof sheet?.getAnimations === 'function' ? sheet.getAnimations() : []
-  return Promise.all(running.map((animation) => animation.finished.catch(() => undefined))).then(() => undefined)
+/** The character under the pointer of `event`, in the stage box's coordinates; null when none. */
+function hitAt(lease: CardLease | null, event: PointerEvent<HTMLElement>): SceneHit | null {
+  const box = event.currentTarget.getBoundingClientRect()
+  return lease?.pick(event.clientX - box.left, event.clientY - box.top) ?? null
 }
 
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+const targetOf = (hit: SceneHit | null): BubbleTarget | null => hit && { key: hit.key, personId: hit.personId }
 
-export function CardStage({ festival, attendeeColors }: CardStageProps) {
-  const scenesOn = useMediaQuery(SCENES_QUERY)
+export function CardStage({ festival, attendees }: CardStageProps) {
   const still = useMediaQuery(REDUCED_MOTION_QUERY)
   const boxRef = useRef<HTMLDivElement>(null)
   const [lease, setLease] = useState<CardLease | null>(null)
@@ -47,30 +48,30 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
   const [engineModule, setEngineModule] = useState<EngineModule | null>(null)
   const [unsupported, setUnsupported] = useState(false)
   const [drawn, setDrawn] = useState(false)
-  const [detail, setDetail] = useState<DetailLevel>(0)
   const [width, setWidth] = useState(0)
-  const { maxCharacters } = detailOf(detail)
-  // The parent passes a new array on every render: key the spec on the colours, not the array.
-  const colorKey = attendeeColors.join(' ')
-  const { id, camping, musicStyle, startDate } = festival
-  const spec = useMemo(
-    () =>
-      sceneSpec({
-        festivalId: id,
-        camping,
-        musicStyle,
-        attendeeColors: colorKey ? colorKey.split(' ') : [],
-        segment: CARD_SEGMENT,
-        days: CARD_DAYS,
-        maxCharacters,
-      }),
-    [id, camping, musicStyle, colorKey, maxCharacters],
+  // The card's one stage: its click reaction (`data-reaction`), and the hovered and clicked names.
+  const [reaction, setReaction] = useState<string | null>(null)
+  const [hover, setHover] = useState<BubbleTarget | null>(null)
+  const [clicked, setClicked] = useState<BubbleTarget | null>(null)
+  const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(clickTimer.current), [])
+  // The parent passes a new array on every render: key the cast on its people (look included, so a
+  // saved outfit redraws them, 007 R18), not the array.
+  const members = attendees.map(castMember)
+  const castKey = JSON.stringify(members)
+  const cast = useMemo(
+    (): CastMember[] => members,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the people, not the array identity
+    [castKey],
   )
+  const { id, startDate } = festival
+  const ambiance = useAmbiance(festival)
+  const scene = effectiveScene(festival)
 
   // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
   useEffect(() => {
     const box = boxRef.current
-    if (!scenesOn || !box || engineModule || unsupported) return
+    if (!box || engineModule || unsupported) return
     let live = true
     afterOpenAnimation(box)
       .then(nextFrame)
@@ -80,17 +81,17 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
     return () => {
       live = false
     }
-  }, [scenesOn, engineModule, unsupported])
+  }, [engineModule, unsupported])
 
   // Second WebGL context of the page (calendar + card, never more): borrowed while the card is open.
   useLayoutEffect(() => {
     const box = boxRef.current
-    if (!scenesOn || !engineModule || !box) return
+    if (!engineModule || !box) return
     let leased: CardLease
     try {
-      leased = acquireCardEngine(engineModule, stillRef.current ? 'still' : 'running', {
+      leased = acquireWarmEngine(engineModule, stillRef.current ? 'still' : 'running', {
         onState: (_state, ready) => setDrawn(ready),
-        onDetail: setDetail,
+        onStatus: (statuses) => setReaction([...statuses.values()][0]?.reaction ?? null),
       })
     } catch {
       setUnsupported(true)
@@ -102,9 +103,9 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
       leased.release()
       setLease(null)
       setDrawn(false)
-      setDetail(0)
+      setReaction(null)
     }
-  }, [scenesOn, engineModule])
+  }, [engineModule])
 
   useLayoutEffect(() => {
     stillRef.current = still
@@ -126,21 +127,37 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
     return () => observer.disconnect()
   }, [engineModule])
 
-  // The lease and width of the last setStages: a new spec under both is a "Je viens" toggle.
+  // The lease and width of the last setStages: a new cast under both is a "Je viens" toggle.
   const placed = useRef<{ lease: CardLease; width: number } | null>(null)
   useLayoutEffect(() => {
     if (!lease || width === 0) return
     const box = { left: 0, top: 0, right: width, bottom: STAGE_HEIGHT, festivalId: id, segment: CARD_SEGMENT, days: CARD_DAYS, firstDate: startDate }
-    const stages = [{ box, freeHeight: FREE_HEIGHT, spec }]
+    const stages = [{ box, freeHeight: FREE_HEIGHT, scene, cast, castHere: true, ambiance }]
     const toggled = placed.current?.lease === lease && placed.current.width === width
     placed.current = { lease, width }
-    // T083: the toggled label paints first; the 16-character rebuild follows in the next task.
+    // T083: the toggled label paints first; the walk-in or farewell starts in the next task.
     if (toggled) return afterPaint(() => lease.setStages(stages))
     lease.setStages(stages)
-  }, [lease, width, spec, id, startDate])
+  }, [lease, width, cast, ambiance, id, startDate, scene])
 
-  const withCanvas = scenesOn && engineModule !== null && !unsupported
-  const ready = withCanvas ? drawn : !scenesOn || unsupported
+  const ready = engineModule !== null && !unsupported ? drawn : unsupported
+  const headOf = useCallback((key: string, personId: string) => lease?.head(key, personId) ?? null, [lease])
+  // The next press replaces the name, or clears it when it is not on a character (as on the calendar).
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary) return
+    const hit = hitAt(lease, event)
+    clearTimeout(clickTimer.current)
+    setClicked(targetOf(hit))
+    if (!hit || !lease) return
+    lease.click(hit)
+    clickTimer.current = setTimeout(() => setClicked(null), CLICK_BUBBLE_MS)
+  }
+  // Touch has no hover.
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return
+    const next = targetOf(hitAt(lease, event))
+    setHover((before) => (sameTarget(before, next) ? before : next))
+  }
 
   return (
     <div
@@ -148,8 +165,18 @@ export function CardStage({ festival, attendeeColors }: CardStageProps) {
       data-testid="card-stage"
       aria-hidden="true"
       data-scenes-ready={String(ready)}
+      data-scene={scene}
+      data-ambiance={ambiance}
+      data-characters={cast.length}
+      data-outfits={outfitsMarker(cast)}
+      data-reaction={reaction ?? undefined}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"
-    />
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => setHover(null)}
+    >
+      <NameBubbles target={hover ?? clicked} people={attendees} headOf={headOf} />
+    </div>
   )
 }

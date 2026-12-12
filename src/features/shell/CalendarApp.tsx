@@ -65,6 +65,7 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
     addPerson,
     updatePerson,
     deletePerson,
+    setOutfit,
   } = useAppData(store)
   const person = data.people.find((p) => p.id === me)
   const calendar = useRef<RollingCalendarHandle>(null)
@@ -229,7 +230,8 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
             <Mandala />
           </div>
-          <h1 className="mr-auto font-display text-[25px] leading-tight whitespace-nowrap text-background [text-shadow:0_2px_0_var(--magenta),0_0_18px_color-mix(in_srgb,var(--tangerine)_33%,transparent)] max-[700px]:text-base">
+          {/* Smaller on phones so the title, the identity button and the outfit invitation share one row (007). */}
+          <h1 className="mr-auto font-display text-[25px] leading-tight whitespace-nowrap text-background [text-shadow:0_2px_0_var(--magenta),0_0_18px_color-mix(in_srgb,var(--tangerine)_33%,transparent)] max-[700px]:text-base max-[639px]:text-[15px] max-[374px]:text-sm">
             Festivals entre amis
           </h1>
           <IdentityPicker
@@ -237,6 +239,7 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
             me={person}
             onChoose={setMe}
             onManagePeople={openPeople}
+            onSaveOutfit={setOutfit}
           />
           {/* Next to who I am; on a phone the offline sentence takes its own line under the buttons. */}
           {syncView && <SyncStatus {...syncView} className={syncView.status === 'offline' ? 'max-sm:order-last max-sm:w-full' : undefined} />}
@@ -340,9 +343,11 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
           <PeopleScreen
             people={data.people}
             attendance={data.attendance}
+            me={person}
             onAdd={(values) => addPerson(values) !== null}
             onUpdate={updatePerson}
             onDelete={deletePerson}
+            onSaveOutfit={setOutfit}
           />
         </FestivalPanel>
       </div>

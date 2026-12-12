@@ -1,10 +1,10 @@
 // Wire types of the sync endpoint (004 data-model "Change" / "Pulled row", contracts/supabase-api.md).
-import type { Festival, Person } from '@/domain/types'
+import type { Festival, Outfit, Person } from '@/domain/types'
 
 /** Festival fields sent and stored as the server's `data` jsonb. */
 export type FestivalData = Omit<Festival, 'id' | 'updatedAt'>
 /** Person fields sent and stored as the server's `data` jsonb. */
-export type PersonData = Pick<Person, 'name' | 'color'>
+export type PersonData = Pick<Person, 'name' | 'color'> & { outfit?: Outfit }
 
 export type FestivalKey = `festival:${string}`
 export type PersonKey = `person:${string}`

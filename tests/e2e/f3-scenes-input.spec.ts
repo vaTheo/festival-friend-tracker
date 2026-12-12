@@ -15,24 +15,15 @@ const overlay = (page: Page) => page.getByTestId('scene-overlay')
 const hellfest = festivals.hellfest
 const nuits = festivals.nuitsSonores
 
-/** Desktop: opens the app and waits until the scenes are drawn, with a stage for `festivalId`. */
+/** Opens the app and waits until the scenes are drawn, with a stage for `festivalId` (every width since T129). */
 async function openWithScenes(page: Page, festivalId: string, data: AppData = seedData) {
-  await seed(page, { data })
+  await seed(page, { webgl: true, data })
   await page.goto('/')
   // Fails fast (expect timeout) while no overlay exists, instead of the whole test timeout.
   await expect(overlay(page)).toBeAttached()
   await scenesReady(page)
   expect(['running', 'still']).toContain(await sceneState(page))
   await expect.poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivalId)).toBe(true)
-}
-
-/** Phone: opens the app; below 768 px the overlay is off and ready, with no canvas. */
-async function openOff(page: Page) {
-  await seed(page)
-  await page.goto('/')
-  await expect(overlay(page)).toHaveAttribute('data-scene-state', 'off')
-  await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
-  await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
 }
 
 /**
@@ -54,7 +45,7 @@ async function hitAt(page: Page, point: Point) {
 test.describe('Story 2 (003): calendar input over the scenes', () => {
   test.describe('desktop, scenes on', () => {
     test.beforeEach(({}, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'scenes are drawn from 768 px')
+      test.skip(testInfo.project.name !== 'desktop', 'mouse gestures; the phone taps below')
     })
 
     // Given Hellfest shows its scene behind its bar
@@ -168,27 +159,27 @@ test.describe('Story 2 (003): calendar input over the scenes', () => {
     })
   })
 
-  test.describe('phone, scenes off', () => {
+  test.describe('phone, scenes on (T129)', () => {
     test.beforeEach(({}, testInfo) => {
-      test.skip(testInfo.project.name !== 'phone', 'below 768 px the overlay is off')
+      test.skip(testInfo.project.name !== 'phone', 'touch gestures')
     })
 
-    // Given the phone calendar with the overlay off
+    // Given the phone calendar with Hellfest's scene drawn
     // When the user taps the Hellfest bar
     // Then the pointer reaches the bar and its card opens
-    test('tapping a bar opens the card with scenes off', async ({ page }) => {
-      await openOff(page)
+    test('tapping a bar over its scene opens the card', async ({ page }) => {
+      await openWithScenes(page, hellfest.id)
       const bar = bars(page, hellfest.id).first()
       expect(await hitAt(page, await center(bar))).toEqual({ inOverlay: false, festivalId: hellfest.id })
       await bar.tap()
       await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
     })
 
-    // Given the phone calendar with the overlay off
+    // Given the phone calendar with the scenes drawn
     // When the user taps Tue 6 then Thu 8 July
     // Then the add form opens with those dates
-    test('two-tap range selection opens the prefilled form with scenes off', async ({ page }) => {
-      await openOff(page)
+    test('two-tap range selection opens the prefilled form over the scenes', async ({ page }) => {
+      await openWithScenes(page, hellfest.id)
       await scrollToWeek(page, '2027-06-28')
       await dayCell(page, '2027-07-06').tap()
       await expect(page.getByText('Choisis le dernier jour')).toBeVisible()

@@ -100,16 +100,19 @@ navigateur sur un `FakeSupabase` du processus de test.
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf ni @bench
+npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf, @bench ni @scenes
+npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server, un worker ; gros plans sous /tmp/ratatouille/bootstrap-fft-t/006/
 ```
 
 - Une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`.
 - Données et date figées par `seed()` (`tests/e2e/fixtures.ts`, aujourd'hui = 1 juin 2027).
   `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
-- Scènes (feature 003) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
-  `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`, et depuis T090
-  `hoverStage`, `hoverUntilActive`, `calmScenes`, `stageActive`). L'état se lit sur
+  WebGL est refusé par défaut (`webgl: false` : scènes `unsupported`, rien de dessiné, 006 R19) ;
+  une spec de scènes passe `seed(page, { webgl: true })`.
+- Scènes (features 003 et 006) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
+  `sceneStages`, `driveUntil`, `disableWebGL`, `loseContext` / `restoreContext`, `hoverStage`) ;
+  `SceneStageMarker` lit `scene`, `cast`, `ambiance`, `walking`, `reaction`, `active`. L'état se lit sur
   `scene-overlay`, jamais sur le canvas. Seule exception : `cellsShowingPixels` de `f3-robust`
   compare des captures de l'intérieur des cellules d'une semaine sans festival (une scène restée sur
   le canvas ne se voit pas dans les marqueurs, régression T078). `disableWebGL(page)` (ou `disableWebGL(context)` pour tous ses onglets) s'appelle avant `page.goto` (script
@@ -120,18 +123,26 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   `driveUntil` jusqu'à `data-scenes-ready="true"` ; une capture écrite à la main fait de même. `isSceneEngineRequest` reconnaît le moteur sous les deux
   formes d'URL : serveur de dev (`/node_modules/.vite/deps/three*`, `/src/features/scenes/engine/`)
   et build servi par `E2E_PREVIEW=1` (`/assets/scene-engine-*.js`).
-- Survol pour animer (T090, desktop, mouvement autorisé) : une scène du calendrier n'anime que
-  sous la souris ou le stylet, après une intro de ~2,5 s où toutes jouent ; un festival ajouté
-  (~3 s), le saut d'un participant (~2 s) et la scène de la carte animent sans survol. Un test qui
-  attend `data-scene-state="running"` survole donc d'abord une scène sur horloge installée
-  (`hoverStage`, ou `hoverUntilActive`, qui re-vise à chaque pas parce qu'une restauration tardive
-  du défilement peut décaler les rangées sous un pointeur immobile) ; `calmScenes` (appui sur
-  l'en-tête des jours) termine l'intro tout de suite et garde les images du démarrage bon marché.
-  Chaque marqueur porte `data-stage-active="true"` quand sa scène bouge (`stageActive`).
-  `f3-hover` couvre l'intro puis le calme, la seule scène survolée qui anime puis revient à son
-  image immobile, le festival ajouté joué sans survol, et les clics et glisser sous survol.
-  Lancer une seule capture par `npx playwright test … --grep` vide `test-results/` : passer
-  `--output` vers un autre dossier pour garder la série complète.
+- Mouvement (006 R8, desktop, mouvement autorisé) : une scène avec au moins un ami anime sans
+  survol au battement de 12 images par seconde, la scène survolée monte à 30 ; une scène sans
+  personne ou un segment de décor seul reste figé, même survolé. Plus d'intro, de lever de soleil
+  joué ni de saut. Chaque marqueur porte `data-stage-active="true"` quand sa scène bouge.
+  `f6-scenes` (remplace `f3-scenes` et `f3-hover`) couvre l'overlay, les marqueurs (`data-scene`,
+  `data-cast`, `data-ambiance`, personnages par participant), l'ambiance et le segment de
+  distribution selon la date du jour, les scènes vides figées, le mouvement réduit, et les clics et
+  glisser sous survol. `f6-cast` (US1) couvre la distribution exacte (0, 1, 3, 12 et 15
+  participants, une seule rangée `data-cast` sur trois), l'arrivée (`data-walking="in"`), le départ
+  (`out`, un personnage de plus pendant environ 2 s), deux départs chaînés, arrivée et départ en un
+  enregistrement, et le dernier départ qui laisse une scène vide et figée.
+  `f6-click` (US3, T120) clique la tête d'un personnage lue par `__fftSceneInfo.heads()` (canvas du
+  calendrier, automatisation seulement) : `data-reaction` = son id et rien ne s'ouvre, un glisser
+  parti d'un personnage ne sélectionne rien, le dernier clic l'emporte ; un clic ou un glisser
+  ailleurs dans la scène (point où `pick` rend `null`) sélectionne les jours comme avant, et la
+  barre ouvre sa fiche. La bulle de nom attend T121 (`test.fixme`) ; phone : toucher un jour lance
+  la plage comme avant, scènes coupées jusqu'à T129.
+  Les artefacts Playwright vont dans `test-results/pw-<port>/` (un dossier par
+  `FFT_DEV_PORT`) : deux lancements sur des ports différents ne s'effacent plus leurs traces, et
+  une capture seule (`--grep`) garde le reste de `test-results/screenshots/`.
 - `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet
   caché, semaine vide), accessibilité de l'overlay, ordre de chargement du moteur, impression et
   gouverneur. Même en `clock: 'fixed'`, le faux `performance` de `page.clock` n'a pas de Resource
@@ -141,30 +152,19 @@ npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @
   animations CSS ne suivent pas `page.clock`, on lit `getAnimations({ subtree: true })` et la fin de
   chacune par `effect.getComputedTiming().endTime` (≤ 1000 ms), lue dans un `waitForFunction` dès la
   première image où l'animation existe, puis on attend leurs `finished` ; l'appui `:active` (`scale` 0,97) se mesure à la largeur de la boîte ; l'état final
-  des barres est comparé à un onglet en mouvement réduit. Le saut du personnage (desktop) part de
-  `hellfestOnlyData`, ouvre la carte au clavier (`focus` + `Enter` : un clic survolerait la scène,
-  qui s'animerait sans le saut) et vérifie la fin par `fastForward(1100)` + `runFor(100)`.
-- `f3-gags-card` (Story 5) vérifie les gags et la scène de la carte. Gag : horloge installée,
-  mouvement autorisé, on lit `data-gag-at` puis on saute à `gagAt × 1000 − performance.now()` de la
-  page (les gags suivent le temps rAF absolu modulo 600 s) avant `runFor(500)`, sur `hellfestOnlyData`
-  (Hellfest seul, visible au chargement : ni défilement ni autre scène à construire, T093) ; jamais
-  `runFor(600_000)` pendant que les scènes tournent. Un second test (séparé depuis T090 : deux
-  passages survolés avec deux gags et un rechargement dépassaient 30 s sous six workers) ouvre la
-  page sur une horloge avancée de 60 s avant `page.goto` (les premiers gags tombent entre 20 et
-  60 s) : la page a donc déjà dépassé `gagAt`, et le test saute au même gag une boucle de 600 s plus
-  loin (`at + ceil((now − at) / 600 000) × 600 000 − now`). L'identité de `data-gag-at` après
-  `page.reload()` est vérifiée par `f3-scenes` « reload gives identical stages ». La fin du gag se vérifie par
-  `fastForward(2900)` puis `runFor(100)` : faire tourner chaque image des 3 s coûtait ~6 s de
-  SwiftShader par passage et dépassait le délai de 30 s sous six workers. Sous mouvement réduit, aucun `data-gag` après `runFor(600_000)` (mode immobile, pas de
-  boucle). Carte : un `MutationObserver` posé avant le clic note la première valeur de
-  `data-scenes-ready` du `card-stage` et si le titre et « Qui vient » étaient déjà là quand elle
-  passe à `true` ; phone et sans WebGL : dégradé seul, prêt tout de suite, sans canvas.
+  des barres est comparé à un onglet en mouvement réduit. L'arrivée du personnage (desktop,
+  `data-walking="in"`, un personnage de plus) part de `hellfestOnlyData`, ouvre la carte au clavier
+  (`focus` + `Enter`) et vérifie la fin par `fastForward(2100)` + `runFor(100)`.
+- `f3-card` (Story 5, les gags 003 retirés par T108) vérifie la scène de la carte : un
+  `MutationObserver` posé avant le clic note la première valeur de `data-scenes-ready` du
+  `card-stage` et si le titre et « Qui vient » étaient déjà là quand elle passe à `true` ; phone et
+  sans WebGL : dégradé seul, prêt tout de suite, sans canvas.
 - Gestes souris partagés (`center`, `onBar`, `barEdge`, `sameSpotIn`, `drag`) dans `helpers.ts`,
   utilisés par `f2-edit-drag` et `f3-scenes-input`. `drag` fait 10 mouvements par défaut ; le test de
-  glisser sous survol de `f3-hover` en passe 3 (chaque mouvement est un aller-retour d'entrée, ~1 s
+  glisser sous survol de `f6-scenes` en passe 3 (chaque mouvement est un aller-retour d'entrée, ~1 s
   de plus pour 10 sous six workers).
 - Durée d'un test de scènes desktop (T093) : viser moins de ~15 s sous six workers en coupant le
-  travail (données réduites `hellfestOnlyData`, pas de défilement inutile, `calmScenes` tôt, saut
+  travail (données réduites `hellfestOnlyData`, pas de défilement inutile, saut
   d'horloge puis `runFor(100)`, carte ouverte au clavier, moins de mouvements de souris), jamais en
   relevant un délai. Mesure avant/après : les tests visés lancés deux fois chacun sur six workers
   (`--workers 6 --repeat-each 2 -g '<titres>'`), serveur déjà chaud, même charge machine.
@@ -215,11 +215,9 @@ formulaire, erreurs, sélection de plage, fiche, après « Je viens », choix d'
 liste vide, liste longue), en-tête avec un nom long et, en desktop seulement, barre en
 cours de déplacement ou d'étirement et les toasts « déplacé », « Dates impossibles » et
 « Impossible d'annuler ». Le bloc 22 (calendrier et fiche ouverts directement en 1920×1080)
-reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), dancefloor (26) et
-cirque (26b, Rock en Seine, semaine du 23 août 2027) et rivière (26c, Hellfest, semaine du
-14 juin 2027), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
-avec scènes animées (32, desktop, `bigData()` de `tests/support/big-data.ts` via `fixtures.ts`, horloge installée, intro terminée
-par `calmScenes` puis une scène survolée, T090) et une scène à mi-retour vers son image immobile
+reste en plus. Feature 003 : scènes de juin (24), semaine à cheval (25), puis 26 et, feature 006,
+une capture `26-scene-<clé>` par scène (Hellfest enregistré avec cette scène, cinq personnes, semaine du 14 juin 2027, desktop seulement), calendrier sans WebGL (27, toutes tailles, sans message) et le jeu de 50 festivals
+avec scènes animées (32, desktop, `bigData()` de `tests/support/big-data.ts` via `fixtures.ts`, horloge installée, une scène survolée) et une scène qui redescend de 30 à 12 images par seconde
 après la sortie du pointeur (34-stage-easing, desktop) ; aucune scène sur phone.
 Story 3 (feature 003) : micro-animations figées à mi-course — lever de soleil (28) et pulsation
 d'un point (29) en 1280, 1920 et phone, toast « déplacé » avec l'icône « Annuler » (30, desktop :
@@ -286,7 +284,7 @@ Depuis T061 (feature 003, SC-011) :
   (desktop 631 ms, phone 658 ms) recopiée de `perf-baseline.md`, mesurée sur le code T003 avec la
   même méthode et la même charge machine ;
 - avant la boucle de défilement et avant le glisser, le test survole une scène visible
-  (`hoverStage`, T090) et attend `data-scene-state="running"` en desktop (`off` sur phone, où les scènes ne tournent pas sous 768 px), et `data-scenes-ready`
+  (`hoverStage`, T090) et attend `data-scene-state="running"` (sur phone, sans survol, les scènes avec amis tournent au rythme ambiant ; T129), et `data-scenes-ready`
   avant le glisser : on mesure le geste sur des scènes qui tournent, pas le démarrage paresseux du
   moteur ;
 - si un budget casse, corriger la cause (passe de mesure, mémoïsation, gouverneur), jamais le

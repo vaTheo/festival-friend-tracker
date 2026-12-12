@@ -9,7 +9,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { formatDateRange } from '@/domain/dates'
+import { effectiveScene, SCENE_NAMES } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
+import { AmbianceSwitch } from '@/features/festival/AmbianceSwitch'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
 import { CardStage } from '@/features/festival/CardStage'
 import { PersonChoices } from '@/features/people/IdentityPicker'
@@ -93,17 +95,21 @@ export function FestivalCard({
       {/* The dates sit on the stage's dusk sky, outside its aria-hidden box so they stay readable;
           top-left keeps them off the characters standing at the bottom. */}
       <div className="relative">
-        <CardStage festival={festival} attendeeColors={attendees.map((p) => p.color)} />
+        <CardStage festival={festival} attendees={attendees} />
         <p className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] rounded-xl bg-dusk/85 px-3 py-1.5 text-base font-semibold text-background">
           {formatDateRange(festival)}
         </p>
       </div>
+
+      <AmbianceSwitch festival={festival} />
 
       <dl className={`${SECTION} divide-y divide-border py-1`}>
         <Row label="Camping">{yesNo(festival.camping)}</Row>
         {festival.musicStyle && <Row label="Style">{festival.musicStyle}</Row>}
         <Row label="Bénévoles recherchés">{yesNo(festival.volunteering)}</Row>
       </dl>
+
+      <p className="px-1 text-muted-foreground">Scène : {SCENE_NAMES[effectiveScene(festival)]}</p>
 
       {links.length > 0 && (
         <div className="flex flex-wrap gap-4 px-1">

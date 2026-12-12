@@ -62,7 +62,7 @@ describe('App shell', () => {
 
 describe('read-only mode (FR-013)', () => {
   test('the read-only message cannot be dismissed and a refused delete keeps its dialog open', async () => {
-    localStorage.setItem(DATA_KEY, JSON.stringify({ ...data, version: 3 }))
+    localStorage.setItem(DATA_KEY, JSON.stringify({ ...data, version: 5 }))
     const store = createAppStore()
     await renderApp(<App store={store} />)
     const alert = await screen.findByRole('alert')

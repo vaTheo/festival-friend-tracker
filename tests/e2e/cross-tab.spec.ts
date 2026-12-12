@@ -52,25 +52,24 @@ test.describe('cross-tab', () => {
     await expect(dialog(page).getByRole('heading', { name: 'Download Festival' })).toBeVisible()
   })
 
-  // T053: Given Hadra's dancefloor scene shown in this tab (tab B)
-  // When tab A saves Hadra with camping on
-  // Then the `scene-stage` of Hadra here reads `river`, without a reload
-  test('after a camping edit in tab A, the scene-stage of that festival in tab B reads river', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'scenes run from 768 px')
-    await seed(page)
+  // T053, 006 T108: Given Hadra's stage shown in this tab (tab B), Léa coming
+  // When tab A adds Théo to Hadra
+  // Then the cast `scene-stage` of Hadra here draws two characters, without a reload
+  test('after a "Je viens" in tab A, the cast stage of that festival in tab B gains a character', async ({ page }) => {
+    await seed(page, { webgl: true })
     await page.goto('/')
     await expect(bars(page, festivals.hadra.id).first()).toBeAttached()
     await scrollToWeek(page, '2027-07-12')
-    const hadraKinds = async () =>
-      (await sceneStages(page)).filter((s) => s.festivalId === festivals.hadra.id).map((s) => s.kind)
-    await expect.poll(hadraKinds).toEqual(['dancefloor'])
+    const hadraCast = async () =>
+      (await sceneStages(page)).filter((s) => s.festivalId === festivals.hadra.id && s.cast).map((s) => s.attendeeCharacters)
+    await expect.poll(hadraCast).toEqual([1])
 
     await writeFromOtherTab(page, {
       ...seedData,
-      festivals: seedData.festivals.map((f) => (f.id === festivals.hadra.id ? { ...f, camping: true } : f)),
+      attendance: [...seedData.attendance, { festivalId: festivals.hadra.id, personId: 'p-theo', updatedAt: stamp }],
     })
 
-    await expect.poll(hadraKinds).toEqual(['river'])
+    await expect.poll(hadraCast).toEqual([2])
     await scenesReady(page)
   })
 })

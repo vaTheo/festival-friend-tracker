@@ -42,7 +42,9 @@ action ──> store.update(change)
   saved by another tab is never queued again as this tab's change.
 - Diff rules:
   - A new or changed festival or person gives an upsert whose `data` has no `id` and no
-    `updatedAt`, stamped with the item's own `updatedAt`.
+    `updatedAt`, stamped with the item's own `updatedAt`. A person's `data` is `{ name, color }` plus
+    `outfit` only when the person has one (feature 007, `personData` in `diff.ts`), so a person without
+    outfit sends the payload old devices always saw.
   - A removed festival or person gives a tombstone stamped `now`.
   - A new pair gives `coming: true` with the pair's `updatedAt`.
   - A pair removed while its festival and person both stay gives `coming: false` stamped `now`.
@@ -69,7 +71,9 @@ pull and for the corrections that come back with a refused push.
    strictly newer `updatedAt`. Times are compared as instants (`Date.parse`), not as strings. A
    tombstone always wins.
 3. A festival or person tombstone removes the item. `cleanAttendance` then drops its pairs.
-4. A festival or person row is parsed with the stored zod schema (`{ ...data, id, updatedAt }`).
+4. A festival or person row is parsed with the stored zod schema (`{ ...data, id, updatedAt }`). The wire
+   schema only checks that a person's `outfit` is an object; this parse cleans it, and a junk outfit
+   never rejects the row. The server stores `people.data` verbatim: no SQL change for outfits.
    An invalid row, or a row with `data: null`, is skipped (FR-015). Otherwise the row replaces the
    item with the same id, or is appended. Duplicate person names are accepted.
 5. A pair with `coming && !deleted` is added or replaced. Any other pair row removes the pair.
