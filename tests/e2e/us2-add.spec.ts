@@ -173,8 +173,11 @@ test.describe('Story 2: add a festival', () => {
     test.skip(testInfo.project.name !== 'desktop', 'mouse drag is the desktop gesture')
     await seed(page, { data: onlyTheo })
     await page.goto('/')
+    // Since T128 a desktop row is about 160 px: put the week of 21 June on top so 29 June sits mid-window.
+    await scrollToWeek(page, '2027-06-21')
     const box = (await scroller(page).boundingBox())!
     const start = (await dayCell(page, '2027-06-29').boundingBox())!
+    expect(start.y + start.height, '29 June is fully visible before the drag').toBeLessThan(box.y + box.height - 100)
     const before = await scroller(page).evaluate((el) => el.scrollTop)
 
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
@@ -185,8 +188,8 @@ test.describe('Story 2: add a festival', () => {
 
     const form = dialog(page)
     await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue('2027-06-29')
-    // The last row visible before the drag was the week of 28 June.
-    expect(await form.getByLabel('Date de fin', { exact: true }).inputValue() > '2027-07-04').toBe(true)
+    // Four rows from 21 June: the last row visible before the drag was the week of 12 July.
+    expect(await form.getByLabel('Date de fin', { exact: true }).inputValue() > '2027-07-18').toBe(true)
   })
 
   test('phone: tapping 10 then 12 July pre-fills the dates; "Annuler" cancels', async ({ page }, testInfo) => {

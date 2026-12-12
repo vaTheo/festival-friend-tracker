@@ -33,7 +33,7 @@ const festival = (id: string): Festival => ({
 })
 
 const doc: AppData = {
-  version: 2,
+  version: 3,
   festivals: [festival('f1'), festival('f2')],
   people: [
     { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
@@ -391,7 +391,7 @@ describe('applySync', () => {
   // When applySync runs with backup
   // Then no backup is taken
   test('no backup of an empty document', () => {
-    const empty: AppData = { version: 2, festivals: [], people: [], attendance: [] }
+    const empty: AppData = { version: 3, festivals: [], people: [], attendance: [] }
     const { storage, store } = setup({ data: empty })
     expect(store.applySync((data, sync) => ({ data: { ...data, festivals: [festival('f1')] }, sync: { ...sync, joined: true } }), { backup: true })).toBe(true)
     expect([...storage.items.keys()].some((k) => k.startsWith('fft:data:backup-'))).toBe(false)
@@ -412,7 +412,7 @@ describe('applySync', () => {
   // When applySync runs
   // Then it returns false and writes nothing
   test('read-only: false and nothing written', () => {
-    const { storage, store } = setup({ sync: joined, data: { ...doc, version: 3 } })
+    const { storage, store } = setup({ sync: joined, data: { ...doc, version: 4 } })
     storage.writes = []
     expect(store.applySync((data, sync) => ({ data, sync: { ...sync, lastOutcome: 'ok' } }))).toBe(false)
     expect(storage.writes).toEqual([])

@@ -37,7 +37,7 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   props from separate seeded streams, so the spec stream stays closed.
 - **Lazy `scene-engine` chunk.** `three` is imported only by `src/features/scenes/engine/**`,
   reached through one `import()` of `scene-engine.ts` after the first measure and an idle period,
-  and only at ≥ 768 px (`SCENES_QUERY`). `scripts/check-bundle.mjs` fails the build check when
+  at every width since 006 T129. `scripts/check-bundle.mjs` fails the build check when
   `three` enters the entry's static graph. `vite.config.ts` sets `optimizeDeps: { include: ['three'] }`
   so the dev server never re-optimises `three` mid-session (a reload that broke e2e runs).
 - **Still mode.** Under `prefers-reduced-motion: reduce` the engine draws each stage once at its
@@ -45,7 +45,8 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   play still.
 - **Frame-time governor.** `governor.ts` (pure, unit-tested) watches the animated frame cost and
   steps down once per sustained overrun: fewer characters and 20 fps, then still mode. It never
-  steps back up.
+  steps back up. Feature 006 (T105) keeps only still mode (levels 0 and 2), judged on the 12/30 fps
+  budget, and caps graphics losses (2nd: no antialiasing, 3rd: unsupported).
 - **Context loss.** `webglcontextlost` gives state `lost` (not ready); `webglcontextrestored`
   rebuilds every scene from its spec. A failed import or `createSceneEngine` gives `unsupported`,
   final for the page load, with the plain sand calendar.
@@ -84,7 +85,24 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   size, or little variety; glTF stays a later option for the card stage.
 - Storing a scene seed: changes the stored document (FR-033).
 
+## Update: feature 006 living scenes (T108)
+
+- **Seeded `sceneSpec` superseded.** `src/domain/scene-spec.ts` is deleted. A stage now carries its
+  festival's cast (by person id, attendance order), its scene key, its ambiance and whether it is
+  the festival's cast segment (`useStages`, `castSegmentOf`); the engine keeps one living stage per
+  stage key, seeded by the festival id (`mulberry32(fnv1a(scene:festival:label))` per decor stream,
+  looks by person id). Nothing is stored beyond the optional `Festival.scene`; a moved festival
+  keeps its scene.
+- **Still mode.** Unchanged in principle: frozen stages are one blit of their still picture. A
+  stage with friends now moves on a 12 fps beat without hover; the 2.5 s intro, the sunrise and
+  jump plays and the gags are gone.
+- **Context loss.** A restore builds every living stage again (no spec to rebuild from).
+- Phones (006 T129, research R17): the 768 px gate is gone; phones download the engine and draw
+  the same scenes, a tap acting as a click, kept light by the narrow-stage rules (decor only under
+  90 px, cast in the card when no segment can hold it, R12).
+
 Details: [research.md R5–R11, R15, R19](../../../../../specs/003-golden-hour-design/research.md),
 [data-model.md "SceneSpec" and "Runtime state"](../../../../../specs/003-golden-hour-design/data-model.md),
+[006 research.md R1–R9, R12, R20](../../../../../specs/006-living-scenes/research.md),
 the [Scene Overlay page](../050-scene-overlay.md), [ADR-0005](ADR-0005-golden-hour-design-tokens.md)
 for the scene palettes.

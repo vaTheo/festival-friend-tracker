@@ -45,23 +45,24 @@ The look itself is described in [Design System](040-design-system.md). What test
   the exact person colour with a sand ring.
 - **Focus**: a 2 px magenta ring (`rgb(181, 23, 158)`) on every focusable element, festival bars
   included.
-- **Scenes** (desktop ≥ 768 px): `scene-overlay` root, always present, with `data-scene-state`
-  (`off`, `loading`, `running`, `still`, `paused`, `lost`, `unsupported`) and `data-scenes-ready`;
-  `scene-canvas` (absent below 768 px or without WebGL) adds `data-scene-detail` (governor level);
+- **Scenes** (every width since 006 T129): `scene-overlay` root, always present, with `data-scene-state`
+  (`loading`, `running`, `still`, `paused`, `lost`, `unsupported`) and `data-scenes-ready`;
+  `scene-canvas` (absent before load or without WebGL) adds `data-scene-detail` (governor level, `0` or `2` since 006);
   one invisible `scene-stage` marker per drawn stage with `data-festival-id`, `data-segment`,
-  `data-scene-kind`, `data-characters`, `data-attendee-characters`, `data-gag-at`, and `data-gag` /
-  `data-jump` while a gag or an attendee jump plays. Every scene element is `aria-hidden` and lets
+  `data-scene`, `data-cast` (the cast segment), `data-ambiance`, `data-characters`,
+  `data-attendee-characters`, and `data-walking` / `data-reaction` while a join or leave, or a click
+  reaction, plays (feature 006; `data-scene-kind`, `data-gag*` and `data-jump` are gone). Every scene element is `aria-hidden` and lets
   pointer input through to the calendar.
 - **Micro-animations**: `data-fresh="true"` and `animate-sunrise` on the first bar segment of a
   festival just added; `data-pulse="true"` and `animate-dot-pulse` on a new attendee's dot;
   `animate-toast-rise` on toasts and `animate-spin-once` on the "Annuler" icon. None moves under
   reduced motion; the attributes may still be set.
-- **Page loader** (desktop ≥ 768 px, motion allowed, WebGL2 present): `page-loader` with
+- **Page loader** (every width, motion allowed, WebGL2 present): `page-loader` with
   `role="status"`, label « Le festival se prépare… » and `data-state` `shown` | `leaving`; the app
   root carries `aria-busy="true"` while it shows. `pointer-events: none` from its first frame, it
   leaves on the first scenes-ready, pointer down or key press, or 5 s after navigation start.
-- **Card stage**: `card-stage` (`aria-hidden`, 160 px) at the top of the card, with
-  `data-scenes-ready`; the date range sits over it in a dusk pill, same text.
+- **Card stage**: `card-stage` (`aria-hidden`, 220 px, the whole cast, on every width) at the top of
+  the card, with `data-scenes-ready` and `data-characters`; the date range sits over it in a dusk pill, same text.
 
 Tests and captures wait for `data-scenes-ready="true"` instead of a delay (FR-029).
 

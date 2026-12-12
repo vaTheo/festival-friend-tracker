@@ -15,6 +15,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - `src/components/ui/` : composants shadcn/ui générés par la CLI ; ne les modifier qu'en connaissance de cause.
 - `tests/unit/` (Vitest + Testing Library), `tests/e2e/` (Playwright), `tests/sql/` (tests SQL sur conteneur jetable) et `tests/support/` (faux serveur et outils partagés) ; obligations dans `tests/AGENTS.md`.
 - `specs/<NNN-feature>/` : artefacts spec-kit par fonctionnalité (spec, plan, research, data-model, contracts, quickstart, tasks).
+- `src/features/scenes/scenarios/<scène>/` : un dossier par scène, avec son code et son `SCENE.md` (décor, parties mobiles, actes par taille de groupe, clic, accessoires, idées, « As built », journal). **Toute modification d'une scène met à jour son `SCENE.md` dans le même commit** ; les règles communes à toutes les scènes vivent dans `specs/006-living-scenes/scenes.md`. C'est la seule exception à la règle mdBook ci-dessous.
 - La documentation officielle vit **exclusivement** dans le mdBook `book/` (sources sous `book/src/`, config `book/book.toml`, sommaire `book/src/SUMMARY.md`).
 - **INTERDIT : répertoire `docs/`.** Ne jamais créer de `docs/` ni de notes ad hoc à la racine. Toute page va dans `book/src/specs/` au bon emplacement (`architecture/`, `dev-guide/`, `implementation/`) et doit être déclarée dans `book/src/SUMMARY.md` dans le même lot.
 
@@ -25,6 +26,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - Source de vérité UI (libellés français, rôles, `data-testid`) : `specs/001-festival-calendar-ui/contracts/ui.md`.
 - Source de vérité principes : `.specify/memory/constitution.md` ; vocabulaire métier : `.specify/memory/glossary.md`.
 - Source de vérité tests : obligations dans `tests/AGENTS.md`, exécution dans `book/src/specs/dev-guide/003-testing.md`, commandes opératoires dans `.agents/skills/e2e-test-execution/SKILL.md`.
+- Source de vérité scènes vivantes : `specs/006-living-scenes/` (spec, `scenes.md`, `contracts/ui.md`, `performance.md`), `book/src/specs/architecture/050-scene-overlay.md` et l'ADR-0009 : jamais de résolution abaissée pour gagner de la puissance (on dessine moins souvent, pas moins bien) ; toute optimisation se mesure avant/après sur une vraie carte graphique et se vérifie à l'œil en 2x.
 - Source de vérité architecture : `book/src/specs/architecture/` (pages + ADR) et le code effectif sous `src/`.
 - `README.md` reste un point d'entrée vers ces sources, pas une copie.
 - En cas de conflit documentation vs scripts réels, `package.json` (scripts npm) et le code priment.

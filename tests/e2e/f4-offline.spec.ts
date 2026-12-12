@@ -295,7 +295,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
   // Then no RPC is sent and the indicator says « Hors ligne »
   test('read-only storage: no RPC, indicator offline', async ({ page }) => {
     const fake = groupServer()
-    await openJoined(page, fake, { rawData: JSON.stringify({ ...shared, version: 3 }), me: THEO })
+    await openJoined(page, fake, { rawData: JSON.stringify({ ...shared, version: 4 }), me: THEO })
     await expect(status(page)).toHaveAttribute('data-sync-state', 'offline')
     await expect(status(page)).toHaveText('Hors ligne')
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))

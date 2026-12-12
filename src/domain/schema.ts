@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isValidIsoDate } from './dates'
 import { isPaletteColor } from './palette'
+import { SCENE_KEYS, type SceneKey } from './scene-pick'
 import type { Person } from './types'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -95,6 +96,16 @@ function withRangeRules<T extends z.ZodType<FestivalRange, unknown>>(schema: T) 
     )
 }
 
+/**
+ * Drops an explicit `scene: undefined` (zod 4 keeps the key): Automatique is stored as no key, so a
+ * record read back from storage or the server stays `sameRecord` with the one written (R14).
+ */
+export function withoutAutoScene<T extends { scene?: SceneKey }>(festival: T): T {
+  if (festival.scene !== undefined || !('scene' in festival)) return festival
+  const { scene: _auto, ...rest } = festival
+  return rest as T
+}
+
 /** Add/edit festival form. Input uses '' for empty optional fields; output uses null. */
 export const festivalFormSchema = withRangeRules(
   z.object({
@@ -109,6 +120,7 @@ export const festivalFormSchema = withRangeRules(
     eventUrl: optionalUrlInput,
     ticketUrl: optionalUrlInput,
     notes,
+    scene: z.enum(SCENE_KEYS).optional(),
   }),
 )
 
@@ -130,10 +142,12 @@ export const festivalSchema = withRangeRules(
     eventUrl: url.nullable(),
     ticketUrl: url.nullable(),
     notes,
+    // Tolerant: an unknown key (newer app, typo) reads as Automatique, never invalidates the festival.
+    scene: z.enum(SCENE_KEYS).optional().catch(undefined),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),
-)
+).transform(withoutAutoScene)
 
 const personName = z
   .string()
@@ -179,7 +193,7 @@ const attendanceV1Schema = z.object({
 export const attendanceSchema = attendanceV1Schema.extend({ updatedAt: z.iso.datetime() })
 
 /**
- * The stored document (version 2). Unknown fields are dropped. The version is
+ * The stored document (version 3; version 2 has the same shape, without any `scene`). Unknown fields are dropped. The version is
  * checked by the store before parsing; orphan and duplicate attendance rows are
  * cleaned by the store, not rejected here.
  */

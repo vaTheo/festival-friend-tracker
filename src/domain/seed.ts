@@ -1,4 +1,4 @@
-// Seeded randomness for bars, scenes and gags (data-model.md "Seed"): a festival id always
+// Seeded randomness for bars, scenes and clicks (data-model.md "Seed"): a festival id always
 // yields the same look on every platform, so nothing visual may use Math.random.
 
 /** A generator of numbers in [0, 1). */

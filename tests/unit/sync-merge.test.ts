@@ -185,6 +185,42 @@ describe('mergePulled', () => {
     expect(merged.people.map((p) => p.name)).toEqual(['p1', 'p2', 'p1'])
   })
 
+  // Feature 006 (R14, contracts/storage.md): `scene` travels inside the festival `data` like any field.
+  // Given a local edit choosing a scene, sent as its queued change
+  // When another device pulls that row (server echoes `data` as opaque JSON)
+  // Then the festival arrives with its scene, and a second pull of the same row changes nothing
+  test('scene survives a sync round trip', () => {
+    const local = { ...base, festivals: [festival('f1', { scene: 'swim', updatedAt: LOCAL }), base.festivals[1]] }
+    const [change] = diffChanges(base, local, LOCAL)
+    expect(change.kind === 'festival' && !change.deleted && change.data.scene).toBe('swim')
+    if (change.kind !== 'festival' || change.deleted) throw new Error('festival upsert expected')
+    const row: PulledFestival = { id: change.id, updatedAt: change.updatedAt, deleted: false, data: JSON.parse(JSON.stringify(change.data)) }
+    const merged = mergePulled(base, pull({ festivals: [row] }), [])
+    expect(merged.festivals[0]).toEqual(local.festivals[0])
+    expect(mergePulled(merged, pull({ festivals: [row] }), [])).toBe(merged)
+  })
+
+  // Given a pulled festival whose scene this version does not know (a newer app chose it)
+  // When merged
+  // Then the festival is applied with no scene key (Automatique), never skipped
+  test('unknown pulled scene reads as absent, festival kept', () => {
+    // Cast: the wire value is opaque JSON, so a scene this version does not type can arrive.
+    const data = { ...dataOf(festival('f3')), scene: 'volcano' } as unknown as FestivalData
+    const newer: PulledFestival = { ...pulledFestival(festival('f3', { updatedAt: PULLED })), data }
+    const merged = mergePulled(base, pull({ festivals: [newer] }), [])
+    expect(merged.festivals.map((f) => f.id)).toEqual(['f1', 'f2', 'f3'])
+    expect(merged.festivals[2]).toEqual(festival('f3', { updatedAt: PULLED }))
+    expect(merged.festivals[2]).not.toHaveProperty('scene')
+  })
+
+  // Given a festival without scene and the same row pulled back (echo of our own push)
+  // When merged
+  // Then the document is returned as is: no explicit `scene: undefined` breaks the sharing
+  test('echo of an Automatique festival keeps the same document', () => {
+    const echo = pull({ festivals: [pulledFestival(base.festivals[0])] })
+    expect(mergePulled(base, echo, [])).toBe(base)
+  })
+
   // Given the 50-festival, 10-person document
   // When a full diff and a merge of every row run 20 times
   // Then the median run stays under one frame, 16 ms (SC-009, research R18)

@@ -175,4 +175,30 @@ describe('stored document', () => {
     expect(festivalSchema.safeParse({ ...festival, endDate: '2027-06-01' }).success).toBe(false)
     expect(festivalSchema.safeParse({ ...festival, eventUrl: 'nope' }).success).toBe(false)
   })
+
+  // Feature 006 (R14): `scene` is optional; absent = Automatique.
+  test('keeps a known scene', () => {
+    expect(festivalSchema.parse({ ...festival, scene: 'swim' })).toEqual({ ...festival, scene: 'swim' })
+  })
+
+  // An unknown value (future version, typo) reads as Automatique and never invalidates the
+  // festival; no explicit `scene: undefined` key comes out, so `sameRecord` keeps sharing.
+  test.each([['volcano'], [null], [42], [undefined]])('scene %j reads as absent, no key left', (scene) => {
+    const result = festivalSchema.safeParse({ ...festival, scene })
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(festival)
+    expect(Object.keys(result.data ?? {})).not.toContain('scene')
+  })
+
+  test('a document with an unknown scene stays valid, the others keep theirs', () => {
+    const result = appDataSchema.safeParse({
+      version: 3,
+      festivals: [{ ...festival, scene: 'volcano' }, { ...festival, id: 'f2', scene: 'camp' }],
+      people: [],
+      attendance: [],
+    })
+    expect(result.success).toBe(true)
+    expect(result.data?.festivals).toEqual([festival, { ...festival, id: 'f2', scene: 'camp' }])
+    expect(Object.keys(result.data?.festivals[0] ?? {})).not.toContain('scene')
+  })
 })

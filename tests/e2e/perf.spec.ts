@@ -33,7 +33,7 @@ const bar = (page: Page, id: string) =>
 
 /**
  * The hovered stage runs, or the governor already stepped to still mode (level 2: nothing animates,
- * hover or not; SwiftShader gets there within seconds of the intro). Either way the gesture is
+ * hover or not; SwiftShader may get there within seconds). Either way the gesture is
  * measured on the engine's real render state, not on its lazy boot (T061, T090).
  */
 async function hoveredSceneSettled(page: Page) {
@@ -64,7 +64,7 @@ function watchFirstBar(id: string) {
  */
 async function loadToFirstBar(context: BrowserContext): Promise<number> {
   const fresh = await context.newPage()
-  await seed(fresh, { data: bigData(), me: 'p0' })
+  await seed(fresh, { webgl: true, data: bigData(), me: 'p0' })
   let shownAt = 0
   await fresh.exposeFunction('__fftFirstBar', () => {
     shownAt ||= Date.now()
@@ -90,19 +90,20 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   expect(baseline, 'no SC-011 baseline for this project').toBeDefined()
   expect(loadMedian).toBeLessThanOrEqual(baseline * SC011_FACTOR)
 
-  await seed(page, { data: bigData(), me: 'p0' })
+  await seed(page, { webgl: true, data: bigData(), me: 'p0' })
   await page.goto('/')
   await expect(bar(page, 'f3')).toBeVisible()
-  // Scroll only once a scene animates under the pointer (desktop, T090: a calendar stage animates while
-  // hovered), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
-  // the stage under it animates at every step. Below 768 px the scenes stay off and the overlay says so.
+  // Scroll only once a scene animates under the pointer (desktop: stages with friends animate, the
+  // hovered one at 30, 006 R8), so the budget covers the render loop too; the wheel keeps the pointer on the calendar and
+  // the stage under it animates at every step. A phone has no hover (T129): its stages with friends
+  // animate on the ambient beat while it scrolls, the narrow ones keeping the decor only.
+  await scenesReady(page)
   if (test.info().project.name === 'desktop') {
-    await scenesReady(page)
     const [first] = await sceneStages(page)
     await hoverStage(page, first.festivalId, first.segment)
     await hoveredSceneSettled(page)
   } else {
-    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'off')
+    await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scene-state', 'running')
     // The wheel scrolls what is under the pointer: put it on the calendar (desktop already is).
     const box = (await scroller(page).boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
@@ -110,11 +111,13 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
 
   // Scroll a week at a time for 3 months; each step shows its new weeks within 1 s.
   const steps: number[] = []
+  // One wheel notch per week row: rows are taller since 006 T128 (3 a page on phone), a fixed 96 px fell short of 3 months.
+  const week = await scroller(page).evaluate((el) => el.querySelector('[role=cell][data-date]')!.getBoundingClientRect().height)
   for (let step = 0; step < 13; step++) {
     const before = await scroller(page).evaluate((el) => el.scrollTop)
     steps.push(
       await timed(async () => {
-        await page.mouse.wheel(0, 96)
+        await page.mouse.wheel(0, week)
         await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(before)
       }),
     )
@@ -134,6 +137,10 @@ test('50 festivals and 10 people: load, scroll and open a card quickly (SC-004) 
   })
   record('open card', open)
   expect(open).toBeLessThan(1000)
+
+  // The card stage's engine starts after the open animation (FR-032); a tap during that one-off warm-up
+  // waits for it (~0.7 s on SwiftShader, T129), so it is timed on its own and the toggle after it.
+  record('card stage ready', await timed(() => expect(page.getByTestId('card-stage')).toHaveAttribute('data-scenes-ready', 'true')))
 
   // "Je viens" toggles and the panel updates quickly too.
   const toggle = await timed(async () => {
@@ -198,13 +205,13 @@ async function slowestStep(page: Page, from: { x: number; y: number }, to: { x: 
 // Then each drag step and each drop paint within the SC-004 budget of 1 s (timings recorded)
 test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3) @perf', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'dragging bars is desktop only')
-  await seed(page, { data: bigData(), me: 'p0' })
+  await seed(page, { webgl: true, data: bigData(), me: 'p0' })
   await page.goto('/')
   // f5: 9–10 June 2027; f6: 14–16 June 2027.
   await expect(bar(page, 'f5')).toBeVisible()
   // As the scroll loop: measure the gesture on running scenes, not on the engine's lazy boot (first
   // builds and shader compiles), which otherwise lands mid-drag and made one step ~1.2 s (T061). The
-  // pointer rests on f5's bar, inside its stage: that stage animates while hovered (T090).
+  // pointer rests on f5's bar, inside its stage: that stage runs at 30 while hovered (006 R8).
   await expect(page.getByTestId('scene-overlay')).toHaveAttribute('data-scenes-ready', 'true')
 
   const barBox = (await bar(page, 'f5').boundingBox())!
@@ -232,3 +239,31 @@ test('50 festivals: dragging and stretching a bar stays responsive (002 Story 3)
   // rendered week (~105) on each drag state change, so only a shorter range would get there.
   for (const ms of [dragStep, resizeStep, drop, resize]) expect(ms).toBeLessThan(1000)
 })
+
+/** Offset (px) of the week row of `monday` from the bottom of the weekday header: 0 when it is the top row. */
+const topRowOffset = (page: Page, monday: string) =>
+  scroller(page).evaluate((el, date) => {
+    const cell = el.querySelector(`[role=cell][data-date="${date}"]`)
+    const header = el.querySelector('[role=columnheader]')
+    return cell && header ? Math.round(cell.getBoundingClientRect().top - header.getBoundingClientRect().bottom) : null
+  }, monday)
+
+// 006 T136 bugfix: where rows hit their height cap, the first row-fit's deferred restore ran after the
+// scroll to today and put the first rendered week back on top, which then widened the range: the
+// production build opened six months early (StrictMode hid it on the dev server, so this runs @perf).
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 1920, height: 1080 },
+]) {
+  test(`production build opens on today's week at ${viewport.width}×${viewport.height} @perf`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'desktop sizes; the phone opens on today in the SC-004 test')
+    await page.setViewportSize(viewport)
+    await seed(page, { webgl: true, data: bigData(), me: 'p0' })
+    await page.goto('/')
+    await scenesReady(page)
+    // The pending row-fit frame and the widen it triggered are long done once the scenes are ready.
+    await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
+    // SEED_NOW is Tuesday 1 June 2027: its week starts on Monday 31 May.
+    await expect.poll(() => topRowOffset(page, '2027-05-31')).toBe(0)
+  })
+}

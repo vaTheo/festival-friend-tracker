@@ -19,7 +19,7 @@ the festival or stretched to change its dates, with an "Annuler" toast.
 - French interface, Monday-first weeks, dates shown as `18/06/2027`.
 - Usable on desktop and on a 375 px phone without horizontal scroll.
 - "Golden Hour" look (feature 003): one warm sunset palette from tokens, Shrikhand and Bricolage
-  Grotesque bundled, gradient wristband bars, short micro-animations, and on desktop (≥ 768 px)
+  Grotesque bundled, gradient wristband bars, short micro-animations, and at every width (feature 006)
   small seeded 3D festival scenes behind each festival's days, lazy-loaded and decorative only.
   Reduced motion gives still pictures; without WebGL the calendar works unchanged
   ([Design System](040-design-system.md)).

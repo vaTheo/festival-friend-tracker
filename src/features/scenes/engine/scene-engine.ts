@@ -1,19 +1,42 @@
 // Lazy entry of the scene engine (003 R10/R11), reached only through `import()` from SceneOverlay.
 // Owns the runtime states `running` / `still` / `paused` / `lost` and readiness (data-model.md
 // "Runtime state"); with renderer.ts and the files it builds on, the only code importing `three`.
-// The calendar engine (`hover`) animates a stage only while it is hovered or played, and every stage
-// during the intro; each wakes and settles through a fade over its still picture (T090).
-import { sameRecord, sceneSpec, type SceneKind, type SceneSpec } from '@/domain/scene-spec'
-import type { DetailLevel } from '@/features/scenes/governor'
+// Frame scheduling on the one surface (006 R8, R9): every stage with friends (or a farewell) moves on
+// the shared 12 fps beat, the hovered one eases up to 30 and back down, frozen stages are one blit, a
+// hidden tab or no visible stage stops the loop. Graphics losses are capped (R6). Each stage is a
+// living stage (006 R3): a new cast is played as a walk-in or a farewell, never a rebuild.
+import type { Ambiance } from '@/domain/ambiance'
+import { PERSON_COLORS } from '@/domain/palette'
+import type { CastMember } from '@/domain/scene-people'
+import type { SceneKey } from '@/domain/scene-pick'
+import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from '@/features/scenes/governor'
+import { camp } from '@/features/scenes/scenarios/camp'
+import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
+import { games } from '@/features/scenes/scenarios/games'
+import { livingFestival } from '@/features/scenes/scenarios/living-festival'
+import { parade } from '@/features/scenes/scenarios/parade'
+import { spinJam } from '@/features/scenes/scenarios/spin-jam'
+import { swim } from '@/features/scenes/scenarios/swim'
 import type { SceneStage } from '@/features/scenes/useStages'
-import { gagPlayerOf } from './activities/gags'
-import { buildScene, type BuiltScene } from './build-scene'
-import { whenIdle } from '@/lib/when-idle'
-import { createFrameLoop, createStageRenderer, type DrawItem, type StageMotion } from './renderer'
+import { createLivingStage, type LivingStage, type StageStatus } from './living-stage'
+import { CARD_PICK_RADIUS, pick, type PickedPerson, type SceneHead } from './picking'
+import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
+import { STILL_TIME, type Scenario } from './scenario'
 
-/** States the engine reports; `off`, `loading` and `unsupported` belong to the overlay. */
+/** States the engine reports; `loading` and `unsupported` belong to the overlay. */
 export type EngineState = 'running' | 'still' | 'paused' | 'lost'
 export type EngineMode = 'running' | 'still'
+
+/** What a stage marker mirrors (contracts/ui.md): moving now, and what its living stage plays. */
+export interface StageMarks extends StageStatus {
+  /** Drawn live now (friends, a farewell, or easing): `data-stage-active`. */
+  active: boolean
+  /** A scene or ambiance cross-fade in flight (FR-026a): `data-fading`. */
+  fading: boolean
+}
+
+/** Stage key (`festivalId:segment`) → its marks, for every stage of the current layout. */
+export type StageStatuses = ReadonlyMap<string, StageMarks>
 
 export interface SceneEngineOptions {
   mode: EngineMode
@@ -22,26 +45,41 @@ export interface SceneEngineOptions {
    * `ready = false` synchronously, then `true` after a complete draw.
    */
   onState(state: EngineState, ready: boolean): void
-  /** Governor step down (FR-026): level 1 asks the overlay for specs capped at 3 characters. */
+  /** Governor step to still mode (level 2). */
   onDetail?(level: DetailLevel): void
   /**
-   * Default true. The card stage (R15) passes false: it draws one known scene, and building the three
-   * sample kinds would only delay its first frame.
+   * Default true. The card stage (R15) passes false: it draws one known scene, and building the
+   * sample stages would only delay its first frame.
    */
   prewarm?: boolean
+  /** The marks of every stage; called when one of them changes. */
+  onStatus?(statuses: StageStatuses): void
+  /** Default true (FR-034); false for the restart after a second graphics loss. */
+  antialias?: boolean
+  /** Graphics losses of the page, kept across engines by the overlay; default: this engine's own. */
+  losses?: LossHistory
   /**
-   * Calendar (T090): a stage animates only while hovered (`hover`), played (`play`), or during the
-   * intro after the first ready; the others show their still picture. Default false: every stage
-   * animates (the card stage).
+   * A loss the engine cannot come back from as is: start a new engine on a new canvas without
+   * antialiasing, or give the scenes up. Without it every loss waits for the restore.
    */
-  hover?: boolean
-  /** Keys of the stages animating now, easing included; called on every change of that set. */
-  onActive?(keys: ReadonlySet<string>): void
+  onLoss?(step: Exclude<LossStep, 'restore'>): void
+}
+
+/** A character under a point (R10): its stage key, who it is and its head, scroller coordinates. */
+export interface SceneHit extends PickedPerson {
+  key: string
+  head: { x: number; y: number }
 }
 
 export interface SceneEngine {
   /** Stages in scroller coordinates; `viewTop` is the weekday header bottom (nothing drawn above). */
   setStages(stages: SceneStage[], viewTop: number): void
+  /** The character drawn under scroller point (x, y), as last posed; null in a bar band or above `viewTop`. */
+  pick(x: number, y: number): SceneHit | null
+  /** Top of the head of `personId` on stage `key`, scroller coordinates; null when not drawn or under the weekday header. */
+  head(key: string, personId: string): { x: number; y: number } | null
+  /** Plays the click reaction of `hit`; false (nothing plays) under reduced motion or still mode (FR-037). */
+  click(hit: SceneHit): boolean
   redraw(): void
   setMode(mode: EngineMode): void
   dispose(): void
@@ -51,96 +89,94 @@ export interface SceneEngine {
 export interface HoverEngine extends SceneEngine {
   /** Key of the stage under the pointer, null when none. */
   hover(key: string | null): void
-  /** Every stage of festival `id` animates for `ms`, hovered or not (a jump, a new festival). */
-  play(id: string, ms: number): void
-  /** The user acts on the calendar (press, wheel, key): the intro ends now, easing out. */
-  calm(): void
 }
 
-interface Built {
-  spec: SceneSpec
-  scene: BuiltScene
-  /** Built from an uncapped spec that `spec` only caps (governor step, T091): rebuilt at idle once animated. */
-  stale: boolean
-  days: number
-}
-
-/** A stage awake or settling (T090): `mix` 1 is live, 0 its still picture; `lag` slows its scene time as it settles. */
-interface Motion {
-  mix: number
-  lag: number
-  settling: boolean
-}
-
-// T090 (owner): intro after the first ready, then each stage wakes in ~0.3 s and settles in ~0.5 s.
-const INTRO_MS = 2500
+// Hover wake and settle of the rate, 12 → 30 → 12 (R8: the app's easing).
 const WAKE_S = 0.3
 const SETTLE_S = 0.5
-// A late frame (busy main thread) must not jump a fade to its end.
+// A late frame (busy main thread) must not jump an easing to its end.
 const MAX_STEP_S = 0.1
+// A rate easing down may put the beat a little behind the last time drawn: held there, never back.
+const MAX_HOLD_S = 0.1
+
+/** Cross-fade of a scene or ambiance change (FR-026a). */
+const FADE_S = 0.3
 
 const smooth = (x: number) => x * x * (3 - 2 * x)
 
-/** Who wears which shirt, as `attendee:outfit` (sorted): a capped crowd keeps the same people. */
-const attendeesOf = (spec: SceneSpec) =>
-  spec.characters
-    .filter((c) => c.attendee !== null)
-    .map((c) => `${c.attendee}:${c.outfit}`)
-    .sort()
-    .join()
+/** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
+const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
 
-/**
- * `next` differs from `held` only by a smaller crowd within the governor cap `max` (level 1): same
- * kind, sky, sun, props, gags, still time and attendees (a person removed or recoloured while capped
- * must not stay on a still picture). Days are compared by the caller (they change the count too).
- */
-function capsOnly(held: SceneSpec, next: SceneSpec, max: number | undefined): boolean {
-  if (max === undefined || next.characters.length > max || next.characters.length >= held.characters.length) return false
-  if (next.kind !== held.kind || next.sunX !== held.sunX || next.stillTime !== held.stillTime) return false
-  if (next.props.length !== held.props.length || next.props.some((prop, i) => prop !== held.props[i])) return false
-  if (!sameRecord(next.sky, held.sky) || next.gags.length !== held.gags.length) return false
-  if (next.gags.some((gag, i) => !sameRecord(gag, held.gags[i]))) return false
-  return attendeesOf(next) === attendeesOf(held)
-}
+// The seven scenes: a full Record, so a key without a scenario fails the typecheck.
+const SCENARIOS: Record<SceneKey, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim }
 
-// Seeded ids tried per kind for the samples: pure spec draws, well under a millisecond in all.
-const SAMPLE_SEEDS = 64
+/** Scene seconds now, quantised to the ambient beat the frames are drawn on (R9): a change never sits between beats. */
+const sceneNow = () => beatTime(performance.now(), AMBIENT_FPS)
 
 const stageKey = ({ box }: SceneStage) => `${box.festivalId}:${box.segment}`
+// The card stage's segment (data-model "Stage"): picked by head radius, it has no bar band.
+const CARD_SEGMENT = -1
+
+/** One built stage and what it was built from. */
+interface Built {
+  view: LivingStage
+  scene: SceneKey
+  ambiance: Ambiance
+  castHere: boolean
+  cast: readonly CastMember[]
+  /** The picture this one fades in over, with the clock of the fade (shared with its draw item). */
+  fade?: { from: LivingStage; mix: number; start: number }
+}
 
 /** The previous item of a stage, when it would draw exactly the same (kept so `items` keeps its identity). */
-const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, built: BuiltScene): item is DrawItem =>
+const sameItem = (item: DrawItem | undefined, key: string, stage: SceneStage, view: LivingStage, fade: Built['fade']): item is DrawItem =>
   item !== undefined &&
   item.key === key &&
-  item.built === built &&
+  item.view === view &&
+  item.fade === fade &&
   item.freeHeight === stage.freeHeight &&
   item.box.left === stage.box.left &&
   item.box.top === stage.box.top &&
   item.box.right === stage.box.right &&
   item.box.bottom === stage.box.bottom
 
-/**
- * One stage per kind, each the first seeded id with the most props of its kind: every optional prop's
- * programs (festoon rope and halos, mandala chords, bushes) are then compiled up front (T061).
- */
-export function sampleSpecs(): SceneSpec[] {
-  const base = { camping: false, musicStyle: '', attendeeColors: [], segment: 0, days: 7 }
-  const variants = [{ camping: true }, { musicStyle: 'Psytrance' }, {}]
-  const best = new Map<SceneKind, SceneSpec>()
-  for (let i = 0; i < SAMPLE_SEEDS; i++) {
-    for (const variant of variants) {
-      const spec = sceneSpec({ ...base, ...variant, festivalId: `prewarm-${i}` })
-      const held = best.get(spec.kind)
-      if (!held || spec.props.length > held.props.length) best.set(spec.kind, spec)
-    }
+/** Runs a stage call that may throw from a scenario: a broken scene loses its cast, never the engine. */
+function guarded(run: () => void) {
+  try {
+    run()
+  } catch (error) {
+    console.error(error)
   }
-  return [...best.values()]
+}
+
+// Wide and narrow, with friends: the cast batch, the decor and the accents of both layouts.
+const SAMPLE_CAST: CastMember[] = PERSON_COLORS.slice(0, 5).map((colour, i) => ({
+  personId: `prewarm-${i}`,
+  colour,
+  name: '',
+}))
+const SAMPLE_SIZES = [
+  { width: 1200, height: 180, freeHeight: 120 },
+  { width: 180, height: 130, freeHeight: 70 },
+]
+
+/**
+ * Laid-out stages whose programs cover what a calendar stage draws (003 T061): compiled at creation,
+ * so a stage first scrolled into view compiles nothing mid-scroll.
+ */
+export function sampleStages(multiDraw: boolean): LivingStage[] {
+  return SAMPLE_SIZES.map((size) => {
+    const view = createLivingStage({ scenario: danceCircle, seed: 'prewarm', ambiance: 'during', castHere: true, cast: SAMPLE_CAST, multiDraw })
+    view.layout(size)
+    return view
+  })
 }
 
 /** Throws when WebGL is unavailable: the overlay turns that into `unsupported`. */
 export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOptions): HoverEngine {
-  // Level 2 turns still through state(); refresh() then stops the loop and draws the still pictures.
+  // Still mode turns still through state(); refresh() then stops the loop and draws the frozen pictures.
   const renderer = createStageRenderer(canvas, {
+    antialias: opts.antialias,
     onDetail(level) {
       opts.onDetail?.(level)
       refresh()
@@ -148,20 +184,39 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     onResize() {
       refresh()
     },
+    info: {
+      pick(x, y) {
+        const origin = canvas.getBoundingClientRect()
+        const hit = pickAt(x - origin.left, y - origin.top)
+        return hit && { festivalId: hit.festivalId, personId: hit.personId }
+      },
+      heads() {
+        const origin = canvas.getBoundingClientRect()
+        return items.flatMap(({ key, box }): SceneHead[] =>
+          (stages.get(key)?.view.targets() ?? []).flatMap(({ personId, head }) => {
+            const x = box.left + head.x
+            const y = box.top + head.y
+            // Only heads a click would reach: not covered by a nearer character, the header or a bar band.
+            if (pickAt(x, y)?.personId !== personId) return []
+            return [{ festivalId: box.festivalId, personId, x: origin.left + x, y: origin.top + y }]
+          }),
+        )
+      },
+    },
   })
+  const losses = opts.losses ?? createLossHistory()
   let mode = opts.mode
   let disposed = false
   // Kept alive, never drawn: disposing them would release the shader programs they warmed.
-  let samples: BuiltScene[] = []
+  let samples: LivingStage[] = []
   // A parallel compile in flight (real GPUs): drawing now would wait for the link on the main thread.
   let warming = false
   let warmed = 0
-  const hover = opts.hover === true
   const prewarm = () => {
     if (opts.prewarm === false) return
-    for (const scene of samples) scene.dispose()
-    samples = sampleSpecs().map((spec) => buildScene(spec))
-    const pending = renderer.prewarm(samples, mode === 'still')
+    for (const sample of samples) sample.dispose()
+    samples = sampleStages(renderer.multiDraw)
+    const pending = renderer.compile(samples.map((view) => ({ view, stillTime: STILL_TIME })))
     if (!pending) return
     warming = true
     const run = ++warmed
@@ -172,7 +227,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     })
   }
   prewarm()
-  let built = new Map<string, Built>()
+  let stages = new Map<string, Built>()
   let currentStages: SceneStage[] = []
   let items: DrawItem[] = []
   let viewTop = 0
@@ -180,29 +235,22 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   // A complete draw of every visible stage happened since the stage set last changed.
   let drawn = false
   let last = ''
-  let lastActive = ''
+  let lastMarks = ''
 
-  // T090 motion of the calendar stages, by stage key (absent: its still picture).
-  const motions = new Map<string, Motion>()
+  // Hover easing by stage key: 0 ambient, 1 hovered (absent: 0).
+  const mixes = new Map<string, number>()
+  // Scene time last drawn per stage key (an easing rate never draws it back in time).
+  const held = new Map<string, number>()
   let hovered: string | null = null
-  // Festival id → performance.now() until which its stages play.
-  const holds = new Map<string, number>()
-  // Infinity until the first ready starts the intro clock; 0 once calmed.
-  let introUntil = hover ? Infinity : 0
-  let everReady = false
-  // rAF time of the previous loop tick, null while the loop is stopped (fades step in rAF time).
+  // rAF time of the previous loop tick, null while the loop is stopped (easings step in rAF time).
   let lastTick: number | null = null
-  let cancelRebuild: (() => void) | null = null
 
   const hidden = () => document.visibilityState === 'hidden'
-  /** Animation allowed at all: reduced motion and governor level 2 keep everything still. */
+  /** Animation allowed at all: reduced motion and governor still mode keep everything frozen. */
   const allowed = () => mode === 'running' && !renderer.detail.still
-  const wants = (item: DrawItem, at: number) =>
-    !hover || at < introUntil || item.key === hovered || (holds.get(item.box.festivalId) ?? 0) > at
-  /** Awake or settling: drawn live at least partly. */
-  const moving = (item: DrawItem, at: number) => wants(item, at) || (motions.get(item.key)?.mix ?? 0) > 0
+  /** Drawn live at `atMs` (performance.now ms): friends on stage or a farewell running. */
+  const moving = (item: DrawItem, atMs: number) => allowed() && (item.fade !== undefined || (stages.get(item.key)?.view.animated(atMs / 1000) ?? false))
   const animating = () => {
-    if (!allowed()) return false
     const at = performance.now()
     return items.some((item) => moving(item, at) && renderer.visible(item.box, viewTop))
   }
@@ -211,132 +259,118 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     if (hidden() || renderer.visibleCount(items, viewTop) === 0) return 'paused'
     return animating() ? 'running' : 'still'
   }
-  const NONE: ReadonlySet<string> = new Set()
+  /** The canvas runs at 30 while a stage is hovered or easing, else on the ambient beat. */
+  const loopFps = () => (mixes.size > 0 || items.some((item) => item.fade) ? HOVER_FPS : AMBIENT_FPS)
+  const reportMarks = (now: EngineState) => {
+    if (!opts.onStatus) return
+    const at = performance.now()
+    const marks = new Map<string, StageMarks>()
+    for (const item of items) {
+      const view = stages.get(item.key)?.view
+      if (!view) continue
+      marks.set(item.key, { active: now === 'running' && moving(item, at), fading: item.fade !== undefined, ...view.status(at / 1000) })
+    }
+    const signature = JSON.stringify([...marks])
+    if (signature === lastMarks) return
+    lastMarks = signature
+    opts.onStatus(marks)
+  }
   const report = () => {
     const now = state()
     const ready = now === 'paused' || (now !== 'lost' && drawn)
-    // The intro clock starts on the first complete draw of real stages (a paused ready draws none).
-    if (!everReady && drawn && (now === 'running' || now === 'still')) {
-      everReady = true
-      if (introUntil === Infinity) introUntil = performance.now() + INTRO_MS
-    }
-    if (opts.onActive) {
-      const at = performance.now()
-      const keys = now === 'running' ? new Set(items.filter((item) => moving(item, at)).map((item) => item.key)) : NONE
-      const signature = [...keys].join(' ')
-      if (signature !== lastActive) {
-        lastActive = signature
-        opts.onActive(keys)
-      }
-    }
+    reportMarks(now)
     const key = `${now}:${ready}`
     if (key === last) return
     last = key
     opts.onState(now, ready)
   }
 
-  /**
-   * A stage starts moving: under its still picture (mix 0), or fully live for the boot frame, when no
-   * still picture was shown yet. Live from this very frame: a still frame would drop a jump (R14).
-   */
-  const wake = (item: DrawItem): Motion => {
-    const motion = { mix: everReady ? 0 : 1, lag: 0, settling: false }
-    motions.set(item.key, motion)
-    return motion
-  }
-
-  /** Moves each stage's fade towards what it wants by one loop tick of rAF time `nowMs`. */
+  /** Moves each hover easing by one loop tick of rAF time `nowMs`. */
   const step = (nowMs: number) => {
     const dt = lastTick === null ? 0 : Math.min(MAX_STEP_S, (nowMs - lastTick) / 1000)
     lastTick = nowMs
-    const at = performance.now()
-    if (items.some((item) => built.get(item.key)?.stale && moving(item, at))) scheduleRebuild()
-    if (!hover) return
-    for (const [id, until] of holds) if (until <= at) holds.delete(id)
-    for (const item of items) {
-      const want = wants(item, at)
-      let motion = motions.get(item.key)
-      if (!motion) {
-        if (!want) continue
-        motion = wake(item)
-      }
-      motion.settling = !want
-      motion.mix = want ? Math.min(1, motion.mix + dt / WAKE_S) : Math.max(0, motion.mix - dt / SETTLE_S)
-      // Scene time runs at the eased mix: the moves slow down as the stage settles, never a cut.
-      motion.lag += dt * (1 - smooth(motion.mix))
-      if (motion.mix === 0 && !want) motions.delete(item.key)
+    for (const [key, mix] of mixes) {
+      const next = key === hovered ? Math.min(1, mix + dt / WAKE_S) : Math.max(0, mix - dt / SETTLE_S)
+      if (next === 0 && key !== hovered) mixes.delete(key)
+      else mixes.set(key, next)
     }
   }
-  // One object reused for every item of every frame: the renderer reads it at once.
-  const shown: StageMotion = { time: 0, mix: 1, settling: false, prefill: false }
-  let frameTime = 0
-  // performance.now() of the frame, read before the renderer times its draw (governor).
+
+  // The frame's clock: rAF ms for loop frames, performance.now() ms for layout draws.
+  let frameNow = 0
   let frameAt = 0
-  const motionOf = (item: DrawItem): StageMotion | null => {
-    if (!hover) {
-      shown.time = frameTime
-      shown.mix = 1
-      shown.settling = false
-      shown.prefill = false
-      return shown
+  /** Scene time of `item` in this frame, on its beat; null: its frozen picture. */
+  const timeOf = (item: DrawItem): number | null => {
+    if (!moving(item, frameAt)) return null
+    let time = beatTime(frameNow, rateOf(mixes.get(item.key) ?? 0))
+    const before = held.get(item.key)
+    if (before !== undefined && time < before && before - time < MAX_HOLD_S) time = before
+    held.set(item.key, time)
+    return time
+  }
+
+  /** Moves each cross-fade to `atMs` (performance.now ms); a finished one, or none allowed any more, ends. */
+  const advanceFades = (atMs: number) => {
+    let ended = false
+    for (const built of stages.values()) {
+      const { fade } = built
+      if (!fade) continue
+      const progress = (atMs - fade.start) / (FADE_S * 1000)
+      if (progress < 1 && allowed()) {
+        fade.mix = smooth(Math.max(0, progress))
+        continue
+      }
+      built.fade = undefined
+      guarded(() => fade.from.dispose())
+      const item = items.find(({ view }) => view === built.view)
+      if (item) item.fade = undefined
+      ended = true
     }
-    let motion = motions.get(item.key)
-    if (!motion) {
-      // Just hovered or played, before the loop's next tick.
-      if (!wants(item, frameAt)) return null
-      motion = wake(item)
-    }
-    shown.time = frameTime - motion.lag
-    shown.mix = smooth(motion.mix)
-    shown.settling = motion.settling
-    // Intro only: a hovered or played stage may hold a jump, which a still pose would end (R14).
-    shown.prefill = frameAt < introUntil && item.key !== hovered && (holds.get(item.box.festivalId) ?? 0) <= frameAt
-    return shown
+    // A new list lets the renderer free the outgoing picture's still.
+    if (ended) items = items.slice()
   }
 
   // What the last still draw showed (items keep their identity while nothing moved): a measure pass
-  // after an unrelated DOM mutation (toast, dialog) would otherwise re-render every stage, in
-  // software GL on machines without a GPU.
+  // after an unrelated DOM mutation (toast, dialog) would otherwise draw every stage again.
   let stillItems: DrawItem[] | null = null
   let stillTop = 0
   let stillWidth = 0
   let stillHeight = 0
-  /** False when nothing was drawn (lost, hidden, warming, or the same still picture). */
-  const draw = (time: number | null, gapMs?: number): boolean => {
+  /** False when nothing was drawn (lost, hidden, warming, or the same frozen picture). */
+  const draw = (nowMs: number | null, gapMs?: number): boolean => {
     if (lost || hidden() || warming) return false
-    if (time === null) {
+    advanceFades(performance.now())
+    if (nowMs === null) {
       const same = stillItems === items && stillTop === viewTop && stillWidth === renderer.width && stillHeight === renderer.height
       if (same && drawn) return false
       stillItems = items
       stillTop = viewTop
       stillWidth = renderer.width
       stillHeight = renderer.height
+      renderer.draw(items, viewTop, null)
     } else {
       stillItems = null
-      frameTime = time
+      frameNow = nowMs
       frameAt = performance.now()
+      renderer.draw(items, viewTop, timeOf, 1000 / loopFps(), gapMs)
     }
-    renderer.draw(items, viewTop, time, gapMs, time === null ? undefined : motionOf)
     drawn = true
     return true
   }
-  const loop = createFrameLoop(
-    (now, gapMs) => {
-      // Self-stopping guard (SC-010): a pause no event announced still cancels rAF within a frame.
-      if (state() !== 'running') return refresh()
-      step(now)
-      draw(now / 1000, gapMs)
-      report()
-      // The last stage just settled: stop the loop and keep the still pictures.
-      if (state() !== 'running') refresh()
-    },
-    () => renderer.detail.frameMs,
-  )
-  // Loop only while something animates: SC-010 wants it stopped within a frame otherwise. `settled`:
-  // nothing changed since the last draw, so a running frame drawn under a period ago can wait (P02).
+  const loop = createFrameLoop((now, gapMs) => {
+    // Self-stopping guard (SC-010): a pause no event announced still cancels rAF within a frame.
+    if (state() !== 'running') return refresh()
+    step(now)
+    draw(now, gapMs)
+    report()
+    // The last farewell just ended: stop the loop and keep the frozen pictures.
+    if (state() !== 'running') refresh()
+  }, loopFps)
+  // Loop only while something moves: SC-010 wants it stopped within a frame otherwise. `settled`:
+  // nothing changed since the last draw, so a frame whose beat is already drawn can wait (P02).
   const refresh = (settled = false) => {
-    // Reduced motion or governor still: no fade, every stage is its still picture at once.
-    if (!allowed()) motions.clear()
+    // Reduced motion or still mode: no easing, every stage frozen at once.
+    if (!allowed()) mixes.clear()
     const now = state()
     if (now === 'running') loop.start()
     else {
@@ -344,12 +378,10 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       lastTick = null
     }
     if (now === 'running') {
-      if (!settled || !loop.recent()) {
-        // The loop then skips its next tick: a scroll frame draws once (P01). No gap for the governor,
-        // as before: its lateness comes from the loop's own frames, in rAF time. Only a frame really
-        // drawn counts: a skipped one (warming, hidden) must not swallow the loop's next tick.
-        if (draw(performance.now() / 1000)) loop.touch()
-      }
+      // The loop then skips the rest of this beat: a scroll frame draws once (P01). No gap for the
+      // governor: its lateness comes from the loop's own frames, in rAF time. Only a frame really
+      // drawn counts: a skipped one (warming, hidden) must not swallow the loop's next beat.
+      if ((!settled || !loop.recent()) && draw(performance.now())) loop.touch()
     } else if (now !== 'lost') {
       // `paused` with no visible stage still draws (a bare clear): the canvas would keep the last
       // scenes over empty weeks otherwise (T078). Hidden or lost tabs draw nothing.
@@ -358,74 +390,81 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     report()
   }
 
-  /** Rebuilds what changed; true when the set of stages or one of their specs changed. */
-  const sync = (stages: SceneStage[]): boolean => {
-    let changed = stages.length !== built.size
-    let same = stages.length === items.length
+  /** The character under scroller point (x, y): only in the stage holding it, below its bar band (R10). */
+  const pickAt = (x: number, y: number): SceneHit | null => {
+    if (lost || y < viewTop) return null
+    const item = items.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom)
+    const view = item && stages.get(item.key)?.view
+    if (!item || !view) return null
+    const { box } = item
+    const card = box.segment === CARD_SEGMENT
+    if (!card && y - box.top < box.bottom - box.top - item.freeHeight) return null
+    const hit = pick(view.targets(), x - box.left, y - box.top, card ? CARD_PICK_RADIUS : undefined)
+    if (!hit) return null
+    return { key: item.key, festivalId: box.festivalId, personId: hit.personId, head: { x: box.left + hit.head.x, y: box.top + hit.head.y } }
+  }
+
+  /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op, P04). */
+  const build = (stage: SceneStage): Built => {
+    const { box, freeHeight, scene, castHere, cast, ambiance } = stage
+    const view = createLivingStage({ scenario: SCENARIOS[scene], seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })
+    guarded(() => view.layout({ width: box.right - box.left, height: box.bottom - box.top, freeHeight }))
+    return { view, scene, ambiance, castHere, cast }
+  }
+
+  /** Rebuilds or updates what changed; true when the set of stages or what one of them shows changed. */
+  const sync = (next: SceneStage[]): boolean => {
+    let changed = next.length !== stages.size
+    let same = next.length === items.length
     const keep = new Map<string, Built>()
-    const next = stages.map((stage, i) => {
+    const list = next.map((stage, i) => {
       const key = stageKey(stage)
-      let entry = built.get(key)
-      const { box, freeHeight, spec } = stage
-      if (entry && entry.spec !== spec && entry.days === box.days && capsOnly(entry.spec, spec, renderer.detail.maxCharacters)) {
-        // T091: a governor step keeps the built scene and its still picture (no rebuild of every
-        // stage on the critical path, e.g. the first drag step); an animated one is rebuilt at idle.
-        entry.spec = spec
-        entry.stale = true
-        // The overlay matches a gag to its stage by spec object (gag-mirror); the gags are the same.
-        const player = gagPlayerOf(entry.scene.scene.children)
-        if (player) player.spec = spec
-      }
-      if (entry && entry.spec !== spec) {
+      const old = stages.get(key)
+      let built = old
+      // A new scene or ambiance is a new picture that fades in over the old one (FR-026a).
+      const retheme = old !== undefined && (old.scene !== stage.scene || old.ambiance !== stage.ambiance)
+      if (old && (retheme || old.castHere !== stage.castHere)) built = undefined
+      if (!built) {
         changed = true
-        // An attendance change recolours the built stage instead of rebuilding it (R4).
-        renderer.forget(entry.scene)
-        if (!entry.stale && entry.scene.retint(spec)) entry.spec = spec
-        else entry = undefined
-      }
-      if (!entry) {
+        built = build(stage)
+        if (old && retheme && allowed()) built.fade = { from: old.view, mix: 0, start: performance.now() }
+      } else if (built.cast !== stage.cast) {
         changed = true
-        // Built at its real size: laid out once, the renderer's first setSize is then a no-op (P04).
-        entry = { spec, scene: buildScene(spec, { width: box.right - box.left, height: box.bottom - box.top, freeHeight }), stale: false, days: box.days }
+        // A new cast walks in or says goodbye on the shared clock; reduced motion swaps at once (R9).
+        const { view } = built
+        guarded(() => view.setCast(stage.cast, sceneNow(), !allowed()))
+        built.cast = stage.cast
       }
-      keep.set(key, entry)
-      const old = items[i]
-      if (sameItem(old, key, stage, entry.scene)) return old
+      const { view } = built
+      keep.set(key, built)
+      const { fade } = built
+      const before = items[i]
+      if (sameItem(before, key, stage, view, fade)) return before
       same = false
-      return { key, box, freeHeight, built: entry.scene, stillTime: spec.stillTime }
+      return { key, box: stage.box, freeHeight: stage.freeHeight, view, stillTime: STILL_TIME, fade }
     })
-    if (!same) items = next
-    for (const [key, old] of built) if (keep.get(key) !== old) old.scene.dispose()
-    for (const key of motions.keys()) if (!keep.has(key)) motions.delete(key)
-    built = keep
+    if (!same) items = list
+    for (const [key, old] of stages) {
+      const now = keep.get(key)
+      if (now === old) continue
+      // The replaced picture lives on as the outgoing one of its successor; an older outgoing one is done.
+      if (now?.fade?.from !== old.view) old.view.dispose()
+      if (old.fade) old.fade.from.dispose()
+    }
+    for (const key of [...mixes.keys(), ...held.keys()]) {
+      if (keep.has(key)) continue
+      mixes.delete(key)
+      held.delete(key)
+    }
+    stages = keep
     return changed
   }
-  /** At idle: the stale stages still animated get their capped scene (T091); still ones keep theirs. */
-  const scheduleRebuild = () => {
-    if (cancelRebuild) return
-    cancelRebuild = whenIdle(() => {
-      cancelRebuild = null
-      if (disposed || lost) return
-      let rebuilt = false
-      const at = performance.now()
-      for (const item of items) {
-        const entry = built.get(item.key)
-        if (!entry?.stale || !moving(item, at)) continue
-        const { box, freeHeight } = item
-        const old = entry.scene
-        entry.scene = buildScene(entry.spec, { width: box.right - box.left, height: box.bottom - box.top, freeHeight })
-        entry.stale = false
-        old.dispose()
-        rebuilt = true
-      }
-      if (!rebuilt) return
-      sync(currentStages)
-      refresh()
-    })
-  }
   const rebuildAll = () => {
-    for (const { scene } of built.values()) scene.dispose()
-    built.clear()
+    for (const { view, fade } of stages.values()) {
+      view.dispose()
+      fade?.from.dispose()
+    }
+    stages.clear()
   }
 
   // three's own listener prevents the default too; this one moves the state machine.
@@ -434,11 +473,15 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     lost = true
     drawn = false
     refresh()
+    // 2nd loss within a minute: restart without antialiasing; 3rd: give up (R6).
+    const step = losses.record(performance.now())
+    if (step !== 'restore') opts.onLoss?.(step)
   }
   const onRestored = () => {
     lost = false
-    // Programs and buffers died with the context: rebuild every scene from its spec (FR-024).
+    // Programs and buffers died with the context: every stage is built again (FR-024).
     rebuildAll()
+    items = []
     prewarm()
     sync(currentStages)
     refresh()
@@ -450,12 +493,12 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   report()
 
   return {
-    setStages(stages, top) {
-      currentStages = stages
+    setStages(next, top) {
+      currentStages = next
       const before = items
       const moved = top !== viewTop
       viewTop = top
-      const changed = sync(stages)
+      const changed = sync(next)
       if (changed) {
         drawn = false
         report()
@@ -467,6 +510,21 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       stillItems = null
       refresh()
     },
+    pick: pickAt,
+    head(key, personId) {
+      const item = items.find((candidate) => candidate.key === key)
+      const target = stages.get(key)?.view.targets().find((t) => t.personId === personId)
+      if (!item || !target || lost) return null
+      const y = item.box.top + target.box.top
+      return y < viewTop ? null : { x: item.box.left + target.head.x, y }
+    },
+    click(hit) {
+      const view = stages.get(hit.key)?.view
+      if (!view || !allowed() || !view.click(hit.personId, sceneNow())) return false
+      // The loop draws the reaction at its next beat; the marker reports it now.
+      report()
+      return true
+    },
     setMode(next) {
       mode = next
       refresh()
@@ -474,26 +532,20 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     hover(key) {
       if (key === hovered) return
       hovered = key
-      refresh(true)
-    },
-    play(id, ms) {
-      holds.set(id, Math.max(holds.get(id) ?? 0, performance.now() + ms))
-      refresh(true)
-    },
-    calm() {
-      if (!hover || introUntil === 0) return
-      introUntil = 0
+      // The canvas goes to 30 at once; the stage's own rate eases up from 12. A frozen stage (no
+      // friends) has nothing to speed up: the canvas stays on the ambient beat.
+      const item = items.find((candidate) => candidate.key === key)
+      if (item && moving(item, performance.now())) mixes.set(item.key, mixes.get(item.key) ?? 0)
       refresh(true)
     },
     dispose() {
       disposed = true
       loop.stop()
-      cancelRebuild?.()
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       document.removeEventListener('visibilitychange', onVisibility)
       rebuildAll()
-      for (const scene of samples) scene.dispose()
+      for (const sample of samples) sample.dispose()
       renderer.dispose()
     },
   }

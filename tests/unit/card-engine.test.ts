@@ -1,8 +1,7 @@
 // The card stage's warm engine (003 R15, perf pass G13/R5): one canvas and one context reused from
 // card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
-// on a lost context and after a governor step down. The engine module is a fake: no WebGL in jsdom.
+// and on a lost context. The engine module is a fake: no WebGL in jsdom.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { sceneSpec } from '@/domain/scene-spec'
 import type { SceneEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { acquireCardEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/festival/card-engine'
@@ -31,6 +30,9 @@ function fakeModule(fail = false): EngineModule {
       },
       redraw() {},
       setMode() {},
+      pick: () => null,
+      head: () => null,
+      click: () => false,
       dispose() {
         engine.disposed = true
         // The real renderer loses its context on dispose.
@@ -47,13 +49,16 @@ function fakeModule(fail = false): EngineModule {
 
 const owner = (): CardOwner & { states: boolean[] } => {
   const states: boolean[] = []
-  return { states, onState: (_s, ready) => states.push(ready), onDetail: () => {} }
+  return { states, onState: (_s, ready) => states.push(ready) }
 }
 
 const stage = (festivalId: string): SceneStage => ({
   box: { left: 0, top: 0, right: 600, bottom: 160, festivalId, segment: -1, days: 7, firstDate: '2027-06-14' },
   freeHeight: 104,
-  spec: sceneSpec({ festivalId, camping: false, musicStyle: '', attendeeColors: [], segment: -1, days: 7 }),
+  scene: 'dance-circle',
+  cast: [{ personId: 'p-anna', colour: '#DC2626', name: 'Anna' }],
+  castHere: true,
+  ambiance: 'before',
 })
 
 beforeEach(() => {
@@ -101,7 +106,7 @@ describe('card engine', () => {
     const parked = engines[0].stages.at(-1)!
     expect(parked).toHaveLength(1)
     expect(parked[0].box.bottom).toBeLessThanOrEqual(0)
-    expect(parked[0].spec).toBe(engines[0].stages[0][0].spec)
+    expect(parked[0].cast).toBe(engines[0].stages[0][0].cast)
     expect(engines[0].disposed).toBe(false)
   })
 
@@ -140,15 +145,15 @@ describe('card engine', () => {
     expect(engines[1].disposed).toBe(true)
   })
 
-  // Given a card whose governor stepped down (level 1)
-  // When it closes
-  // Then its engine is freed so the next card starts at full detail, as a fresh engine did
-  test('a stepped-down engine is not reused', () => {
+  // Given the card engine (006 R18: no governor coupling since T129)
+  // When a card closes
+  // Then the lease never listened to the governor and the engine stays warm for the next card
+  test('the card lease ignores the governor', () => {
     const mod = fakeModule()
     const lease = acquireCardEngine(mod, 'running', owner())
-    engines[0].opts.onDetail?.(1)
+    expect(engines[0].opts.onDetail).toBeUndefined()
     lease.release()
-    expect(engines[0].disposed).toBe(true)
+    expect(engines[0].disposed).toBe(false)
   })
 
   // Given StrictMode's mount, unmount, mount of one card, then a second card taking over an open one

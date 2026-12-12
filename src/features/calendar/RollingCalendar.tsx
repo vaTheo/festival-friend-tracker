@@ -23,7 +23,7 @@ import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { SceneOverlay } from '@/features/scenes/SceneOverlay'
 import { hideStagesOf, markStagesDirty } from '@/features/scenes/useStages'
-import { SCENES_QUERY, TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
+import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { AttendeeBoardContext, createAttendeeBoard, useFestivalAttendees } from './attendee-board'
 import { FestivalBar, type FestivalBarProps } from './FestivalBar'
@@ -173,6 +173,9 @@ export function RollingCalendar({
   const widening = useRef(false)
   // Where the last scroll left the view: a layout change alone (font swap) is not a move to keep.
   const lastPosition = useRef<CalendarPosition | null>(null)
+  // The row the pending row-fit restore keeps; a scroll to today replaces it, else that restore,
+  // a frame later, undoes the scroll (rows at their height cap, production build: 006 T136).
+  const kept = useRef<CalendarPosition | null>(null)
 
   const scrollToToday = useCallback(
     (behavior: ScrollBehavior) => {
@@ -181,7 +184,8 @@ export function RollingCalendar({
       // The grid can paint a frame after mount; retry briefly.
       let tries = 0
       const attempt = () => {
-        if (!scrollToWeek(scroller, today, behavior) && ++tries < 10) requestAnimationFrame(attempt)
+        if (scrollToWeek(scroller, today, behavior)) kept.current = { date: startOfWeek(today), offset: 0 }
+        else if (++tries < 10) requestAnimationFrame(attempt)
       }
       attempt()
     },
@@ -264,18 +268,17 @@ export function RollingCalendar({
   }, [])
 
   const covered = useMemo(() => coveredDays(festivals), [festivals])
-  const scenesOn = useMediaQuery(SCENES_QUERY)
   // Sand cells, blush weekends without festival; the phone's first tapped day keeps `range-start`.
-  // With scenes on, festival days are see-through so the scene behind shows (R8).
+  // Festival days are see-through at every width so the scene behind shows (R8, 006 T129).
   const dayCellClass = useCallback(
     (info: DayCellInfo) => {
       const date = toIsoDate(info.date)
       // `!`: the theme's unlayered today rule would otherwise repaint today's cell.
       if (date === rangeStart) return 'range-start bg-primary/15!'
       if (!covered.has(date)) return isWeekend(info.dow) ? 'bg-blush/20!' : 'bg-background!'
-      return scenesOn ? 'scene-cell bg-transparent!' : 'bg-background!'
+      return 'scene-cell bg-transparent!'
     },
-    [rangeStart, covered, scenesOn],
+    [rangeStart, covered],
   )
 
   const monthStartFormat = useMemo(() => ({ day: 'numeric', month: wide ? 'long' : 'short' }) as const, [wide])
@@ -291,8 +294,8 @@ export function RollingCalendar({
       const available = scroller.clientHeight - (visibleTop(scroller) - scroller.getBoundingClientRect().top)
       const height = `${computeRowHeight(available, !(wideList?.matches ?? true))}px`
       if (scroller.style.getPropertyValue('--row-height') === height) return
-      const saved = lastPosition.current ?? position(scroller)
-      const restore = () => saved && restorePosition(scroller, saved)
+      kept.current = lastPosition.current ?? position(scroller)
+      const restore = () => kept.current && restorePosition(scroller, kept.current)
       scroller.style.setProperty('--row-height', height)
       restore()
       // FullCalendar re-lays out its rows a frame later.
@@ -390,7 +393,6 @@ export function RollingCalendar({
           festivals={festivals}
           people={people}
           attendance={attendance}
-          freshFestivalId={freshFestivalId}
         />
         <div
           data-calendar-scroller

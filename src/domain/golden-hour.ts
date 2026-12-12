@@ -72,32 +72,36 @@ export interface Sky {
   ground: string
 }
 
-export const SKY_DANCEFLOOR: Sky = {
-  top: '#3D1A3A',
-  mid: '#B5179E',
-  low: '#FF8A4C',
-  sun: '#FFC93C',
-  hill: '#5B1E4E',
-  ground: '#A84A3E',
-}
-
-export const SKY_CIRCUS: Sky = {
-  top: '#4A1A45',
-  mid: '#E0457B',
-  low: '#FFB25B',
-  sun: '#FFD166',
-  hill: '#7A2E52',
-  ground: '#D2924A',
-}
-
-export const SKY_RIVER: Sky = {
-  top: '#3D1A3A',
-  mid: '#D9487A',
-  low: '#FFB36B',
-  sun: '#FFE08A',
-  hill: '#6E2B55',
-  ground: '#EBC07F',
-}
+/**
+ * Sky and ground of the three stage backgrounds (engine/background.ts), the approved 003 colours
+ * keyed by background kind: every scenario picks one of them.
+ */
+export const STAGE_SKIES = {
+  dancefloor: {
+    top: '#3D1A3A',
+    mid: '#B5179E',
+    low: '#FF8A4C',
+    sun: '#FFC93C',
+    hill: '#5B1E4E',
+    ground: '#A84A3E',
+  },
+  circus: {
+    top: '#4A1A45',
+    mid: '#E0457B',
+    low: '#FFB25B',
+    sun: '#FFD166',
+    hill: '#7A2E52',
+    ground: '#D2924A',
+  },
+  river: {
+    top: '#3D1A3A',
+    mid: '#D9487A',
+    low: '#FFB36B',
+    sun: '#FFE08A',
+    hill: '#6E2B55',
+    ground: '#EBC07F',
+  },
+} as const satisfies Record<string, Sky>
 
 export const WATER_A = '#14A39A'
 export const WATER_B = '#5ED6C6'
@@ -139,3 +143,68 @@ export const SCENE_HAIR = [
 ] as const
 
 export const SCENE_PANTS = ['#3D1A3A', '#1F3A68', '#8E3B5B', '#1F6F78', '#5B2A6E', '#2B2B52'] as const
+
+// Scene decor (feature 006, research R5), ported from the spike. Decor stays ≥ 60 RGB from every
+// PERSON_COLORS entry (tests/unit/scene-colors.test.ts) so a prop never reads as an attendee;
+// twelve spike hues were nudged to pass (e.g. #FF5A1F is 28 from #EA580C, now #FF6A4B).
+export const FLOWER_COLOURS = ['#FF3EAC', '#FFD21F', '#2FA4FF', '#B857FF', '#FF6A4B', '#FFFFFF'] as const
+export const FLOWER_STEM = '#3E722A'
+export const HEART = '#FFC21A'
+export const HEART_DARK = '#4E3415'
+
+export type AnimalKind = 'bird' | 'duck' | 'dog' | 'cat' | 'frog' | 'goose' | 'owl' | 'butterfly'
+export const ANIMAL_COLOURS: Record<AnimalKind, string> = {
+  bird: '#2FA4FF',
+  duck: '#FFFFFF',
+  dog: '#C98A4B',
+  cat: '#E8873A',
+  frog: '#53CA42',
+  goose: '#F4F1EA',
+  owl: '#9A6A3E',
+  butterfly: '#FF6A4B',
+}
+export const BEAK = '#FF9A1F'
+export const EYE = '#1E1222'
+export const DOG_EAR = '#4A2C14'
+export const OWL_BELLY = '#E9D2A6'
+export const FROG_MOUTH = '#E85F52'
+export const BUTTERFLY_SPOT = '#FFD21F'
+export const PARROT = '#4BCE4C'
+export const DOG_CREAM = '#F4EDE0'
+
+export const WOOD = '#9C6B3F'
+export const STONES = ['#8E8A80', '#7F7B73', '#A6A196', '#B0AB9F'] as const
+export const ALLEY = '#E7B072'
+export const BUNTING_B = '#7FE3CF'
+export const SPIN_BLOCK = '#7A2E52'
+export const SMOKE = '#C9B8C4'
+export const SPIN_TRAIL = '#FFF1B8'
+
+/** Transparent clear colour of the single scene surface (was `0x000000` in the spike). */
+export const SCENE_CLEAR = '#000000'
+
+export const SCENE_DECOR_COLORS: readonly string[] = [
+  ...new Set([
+    ...FLOWER_COLOURS,
+    FLOWER_STEM,
+    HEART,
+    HEART_DARK,
+    ...Object.values(ANIMAL_COLOURS),
+    BEAK,
+    EYE,
+    DOG_EAR,
+    OWL_BELLY,
+    FROG_MOUTH,
+    BUTTERFLY_SPOT,
+    PARROT,
+    DOG_CREAM,
+    WOOD,
+    ...STONES,
+    ALLEY,
+    BUNTING_B,
+    SPIN_BLOCK,
+    SMOKE,
+    SPIN_TRAIL,
+    SCENE_CLEAR,
+  ]),
+]
