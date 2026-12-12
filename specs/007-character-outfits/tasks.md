@@ -82,7 +82,7 @@ description: "Task list for feature 007 character outfits"
 
 ## Phase 6: User Story 3 + User Story 4 — recognition and sync end to end (P2)
 
-- [ ] T160 [P] [US3] {sonnet} e2e `tests/e2e/f7-outfit-scenes.spec.ts`: a save shows on every stage of that person within 1 s without reload (SC-003 local half); two friends in the same outfit keep their own dot, bar and name-bubble colours (SC-006); "Ma couleur" follows a later colour change (FR-013).
+- [x] T160 [P] [US3] {sonnet} e2e `tests/e2e/f7-outfit-scenes.spec.ts`: a save shows on every stage of that person within 1 s without reload (SC-003 local half); two friends in the same outfit keep their own dot, bar and name-bubble colours (SC-006); "Ma couleur" follows a later colour change (FR-013).
 - [x] T161 [P] [US4] {sonnet} e2e `tests/e2e/f7-sync.spec.ts` with the fake Supabase (`page.route`): an outfit saved on one device shows on the other after a sync; offline edits on both, latest save wins; old data opens plain and unchanged (SC-007).
 - [ ] T162 {sonnet} Review T160-T161 (FR-013..015, SC-003, SC-006, SC-007), gates.
 
