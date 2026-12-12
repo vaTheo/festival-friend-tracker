@@ -188,7 +188,6 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
   - On a wide stage, a friend who leaves from the middle rushes off: the goodbye must end within 2 seconds, whatever the distance to the edge.
   - Only the friends of the latest change wave goodbye: if someone leaves and someone else arrives less than 2 seconds later, the first one's goodbye is cut.
   - The front flowers are small dots, kept low so the feet stay visible.
-  - A held totem that leans out under the bars always leans to the dancer's left: at the left end of the one-day photo rows (or alone on the smallest phone stage) its tip leaves the stage at the drop jump. The lean is the engine's (`engine/dress.ts`), noted for T155; the scene's test keeps the case as a known failure.
   - Name bubbles overlap when heads are close (the overlay draws them, not the scene).
   - The still picture now has about 55 thousand triangles on three days (about 103 thousand on seven days) and takes 120 to 170 ms to draw once on the test machine, depending on its load (it was 31 thousand and 126 ms); nothing more per frame.
 - **Cost:** 31 draw calls per frame at eight people (picture 1, characters 27, moving parts 3); 14 alone; 39 to 40 at twelve on seven days.
@@ -203,3 +202,4 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (007, T148). The acts that use the hands say so (circle, arm wave, conga, claps, high five, hand over the brow), so a hand item moves to the free hand or is set aside; solos play the poi or swing the totem, the conga leader raises the totem. On the smallest phone stage the back-to-back bump leans less at the stage edge, so the bumped one's head and hat stay on the stage. Checked by the scene's unit test: the tallest items worn in turn, each hand item worn by everyone, the acts' hands, the two lists above.
+- 2026-12-12: final review (007 T167): a held totem that leans under the bars at the left end of the one-day photo rows now leans inwards (or goes on the back) instead of leaving the stage at the drop jump; the engine does it (`engine/dress.ts`), the scene's known-failure test is a plain test.
