@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData, Festival } from '../../src/domain/types'
 import { festival as festivalOf, people, seed, stamp } from './fixtures'
-import { driveUntil, sceneHeads, scenePick, sceneStages, type Point, type SceneHead } from './helpers'
+import { driveUntil, sceneHeads, scenePick, sceneStages, sceneState, type Point, type SceneHead } from './helpers'
 
 // 006 T120 (US3, FR-019 to FR-021, research R10): a click or tap on a character is claimed by the
 // overlay (its reaction plays, the calendar gets nothing); anywhere else the calendar behaves as in
@@ -249,6 +249,21 @@ test.describe('click on a character (desktop)', () => {
     expect(box.y + box.height).toBeLessThanOrEqual(moved.y)
   })
 
+  // Given Léa on a running stage, motion allowed at load
+  // When reduced motion is switched on while the page runs, then the user clicks her
+  // Then the stage goes still, her name shows and no reaction plays (FR-037 through setMode)
+  test('switched on live, a click shows the name bubble and plays no reaction', async ({ page }) => {
+    await openStage(page, [people.lea])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await driveUntil(page, () => sceneState(page), 'still')
+    const lea = await headOf(page, people.lea.id)
+    await page.mouse.click(lea.x, lea.y)
+    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+    await page.clock.runFor(100)
+    expect(await reaction(page)).toBeNull()
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
   // Given reduced motion
   // When the user clicks a character
   // Then only the name bubble shows: no reaction plays (FR-037)
@@ -264,6 +279,21 @@ test.describe('click on a character (desktop)', () => {
       expect(await reaction(page)).toBeNull()
       await expect(dialog(page)).toHaveCount(0)
     })
+  })
+})
+
+// The heads hook is read inside `driveUntil` on the paused clock: it must answer at once, also
+// before the canvas exists, or the clock never moves to the idle load and the measure that create it.
+test.describe('scene heads before the canvas', () => {
+  // Given Léa coming, the page just loaded on the paused clock (no engine chunk, no canvas yet)
+  // When the test reads the heads, then drives the clock until her head is drawn
+  // Then the first read is empty instead of waiting for a canvas, and her head comes
+  test('sceneHeads reads no head before the canvas exists', async ({ page }) => {
+    await seed(page, { clock: 'install', webgl: true, data: clickData([people.lea]) })
+    await page.goto('/')
+    await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
+    expect(await sceneHeads(page)).toEqual([])
+    await driveUntil(page, async () => (await sceneHeads(page)).length, 1)
   })
 })
 
