@@ -19,7 +19,7 @@ description: "Task list for feature 009 shirt colour is the dot colour"
 
 ## Phase 1: Setup
 
-- [ ] T168 {sonnet} Record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration). Record whether `008-inclusive-wording` is merged into main; if it is, rebase onto main first (research R19).
+- [x] T168 {sonnet} Record baseline gates in Notes below: `npm run typecheck`, `npm run test`, `npm run e2e` (counts, failures, duration). Record whether `008-inclusive-wording` is merged into main; if it is, rebase onto main first (research R19).
 - [ ] T169 {sonnet} Constitution (plan step 0, FR-011): through the `speckit-constitution` procedure replace the first rule of principle V in `.specify/memory/constitution.md` with the text of research R16; new Sync Impact Report head block (feature 009, owner decisions D88, D89), the 3.1.0 block moved under "Previous report"; version 3.1.0 → 3.2.0 and the date in the footer. No code.
 
 ---
@@ -103,3 +103,10 @@ Phase 6: T186 and T187 at once.
 ## Notes
 
 (Filled during implementation: baseline gates, final colour values, moved constants, `npm run scenes` result, verdict table.)
+
+### Baseline gates (T168, 2026-12-12, branch 009-shirt-dot-colour at fb06d0d, main at 3267e8b)
+
+- `008-inclusive-wording` is NOT merged into main (origin/main head is 3267e8b, the branch tip a4224df is on no other branch): no rebase done. Re-check before the final merge; rebase then if it has landed.
+- `npm run typecheck`: clean, about 15 s CPU.
+- `npm run test`: 93 files, 1920 tests passed, 35 s.
+- `npm run e2e` (ports 5186/6186, `--workers=2`, machine under load): 482 passed, 82 skipped, 4 failed in 24.2 min. The 4 failures are load flakes: `f6-click.spec.ts` reduced-motion bubble (desktop and phone, 30 s timeout) passed on rerun alone; `f2-participants.spec.ts:46` "the card picker sets exactly the ticked people" is intermittent at baseline (failed in the full run on both projects, then passed on desktop and failed on phone in one rerun, failed on desktop and passed on phone in the next; it reads `dotTitles` right after `page.reload()` and gets an empty list). Not caused by 009; keep in mind when T174 and later review runs show it.
