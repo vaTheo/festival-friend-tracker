@@ -27,7 +27,7 @@ const box = (festivalId: string, left: number, top = 100): StageBox => ({
 })
 
 function layout(viewTop: number, ...stages: [StageBox, Look, number?][]): StagesLayout {
-  return { viewTop, stages: stages.map(([b, s, free]) => ({ box: b, ...s, freeHeight: free ?? 70 })) }
+  return { viewTop, viewBottom: 600, stages: stages.map(([b, s, free]) => ({ box: b, ...s, freeHeight: free ?? 70 })) }
 }
 
 describe('sameLayout', () => {
@@ -52,6 +52,15 @@ describe('sameLayout', () => {
     expect(sameLayout(before, layout(40, [box('f-a', 0, 99), a]))).toBe(false)
     expect(sameLayout(before, layout(40, [box('f-a', 0), a, 71]))).toBe(false)
     expect(sameLayout(before, layout(41, [box('f-a', 0), a]))).toBe(false)
+  })
+
+  // Given the same stages under a scroller that got shorter (a panel opened, the phone rotated)
+  // When the layouts are compared
+  // Then they differ, so the visible band follows the scroller height (FR-001)
+  test('a new view bottom differs, a bottom within 0.5 px does not', () => {
+    const before = layout(40, [box('f-a', 0), a])
+    expect(sameLayout(before, { ...before, viewBottom: 500 })).toBe(false)
+    expect(sameLayout(before, { ...before, viewBottom: 600.4 })).toBe(true)
   })
 
   // Given the same boxes with a new cast array, another cast segment, ambiance or scene, another order or one stage more
@@ -81,7 +90,7 @@ function gridAt(top: number): GridMeasure {
     date: `2027-06-${String(14 + col).padStart(2, '0')}`, rowMonday: '2027-06-14',
   }))
   const segments = [{ festivalId: 'f-a', left: 162, right: 638, top: top + 24, bottom: top + 52 }]
-  return { cells, segments, barBottoms: new Map([['2027-06-14', top + 52]]), viewTop: 40 }
+  return { cells, segments, barBottoms: new Map([['2027-06-14', top + 52]]), viewTop: 40, viewBottom: 600 }
 }
 
 const frame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
@@ -237,6 +246,7 @@ describe('useStages publishing', () => {
       segments: [{ festivalId: 'f-a', left: 2, right: 158, top: 124, bottom: 152 }],
       barBottoms: new Map([['2027-06-21', 152]]),
       viewTop: 40,
+      viewBottom: 600,
     }
     const long = { ...festival, startDate: '2027-06-18', endDate: '2027-06-21' }
     renderHook(() => useStages({ current: scroller }, { festivals: [long], people: [], attendance: [], onLayout }))
@@ -321,5 +331,31 @@ describe('useStages publishing', () => {
     await frame()
     const calls = input.onLayout.mock.calls as [StagesLayout][]
     expect(calls.map(([{ stages }]) => stages[0].ambiance)).toEqual(['before', 'during'])
+  })
+})
+
+describe('useStages view bottom', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  // Given a measure that reports a 600 px scroller, then a 420 px one with every box unchanged
+  // When the hook measures twice
+  // Then the layout carries the scroller height and the height-only change is published
+  test('viewBottom follows the scroller height and a height-only change publishes', async () => {
+    const scroller = document.createElement('div')
+    document.body.append(scroller)
+    measure.next = gridAt(100)
+    const onLayout = vi.fn()
+    const input = { festivals: [festival], people: [], attendance: [], onLayout }
+    const ref = { current: scroller }
+    const { result } = renderHook(() => useStages(ref, input))
+    await frame()
+    expect(result.current?.viewBottom).toBe(600)
+    measure.next = { ...gridAt(100), viewBottom: 420 }
+    markStagesDirty(scroller)
+    await frame()
+    expect(onLayout).toHaveBeenCalledTimes(2)
+    expect(result.current?.viewBottom).toBe(420)
   })
 })
