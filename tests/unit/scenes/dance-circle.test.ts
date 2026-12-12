@@ -159,10 +159,9 @@ describe('cast', () => {
       const cast = castOf(n)
       const d = direct(cast, size)
       expect(d.characters.map((c) => c.id)).toEqual(cast.map((m) => m.personId))
-      expect(d.characters.map((c) => c.colour)).toEqual(cast.map((m) => m.colour))
       for (const c of d.characters) {
         const torso = c.body.children.find((child) => child instanceof THREE.Mesh)
-        expect(torso instanceof THREE.Mesh && torso.material instanceof THREE.MeshToonMaterial && '#' + torso.material.color.getHexString().toUpperCase()).toBe(c.colour)
+        expect(torso instanceof THREE.Mesh && torso.material instanceof THREE.MeshToonMaterial && '#' + torso.material.color.getHexString().toUpperCase()).toBe(cast.find((m) => m.personId === c.id)!.colour)
       }
     }
   })

@@ -347,7 +347,6 @@ export function createCharacter(person: CastMember, index: number, options: Char
   const self: Character = {
     id: person.personId,
     index,
-    colour: person.colour,
     root: c.root,
     body: c.body,
     head: c.head,

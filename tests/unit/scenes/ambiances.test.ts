@@ -223,7 +223,6 @@ describe.each(['before', 'after'] as const)('%s', (ambiance) => {
       const cast = castOf(n)
       const d = direct(key, ambiance, cast, SIZES.medium)
       expect(d.characters.map((c) => c.id)).toEqual(cast.map((m) => m.personId))
-      expect(d.characters.map((c) => c.colour)).toEqual(cast.map((m) => m.colour))
     }
   })
 
