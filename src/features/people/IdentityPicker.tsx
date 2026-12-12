@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Outfit, Person } from '@/domain/types'
+import { OutfitInvite } from './OutfitInvite'
 import { OutfitPicker } from './OutfitPicker'
 import { PersonDot } from './PersonDot'
 
@@ -107,6 +108,7 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOut
           </Button>
         </PopoverContent>
       </Popover>
+      <OutfitInvite me={me} place="header" onOpen={() => setOutfitOpen(true)} />
       <OutfitPicker
         person={outfitOpen ? me : undefined}
         onSave={onSaveOutfit}

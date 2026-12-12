@@ -107,7 +107,7 @@ test.describe('007 identity entry', () => {
     const sheet = page.getByRole('dialog', { name: 'Personnes' })
     const line = sheet.getByRole('listitem').first()
     for (const name of ['Personnage', 'Modifier', 'Supprimer']) {
-      const box = await boxOf(line.getByRole('button', { name }))
+      const box = await boxOf(line.getByRole('button', { name, exact: true }))
       expect(box.height, name).toBeGreaterThanOrEqual(44)
       expect(box.width, name).toBeGreaterThanOrEqual(44)
     }

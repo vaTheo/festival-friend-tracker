@@ -571,6 +571,16 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '53c-picker-no-webgl')
   })
 
+  // 007 T158 (FR-021): the invitation in the header beside the identity button, and on "me"'s People line.
+  test('54 outfit invitation', async ({ page }) => {
+    await openApp(page, { webgl: false })
+    await expect(page.getByTestId('outfit-invite')).toBeVisible()
+    await shoot(page, '54-invite-header')
+    await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+    await expect(dialog(page).getByTestId('outfit-invite')).toBeVisible()
+    await shoot(page, '54b-invite-people')
+  })
+
   // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.
   test('27 scenes without WebGL', async ({ page }) => {
     await disableWebGL(page)

@@ -359,6 +359,7 @@ function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView 
           <PeopleScreen
             people={data.people}
             attendance={data.attendance}
+            me={person}
             onAdd={(values) => addPerson(values) !== null}
             onUpdate={updatePerson}
             onDelete={deletePerson}

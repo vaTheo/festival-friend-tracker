@@ -11,6 +11,7 @@ Feature 004 (multi-device sync, [delta](../../004-multi-device-sync/contracts/ui
 - Title "Festivals entre amis" (Shrikhand, feature 003).
 - Feature 003: dusk `background-color` (`rgb(61, 26, 58)`) with the sunset gradient on a separate 6 px `aria-hidden` strip at the bottom edge; a decorative `<svg data-testid="header-mandala" aria-hidden="true">` turning once per 120 s (still under reduced motion). "Ajouter un festival" is the tangerine primary with ink text.
 - Identity picker: button showing "Je suis : Théo" with the person's dot, or "Qui es-tu ?" when no identity is chosen. Opens a list of people and a link to the People screen.
+- Feature 007 invitation (FR-021): while an identity is chosen and that person has no saved outfit, `button` "Habille ton personnage" (`data-testid="outfit-invite"`, `data-place="header"`) right after the identity button: same chip style, lucide `Shirt` icon with a small `sun` dot, text visually hidden below 640 px (accessible name kept, at least 44 × 44 px). Opens the picker for "me"; never opens by itself, never modal, never blocks another control. Derived from the document and `fft:me`, never stored; gone once an outfit is saved here or pulled by sync (saving the plain look counts). Focus returns to it, or to the identity button once it is gone.
 - Feature 004, configured build: the sync indicator right after the identity picker (see "Sync indicator (feature 004)").
 - Button "Aujourd'hui": scrolls the calendar to the current week.
 - Button "Ajouter un festival": opens the form with empty dates.
@@ -123,7 +124,7 @@ Delete: confirmation dialog "Supprimer ce festival ?" with "Supprimer" and "Annu
 
 List of people with dot, name, "Personnage" (feature 007), "Modifier" and "Supprimer". Form: "Nom" and a colour palette of 12 swatches; error "Ce nom existe déjà". Deleting a person asks for confirmation and says how many festivals they were coming to.
 
-Feature 007: "Personnage" (lucide `Shirt` icon, text visually hidden below 640 px, accessible name unchanged, same size as "Modifier") opens the outfit picker for that person.
+Feature 007: "Personnage" (lucide `Shirt` icon, text visually hidden below 640 px, accessible name unchanged, same size as "Modifier") opens the outfit picker for that person. Feature 007 invitation: on "me"'s line only, while "me" has no saved outfit, a link-style `button` "Habille ton personnage" (`data-testid="outfit-invite"`, `data-place="people"`) under the name opens the picker for "me" (at least 44 px high below 640 px); once it is gone after a save, focus goes to that line's "Personnage". Because button names match by substring, tests find "Personnage" with `exact: true`.
 
 ## Outfit picker (feature 007, dialog)
 
