@@ -3,7 +3,7 @@
 import { addDays, dayCount, startOfWeek } from './dates'
 import type { Festival, IsoDate } from './types'
 
-interface Box {
+export interface Box {
   left: number
   top: number
   right: number
@@ -139,4 +139,31 @@ export function castSegmentOf(festival: Pick<Festival, 'startDate' | 'endDate'>,
     if (!widest || days > widest.days) widest = { segment, days }
   }
   return widest?.segment ?? null
+}
+
+/** The part of the scroller the user sees: under the weekday header, above the scroller bottom. */
+export interface ViewBand {
+  top: number
+  bottom: number
+}
+
+// Sub-pixel rounding must not drop a stage that looks whole (same slack as the markers' header test).
+export const ENTER_SLACK = 1
+
+// Overlap deeper than the slack on both axes: a box that only touches the edge does not cover.
+function overlaps(a: Box, b: Box): boolean {
+  return Math.min(a.right, b.right) - Math.max(a.left, b.left) > ENTER_SLACK
+    && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > ENTER_SLACK
+}
+
+/** Topmost stage fully inside the view band and not under `covered` (FR-001, FR-002, FR-009); null when none. */
+export function pickBoostedStage(stages: readonly StageBox[], view: ViewBand, covered: Box | null): StageBox | null {
+  let best: StageBox | null = null
+  for (const s of stages) {
+    if (s.top < view.top - ENTER_SLACK || s.bottom > view.bottom + ENTER_SLACK) continue
+    if (covered && overlaps(s, covered)) continue
+    // Tie-break in reading order: stages of one row share their top, so the leftmost wins and stays put.
+    if (!best || s.top < best.top || (s.top === best.top && s.left < best.left)) best = s
+  }
+  return best
 }
