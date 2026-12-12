@@ -83,6 +83,8 @@ export interface LivingStage {
   readonly characters: readonly Character[]
   /** The still picture no longer matches `still`: paint it before the next blit. */
   readonly stillDirty: boolean
+  /** Moves on every cast build: a frozen picture painted with an older cast is stale. */
+  readonly castVersion: number
   /** Fits to `size` (CSS px); a new size rebuilds everything and keeps the running change. */
   layout(size: StageSize): void
   /** New cast at scene time `time`: only the cast is rebuilt. `instant` (reduced motion): no walk, no farewell. */
@@ -162,6 +164,7 @@ class Living implements LivingStage {
   readonly camera: THREE.OrthographicCamera
   bounds: Bounds | null = null
   stillDirty = true
+  castVersion = 0
 
   private readonly scenario: Scenario
   private readonly seed: string
@@ -416,6 +419,7 @@ class Living implements LivingStage {
   /** The cast on the current decor: built on the cast segment with people, or for the last leaver's farewell. */
   private buildCast() {
     this.disposeCast()
+    this.castVersion++
     const bounds = this.bounds
     if (!bounds || !this.castHere) return
     const change = this.change

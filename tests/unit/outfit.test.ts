@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ACCESSORY_CHOICES,
   ITEMS,
+  ITEM_DESCRIPTIONS,
   ITEM_KEYS,
   NO_OUTFIT,
   SHIRT_CHOICES,
@@ -36,6 +37,14 @@ describe('item catalogue', () => {
     expect(by.wings.place).toBe('back')
     expect(by['flamingo-ring'].place).toBe('waist')
     expect(by['glow-bracelets'].place).toBe('wrists')
+  })
+
+  it('gives every item one short plain French description for the picker without WebGL (FR-018)', () => {
+    for (const key of ITEM_KEYS) {
+      const text = ITEM_DESCRIPTIONS[key]
+      expect(text, key).toMatch(/^[a-zéèêà].{8,90}\.$/)
+    }
+    expect(ITEM_DESCRIPTIONS['elf-hat']).toBe('un bonnet pointu multicolore avec un grelot.')
   })
 })
 

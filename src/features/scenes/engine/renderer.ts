@@ -25,6 +25,8 @@ export interface StageView {
   readonly live: THREE.Object3D
   /** The still picture no longer matches `still`: paint it before the next blit. */
   readonly stillDirty: boolean
+  /** Moves on every cast build (a new look, a newcomer): a frozen picture of an older cast is stale. */
+  readonly castVersion: number
   /** Fits to `size` (CSS px); a no-op for the same size. */
   layout(size: StageSize): void
   /** Poses the live part at scene time `time` (matrices and instances synced); `still`: for a frozen picture. */
@@ -157,6 +159,8 @@ interface Painted {
   /** The live part is in it, posed at `stillTime`. */
   frozen: boolean
   stillTime: number
+  /** `castVersion` of the cast frozen into it. */
+  cast: number
 }
 
 /** `time` (s) starts a beat of the ambient rate: a stage drawn at it keeps that picture until its next beat. */
@@ -280,6 +284,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     )
     entry.frozen = frozen
     entry.stillTime = stillTime
+    entry.cast = view.castVersion
   }
 
   /** Frees the stills of stages that left the item list (rebuilt or gone); only on a new list. */
@@ -304,14 +309,14 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const entryOf = (view: StageView): Painted => {
     let entry = painted.get(view)
     if (!entry) {
-      entry = { still: createStillPicture(samples), width: 0, height: 0, frozen: false, stillTime: NaN }
+      entry = { still: createStillPicture(samples), width: 0, height: 0, frozen: false, stillTime: NaN, cast: NaN }
       painted.set(view, entry)
     }
     return entry
   }
 
   const isStale = (view: StageView, entry: Painted, frozen: boolean, stillTime: number) =>
-    view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && entry.stillTime !== stillTime)
+    view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && (entry.stillTime !== stillTime || entry.cast !== view.castVersion))
 
   /** Blends the frozen picture of the item's view over what the viewport holds, at `opacity` (FR-026a). */
   const blitFrozen = ({ view, stillTime }: DrawItem, opacity: number) => {

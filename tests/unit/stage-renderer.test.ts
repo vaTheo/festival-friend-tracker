@@ -110,6 +110,7 @@ function attached(size = { width: 1280, height: 400 }): HTMLCanvasElement {
 interface FakeView extends StageView {
   name: string
   stillDirty: boolean
+  castVersion: number
   poses: [number, boolean | undefined][]
   layouts: StageSize[]
   paints: number
@@ -129,6 +130,7 @@ function fakeView(name: string, still = true): FakeView {
     still: stillRoot,
     live,
     stillDirty: true,
+    castVersion: 0,
     poses: [],
     layouts: [],
     paints: 0,
@@ -469,6 +471,26 @@ describe('stage renderer draws (still + live)', () => {
     view.stillDirty = true
     renderer.draw([item(view)], 0, live(2))
     expect(view.paints).toBe(2)
+    renderer.dispose()
+  })
+
+  // Given a frozen stage (reduced motion) whose cast was rebuilt: a new look or person, decor untouched
+  // When it is drawn frozen again
+  // Then its frozen picture is painted again with the new cast (007 T156: the preview and FR-008 stills)
+  test('a frozen picture follows a rebuilt cast', () => {
+    const renderer = createStageRenderer(attached())
+    const view = fakeView('a')
+    renderer.draw([item(view)], 0, null)
+    renderer.draw([item(view)], 0, null)
+    expect(view.paints).toBe(1)
+    view.castVersion++
+    renderer.draw([item(view)], 0, null)
+    expect(view.paints).toBe(2)
+    // A moving stage renders its cast live: no repaint of the still for a new cast.
+    renderer.draw([item(view)], 0, live(1))
+    view.castVersion++
+    renderer.draw([item(view)], 0, live(2))
+    expect(view.paints).toBe(3)
     renderer.dispose()
   })
 

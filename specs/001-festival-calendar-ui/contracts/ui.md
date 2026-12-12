@@ -121,7 +121,18 @@ Delete: confirmation dialog "Supprimer ce festival ?" with "Supprimer" and "Annu
 
 ## People screen (Sheet)
 
-List of people with dot, name, "Modifier" and "Supprimer". Form: "Nom" and a colour palette of 12 swatches; error "Ce nom existe déjà". Deleting a person asks for confirmation and says how many festivals they were coming to.
+List of people with dot, name, "Personnage" (feature 007), "Modifier" and "Supprimer". Form: "Nom" and a colour palette of 12 swatches; error "Ce nom existe déjà". Deleting a person asks for confirmation and says how many festivals they were coming to.
+
+Feature 007: "Personnage" (lucide `Shirt` icon, text visually hidden below 640 px, accessible name unchanged, same size as "Modifier") opens the outfit picker for that person.
+
+## Outfit picker (feature 007, dialog)
+
+`<div role="dialog" data-testid="outfit-picker" data-person-id="<id>">` titled "Personnage de <nom>", no description; centred, two columns from 640 px (preview left, rows right), full screen below. Details in `specs/007-character-outfits/contracts/ui.md` "Picker"; in short:
+- Preview `<div data-testid="outfit-preview" aria-hidden="true">` with `data-preview` = `webgl` | `text`, `data-scenes-ready="true"` once drawn or once the engine attempt failed, `data-outfit` = the draft's raw `shirt|item`. With WebGL one character on the warm card engine (still under reduced motion); without, the person's dot and name, "Haut : <choix> · Accessoire : <choix>" and the item's plain description.
+- Two rows `<div role="group" data-testid="outfit-row" data-place="shirt|item" data-value="<stored value>">` labelled "Haut" and "Accessoire", each with buttons "<Ligne> : précédent" and "<Ligne> : suivant" (wrap around) around the choice name (`data-testid="outfit-choice"`); "Haut" shows a colour swatch except for "Torse nu". An unknown stored value shows "Rien" / "Ma couleur" and is saved back unchanged while its row is untouched.
+- Footer "Au hasard" (both rows drawn at random, nothing saved), "Annuler", "Enregistrer" (saves and closes; stays open when the save is refused, the banner says why); the dialog's "Fermer" (last in the tab order), Escape and a click outside behave like "Annuler". A person deleted meanwhile closes it without saving.
+- One visually hidden `<p role="status" data-testid="outfit-announce">`: "<Ligne> : <choix>" after an arrow, "Tenue au hasard : <haut>, <accessoire>" after "Au hasard".
+- Focus opens on "Haut : précédent" and returns to the opener on close; every picker control is at least 44 × 44 px; no horizontal scroll at 375 × 812 and 1280 × 800.
 
 ## Messages
 

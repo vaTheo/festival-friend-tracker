@@ -2,28 +2,31 @@
 // card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
 // and on a lost context. The engine module is a fake: no WebGL in jsdom.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { SceneEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
+import type { HoverEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 import { acquireWarmEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/festival/card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
-interface FakeEngine extends SceneEngine {
+interface FakeEngine extends HoverEngine {
   canvas: HTMLCanvasElement
   opts: SceneEngineOptions
   stages: SceneStage[][]
+  /** Every `hover` call, in order. */
+  hovers: (string | null)[]
   disposed: boolean
 }
 
 let engines: FakeEngine[] = []
 
 function fakeModule(fail = false): EngineModule {
-  const createSceneEngine = (canvas: HTMLCanvasElement, opts: SceneEngineOptions): SceneEngine => {
+  const createSceneEngine = (canvas: HTMLCanvasElement, opts: SceneEngineOptions): HoverEngine => {
     if (fail) throw new Error('no WebGL')
     const engine: FakeEngine = {
       canvas,
       opts,
       stages: [],
+      hovers: [],
       disposed: false,
       setStages(stages) {
         engine.stages.push(stages)
@@ -33,6 +36,9 @@ function fakeModule(fail = false): EngineModule {
       pick: () => null,
       head: () => null,
       click: () => false,
+      hover(key) {
+        engine.hovers.push(key)
+      },
       dispose() {
         engine.disposed = true
         // The real renderer loses its context on dispose.
@@ -191,6 +197,25 @@ describe('card engine', () => {
     expect(preview.canvas).toBe(card.canvas)
     expect(engines[0].stages.at(-1)!.map((s) => s.scene)).toEqual(['portrait'])
     preview.release()
+  })
+
+  // Given the outfit preview, an owner that asks to be driven like a hovered stage (007 R22, 30 fps)
+  // When it sets its stage, switches mode and lets go; and a card that does not ask
+  // Then the engine hovers the preview's stage after each, hovers nothing on release, and never for the card
+  test('a hovered owner drives its stage at the hover rate until released', () => {
+    const mod = fakeModule()
+    const card = acquireWarmEngine(mod, 'running', owner())
+    card.setStages([stage('f-a')])
+    card.setMode('still')
+    expect(engines[0].hovers).toEqual([])
+    const preview = acquireWarmEngine(mod, 'running', { ...owner(), hovered: true })
+    preview.setStages([{ ...stage('outfit-preview'), scene: 'portrait' }])
+    expect(engines[0].hovers.at(-1)).toBe('outfit-preview:-1')
+    preview.setMode('running')
+    // A mode switch hovers again from scratch: the engine only starts easing a stage that moves.
+    expect(engines[0].hovers.slice(-2)).toEqual([null, 'outfit-preview:-1'])
+    preview.release()
+    expect(engines[0].hovers.at(-1)).toBeNull()
   })
 
   // Given a browser without WebGL

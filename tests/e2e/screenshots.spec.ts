@@ -29,6 +29,9 @@ async function settled(page: Page) {
   // T073: an open festival card waits for its stage (scene drawn on desktop, gradient at once otherwise).
   const stage = page.getByTestId('card-stage')
   if ((await stage.count()) > 0) await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
+  // 007 T156: an open outfit picker waits for its preview (portrait drawn, or the text without WebGL).
+  const preview = page.getByTestId('outfit-preview')
+  if ((await preview.count()) > 0) await expect(preview).toHaveAttribute('data-scenes-ready', 'true')
   // T082: the page loader fades out once the scenes are ready; the capture shows the calendar, not the fade.
   await expect(page.getByTestId('page-loader')).toHaveCount(0)
 }
@@ -532,6 +535,35 @@ test.describe('screenshots @screenshots', () => {
     await expect(stage).toHaveAttribute('data-ambiance', 'during')
     await expect(stage).toHaveAttribute('data-outfits', /p-7=/)
     await shoot(page, '26b-full-outfit-cast-card')
+  })
+
+  // 007 T156: the outfit picker opened from Léa's "Personnage" button, on the plain look then dressed
+  // (elf hat, topless) after the arrows; desktop two columns, phone full screen.
+  test('53 outfit picker', async ({ page }) => {
+    await openApp(page)
+    await page.getByRole('button', { name: 'Personnes' }).click()
+    const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    await shoot(page, '53d-people-personnage')
+    await lea.getByRole('button', { name: 'Personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    await shoot(page, '53-picker')
+    await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+    await picker.getByRole('button', { name: 'Haut : précédent' }).click()
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-outfit', 'bare|elf-hat')
+    await shoot(page, '53b-picker-elf-hat-topless')
+  })
+
+  // 007 T156 (FR-018): without WebGL the preview names the choices and describes the item.
+  test('53c outfit picker without WebGL', async ({ page }) => {
+    await openApp(page, { webgl: false })
+    await page.getByRole('button', { name: 'Personnes' }).click()
+    const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    await lea.getByRole('button', { name: 'Personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    for (let i = 0; i < 5; i++) await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'text')
+    await shoot(page, '53c-picker-no-webgl')
   })
 
   // T062: without WebGL the calendar looks like 002 on the Golden Hour sand, with no message.

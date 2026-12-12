@@ -47,6 +47,27 @@ export type ItemKey = (typeof ITEMS)[number]['key']
 
 export const ITEM_KEYS: readonly ItemKey[] = ITEMS.map((i) => i.key)
 
+/** The picker's words for an item when no preview can be drawn (FR-018, research R23). */
+export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
+  'elf-hat': 'un bonnet pointu multicolore avec un grelot.',
+  'mushroom-hat': 'un large chapeau rouge à pois blancs, comme un champignon.',
+  'bucket-hat': 'un bob en tissu couvert de motifs colorés.',
+  'flower-crown': 'une couronne de fleurs posée sur la tête.',
+  'led-cat-ears': 'des oreilles de chat qui s’illuminent à la nuit tombée.',
+  'alien-antennae': 'deux antennes à boules qui rebondissent sur la tête.',
+  'top-hat': 'un grand chapeau haut et noir.',
+  bandana: 'un foulard noué sur la tête.',
+  'kaleido-glasses': 'des lunettes rondes aux verres kaléidoscope.',
+  totem: 'un grand bâton décoré, levé d’une main pour que les amis te retrouvent.',
+  poi: 'deux balles lumineuses au bout de cordons, à faire tourner à deux mains.',
+  chai: 'une tasse de chaï bien chaud, tenue d’une main.',
+  didgeridoo: 'un long tube de bois dans lequel on souffle, tenu à deux mains.',
+  wings: 'des ailes de fée transparentes dans le dos.',
+  'unicorn-backpack': 'un petit sac à dos en forme de licorne.',
+  'flamingo-ring': 'une bouée flamant rose autour de la taille.',
+  'glow-bracelets': 'des bracelets fluo qui brillent aux poignets.',
+}
+
 export type OutfitRow = 'shirt' | 'item'
 
 // Stored `accessory` field values (contracts/storage.md); not the seeded accessories removed in T145.
@@ -62,7 +83,7 @@ export interface ResolvedOutfit {
 /** What a person without a stored outfit wears, and the picker's starting draft (FR-012). */
 export const NO_OUTFIT: Outfit = { shirt: 'own', item: 'none' }
 
-const isItemKey = (value: string): value is ItemKey => (ITEM_KEYS as readonly string[]).includes(value)
+export const isItemKey = (value: string): value is ItemKey => (ITEM_KEYS as readonly string[]).includes(value)
 
 const paletteHex = (value: string): PersonColor | undefined =>
   PERSON_COLORS.find((c) => c.toLowerCase() === value.toLowerCase())

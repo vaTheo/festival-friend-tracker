@@ -82,6 +82,7 @@ function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView 
     addPerson,
     updatePerson,
     deletePerson,
+    setOutfit,
   } = useAppData(store)
   const person = data.people.find((p) => p.id === me)
   const calendar = useRef<RollingCalendarHandle>(null)
@@ -360,6 +361,7 @@ function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView 
             onAdd={(values) => addPerson(values) !== null}
             onUpdate={updatePerson}
             onDelete={deletePerson}
+            onSaveOutfit={setOutfit}
           />
         </FestivalPanel>
       </div>

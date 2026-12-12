@@ -3,7 +3,7 @@
 // Opening a card or the picker reuses one canvas and one WebGL context instead of creating,
 // compiling and losing a context each time, so the page keeps two contexts at most. The lease
 // ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
-import type { EngineMode, EngineState, SceneEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
+import type { EngineMode, EngineState, HoverEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
@@ -12,6 +12,8 @@ export interface CardOwner {
   onState(state: EngineState, ready: boolean): void
   /** What the card stage plays now (its click reaction), as the engine reports it. */
   onStatus?(statuses: StageStatuses): void
+  /** Drives the owner's stage like a hovered one, 30 fps: the outfit preview (007 R22, FR-005). */
+  hovered?: boolean
 }
 
 export interface CardLease {
@@ -29,7 +31,7 @@ export interface CardLease {
 
 interface Slot {
   canvas: HTMLCanvasElement
-  engine: SceneEngine
+  engine: HoverEngine
   owner: CardOwner | null
   stages: SceneStage[]
   /** The context was lost while a card used it: replaced once that card lets go. */
@@ -100,9 +102,13 @@ function parked(stage: SceneStage): SceneStage {
   return { ...stage, box: { ...box, top: -2 * height, bottom: -height } }
 }
 
+// Same key as the engine's own stage key; not imported, so `three` stays out of the main bundle.
+const keyOf = (stage: SceneStage | undefined) => (stage ? `${stage.box.festivalId}:${stage.box.segment}` : null)
+
 function release(owned: Slot, owner: CardOwner) {
   if (slot !== owned || owned.owner !== owner) return
   owned.owner = null
+  if (owner.hovered) owned.engine.hover(null)
   owned.engine.setStages(owned.stages.map(parked), 0)
   owned.canvas.classList.remove(SHOWN_CLASS)
   owned.canvas.remove()
@@ -119,6 +125,8 @@ export function acquireWarmEngine(mod: EngineModule, mode: EngineMode, owner: Ca
   cancelIdle()
   slot ??= create(mod, mode)
   const owned = slot
+  // A takeover from the preview: its stage is not hovered any more.
+  if (owned.owner?.hovered) owned.engine.hover(null)
   owned.owner = owner
   owned.canvas.classList.remove(SHOWN_CLASS)
   owned.engine.setMode(mode)
@@ -128,9 +136,15 @@ export function acquireWarmEngine(mod: EngineModule, mode: EngineMode, owner: Ca
       if (slot !== owned || owned.owner !== owner) return
       owned.stages = stages
       owned.engine.setStages(stages, 0)
+      if (owner.hovered) owned.engine.hover(keyOf(stages[0]))
     },
     setMode(mode) {
-      if (slot === owned && owned.owner === owner) owned.engine.setMode(mode)
+      if (slot !== owned || owned.owner !== owner) return
+      owned.engine.setMode(mode)
+      // The engine eases only a stage that moves when hovered: after a still spell, hover it anew.
+      if (!owner.hovered) return
+      owned.engine.hover(null)
+      owned.engine.hover(keyOf(owned.stages[0]))
     },
     pick: (x, y) => (slot === owned && owned.owner === owner ? owned.engine.pick(x, y) : null),
     click(hit) {

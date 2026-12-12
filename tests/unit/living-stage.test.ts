@@ -284,6 +284,21 @@ describe('cast changes (keepdecor)', () => {
     expect(living.characters.map((c) => c.wear?.key ?? 'none')).toEqual(['elf-hat', 'none'])
   })
 
+  // Given a drawn stage, then any cast change (a newcomer, a new look, an instant swap)
+  // When the cast is rebuilt
+  // Then its cast version moves, so a frozen picture holding the old cast is painted again (007 T156)
+  test('every cast build moves the cast version; the same cast does not', () => {
+    const { living } = stage([ANNA, BEN])
+    const first = living.castVersion
+    living.setCast([{ ...ANNA }, { ...BEN }], 3)
+    expect(living.castVersion).toBe(first)
+    living.setCast([{ ...ANNA, look: '#DC2626|elf-hat' }, BEN], 3, true)
+    expect(living.castVersion).toBeGreaterThan(first)
+    const second = living.castVersion
+    living.setCast([ANNA], 4, true)
+    expect(living.castVersion).toBeGreaterThan(second)
+  })
+
   test('a leaver is built from the previous cast, kept out of the characters, dropped after the farewell', () => {
     const { living, log } = stage([ANNA, BEN, CHLOE])
     living.setCast([ANNA, CHLOE], 10)

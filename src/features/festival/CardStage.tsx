@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { castMember, outfitsMarker, type CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
+import { afterOpenAnimation, nextFrame } from '@/features/scenes/after-open'
 import { afterPaint } from '@/features/scenes/after-paint'
 import type { SceneHit } from '@/features/scenes/engine/scene-engine'
 import { useAmbiance } from '@/features/scenes/ambiance-store'
@@ -29,15 +30,6 @@ const FREE_HEIGHT = 164
 // data-model "Stage": the card stage is one more stage, a week wide, segment -1.
 const CARD_DAYS = 7
 const CARD_SEGMENT = -1
-
-/** Resolves once the sheet around `el` has finished its open animation (instant under reduced motion). */
-function afterOpenAnimation(el: HTMLElement): Promise<void> {
-  const sheet = el.closest<HTMLElement>('[data-slot="sheet-content"]')
-  const running = typeof sheet?.getAnimations === 'function' ? sheet.getAnimations() : []
-  return Promise.all(running.map((animation) => animation.finished.catch(() => undefined))).then(() => undefined)
-}
-
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 /** The character under the pointer of `event`, in the stage box's coordinates; null when none. */
 function hitAt(lease: CardLease | null, event: PointerEvent<HTMLElement>): SceneHit | null {
