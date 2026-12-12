@@ -23,14 +23,21 @@ Approach (research R1-R14):
   returns the topmost fully visible stage, the leftmost on a tie, or null. It never skips an empty
   stage (R3, R4, R6).
 - **Settle**: the overlay picks again 300 ms after the last published layout, card change or input
-  mode change. Fast scrolling never moves the boost (R5).
+  mode change. Fast scrolling never moves the boost. The settle is the only hysteresis, with the 1 px
+  edge slack; no "keep" margin for the current stage. In mouse mode no pick is ever scheduled (R5).
 - **Touch only**: the input mode is `touch` when the device has a coarse pointer or once a finger
   presses the calendar. The mouse key always wins while set, so a mouse-only desktop is unchanged and a
   hybrid device follows the spec's edge case (R8).
 - **Card**: the box of an open `[role=dialog]` counts as covered (R7).
 - **Test hooks, no visible change**: `data-boost-mode` on the overlay, `data-boosted` and
   `data-smooth` on stage markers (R9).
-- **Cost**: a phone-sized run of the feature 006 benchmark, old build against new build (R12).
+- **Cost**: a phone-sized run of the feature 006 benchmark, old build against new build, with an old
+  laptop hover cell to show the desktop cost is unchanged (R12).
+- **Desktop proof (FR-005, SC-003)**: mouse mode schedules no pick and reads no dialog box; the desktop
+  e2e asserts `data-boost-mode="mouse"` and no `data-boosted` at 1280 × 800 and 640 × 400; every
+  existing hover unit test and desktop e2e passes unchanged; benchmark cell 7 (old, hovered) matches
+  cell 4 (new, hovered). The one deliberate difference is the `step()` fix of R2, which also reaches a
+  mouse hover in two corner cases; it is an owner question (R2 "Desktop deviation").
 
 ## Technical Context
 
@@ -86,7 +93,7 @@ Each step is tested and committed by task id. Steps 1 and 2 have disjoint files 
    test attributes. e2e first in `tests/e2e/f10-top-scene.spec.ts`.
 5. **Priorities and desktop** (US2, FR-005, FR-006, SC-003, SC-004): e2e for reduced motion, governor,
    hidden page, empty festival, desktop with a mouse. Existing scene specs pass unchanged.
-6. **Cost** (US3, FR-010, SC-005): phone-sized benchmark, results in plain words in
+6. **Cost** (US3, FR-010, SC-005): phone-sized benchmark, seven cells (R12), results in plain words in
    `specs/010-phone-top-scene/performance.md`.
 7. **Close**: captures, contract merge, book, whole-branch review with all gates.
 
@@ -178,6 +185,6 @@ the engine's hover path. The card engine (`src/features/festival/card-engine.ts`
 
 | Choice | Why needed | Simpler alternative rejected because |
 |---|---|---|
-| Engine arms and drops the focus in `step()` | On a phone the focus lasts the whole session; without it a stage that gains friends never wakes, and an idle focus keeps the canvas at 30 | Re-sending `hover(null)` then `hover(key)` on each settle fixes only the first gap and only after a scroll |
+| Engine arms and drops the focus in `step()` | On a phone the focus lasts the whole session; without it a stage that gains friends never wakes, and an idle focus keeps the canvas at 30 | Re-sending `hover(null)` then `hover(key)` on each settle fixes only the first gap and only after a scroll. Cost: the same fix reaches a mouse hover in two corner cases (R2 "Desktop deviation"); a touch-only option is the fallback if the owner reads FR-005 literally |
 | Input mode from `(any-pointer: coarse)` or a first touch press | The spec wants the touch rule on a hybrid device whenever no mouse hovers | `TOUCH_QUERY` matches a narrow desktop window by width and would boost there (breaks FR-005); the last pointer type would drop the boost on a hybrid device after any mouse move |
 | Dialog box as `covered` | FR-009 on a touch tablet, where the right sheet leaves whole stages on the left | "No boost while any dialog is open" is the fallback if the geometry proves fragile |

@@ -45,6 +45,19 @@ decision says which one wins. Paths are relative to the repository; line numbers
 - **Risks**: `step()` runs only while the loop runs; at 12 the arm waits at most one ambient beat
   (83 ms). A desktop hover set before the stage moves now wakes a little later; desktop specs must stay
   green (SC-003).
+- **Desktop deviation (owner to confirm)**: because the fix sits in the shared hover path, a mouse hover
+  changes in exactly two cases, both invisible in today's tests: a hovered stage that gains a friend
+  while the pointer rests on it now wakes to 30 (before: stayed at 12 until the pointer left and came
+  back), and a hovered stage whose last farewell ends now lets the canvas go back to 12 (before: stayed
+  at 30 with nothing moving). FR-005 reads "existing hover behaviour MUST be unchanged"; this plan treats
+  both as fixes of the same gaps, not as a behaviour change, and proves the rest unchanged (existing
+  hover unit tests and desktop e2e green unchanged, benchmark cell 7 against cell 4). If the owner wants
+  the literal reading, the arm and drop in `step()` apply only when the overlay is in touch mode (an
+  engine option), and the two gaps stay on desktop.
+- **Off screen**: `moving()` does not look at visibility, so a focus that scrolls off screen during a
+  fling keeps its mix (the canvas stays at 30, its stage is not drawn) until the next pick moves the
+  focus, at most 300 ms after the scroll stops plus the 0.5 s ease. This is the same as a mouse hover
+  today; the off-screen stage itself is never drawn (FR-006).
 
 ## Which stage
 
@@ -94,7 +107,12 @@ decision says which one wins. Paths are relative to the repository; line numbers
 - **Decision**: one `schedulePick()` in `SceneOverlay`: `clearTimeout`, then `setTimeout(pick,
   BOOST_SETTLE_MS)` with `BOOST_SETTLE_MS = 300`. It is called from `onLayout` (every published layout),
   from the dialog watcher (R7) and on an input mode change (R8). `pick()` reads the last layout, calls
-  `pickBoostedStage`, stores the key and calls `applyRate()`.
+  `pickBoostedStage`, stores the key and calls `applyRate()`. In `mouse` mode `schedulePick()` returns
+  at once: no timer, no dialog box read, so a mouse-only desktop runs no new code per layout (FR-005).
+- **Hysteresis**: the 300 ms settle is the only hysteresis, plus the 1 px slack of R4. The timer is
+  reset by every published layout, so it fires once per settled page; a pick that returns the same key
+  changes nothing (`applyRate()` sends `hover()` only on a new key, and `hover()` returns early on the
+  same key).
 - **Rationale**: every scroll frame that moves a box publishes a layout (`useStages.ts:175-187`); so do
   resize, rotation and range growth (`:189-203`). An unchanged layout is not published (`:182`), so a
   still page does not reset the timer. During a fling the boost stays on the old stage; if it scrolls
@@ -117,8 +135,9 @@ decision says which one wins. Paths are relative to the repository; line numbers
 
 ### R7. The open card covers the calendar (FR-009)
 
-- **Decision**: at pick time, read the box of the open `[role=dialog]` (the test `CalendarApp.tsx:37-45`
-  already uses) and pass it in scroller coordinates as `covered`. One `MutationObserver` on
+- **Decision**: at pick time, read the box of the open `[role=dialog]` (the test
+  `src/features/shell/CalendarApp.tsx:37-45` already uses; with several open, the box that bounds them
+  all) and pass it in scroller coordinates as `covered`. One `MutationObserver` on
   `document.body` with `childList: true` calls `schedulePick()` when a dialog mounts or unmounts.
 - **Rationale**: the card is a Radix `Sheet` portalled to the body: a bottom sheet under 640 px (at most
   85svh), a right sheet from 640 px (`src/features/festival/FestivalPanel.tsx:23-39`). On a phone the
@@ -127,7 +146,7 @@ decision says which one wins. Paths are relative to the repository; line numbers
   `getBoundingClientRect` per settled pick, never in a scroll frame.
 - **Alternatives**: no boost while any dialog is open (simpler; the fallback if the geometry proves
   fragile); a `panelOpen` prop down to the overlay (re-renders the FullCalendar host,
-  `RollingCalendar.tsx:71`).
+  `src/features/calendar/RollingCalendar.tsx:71`).
 - **Risks**: the "+N" popover is body-level too; if it has `role=dialog` it also covers, which is fine.
 
 ### R8. Touch only: the input mode (FR-005)
@@ -219,8 +238,12 @@ decision says which one wins. Paths are relative to the repository; line numbers
   2. new, phone, same context (one stage boosted);
   3. new, laptop (1280 × 800 at 2x, mouse), pointer away;
   4. new, laptop, one stage hovered;
-  5. new, phone, one festival only (US3-2).
-  Pass rule: (cell 2 - cell 1) ≤ 1.1 × (cell 4 - cell 3), main thread, same run. Each cell also records
+  5. new, phone, one festival only (US3-2);
+  6. old, phone, one festival only (US3-2 reference);
+  7. old, laptop, one stage hovered (desktop unchanged, FR-005).
+  Pass rules, main thread, same run: SC-005 (cell 2 - cell 1) ≤ 1.1 × (cell 4 - cell 3); US3-2
+  (cell 5 - cell 6) ≤ 1.1 × (cell 4 - cell 3); FR-005 cell 7 and cell 4 differ by no more than the 006
+  noise rule. Each cell also records
   frames per second, stages in view, the `data-boosted` and `data-smooth` markers at window start and
   end, and `data-scene-detail`. An idle check (reduced motion, nobody coming) expects 0 WebGL pictures.
   Results in plain words in `specs/010-phone-top-scene/performance.md`, raw files next to the script.
@@ -245,8 +268,8 @@ decision says which one wins. Paths are relative to the repository; line numbers
   moves A to B, A eases down in 0.5 s, B up in 0.3 s, then one stage at 30; focus set before its stage
   exists wakes when it arrives (gap A); a focused empty stage that gains a friend wakes (gap A); reduced
   motion clears, and the focus wakes again when it ends (gap A); the focus's farewell ends and the loop
-  returns to 12 (gap B); governor level 2 and a hidden page: no frame; `smooth` mark only on the moving
-  focus.
+  returns to 12 (gap B); governor level 2 and a hidden page: no frame; a focus off the canvas is never
+  drawn; `smooth` mark only on the moving focus.
 - **Vitest, layout** (`tests/unit/use-stages-layout.test.ts`): `viewBottom` equals the scroller height
   and a height-only change publishes a new layout.
 - **Playwright** (`tests/e2e/f10-top-scene.spec.ts`, own data in the weeks shown on 1 June 2027, page
