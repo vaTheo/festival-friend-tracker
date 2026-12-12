@@ -140,8 +140,9 @@ npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server,
   ailleurs dans la scène (point où `pick` rend `null`) sélectionne les jours comme avant, et la
   barre ouvre sa fiche. La bulle de nom attend T121 (`test.fixme`) ; phone : toucher un jour lance
   la plage comme avant, scènes coupées jusqu'à T129.
-  Lancer une seule capture par `npx playwright test … --grep` vide `test-results/` : passer
-  `--output` vers un autre dossier pour garder la série complète.
+  Les artefacts Playwright vont dans `test-results/pw-<port>/` (un dossier par
+  `FFT_DEV_PORT`) : deux lancements sur des ports différents ne s'effacent plus leurs traces, et
+  une capture seule (`--grep`) garde le reste de `test-results/screenshots/`.
 - `f3-robust` (Story 4) couvre mode immobile, absence de WebGL, perte de contexte, pause (onglet
   caché, semaine vide), accessibilité de l'overlay, ordre de chargement du moteur, impression et
   gouverneur. Même en `clock: 'fixed'`, le faux `performance` de `page.clock` n'a pas de Resource
