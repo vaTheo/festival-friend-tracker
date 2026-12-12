@@ -312,7 +312,7 @@ function unlitVertexColors(): THREE.MeshBasicMaterial {
 }
 
 /** The chibi parts an item can hang on. */
-export interface OutfitMounts {
+interface OutfitMounts {
   head: THREE.Object3D
   body: THREE.Object3D
   armL: THREE.Object3D

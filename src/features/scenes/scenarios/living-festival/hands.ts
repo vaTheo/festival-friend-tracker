@@ -7,7 +7,7 @@ import type { Fx } from './pose'
 
 /** Acts that keep the hands busy (both, or the named hand). */
 export const TWO_HAND_ACTS = ['drum circle', 'juggling', 'club passing', 'acro lift', 'twirl', 'hug', 'high five'] as const
-export type HandAct = (typeof TWO_HAND_ACTS)[number]
+type HandAct = (typeof TWO_HAND_ACTS)[number]
 
 /**
  * `act` uses `side` (default both) this frame. `plant`: a still, seated act, a totem stands beside it.

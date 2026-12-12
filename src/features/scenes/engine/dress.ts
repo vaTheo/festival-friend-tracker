@@ -84,7 +84,7 @@ function busy(c: Character, side: Side): boolean {
 }
 
 /** R12: a one-hand item in the left hand, else the right, else its socket; a two-hand item needs both. */
-export function handPlace(hands: number, leftBusy: boolean, rightBusy: boolean): HandPlace {
+function handPlace(hands: number, leftBusy: boolean, rightBusy: boolean): HandPlace {
   if (hands === 2) return leftBusy || rightBusy ? 'socket' : 'both'
   return !leftBusy ? 'L' : !rightBusy ? 'R' : 'socket'
 }
