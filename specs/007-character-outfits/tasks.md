@@ -76,7 +76,7 @@ description: "Task list for feature 007 character outfits"
 - [x] T156 [US1] {opus} e2e first `tests/e2e/f7-picker.spec.ts` (desktop and phone), then `src/features/people/OutfitPicker.tsx` per contracts/ui.md "Picker": preview through the warm engine and `portrait`, rows "Haut" and "Accessoire" with wrap-around arrows, live region, "Au hasard", "Enregistrer", "Annuler", every close path = cancel, deleted person closes, no-WebGL text; draft per data-model.md "Picker draft"; component tests `tests/unit/outfit-picker.test.tsx`; captures of the picker at 1280 × 800 and 375 × 812.
 - [x] T157 [US5] {sonnet} Entry points: "Personnage" on each person in `PeopleScreen.tsx`, "Mon personnage" in `IdentityPicker.tsx`, App wiring `onSaveOutfit` to `setOutfit`; e2e `tests/e2e/f7-identity.spec.ts`; keyboard path and 44 px targets per contracts/ui.md "Keyboard and touch".
 - [x] T158 [US1] {sonnet} Invitation `src/features/people/OutfitInvite.tsx` per contracts/ui.md "Invitation" and data-model.md "Invitation" (derived from `fft:me`, never stored, ends on first save, never blocks); unit `tests/unit/outfit-invite.test.tsx`, e2e `tests/e2e/f7-invite.spec.ts`; contract lines merged into `specs/001-festival-calendar-ui/contracts/ui.md`.
-- [ ] T159 [US1] {sonnet} Review T156-T158 (FR-004..007, FR-016..019, FR-021, SC-001), gates incl. full e2e and screenshots of the picker, the invitation and both entry points at desktop and phone.
+- [x] T159 [US1] {sonnet} Review T156-T158 (FR-004..007, FR-016..019, FR-021, SC-001), gates incl. full e2e and screenshots of the picker, the invitation and both entry points at desktop and phone.
 
 ---
 
