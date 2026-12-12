@@ -1,6 +1,6 @@
 # La parade (the dragon)
 
-Status: ported to the app (T117), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: ported to the app (T117), shown on the calendar since T118 · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -97,6 +97,20 @@ The latest click wins, and a second click never breaks the scene.
 - Three to five, during the snack: a yellow fruit in the dragon's mouth.
 - Comic marks over the heads: "!", "?", a heart, a whistled note.
 
+## Outfit items
+
+What each friend chose to wear in the picker (feature 007) is worn in every act; the rules shared by every scene are in the engine (`engine/dress.ts`). Here:
+
+- **Hand items.** A totem or a chai cup goes to a free hand, the left one first. When both hands are taken, it is set aside: the totem slung on the back, the cup clipped at the hip. Poi and the didgeridoo need both hands, so they are set aside as soon as one hand is taken.
+- **The one-person band and the drummer** hold a cymbal in each hand, so their hand item is always set aside, also while the drummer claps for the bow. A leaving drummer keeps its cymbals, and its item stays set aside.
+- **The baton thrower** keeps its right hand for the baton for the whole act, even with the baton in the air: a totem or a cup is in its left hand, poi and didgeridoo set aside.
+- **Dragon carriers** hold their pole in one hand (the left one for the first, third, fifth carrier, the right one for the others): a totem or a cup is in the other, half-raised hand; poi and didgeridoo set aside. A carrier who lets go of its pole to leave takes its item back in hand.
+- **The belly drum** takes the waist: a flamingo ring hides while the drum is on the belly and shows again while the drum rolls away after a click.
+- Hats, glasses, wings, the unicorn backpack and the glow bracelets are simply worn. Nothing worn rises into the festival bars or out of the stage.
+- No item has a moment of its own in this scene.
+
+Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymbals)`, `baton thrower: right hand (baton)`, `dragon carrier: pole hand`.
+
 ## Staging notes
 
 - The carriers stay fully visible under the dragon; the fabric is above their heads and below the festival bars.
@@ -143,6 +157,11 @@ The latest click wins, and a second click never breaks the scene.
   - Beyond twelve people the big loop grows with the group while the stage has room, so the carriers
     keep the same distance as at twelve; on a small stage they close up evenly. On a narrow stage the
     zigzag's sway shrinks with the group, so a long zigzag never folds over itself.
+  - Outfits (feature 007, T153): the baton thrower's right hand and each carrier's pole hand are
+    declared busy (`busyHands` in `band-pose.ts` and `dragon-pose.ts`), the belly drum takes the waist
+    slot (`props.ts`), and `HAND_ACTS` in `index.ts` is the "Busy hands" list above. On the smallest
+    phone cell the duo marches nearly in place (same tempo) so wide items stay inside the stage.
+    Test: `tests/unit/scenes/parade-outfits.test.ts`.
 
 ### Prototype (spike)
 
@@ -187,3 +206,4 @@ The latest click wins, and a second click never breaks the scene.
 - 2026-12-11: ported into the app (T117): As built lists the app files and what changed from the prototype.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: outfit items (T153): hand rules for the band, the baton thrower and the dragon carriers, the belly drum hides the flamingo ring, the duo marches nearly in place on the smallest phone cell.

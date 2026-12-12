@@ -154,6 +154,9 @@ export function poseDuo(state: ParadeState, band: BandProps, time: number, click
   const pt = settle(g, 1, st.places[1], time, all)
   d.place(pd.x, pd.z).face(pd.face)
   th.place(pt.x, pt.z).face(pt.face)
+  // The baton is a world prop at the right hand, unseen by the outfit pass: that hand stays the baton's
+  // for the whole act, even with the baton in the air (an item would pop in and out at every throw).
+  th.busyHands('R')
   const marching = st.step === 0 && st.marching
   const cadence = time * MARCH_CADENCE
   if (pd.moving) d.walk(pd.stride, pd.amount)

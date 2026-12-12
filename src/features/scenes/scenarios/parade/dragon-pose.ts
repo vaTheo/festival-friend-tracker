@@ -92,7 +92,8 @@ export function poseCarriers(state: ParadeState, dragon: LiveDragon, time: numbe
     c.armR.rotation.x = 0
     const side = poleSide(i)
     const free = freeSide(i)
-    c.armsUp(0.95, side).armsUp(0.5, free)
+    // The pole is a world instance: the outfit pass is told its hand (a totem goes to the free one).
+    c.armsUp(0.95, side).armsUp(0.5, free).busyHands(side)
     // The head carrier leans in while the head dips into the stall.
     if (i === 0 && snack.dip > 0) c.lean(0.3 * snack.dip).armsUp(0.95 - 0.3 * snack.dip, side)
     const trip = tripWeight(i, time, clicks)

@@ -23,6 +23,8 @@ export function bellyDrum(ctx: DecorContext, c: Character): THREE.Group {
   const skin = ctx.mesh(ctx.G.circle, ctx.toon(SAND), 0, 0, 0.062)
   skin.scale.setScalar(0.125)
   g.add(shell, skin)
+  // The drum takes the waist: a flamingo ring hides while it is on the belly (007 R13).
+  g.userData.slot = 'waist'
   c.body.add(g)
   return g
 }

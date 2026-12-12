@@ -118,8 +118,10 @@ const SPREAD = 0.55
 const BATON_HALF = 0.5
 
 function duoPath(b: Bounds) {
-  const A = clamp(halfUsable(b) - SPREAD - 0.6, 0.3, 3.0)
-  return { A, w: 0.7 / A, x0: centreX(b) }
+  // On a 90 px phone cell the pair marches nearly in place (same tempo), so a wide hat, a ring or a
+  // slung totem stays inside the stage (007 SC-005).
+  const A = clamp(halfUsable(b) - SPREAD - 0.6, 0.1, 3.0)
+  return { A, w: 0.7 / Math.max(A, 0.3), x0: centreX(b) }
 }
 
 /** March clock: seconds marched after `L` seconds of loop (marching only in step 0). */

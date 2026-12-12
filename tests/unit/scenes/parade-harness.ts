@@ -3,14 +3,16 @@
 import * as THREE from 'three'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
+import type { ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
-import { makeBounds } from '@/features/scenes/engine/bounds'
+import { makeBounds, SIDE_MARGIN } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
+import { dress } from '@/features/scenes/engine/dress'
 import { flat } from '@/features/scenes/engine/props'
-import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
+import { STILL_TIME, type Bounds, type Character, type ScenarioContext, type Side } from '@/features/scenes/engine/scenario'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { overBars } from './outfit-checks'
 
@@ -42,8 +44,11 @@ export interface Direct {
   pose(time: number, clicks?: readonly TimedClick[]): void
 }
 
-/** The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz sampling). */
-export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
+/**
+ * The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz
+ * sampling). With `item`, everyone (leavers too) wears it and each pose ends with the stage's `dress` pass.
+ */
+export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = [], item: ItemKey | null = null): Direct {
   const background = createBackground(new THREE.Group(), 'circus', STAGE_SKIES.circus, 0.5)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
@@ -70,7 +75,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, options)
+      const c = createCharacter(person, index, item ? { ...options, outfit: { shirt: person.colour, item } } : options)
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)
@@ -90,6 +95,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
         clicks.filter((c) => c.time <= time),
       )
       root.updateMatrixWorld(true)
+      for (const c of made) dress(c, { time, bounds, water: false })
     },
   }
 }
@@ -122,6 +128,8 @@ export function shown(root: THREE.Object3D, name: string): THREE.Object3D[] {
 }
 
 const point = new THREE.Vector3()
+const box = new THREE.Box3()
+const EDGE_PX = 2
 
 /** Problems of the current pose: feet off stage or off the rows, a head top or a mark in the bars band, NaN. */
 export function problems(d: Direct, time: number, tag: string, feet = true): string[] {
@@ -140,6 +148,47 @@ export function problems(d: Direct, time: number, tag: string, feet = true): str
       if (point.y > b.ceiling(point.z) + 0.02) found.push(`${tag} t=${time.toFixed(2)} ${name} at ${point.y.toFixed(2)} over ${b.ceiling(point.z).toFixed(2)}`)
     }
   }
+  return found
+}
+
+/** Visible all the way up: hidden copies and copies under a hidden character are not drawn. */
+function drawn(node: THREE.Object3D): boolean {
+  for (let n: THREE.Object3D | null = node; n; n = n.parent) if (!n.visible) return false
+  return true
+}
+
+/** A visible scene prop (not an outfit item) in that hand's grip, as `dress` reads it. */
+function gripHolds(c: Character, side: Side): boolean {
+  const grip = (side === 'L' ? c.armL : c.armR).getObjectByName(`grip-${side}`)
+  return grip !== undefined && grip.children.some((prop) => prop.visible && prop.userData.outfit === undefined)
+}
+
+/**
+ * 007 R28 (4) and (2): no visible hand item in a busy hand, a two-hand item set aside as soon as one
+ * hand is busy, and the worn item's box inside the stage's side margins while its wearer stands on it.
+ * Leavers are checked too (after the cast in the numbering): a leaving drummer keeps its cymbals.
+ */
+export function outfitProblems(d: Direct, time: number, tag: string): string[] {
+  const found: string[] = []
+  const b = d.bounds
+  ;[...d.characters, ...d.leavers].forEach((c, i) => {
+    const worn = c.wear
+    if (!worn || !c.root.visible) return
+    const at = `${tag} t=${time.toFixed(2)} #${i} ${worn.key}`
+    const busy = { L: c.dressing.L || gripHolds(c, 'L'), R: c.dressing.R || gripHolds(c, 'R') }
+    const held = worn.copies.filter((k) => (k.role === 'L' || k.role === 'R') && drawn(k.node))
+    for (const k of held) if (busy[k.role as Side]) found.push(`${at} held in busy hand ${k.role}`)
+    if (worn.hands === 2 && held.length > 0 && (busy.L || busy.R)) found.push(`${at} two-hand item held with a busy hand`)
+    const { x, z } = c.root.position
+    if (x < b.left || x > b.right) return
+    // The stage's edge, with the 2 px of antialiasing slack the bar-band check leaves (outfit-checks.ts).
+    const slack = EDGE_PX / (b.project(1, 0, z).x - b.project(0, 0, z).x)
+    for (const k of worn.copies) {
+      if (!drawn(k.node)) continue
+      box.setFromObject(k.node)
+      if (box.min.x < b.left - SIDE_MARGIN - slack || box.max.x > b.right + SIDE_MARGIN + slack) found.push(`${at} off stage [${box.min.x.toFixed(2)}, ${box.max.x.toFixed(2)}]`)
+    }
+  })
   return found
 }
 
