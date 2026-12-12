@@ -6,7 +6,7 @@ in the same change set (FR-010).
 ## Unchanged (non-regression, FR-010 / FR-034)
 
 - **No label, role, accessible name or existing `data-testid` changes.** In particular: "Festivals
-  entre amis", "Aujourd'hui", "Ajouter un festival", "Personnes", "Je suis : <nom>" / "Qui es-tu ?",
+  entre copaines", "Aujourd'hui", "Ajouter un festival", "Personnes", "Je suis : <nom>" / "Qui es-tu ?",
   "Je viens" / "Je ne viens plus", "Qui vient", "Choisir", "Modifier", "Supprimer", "Annuler",
   "Enregistrer", "Choisis le dernier jour", "Viennent : …", the move toasts, "Dates impossibles",
   "Impossible d'annuler"; test ids `calendar`, `calendar-month-label`, `festival-bar`,
@@ -20,7 +20,7 @@ in the same change set (FR-010).
 - Tokens: [ADR-0005](../../../book/src/specs/architecture/700-adr/ADR-0005-golden-hour-design-tokens.md)
   and `src/index.css`. One light palette whatever the system theme.
 - Header: `background-color` dusk (`rgb(61, 26, 58)`), with the sunset gradient painted by a separate
-  6 px `aria-hidden` strip at its bottom edge (so the header's own computed background stays dusk), title "Festivals entre amis" in
+  6 px `aria-hidden` strip at its bottom edge (so the header's own computed background stays dusk), title "Festivals entre copaines" in
   Shrikhand, a decorative mandala `<svg data-testid="header-mandala" aria-hidden="true">` (turns one
   revolution per 120 s; still under reduced motion). Buttons keep their labels; "Ajouter un festival"
   is the tangerine primary with ink text.

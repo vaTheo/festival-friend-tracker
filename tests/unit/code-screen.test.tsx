@@ -15,7 +15,7 @@ describe('CodeScreen', () => {
   test('shows the title, the intro and a focused password field', () => {
     render(<CodeScreen onSubmit={vi.fn()} />)
     expect(screen.getByTestId('code-screen').tagName).toBe('MAIN')
-    expect(screen.getByRole('heading', { level: 1, name: 'Festivals entre amis' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Festivals entre copaines' })).toBeInTheDocument()
     expect(screen.getByText('Entre le code du groupe pour voir le calendrier partagé.')).toBeInTheDocument()
     expect(field()).toHaveAttribute('type', 'password')
     expect(field()).toHaveAttribute('autocomplete', 'off')

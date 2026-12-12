@@ -50,7 +50,7 @@ async function openApp(page: Page) {
 async function expectHeader(page: Page, isPhone: boolean) {
   const header = page.getByRole('banner')
   await expect(header).toHaveCSS('background-color', DUSK)
-  const title = page.getByRole('heading', { name: 'Festivals entre amis' })
+  const title = page.getByRole('heading', { name: 'Festivals entre copaines' })
   expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Shrikhand')
 
   const mandalas = page.getByTestId('header-mandala')

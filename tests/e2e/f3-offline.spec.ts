@@ -39,7 +39,7 @@ function fontStatus(page: Page) {
 test('Golden Hour fonts come from the bundle', async ({ page }) => {
   await seed(page, { webgl: true })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Festivals entre copaines' })).toBeVisible()
   expect(await fontStatus(page)).toEqual(FAMILIES.map((family) => ({ family, declared: true, loaded: true })))
 })
 

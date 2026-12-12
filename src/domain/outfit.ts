@@ -58,7 +58,7 @@ export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
   'top-hat': 'un grand chapeau haut et noir.',
   bandana: 'un foulard noué sur la tête.',
   'kaleido-glasses': 'des lunettes rondes aux verres kaléidoscope.',
-  totem: 'un grand bâton décoré, levé d’une main pour que les amis te retrouvent.',
+  totem: 'un grand bâton décoré, levé d’une main pour que les copaines te retrouvent.',
   poi: 'deux balles lumineuses au bout de cordons, à faire tourner à deux mains.',
   chai: 'une tasse de chaï bien chaud, tenue d’une main.',
   didgeridoo: 'un long tube de bois dans lequel on souffle, tenu à deux mains.',
