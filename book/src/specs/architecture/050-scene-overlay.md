@@ -412,7 +412,8 @@ shows on every stage within a second. `createCharacter` reads it back with `outf
   transform it touches each frame (poses stay pure in time, 006 FR-014). It decides: hand item in the
   left hand, else the right, else its socket; two-hand item only when both hands are free; posture
   rules (lying, face up, scene backpacks); the flamingo ring stays level and floats on water; the
-  ceiling fit tilts or sets aside tall items so nothing rises into the festival bars (SC-005); item
+  ceiling fit tilts or sets aside tall items so nothing rises into the festival bars (SC-005), and a
+  tilt or a slung long item never crosses a stage side (it leans or is slung the other way); item
   motion and glow ("after" only).
 - **What a scene says.** `busyHands(side)` marks a hand busy this frame (reset by `rest()`);
   `itemMoment('music' | 'solo' | 'lead' | 'quiet')` lets an item play its move. Each scene lists its
@@ -421,8 +422,6 @@ shows on every stage within a second. `createCharacter` reads it back with `outf
 - **Preview.** The picker leases the warm card engine as a second owner (`CardOwner.hovered`, 30 fps)
   with the `portrait` scenario: one character, three-quarter view, zoom 1.6, turning its back for 1.2 s
   when a back item lands. Reduced motion draws one frozen picture.
-- **Known limits.** A held totem tilted near a stage side can poke past it on very narrow days (the
-  scissor clips it); recorded in the scene notes and the 007 tasks.
 
 ## Props
 

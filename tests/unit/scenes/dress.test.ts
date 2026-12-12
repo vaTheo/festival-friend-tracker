@@ -296,6 +296,72 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
     frame(c, 1)
     expect(copy(c, 'worn').scale.y).toBeGreaterThan(0.85)
   })
+
+  /** World x range of the visible item pieces (each mesh's box, as the scene sweeps measure). */
+  function itemSides(c: Character): { min: number; max: number } {
+    const box = new THREE.Box3()
+    const piece = new THREE.Box3()
+    for (const { node } of c.wear?.copies ?? []) {
+      if (!drawn(node)) continue
+      node.traverseVisible((n) => {
+        if (!(n instanceof THREE.Mesh)) return
+        n.geometry.computeBoundingBox()
+        box.union(piece.copy(n.geometry.boundingBox!).applyMatrix4(n.matrixWorld))
+      })
+    }
+    return { min: box.min.x, max: box.max.x }
+  }
+
+  // Given a totem held high by a wearer at the side margin of the stage, the head just under the bars (T167, SC-005)
+  // When the frame is dressed and the totem must tilt under the ceiling
+  // Then it never tilts past the stage side: it leans the other way or goes to its socket
+  test.each([
+    ['left', -1, false],
+    ['right', 1, true],
+  ] as const)('a tilted totem stays inside the %s edge', (_edge, sign, leftBusy) => {
+    const c = wearer('totem')
+    const lift = headAtCeiling(c)
+    const edge = BOUNDS.width / 2
+    for (const up of [0, 0.5, 1]) {
+      frame(c, 1, (k) => {
+        k.place(sign > 0 ? BOUNDS.right : BOUNDS.left, 0)
+        k.root.position.y = lift
+        k.armsUp(up)
+        if (leftBusy) k.busyHands('L')
+      })
+      const { min, max } = itemSides(c)
+      expect(min, `up ${up}`).toBeGreaterThanOrEqual(-edge)
+      expect(max, `up ${up}`).toBeLessThanOrEqual(edge)
+      expect(itemTop(c)).toBeLessThanOrEqual(BOUNDS.ceiling(0) + 0.02)
+    }
+  })
+
+  // Given the same totem on a tiny phone day (90 px) at its left edge, arms up, head at the bars
+  // When dressed
+  // Then it stays inside the stage too (the narrowest stage, robustness)
+  test('a tilted totem stays inside a tiny stage', () => {
+    const tiny = boundsOf({ width: 90, height: 150, freeHeight: 95 })
+    const c = wearer('totem')
+    frame(c, 1, () => {}, { bounds: tiny })
+    const head = c.headWorld(new THREE.Vector3())
+    const lift = tiny.ceiling(head.z) - (head.y + 0.33) - 0.01
+    const edge = tiny.width / 2
+    for (const up of [0.5, 1]) {
+      frame(
+        c,
+        1,
+        (k) => {
+          k.place(tiny.left, 0)
+          k.root.position.y = lift
+          k.armsUp(up)
+        },
+        { bounds: tiny },
+      )
+      const { min, max } = itemSides(c)
+      expect(min).toBeGreaterThanOrEqual(-edge)
+      expect(max).toBeLessThanOrEqual(edge)
+    }
+  })
 })
 
 describe('motion (FR-010, research R16)', () => {

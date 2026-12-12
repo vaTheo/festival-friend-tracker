@@ -53,6 +53,7 @@ const m = new THREE.Matrix4()
 const mi = new THREE.Matrix4()
 const s = new THREE.Vector3()
 const box = new THREE.Box3()
+const extent = new THREE.Box3()
 
 const phases = new WeakMap<Character, number>()
 
@@ -136,17 +137,19 @@ function slotTaken(c: Character, slot: 'back' | 'waist'): boolean {
   return c.body.children.some((child) => child.visible && child.userData.slot === slot)
 }
 
-/** Highest world y of the visible meshes under `node` (box corners, as the bar-band checks measure). */
-function topOf(node: THREE.Object3D): number {
-  let top = -Infinity
+/** World box of the visible meshes under `node` (box corners, as the bar-band checks measure); scratch. */
+function extentOf(node: THREE.Object3D): THREE.Box3 {
+  extent.makeEmpty()
   node.traverseVisible((n) => {
     const mesh = n as THREE.Mesh
     if (!mesh.isMesh) return
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-    top = Math.max(top, box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld).max.y)
+    extent.union(box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld))
   })
-  return top
+  return extent
 }
+
+const topOf = (node: THREE.Object3D): number => extentOf(node).max.y
 
 function home(copy: ItemCopy) {
   copy.node.position.copy(copy.home.position)
@@ -168,15 +171,37 @@ function upright(copy: ItemCopy, c: Character, side: Side, turn: number) {
   copy.node.quaternion.copy(qa).multiply(q.setFromAxisAngle(v.set(0, 0, 1), turn))
 }
 
-/** R15: a held long item tilts outwards under the ceiling; false when even 70° is too high. */
+/** Under the ceiling at the item's own depth. */
+function underCeiling(node: THREE.Object3D, bounds: Bounds): boolean {
+  node.updateMatrixWorld(true)
+  return topOf(node) <= bounds.ceiling(node.getWorldPosition(v).z)
+}
+
+/** Inside the stage's side edges (SC-005: an item never leaves the stage). */
+function insideSides(node: THREE.Object3D, bounds: Bounds): boolean {
+  node.updateMatrixWorld(true)
+  const { min, max } = extentOf(node)
+  return min.x >= -bounds.width / 2 && max.x <= bounds.width / 2
+}
+
+function heldFits(node: THREE.Object3D, c: Character, bounds: Bounds): boolean {
+  const { x } = c.root.position
+  return underCeiling(node, bounds) && (x < bounds.left || x > bounds.right || insideSides(node, bounds))
+}
+
+/**
+ * R15: a held long item tilts outwards under the ceiling, or inwards when outwards would leave the stage
+ * (a wearer at an edge, T167); false when no tilt up to 70° fits. A wearer still walking in from off
+ * stage is only held to the ceiling, so it keeps the item in hand.
+ */
 function fitsTilted(copy: ItemCopy, c: Character, side: Side, sway: number, bounds: Bounds): boolean {
+  if (heldFits(copy.node, c, bounds)) return true
   const out = side === 'L' ? 1 : -1
-  copy.node.updateMatrixWorld(true)
-  if (topOf(copy.node) <= bounds.ceiling(copy.node.getWorldPosition(v).z)) return true
-  for (const tilt of TILTS) {
-    upright(copy, c, side, sway + out * tilt)
-    copy.node.updateMatrixWorld(true)
-    if (topOf(copy.node) <= bounds.ceiling(copy.node.getWorldPosition(v).z)) return true
+  for (const way of [out, -out]) {
+    for (const tilt of TILTS) {
+      upright(copy, c, side, sway + way * tilt)
+      if (heldFits(copy.node, c, bounds)) return true
+    }
   }
   return false
 }
@@ -229,6 +254,10 @@ function dressHands(c: Character, worn: WornItem, ctx: DressContext, amp: number
     placeWorld(socket.node, m.compose(v, q, s.setScalar(c.root.scale.y)))
   } else if (long && back < FACE_UP) {
     socket.node.visible = false
+  } else if (long && socket.node.visible && ctx.bounds && !insideSides(socket.node, ctx.bounds)) {
+    // Slung the other way across the back when its end would poke past a stage side (SC-005, T167).
+    socket.node.position.x = -socket.home.position.x
+    socket.node.quaternion.copy(socket.home.quaternion).invert()
   }
 }
 

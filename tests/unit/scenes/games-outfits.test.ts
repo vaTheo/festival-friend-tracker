@@ -100,8 +100,8 @@ const isHeld = (k: ItemCopy) => k.role === 'L' || k.role === 'R'
 
 /**
  * 007 R28: no visible hand item in a busy hand, a two-hand item set aside as soon as one hand is busy,
- * and no item past the stage's side edges while its wearer's own pose stays inside them. A long item
- * held in a hand is left out of the side check: the engine tilts it outwards under the ceiling (R15).
+ * and no item past the stage's side edges while its wearer's own pose stays inside them (a held long
+ * item included: the engine never tilts it past a side, T167).
  */
 function outfitProblems(d: Direct, time: number, tag: string): string[] {
   const found: string[] = []
@@ -118,11 +118,11 @@ function outfitProblems(d: Direct, time: number, tag: string): string[] {
     const { x } = c.root.position
     if (x < b.left || x > b.right) return
     for (const k of worn.copies) {
-      if (!drawn(k.node) || (isHeld(k) && LONG.includes(worn.key))) continue
+      if (!drawn(k.node)) continue
       box.setFromObject(k.node)
       if (box.min.x >= b.left - SIDE_MARGIN && box.max.x <= b.right + SIDE_MARGIN) continue
       bodyBox(c, body)
-      if (body.min.x >= b.left - SIDE_MARGIN && body.max.x <= b.right + SIDE_MARGIN) found.push(`${at} off stage [${box.min.x.toFixed(2)}, ${box.max.x.toFixed(2)}]`)
+      if (body.min.x >= b.left - SIDE_MARGIN && body.max.x <= b.right + SIDE_MARGIN) found.push(`${at} ${k.role} off stage [${box.min.x.toFixed(2)}, ${box.max.x.toFixed(2)}]`)
     }
   })
   return found

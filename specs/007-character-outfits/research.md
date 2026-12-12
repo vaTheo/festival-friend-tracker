@@ -238,8 +238,8 @@ research note assumes one item per place or a surprise look, the decision here w
 
 - **Decision**: head items top at most 0.36 local above the head centre (below today's top hat at
   0.43). After world matrices update, `dress` checks the tip of a held totem or didgeridoo against
-  `bounds.ceiling(z)` (`engine/scenario.ts:64-65`): it tilts outwards around the grip up to about 70°,
-  then goes to the socket if still too high. A head item over the ceiling squashes in y (the elf-hat tip
+  `bounds.ceiling(z)` (`engine/scenario.ts:64-65`): it tilts outwards around the grip up to about 70°
+  (inwards when outwards would cross a stage side, T167), then goes to the socket if still too high. A head item over the ceiling squashes in y (the elf-hat tip
   flops). Scene tests replace the fixed `HEAD_TOP = 0.33` with the measured world box of all character
   meshes (R28).
 - **Rationale**: `HEAD_TOP` checks the head sphere only (`tests/unit/scenes/camp.test.ts:33`, `:160`,

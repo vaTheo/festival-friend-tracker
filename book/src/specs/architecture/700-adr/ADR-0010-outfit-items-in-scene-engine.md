@@ -37,4 +37,4 @@ expensive or the items poking into the festival bars (owner decisions D78, D81, 
 - A new item is one catalogue entry, one geometry and its motion rules; no scene changes unless it needs hands.
 - Every scene has an "Outfit items" paragraph in its `SCENE.md`, checked by unit tests against the code.
 - An item key from a newer app shows as "Rien" and is kept, never lost.
-- Known engine limit: a held totem tilted near the side of a very narrow stage can leave it by a hair.
+- A held long item tilted under the bars leans inwards, or goes on the back, rather than cross a stage side (T167).

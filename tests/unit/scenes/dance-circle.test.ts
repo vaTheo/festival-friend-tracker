@@ -551,11 +551,8 @@ describe('outfit items', () => {
     return (c.wear?.copies ?? []).filter((k) => drawn(k.node)).map((k) => k.role)
   }
 
-  /** Held long items: the engine tilts them out under a low ceiling (see the known engine case below). */
-  const tilted = (key: ItemKey, role: string) => (key === 'totem' || key === 'didgeridoo') && (role === 'L' || role === 'R')
-
-  /** Drawn item pieces past a side edge of the stage (`sides`), or a hand item drawn in a hand the act uses. */
-  function outfitProblems(d: Direct, tag: string, sides: 'all' | 'untilted' = 'untilted'): string[] {
+  /** Drawn item pieces past a side edge of the stage, or a hand item drawn in a hand the act uses. */
+  function outfitProblems(d: Direct, tag: string): string[] {
     const found: string[] = []
     const edge = d.bounds.width / 2 + 0.05
     for (const c of d.characters) {
@@ -571,7 +568,7 @@ describe('outfit items', () => {
           item.union(piece.copy(n.geometry.boundingBox!).applyMatrix4(n.matrixWorld))
         })
         const offStage = item.min.x < -edge || item.max.x > edge
-        if (offStage && (sides === 'all' || !tilted(worn.key, k.role))) found.push(`${tag} ${c.id} ${worn.key} x [${item.min.x.toFixed(2)}, ${item.max.x.toFixed(2)}]`)
+        if (offStage) found.push(`${tag} ${c.id} ${worn.key} x [${item.min.x.toFixed(2)}, ${item.max.x.toFixed(2)}]`)
         const inBusyHand = k.role === 'L' || k.role === 'R' ? (worn.hands === 2 ? L || R : c.dressing[k.role]) : k.role === 'play' && (L || R)
         if (inBusyHand) found.push(`${tag} ${c.id} ${worn.key} in a busy hand (${k.role})`)
       }
@@ -692,15 +689,14 @@ describe('outfit items', () => {
 
   // Given eight friends in the one-day group photo, each with a totem, at the drop jump
   // When the back row jumps with arms up under the low ceiling
-  // Then the end dancer's totem should stay on the stage. Known engine case, left to engine/dress.ts
-  // (T155): `fitsTilted` always tilts a left-hand item to the character's left, off a left edge.
-  test.fails('known engine case: a tilted totem at the left end of a row leaves the stage', () => {
+  // Then the end dancer's totem stays on the stage: `fitsTilted` leans it inwards there (T167)
+  test('a tilted totem at the left end of a row stays on the stage', () => {
     const d = direct(
       castOf(8, () => 'totem'),
       SIZES.narrow,
     )
     d.pose(12)
-    expect(outfitProblems(d, 'narrow n=8 t=12', 'all')).toEqual([])
+    expect(outfitProblems(d, 'narrow n=8 t=12')).toEqual([])
   })
 
   // Given the "Outfit items" paragraph of this scene's SCENE.md
