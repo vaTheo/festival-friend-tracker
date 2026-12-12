@@ -137,9 +137,9 @@ Because friends may choose the same colour, the name bubble and the festival car
 - **FR-010**: A person with no saved outfit MUST show as a plain character in their colour, as today.
 - **FR-011**: Constitution principle V MUST be reworded: a person's colour appears only on things that stand for that person, which includes that person's own scene character's shirt; the white dot of a topless person is the one stated exception; the 3.1.0 text allowing a shirt colour unrelated to the person's colour MUST be removed (new version recorded).
 - **FR-012**: The UI contract (`specs/001-festival-calendar-ui/contracts/ui.md`), the 007 contracts and the picker's French labels MUST be updated, and every test of feature 007 that assumed the dot keeps the person's colour while the shirt differs MUST be rewritten for the new rule.
-- **FR-014**: The 20 person colours are the existing 12 followed by Jaune, Corail, Fuchsia, Indigo, Bleu ciel, Menthe, Lime and Noir (hex values in the clarifications); each MUST be readable as a small dot on white, MUST be at least 60 RGB away from every scene decor colour and from the white of the topless dot's fill (so nothing in a scene reads as a person), and MUST have a French name used as the accessible label of its swatch; the People-screen swatches, the picker, the data checks and every test that assumed 12 colours MUST follow.
-- **FR-015**: The picker MUST also show the 20 colours and "Torse nu" as small round swatches under the "Haut" row, tappable directly (at least 44 × 44 px touch area), kept in step with the row's arrows, usable by keyboard and screen reader as one group, and fitting 375 × 812 without horizontal scroll.
 - **FR-013**: Visible texts MUST stay in French; colours MUST come from the app's design tokens, the white dot included.
+- **FR-014**: The 20 person colours are the existing 12 followed by Jaune, Corail, Fuchsia, Indigo, Bleu ciel, Menthe, Lime and Noir (hex values in the clarifications); each MUST be readable as a small dot on white (a thin darker outline is allowed for the light ones), MUST be at least 60 RGB away from every scene decor colour (so nothing in a scene reads as a person), and MUST have a French name used as the accessible label of its swatch; the People-screen swatches, the picker, the data checks and every test that assumed 12 colours MUST follow.
+- **FR-015**: The picker MUST also show the 20 colours and "Torse nu" as small round swatches under the "Haut" row, tappable directly (at least 44 × 44 px touch area), kept in step with the row's arrows, usable by keyboard and screen reader as one group, and fitting 375 × 812 without horizontal scroll.
 
 ### Key Entities
 
@@ -155,8 +155,8 @@ Because friends may choose the same colour, the name bubble and the festival car
 - **SC-002**: After a save, 100 % of the dots shown (bars, lists, bubbles, identity button, People screen) and of the scene shirts show the new colour within 1 second on the saving device and after one sync on the others.
 - **SC-003**: In all seven scenes, at every stage size and in every ambiance, no character's shirt colour disagrees with that person's dot (checked by pixels and by data).
 - **SC-004**: A topless person's white dot is visible (contrast of its outline at least 3:1 against every background it sits on) in 100 % of places it appears.
-- **SC-006**: All 20 colours pass the readability and decor-distance checks, and each appears correctly on a dot and on a character shirt in all seven scenes.
 - **SC-005**: Opening data saved with feature 007 loses nothing: every person's dot and shirt are as specified in FR-009, and nothing is rewritten until someone saves.
+- **SC-006**: All 20 colours pass the readability and decor-distance checks, and each appears correctly on a dot and on a character shirt in all seven scenes.
 
 ## Assumptions
 
