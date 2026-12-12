@@ -1,6 +1,6 @@
 # La baignade (the swim)
 
-Status: in the app (T116, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T116, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -96,6 +96,23 @@ A person who cancels, from any place in the group, the last one too:
 - Rings on the water where someone splashed in or dives.
 - The splash of the one leaving when it ducks under the waterfall.
 
+## Outfit items
+
+Each friend wears the item chosen in its outfit (feature 007); the engine hangs it on the body and
+moves it, and the scene only says when both hands are used.
+
+- **Two-hand acts** (a hand item is set aside on the body): climb, push, carry, ride, fan, throw, flinch, windmill, fall, slip, fallback, flop, dive, shower.
+- Every pose in the water or in the air uses both hands too: swimming, treading, floating, judging
+  from the water, under the shower, and every jump and fall. A totem or a didgeridoo is slung on the
+  back, a chai cup or the poi clipped at the hip; on the jetty and the bank the item comes back to a hand.
+- A friend cheering a landing from the queue with a totem keeps the totem down at its side and cheers
+  with the other arm: raised high, the totem would tilt far sideways under the festival bars.
+- No item moment here (no music, solo, lead or quiet act).
+- The flamingo ring stays level and floats on the lake around a swimmer; on the jetty and the bank
+  it is round the waist.
+- Hats on a friend lying in the floating ring can pass the side edge of a narrow stage as far as
+  the head does (see "Known weak points").
+
 ## Staging notes
 
 - A swimmer is sunk to the chest; the still lake hides the lower body. Under the shower and when waving, a swimmer bobs up waist-deep.
@@ -134,7 +151,7 @@ A person who cancels, from any place in the group, the last one too:
   - `reactions.ts`: the clicks.
   - `effects.ts`: splashes, fountains, drops and rings (two draws).
   - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
-  - Test: `tests/unit/scenes/swim.test.ts`.
+  - Test: `tests/unit/scenes/swim.test.ts`; outfits: `tests/unit/scenes/swim-outfits.test.ts`.
 - **Prototype files:** `spike/scenarios/swim.ts` and `spike/scenarios/swim/` (`layout.ts`, `decor.ts`,
   `acts.ts`, `pose.ts`, `effects.ts`, `check.ts`, `sheet.mjs`) on the branch `spike/scene-scenarios`.
   The checks of `check.ts` are in the unit test now.
@@ -187,7 +204,8 @@ A person who cancels, from any place in the group, the last one too:
   - the stage only draws the leavers of the latest change: if someone leaves and someone else
     arrives less than 2 seconds later, the first goodbye is cut by the stage (the scene would play it);
   - when the group size crosses a step (two to three, five to six), the new act starts after a short calm walk from the old places;
-  - three to five friends never use the waterfall.
+  - three to five friends never use the waterfall;
+  - in the floating ring on narrow stages, a lying friend's head and hat pass the side edge a little.
 - **Cost:** not measured per scene in the app (the whole page is measured in
   `specs/006-living-scenes/performance.md`, "In the app"). In the
   prototype at eight people: 25 draw calls (picture 1, characters and props 20, moving parts 4),
@@ -203,3 +221,4 @@ A person who cancels, from any place in the group, the last one too:
 - 2026-12-11: ported to the app (T116): split in ten files, people known by id, the lake follows the width class (squeezed on the smallest stages), a change during a running one walked to its end, at most six clicks count; checked by the scene's unit test (cast, on the stage and under the bars, same inputs same picture, acts, clicks, arrivals and goodbyes, chained changes, a 60 Hz sampler).
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: outfit items (007 T154): both hands busy in the water, in the air and in the listed two-hand acts, so a hand item is set aside; a totem stays down in the queue's cheer; the flamingo ring floats; checked by `swim-outfits.test.ts` (hand items, the ring, the tallest items on every stage size, this list against the code).

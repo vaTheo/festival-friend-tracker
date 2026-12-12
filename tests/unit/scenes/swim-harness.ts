@@ -1,8 +1,10 @@
 // Harness of the La baignade unit tests (swim.test.ts, swim-clicks.test.ts, swim-changes.test.ts): the
 // scenario built as a living stage would build it, without the backdrop, plus the casts, changes and
-// checks the tests share (feet on stage, heads under the bars, no teleport between 60 Hz frames).
+// checks the tests share (feet on stage, heads under the bars, no teleport between 60 Hz frames). Each
+// frame ends with the engine's outfit pass, as on a living stage (007 R9).
 import * as THREE from 'three'
 import { STAGE_SKIES } from '@/domain/golden-hour'
+import type { ResolvedOutfit } from '@/domain/outfit'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
@@ -10,6 +12,7 @@ import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
+import { dress } from '@/features/scenes/engine/dress'
 import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { swim } from '@/features/scenes/scenarios/swim'
@@ -45,7 +48,16 @@ function leftOf(change: PeopleChange | null): string[] {
   return change ? [...change.left, ...leftOf(change.chained)] : []
 }
 
-export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
+/**
+ * The scene on `size`; `outfitOf` dresses a person (by id) whatever its look key says (outfit sweeps).
+ */
+export function direct(
+  cast: readonly CastMember[],
+  size: StageSize,
+  change: PeopleChange | null = null,
+  previous: readonly CastMember[] = [],
+  outfitOf?: (personId: string) => ResolvedOutfit | undefined,
+): Direct {
   const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
@@ -73,7 +85,8 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, options)
+      const outfit = outfitOf?.(person.personId)
+      const c = createCharacter(person, index, outfit ? { ...options, outfit } : options)
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)
@@ -93,6 +106,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
         clicks.filter((c) => c.time <= time),
       )
       root.updateMatrixWorld(true)
+      for (const c of made) dress(c, { time, bounds, water: swim.background.water === true })
     },
   }
 }
