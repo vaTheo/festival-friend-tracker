@@ -171,6 +171,7 @@ Traces FR-004–FR-006, FR-009, FR-013, FR-014, FR-016, FR-018–FR-021, researc
 - [x] T059 Final review fixes (docs, tests): global brake explained in plain French in `004-supabase-setup.md`; `build-scene.test.ts` colour test asserts at least 47 distinct colours
 - [x] T060 Final head verification: typecheck, unit 651, SQL 59, e2e 302 and `npm run perf` re-run (SC-011 688 / 691 ms); perf numbers recorded in `specs/003-golden-hour-design/perf-baseline.md`
 - [x] T061 `applySync` re-reads `fft:sync` before writing it and keeps the queue entries another tab added during the sync (settled entries stay dropped); tests in `store-sync.test.ts`
+- [x] T062 Gate split (owner request 2026-12-07): calendar screen moved to `src/features/shell/CalendarApp.tsx`, fetched by `calendar-loader.ts` only once the gate is open (awaited before the first render when already open); `check-bundle.mjs` requires it out of the entry graph; tests `f4-code-screen` (no calendar script before the right code; joined device opens straight on the calendar), `app.test.tsx` preloads the chunk and renders through `act`
 
 ---
 
@@ -258,7 +259,7 @@ that passes at the end of Batch 9 or to a documented manual check. Unit files ar
 | SC-001 | `f4-sync` (B shows A's festival after its 30 s timer, installed clock) |
 | SC-002 | `sync-engine.test.ts` (two devices on one fake), `f4-offline` (two devices offline, both kept) |
 | SC-003 | `f4-offline` (every 001–003 story offline, changes after reload) |
-| SC-004 | `f4-code-screen` (0 pull / push and no shared data before the right code), `app.test.tsx` |
+| SC-004 | `f4-code-screen` (0 pull / push, no shared data and no calendar script before the right code), `app.test.tsx`, `check-bundle.mjs` (calendar chunk lazy, T062) |
 | SC-005 | `f4-code-screen` (50 festivals shown within 5 s of "Entrer", measured from Node) |
 | SC-006 | SQL `check-lockout` (right code refused while locked), `f4-code-screen` (lock message) |
 | SC-007 | SQL `access` (old token rejected after `fft_set_code`), `f4-code-changed` (nothing lost) |

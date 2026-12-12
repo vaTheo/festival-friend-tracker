@@ -3,12 +3,23 @@ import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { bigData, festivals, seed, SEED_NOW, stamp, type SeedOptions } from './fixtures'
 import { bars, storedData } from './helpers'
-import { enableSync, fillFake, GROUP_CODE, mockSupabase, rpcCalls, withUuids } from './supabase-mock'
+import { enableSync, fillFake, GROUP_CODE, mockSupabase, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // Feature 004 US1 (FR-001–FR-006, SC-004, SC-005): a configured build shows only the code screen until
 // the right group code, then replaces the local calendar (backed up) with the group's.
 
 const MAGENTA = 'rgb(181, 23, 158)'
+/** Any file of the calendar screen's program, dev module or built chunk (005 gate split). */
+const CALENDAR_CODE = /CalendarApp|RollingCalendar|@fullcalendar|scene-engine/
+
+/** Every script the page fetches from now on. */
+function scriptsOf(page: Page): string[] {
+  const urls: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') urls.push(request.url())
+  })
+  return urls
+}
 
 /** The group's calendar on the server: two festivals and one person, none of them in `seedData`. */
 const shared: AppData = withUuids({
@@ -232,5 +243,33 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
     expect(merged.festivals).toHaveLength(big.festivals.length)
     expect(merged.people).toHaveLength(big.people.length)
     expect(merged.attendance).toHaveLength(big.attendance.length)
+  })
+  // Given a configured build and a visitor without the code
+  // When the code screen shows, and a wrong code is tried
+  // Then none of the calendar's program was downloaded; it arrives only once the right code is accepted
+  test('the calendar program downloads only after the right code', async ({ page }) => {
+    const fake = groupServer()
+    const scripts = scriptsOf(page)
+    await openConfigured(page, fake)
+    await enter(page, 'pas-le-bon-code')
+    await expect(codeError(page)).toHaveText('Code incorrect')
+    expect(scripts.length).toBeGreaterThan(0)
+    expect(scripts.filter((url) => CALENDAR_CODE.test(url))).toEqual([])
+
+    await enter(page, GROUP_CODE)
+    await expect(bars(page, paleo.id).first()).toBeVisible()
+    expect(scripts.some((url) => CALENDAR_CODE.test(url))).toBe(true)
+  })
+
+  // Given a device that joined earlier (device pass stored)
+  // When the app opens again
+  // Then it goes straight to the calendar: the lazy chunk loads with no code screen in between
+  test('a device that already joined opens straight on the calendar', async ({ page }) => {
+    const fake = groupServer()
+    const scripts = scriptsOf(page)
+    await openJoined(page, fake)
+    await expect(page.getByTestId('code-screen')).toHaveCount(0)
+    await expect(page.getByTestId('calendar')).toBeVisible()
+    expect(scripts.some((url) => CALENDAR_CODE.test(url))).toBe(true)
   })
 })

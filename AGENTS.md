@@ -5,7 +5,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 
 ## Project Structure & Module Organization
 
-- `src/` contient l'application React (Vite) ; point d'entrée `src/main.tsx`, mise en page `src/App.tsx`.
+- `src/` contient l'application React (Vite) ; point d'entrée `src/main.tsx`, porte du code `src/App.tsx`, écran du calendrier `src/features/shell/CalendarApp.tsx` (chargé à la demande après le code).
 - `src/domain/` : types, schémas zod, dates, palette, ids. Aucun import React ni accès au stockage.
 - `src/storage/store.ts` : seul module qui lit et écrit `localStorage` (document versionné, identité, synchro entre onglets).
 - `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`, `sync`).

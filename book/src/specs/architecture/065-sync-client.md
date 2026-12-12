@@ -314,6 +314,16 @@ reload, and an open card of a festival deleted elsewhere closes as for a deletio
   `src/features/sync/CodeScreen.tsx`. The header, the calendar and the panels are not rendered at
   all, so neither local nor shared data is in the DOM. The engine is started anyway; its cycle does
   nothing without a token, so no pull or push happens before the right code (SC-004).
+- **Gate split** (owner request 2026-12-07, "nothing load before code is written"): the calendar
+  screen lives in `src/features/shell/CalendarApp.tsx`, its own chunk, fetched once by
+  `src/features/shell/calendar-loader.ts`. A visitor without a device token downloads only the entry
+  chunk (code screen, store, sync engine, styles); the calendar, FullCalendar, panels and scenes
+  arrive once the right code is accepted, behind a plain page-coloured block. When the gate is already
+  open at start-up (local-only build, or a device that joined), `main.tsx` awaits the chunk before
+  the first render, so that render is the calendar itself, as before. No `React.lazy`: its Suspense
+  reveal waits on a timer, which never fires under the e2e paused clock. `scripts/check-bundle.mjs`
+  fails if `CalendarApp.tsx` re-enters the entry's static graph; `f4-code-screen` asserts that no
+  calendar script is fetched before the right code.
 - **Submit**: `useSync.submit` clears the previous error, sets `pending` and awaits
   `engine.submitCode`. The code screen maps the `CodeResult` to the texts of
   `contracts/ui.md`, including `storage` (the 001 "Impossible d'enregistrer" text, since the app's

@@ -1,8 +1,10 @@
 // Bundle checks. Secret scan (004 FR-028, SC-010): no file of the build may carry a Supabase secret
 // key (`sb_secret_…`, or a legacy `service_role` key, plain or as a JWT). Split check (003 R17): three
 // must stay out of the entry's static graph and the scene engine must be reached only through a dynamic
-// import. Reads the Vite manifest, not minified text.
-// Fails on: a secret key, missing manifest, three (src or __THREE__/REVISION marker) in the static graph, engine not lazy.
+// import. Gate split (005): the calendar screen is a dynamic import too, so a visitor without the group
+// code downloads none of it. Reads the Vite manifest, not minified text.
+// Fails on: a secret key, missing manifest, three (src or __THREE__/REVISION marker) in the static graph,
+// engine or calendar screen not lazy.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -11,6 +13,7 @@ const root = path.resolve(import.meta.dirname, '..')
 const dist = path.resolve(root, process.argv[2] ?? 'dist')
 const manifestPath = path.join(dist, '.vite', 'manifest.json')
 const ENGINE = 'src/features/scenes/engine/scene-engine.ts'
+const CALENDAR = 'src/features/shell/CalendarApp.tsx'
 
 function fail(message) {
   console.error(`check-bundle: FAIL - ${message}`)
@@ -83,16 +86,19 @@ for (const key of closure) {
   }
 }
 
-if (!existsSync(path.join(root, ENGINE))) {
-  console.log('check-bundle: no secret key; engine not built yet; three is out of the entry chunk')
-  process.exit(0)
+/**
+ * `key` has a chunk of its own, reached only through import(), never from the entry's static graph.
+ * `noStaticImporter`: no chunk may import it statically (the calendar chunk may: Rollup hoists code it
+ * shares with the engine into it, and the engine itself only loads after the calendar).
+ */
+function assertLazy(key, noStaticImporter) {
+  if (!manifest[key]) fail(`${key} has no chunk of its own: it is bundled statically, load it with import()`)
+  if (closure.has(key)) fail(`${key} is in the entry's static graph`)
+  const staticImporters = Object.keys(manifest).filter((other) => manifest[other].imports?.includes(key))
+  if (noStaticImporter && staticImporters.length > 0) fail(`${key} is imported statically by ${staticImporters.join(', ')}`)
+  if (!Object.values(manifest).some((chunk) => chunk.dynamicImports?.includes(key))) fail(`${key} is never listed under dynamicImports`)
 }
 
-if (!manifest[ENGINE]) fail(`${ENGINE} has no chunk of its own: it is bundled statically, load it with import()`)
-if (closure.has(ENGINE)) fail(`${ENGINE} is in the entry's static graph`)
-const staticImporters = Object.keys(manifest).filter((key) => manifest[key].imports?.includes(ENGINE))
-if (staticImporters.length > 0) fail(`${ENGINE} is imported statically by ${staticImporters.join(', ')}`)
-if (!Object.values(manifest).some((chunk) => chunk.dynamicImports?.includes(ENGINE))) {
-  fail(`${ENGINE} is never listed under dynamicImports`)
-}
-console.log('check-bundle: OK - no secret key; three and the scene engine are reached only through dynamic imports')
+assertLazy(CALENDAR, false)
+assertLazy(ENGINE, true)
+console.log('check-bundle: OK - no secret key; three, the scene engine and the calendar screen are reached only through dynamic imports')
