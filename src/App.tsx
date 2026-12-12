@@ -255,6 +255,7 @@ function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView 
             me={person}
             onChoose={setMe}
             onManagePeople={openPeople}
+            onSaveOutfit={setOutfit}
           />
           {/* Next to who I am; on a phone the offline sentence takes its own line under the buttons. */}
           {syncView && <SyncStatus {...syncView} className={syncView.status === 'offline' ? 'max-sm:order-last max-sm:w-full' : undefined} />}

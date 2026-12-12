@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { ShirtIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import type { Person } from '@/domain/types'
+import type { Outfit, Person } from '@/domain/types'
+import { OutfitPicker } from './OutfitPicker'
 import { PersonDot } from './PersonDot'
 
 interface PersonChoicesProps {
@@ -41,50 +43,77 @@ interface IdentityPickerProps {
   onChoose(personId: string): void
   /** Opens the People screen. */
   onManagePeople(): void
+  /** Saves the chosen person's outfit; false when nothing was written. */
+  onSaveOutfit(personId: string, outfit: Outfit): boolean
 }
 
 /** Header button "Je suis : <nom>" or "Qui es-tu ?", opening the list of people (contracts/ui.md). */
-export function IdentityPicker({ people, me, onChoose, onManagePeople }: IdentityPickerProps) {
+export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOutfit }: IdentityPickerProps) {
   const [open, setOpen] = useState(false)
+  const [outfitOpen, setOutfitOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        {/* Sits on the dusk header: translucent sand chip with a sun edge (research R19). */}
-        <Button
-          variant="ghost"
-          className="h-9 gap-2 rounded-full border-sun/30 bg-background/10 px-3 font-semibold text-background hover:bg-background/20 hover:text-background aria-expanded:bg-background/20 aria-expanded:text-background"
-        >
-          {me ? (
-            <>
-              <PersonDot color={me.color} />
-              Je suis : {me.name}
-            </>
-          ) : (
-            'Qui es-tu ?'
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          {/* Sits on the dusk header: translucent sand chip with a sun edge (research R19). */}
+          <Button
+            ref={trigger}
+            variant="ghost"
+            className="h-9 gap-2 rounded-full border-sun/30 bg-background/10 px-3 font-semibold text-background hover:bg-background/20 hover:text-background aria-expanded:bg-background/20 aria-expanded:text-background"
+          >
+            {me ? (
+              <>
+                <PersonDot color={me.color} />
+                Je suis : {me.name}
+              </>
+            ) : (
+              'Qui es-tu ?'
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-64">
+          <p className="px-1 font-display text-lg">Qui es-tu ?</p>
+          <PersonChoices
+            people={people}
+            selectedId={me?.id}
+            onChoose={(id) => {
+              onChoose(id)
+              setOpen(false)
+            }}
+          />
+          {me && (
+            <Button
+              variant="ghost"
+              className="h-11 justify-start rounded-full px-3"
+              onClick={() => {
+                setOpen(false)
+                setOutfitOpen(true)
+              }}
+            >
+              <ShirtIcon />
+              Mon personnage
+            </Button>
           )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-64">
-        <p className="px-1 font-display text-lg">Qui es-tu ?</p>
-        <PersonChoices
-          people={people}
-          selectedId={me?.id}
-          onChoose={(id) => {
-            onChoose(id)
-            setOpen(false)
-          }}
-        />
-        <Button
-          variant="link"
-          className="justify-start px-1"
-          onClick={() => {
-            setOpen(false)
-            onManagePeople()
-          }}
-        >
-          Gérer les personnes
-        </Button>
-      </PopoverContent>
-    </Popover>
+          <Button
+            variant="link"
+            className="justify-start px-1"
+            onClick={() => {
+              setOpen(false)
+              onManagePeople()
+            }}
+          >
+            Gérer les personnes
+          </Button>
+        </PopoverContent>
+      </Popover>
+      <OutfitPicker
+        person={outfitOpen ? me : undefined}
+        onSave={onSaveOutfit}
+        onClose={() => setOutfitOpen(false)}
+        // The menu entry is gone once the popover closes: focus goes to the identity button (contracts/ui.md).
+        fallbackFocus={trigger}
+      />
+    </>
   )
 }

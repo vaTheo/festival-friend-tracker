@@ -302,7 +302,12 @@ test.describe('screenshots @screenshots', () => {
     await openApp(page)
     await page.getByRole('button', { name: /Je suis : Théo/ }).click()
     await expect(page.getByRole('button', { name: 'Gérer les personnes' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mon personnage' })).toBeVisible()
     await shoot(page, '09-identity-picker')
+    // 007 T157: the same menu leads to Théo's own picker.
+    await page.getByRole('button', { name: 'Mon personnage' }).click()
+    await expect(page.getByTestId('outfit-picker').getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    await shoot(page, '09b-identity-my-character')
   })
 
   test('10 people screen', async ({ page }) => {

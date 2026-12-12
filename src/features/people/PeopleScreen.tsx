@@ -159,14 +159,14 @@ export function PeopleScreen({ people, attendance, onAdd, onUpdate, onDelete, on
             <li key={person.id} className="flex items-center gap-2 rounded-2xl bg-card py-2 pr-2 pl-3 ring-1 ring-border">
               <PersonDot color={person.color} />
               <span className="mr-auto min-w-0 truncate font-medium">{person.name}</span>
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setOutfitId(person.id)}>
+              <Button variant="outline" size="sm" className="rounded-full max-sm:h-11 max-sm:min-w-11" onClick={() => setOutfitId(person.id)}>
                 <ShirtIcon />
                 <span className="max-sm:sr-only">Personnage</span>
               </Button>
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setEditingId(person.id)}>
+              <Button variant="outline" size="sm" className="rounded-full max-sm:h-11 max-sm:min-w-11" onClick={() => setEditingId(person.id)}>
                 Modifier
               </Button>
-              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setDeletingId(person.id)}>
+              <Button variant="outline" size="sm" className="rounded-full max-sm:h-11 max-sm:min-w-11" onClick={() => setDeletingId(person.id)}>
                 Supprimer
               </Button>
             </li>

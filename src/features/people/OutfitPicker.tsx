@@ -3,7 +3,7 @@
 // here (data-model "Picker draft") and reaches the store only through "Enregistrer"; every other way
 // out drops it. A centred two-column dialog from 640 px, full screen below.
 import { ChevronLeftIcon, ChevronRightIcon, DicesIcon, XIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ACCESSORY_CHOICES, choiceName, NO_OUTFIT, SHIRT_CHOICES, stepChoice, type OutfitRow } from '@/domain/outfit'
@@ -18,6 +18,8 @@ interface OutfitPickerProps {
   /** False when nothing was saved: the picker stays open, the app banner says why. */
   onSave(personId: string, outfit: Outfit): boolean
   onClose(): void
+  /** Where focus goes when the opener is gone (the identity button). */
+  fallbackFocus?: RefObject<HTMLElement | null>
 }
 
 const ROWS: ReadonlyArray<{ place: OutfitRow; label: string; choices: readonly string[] }> = [
@@ -37,11 +39,11 @@ function randomLook(draft: Outfit): Pick<Outfit, 'shirt' | 'item'> {
 /** The "Haut" swatch: the palette colour, the person's live colour for "Ma couleur" (or an unknown value), none topless. */
 const swatchOf = (shirt: string, person: Person): string | null => (shirt === 'bare' ? null : isPaletteColor(shirt) ? shirt : person.color)
 
-export function OutfitPicker({ person, onSave, onClose }: OutfitPickerProps) {
+export function OutfitPicker({ person, onSave, onClose, fallbackFocus }: OutfitPickerProps) {
   return (
     <Dialog open={person !== undefined} onOpenChange={(open) => !open && onClose()}>
       {/* A fresh draft for each person; gone at once when the person is. */}
-      {person && <PickerContent key={person.id} person={person} onSave={onSave} onClose={onClose} />}
+      {person && <PickerContent key={person.id} person={person} onSave={onSave} onClose={onClose} fallbackFocus={fallbackFocus} />}
     </Dialog>
   )
 }
@@ -82,9 +84,10 @@ interface ContentProps {
   person: Person
   onSave(personId: string, outfit: Outfit): boolean
   onClose(): void
+  fallbackFocus?: RefObject<HTMLElement | null>
 }
 
-function PickerContent({ person, onSave, onClose }: ContentProps) {
+function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps) {
   // Untouched rows and extra keys of a newer app are saved back as they were (FR-015).
   const [draft, setDraft] = useState<Outfit>(() => ({ ...(person.outfit ?? NO_OUTFIT) }))
   const [said, setSaid] = useState('')
@@ -114,7 +117,8 @@ function PickerContent({ person, onSave, onClose }: ContentProps) {
       // Without a DialogTrigger, Radix returns focus nowhere: back to the opener while it exists.
       onCloseAutoFocus={(event) => {
         event.preventDefault()
-        if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+        if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) opener.focus()
+        else fallbackFocus?.current?.focus()
       }}
       className="gap-4 sm:max-w-[44rem] sm:grid-cols-[minmax(0,20rem)_minmax(17rem,1fr)] max-sm:inset-0 max-sm:flex max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:flex-col max-sm:rounded-none"
     >
