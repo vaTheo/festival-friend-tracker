@@ -31,11 +31,18 @@ describe('scene decor colours (FR-019, FR-042)', () => {
   // Then chaque entrée est un hex #RRGGBB, et chaque constante décor exportée y figure
   test('the list is well formed and covers the named constants', () => {
     for (const c of SCENE_DECOR_COLORS) expect(c).toMatch(/^#[0-9A-F]{6}$/)
-    const named = ['FLOWER_STEM', 'HEART', 'HEART_DARK', 'BEAK', 'EYE', 'WOOD', 'SCENE_CLEAR'] as const
+    const named = ['FLOWER_STEM', 'HEART', 'HEART_DARK', 'BEAK', 'EYE', 'WOOD'] as const
     for (const key of named) expect(SCENE_DECOR_COLORS).toContain(goldenHour[key])
     for (const c of Object.values(goldenHour.ANIMAL_COLOURS)) expect(SCENE_DECOR_COLORS).toContain(c)
     for (const c of goldenHour.FLOWER_COLOURS) expect(SCENE_DECOR_COLORS).toContain(c)
     for (const c of goldenHour.STONES) expect(SCENE_DECOR_COLORS).toContain(c)
+  })
+
+  // Given the transparent clear colour of the scene surface (alpha 0, never seen)
+  // When on lit la liste décor
+  // Then elle n'y est pas : elle ne peut pas se lire comme une personne (009 D91, Noir)
+  test('the never-visible clear colour is not decor', () => {
+    expect(SCENE_DECOR_COLORS).not.toContain(goldenHour.SCENE_CLEAR)
   })
 })
 

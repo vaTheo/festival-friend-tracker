@@ -21,7 +21,7 @@ test.describe('Story 5: people screen', () => {
       await expect(row(page, name).getByRole('button', { name: 'Modifier' })).toBeVisible()
       await expect(row(page, name).getByRole('button', { name: 'Supprimer' })).toBeVisible()
     }
-    await expect(sheet(page).getByRole('radio')).toHaveCount(12)
+    await expect(sheet(page).getByRole('radio')).toHaveCount(20)
 
     await sheet(page).getByLabel('Nom').fill('  Zoé ')
     await sheet(page).getByRole('radio', { name: 'Violet' }).check()

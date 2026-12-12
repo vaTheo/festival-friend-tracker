@@ -55,9 +55,9 @@ describe('choice rows', () => {
     expect(choiceName('item', 'bucket-hat')).toBe('Bob à motifs')
   })
 
-  it('Haut row: Ma couleur, 12 colours in COLOR_NAMES order, Torse nu', () => {
+  it('Haut row: Ma couleur, the palette colours in COLOR_NAMES order, Torse nu', () => {
     expect(SHIRT_CHOICES).toEqual(['own', ...PERSON_COLORS, 'bare'])
-    expect(SHIRT_CHOICES.slice(1, 13).map((c) => choiceName('shirt', c))).toEqual(
+    expect(SHIRT_CHOICES.slice(1, -1).map((c) => choiceName('shirt', c))).toEqual(
       PERSON_COLORS.map((c) => COLOR_NAMES[c]),
     )
     expect(choiceName('shirt', 'own')).toBe('Ma couleur')

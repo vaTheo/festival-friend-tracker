@@ -164,7 +164,8 @@ export const ANIMAL_COLOURS: Record<AnimalKind, string> = {
   butterfly: '#FF6A4B',
 }
 export const BEAK = '#FF9A1F'
-export const EYE = '#1E1222'
+// 009: #1E1222 was 45 RGB from Noir (#020202); lifted the smallest step that passes, still a dark plum.
+export const EYE = '#28162C'
 export const DOG_EAR = '#4A2C14'
 export const OWL_BELLY = '#E9D2A6'
 export const FROG_MOUTH = '#E85F52'
@@ -204,7 +205,10 @@ export const OUTFIT_ITEM_COLOURS = {
   glow: SUN_GLOW,
 } as const
 
-/** Transparent clear colour of the single scene surface (was `0x000000` in the spike). */
+/**
+ * Transparent clear colour of the single scene surface (was `0x000000` in the spike). Drawn at alpha 0, so
+ * no viewer sees it: it is not decor and stays out of `SCENE_DECOR_COLORS` (009 D91, Noir).
+ */
 export const SCENE_CLEAR = '#000000'
 
 export const SCENE_DECOR_COLORS: readonly string[] = [
@@ -229,6 +233,5 @@ export const SCENE_DECOR_COLORS: readonly string[] = [
     SPIN_BLOCK,
     SMOKE,
     SPIN_TRAIL,
-    SCENE_CLEAR,
   ]),
 ]

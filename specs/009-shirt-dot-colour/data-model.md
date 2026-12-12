@@ -29,7 +29,8 @@ and `specs/007-character-outfits/data-model.md`.
 ## Person colours (code, not data)
 
 `src/domain/palette.ts`, in this order (the People-screen swatch order and the "Haut" row order).
-The 8 new values are the spec's; T170 may nudge them (research R7) and writes the final values here.
+The 8 new values are final (T170, research R7, owner call D91). Six were nudged within their name; Fuchsia
+and Indigo pass as the spec gives them.
 
 | # | Hex | Name | Edge (contrast on white < 3) |
 |---|---|---|---|
@@ -45,14 +46,24 @@ The 8 new values are the spec's; T170 may nudge them (research R7) and writes th
 | 10 | `#DB2777` | Rose | no (4.60) |
 | 11 | `#92400E` | Marron | no (7.09) |
 | 12 | `#475569` | Ardoise | no (7.58) |
-| 13 | `#EAB308` → final in T170 | Jaune | yes (1.92) |
-| 14 | `#F43F5E` → final in T170 | Corail | no (3.67) |
+| 13 | `#CAB700` (spec `#EAB308`) | Jaune | yes (2.04) |
+| 14 | `#F32451` (spec `#F43F5E`) | Corail | no (4.05) |
 | 15 | `#C026D3` | Fuchsia | no (4.71) |
 | 16 | `#4F46E5` | Indigo | no (6.29) |
-| 17 | `#38BDF8` → final in T170 | Bleu ciel | yes (2.14) |
-| 18 | `#34D399` → final in T170 | Menthe | yes (1.92) |
-| 19 | `#A3E635` → final in T170 | Lime | yes (1.51) |
-| 20 | `#171717` → final in T170 | Noir | no (17.93) |
+| 17 | `#68A7EA` (spec `#38BDF8`) | Bleu ciel | yes (2.53) |
+| 18 | `#3BE183` (spec `#34D399`) | Menthe | yes (1.71) |
+| 19 | `#9CE569` (spec `#A3E635`) | Lime | yes (1.52) |
+| 20 | `#020202` (spec `#171717`) | Noir | no (20.75) |
+
+Nudges (T170): the smallest RGB move from the spec value that passes every rule while keeping the
+name (hue within 14°, lightness within 0.1, saturation within 0.3 of the spec value) and staying at
+least 45 RGB from every other person colour, so a new colour never reads as an old one. Bleu ciel
+takes `#68A7EA` (move 55) over the smallest pass `#45EDFF` (move 50), which is a light cyan beside
+"Cyan". Noir cannot pass by its own move (every black is within 60 of the decor `EYE`), so Noir goes
+to `#020202` (61 from the item `INK`, no new item constant) and `EYE` moves the smallest step:
+`#1E1222` → `#28162C` (14.7 RGB, animal eyes, still a dark plum). `SCENE_CLEAR` (`#000000`, drawn at
+alpha 0) leaves `SCENE_DECOR_COLORS` (D91) and is not moved. No `CSS_TOKENS` token and no item
+constant moved; no item look changed.
 
 Rules (FR-014): each ≥ 60 RGB from every `SCENE_DECOR_COLORS`, `SCENE_OUTFITS` and
 `OUTFIT_ITEM_COLOURS` entry; never equal to a bar stop; a French name used as the swatch's accessible

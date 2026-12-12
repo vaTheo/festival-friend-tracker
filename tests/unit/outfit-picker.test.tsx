@@ -88,7 +88,7 @@ describe('OutfitPicker', () => {
 
   test('"Au hasard" draws both rows, redraws once when it equals the draft, saves nothing', async () => {
     // First draw (0, 0) is the draft itself; the second gives index 1 of each row.
-    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(1.5 / 14).mockReturnValueOnce(1.5 / 18)
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(1.5 / 22).mockReturnValueOnce(1.5 / 18)
     const { user, onSave } = open()
     await user.click(arrow('Au hasard'))
     expect(choiceOf('Haut')).toHaveTextContent('Rouge')

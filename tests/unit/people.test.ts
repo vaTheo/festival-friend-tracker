@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import { PERSON_COLORS } from '@/domain/palette'
+import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import type { AppData, Festival } from '@/domain/types'
 import {
   addPerson,
@@ -52,10 +52,55 @@ const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
 
 describe('palette', () => {
-  test('12 distinct #RRGGBB colours', () => {
-    expect(PERSON_COLORS).toHaveLength(12)
-    expect(new Set(PERSON_COLORS.map((c) => c.toUpperCase())).size).toBe(12)
+  // 009 FR-014: the 12 of 007 first (their order is the swatch and "Haut" row order), then the 8 of D90.
+  test('20 distinct #RRGGBB colours', () => {
+    expect(PERSON_COLORS).toHaveLength(20)
+    expect(new Set(PERSON_COLORS.map((c) => c.toUpperCase())).size).toBe(20)
     for (const c of PERSON_COLORS) expect(c).toMatch(/^#[0-9A-F]{6}$/)
+  })
+
+  test('the 20 French names, in order, one per colour', () => {
+    expect(PERSON_COLORS.map((c) => COLOR_NAMES[c])).toEqual([
+      'Rouge',
+      'Orange',
+      'Moutarde',
+      'Vert pomme',
+      'Vert',
+      'Turquoise',
+      'Cyan',
+      'Bleu',
+      'Violet',
+      'Rose',
+      'Marron',
+      'Ardoise',
+      'Jaune',
+      'Corail',
+      'Fuchsia',
+      'Indigo',
+      'Bleu ciel',
+      'Menthe',
+      'Lime',
+      'Noir',
+    ])
+    expect(Object.keys(COLOR_NAMES)).toHaveLength(20)
+  })
+
+  // The 12 colours of 007 are stored on people today: a nudge moves a new colour, never one of these.
+  test('the 12 colours of 007 are unchanged', () => {
+    expect(PERSON_COLORS.slice(0, 12)).toEqual([
+      '#DC2626',
+      '#EA580C',
+      '#CA8A04',
+      '#65A30D',
+      '#16A34A',
+      '#0D9488',
+      '#0891B2',
+      '#2563EB',
+      '#7C3AED',
+      '#DB2777',
+      '#92400E',
+      '#475569',
+    ])
   })
 })
 
