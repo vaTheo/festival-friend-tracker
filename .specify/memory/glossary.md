@@ -5,7 +5,7 @@ Definitions: title in English, body in French. One behavior per rule.
 
 ## Product vision
 
-Un calendrier partagé par un petit groupe d'amis (une dizaine) pour noter les
+Un calendrier partagé par un petit groupe de copaines (une dizaine) pour noter les
 festivals de l'année et voir qui y va : un calendrier partagé entre les appareils
 du groupe via un code commun, utilisable hors ligne. Aucun compte : chaque
 appareil garde sa copie locale (`localStorage`) et la synchronise avec le projet
@@ -14,10 +14,10 @@ Supabase du groupe quand le réseau le permet (feature 004).
 ## Entities
 
 - **Festival** : un événement sur un ou plusieurs jours entiers (`startDate` → `endDate`, inclusifs). Champs : nom, heures facultatives (fiche seulement), camping, style de musique, recherche de bénévoles, lien du festival, lien de billetterie, informations supplémentaires.
-- **Personne (Person)** : un ami saisi à la main, avec un nom unique (insensible à la casse) et une couleur parmi 12. Pas de compte.
+- **Personne (Person)** : un·e copaine saisi·e à la main, avec un nom unique (insensible à la casse) et une couleur parmi 12. Pas de compte.
 - **Présence (Attendance)** : le couple (festival, personne) qui dit « cette personne vient ». Affichée par un point de la couleur de la personne sous le nom du festival.
 - **Identité (« Qui es-tu ? »)** : la personne choisie dans ce navigateur (`fft:me`). Non partagée : chaque navigateur a la sienne. Le bouton affiche « Je suis : Théo » ou « Qui es-tu ? ».
-- **Code du groupe** : le secret commun du groupe d'amis (au moins 8 caractères), saisi une fois par appareil sur l'écran du code. Le serveur n'en garde que l'empreinte ; il n'est jamais écrit dans le dépôt ni dans l'app.
+- **Code du groupe** : le secret commun du groupe de copaines (au moins 8 caractères), saisi une fois par appareil sur l'écran du code. Le serveur n'en garde que l'empreinte ; il n'est jamais écrit dans le dépôt ni dans l'app.
 - **Jeton d'appareil** : secret aléatoire que le serveur donne à un appareil après un bon code ; gardé sur l'appareil (`fft:sync`), stocké seulement haché côté serveur, révoqué quand le code change.
 - **Modification en attente** : un changement fait sur l'appareil et pas encore accepté par le serveur ; seule la dernière par élément est gardée. Le compteur de l'indicateur compte les éléments modifiés.
 - **Synchronisation** : l'échange entre la copie locale et le serveur (envoi des modifications en attente, puis récupération des changements depuis le curseur), au focus, au retour du réseau et toutes les 30 secondes.

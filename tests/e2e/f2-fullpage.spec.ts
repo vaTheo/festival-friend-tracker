@@ -56,7 +56,7 @@ async function expectFullPage(page: Page, testInfo: TestInfo) {
   if (g.rowHeight > minRow(testInfo)) {
     expect(g.weeks).toBeCloseTo(targetWeeks(testInfo), 1)
   }
-  await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Festivals entre copaines' })).toBeInViewport()
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )

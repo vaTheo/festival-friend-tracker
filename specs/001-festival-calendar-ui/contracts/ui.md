@@ -8,7 +8,7 @@ Feature 004 (multi-device sync, [delta](../../004-multi-device-sync/contracts/ui
 
 ## Header (always visible)
 
-- Title "Festivals entre amis" (Shrikhand, feature 003).
+- Title "Festivals entre copaines" (Shrikhand, feature 003). Feature 008: inclusive wording; below 640 px the title breaks after "entre" so it shares one row with the identity button and the outfit invitation.
 - Feature 003: dusk `background-color` (`rgb(61, 26, 58)`) with the sunset gradient on a separate 6 px `aria-hidden` strip at the bottom edge; a decorative `<svg data-testid="header-mandala" aria-hidden="true">` turning once per 120 s (still under reduced motion). "Ajouter un festival" is the tangerine primary with ink text.
 - Identity picker: button showing "Je suis : Théo" with the person's dot, or "Qui es-tu ?" when no identity is chosen. Opens a list of people and a link to the People screen.
 - Feature 007 identity menu: when an identity is chosen, `button` "Mon personnage" (lucide `Shirt` icon, at least 44 px high) sits between the people list and "Gérer les personnes"; it closes the menu and opens the outfit picker for "me" (focus goes back to the identity button when the picker closes). Absent while no identity is chosen. The picker closes without saving if "me" is deleted or changes while it is open.
@@ -76,7 +76,7 @@ the DOM, FR-001).
 | Element | Contract |
 |---|---|
 | `<main data-testid="code-screen">` | full page; dusk background of the 003 header, sand card centred, no horizontal scroll at 375 px |
-| heading (level 1) | "Festivals entre amis" (Shrikhand) |
+| heading (level 1) | "Festivals entre copaines" (Shrikhand) |
 | intro text | "Entre le code du groupe pour voir le calendrier partagé." |
 | notice (`role="status"`, `data-testid="code-notice"`) | only after a refused token: "Le code du groupe a changé : entre le nouveau code." |
 | text field | label "Code du groupe"; `type="password"` by default, `type="text"` when shown; `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`; focused when the screen opens |
@@ -111,7 +111,7 @@ Rules:
 
 ## Festival panel (shadcn Sheet; right on ≥640 px, bottom below)
 
-Read mode, in this order: name with a "Modifier" button beside it in the header (feature 002); dates "du 18/06/2027 au 21/06/2027" with times when set; Camping Oui/Non; Style; Bénévoles recherchés Oui/Non; a line "Scène : <nom français de la scène effective>" (feature 006, e.g. "Scène : Le camp"); "Site du festival" and "Billetterie" links (new tab, hidden when empty); notes; "Qui vient" with dots and names and a "Choisir" button, which shows the attendee picker inline with "Enregistrer" and "Annuler" (feature 002); button "Je viens" / "Je ne viens plus"; button "Supprimer".
+Read mode, in this order: name with a "Modifier" button beside it in the header (feature 002); dates "du 18/06/2027 au 21/06/2027" with times when set; Camping Oui/Non; Style; Bénévoles recherché·es Oui/Non (feature 008: the visible label is `aria-hidden`, a `sr-only` twin reads "Bénévoles recherchés ou recherchées"); a line "Scène : <nom français de la scène effective>" (feature 006, e.g. "Scène : Le camp"); "Site du festival" and "Billetterie" links (new tab, hidden when empty); notes; "Qui vient" with dots and names and a "Choisir" button, which shows the attendee picker inline with "Enregistrer" and "Annuler" (feature 002); button "Je viens" / "Je ne viens plus"; button "Supprimer".
 
 Form mode (add and edit): fields "Nom", "Date de début", "Date de fin", "Heure de début", "Heure de fin", "Camping", "Style de musique", "Cherche des bénévoles", "Lien du festival", "Lien de la billetterie", "Informations supplémentaires", "Scène" (feature 006: native `<select name="scene">`, first option "Automatique (Le camp)" with the current FR-028 pick in brackets, updated as the fields change and selected for a festival without `scene`, then the seven French names in FR-009 order; Automatique stores no `scene`), "Qui vient" (attendee picker; on add the identity is pre-ticked, feature 002); buttons "Enregistrer" and "Annuler". Errors appear under each field.
 

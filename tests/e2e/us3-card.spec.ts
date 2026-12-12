@@ -35,7 +35,7 @@ test.describe('Story 3: festival card', () => {
       'Oui',
       'Style',
       'Metal',
-      'Bénévoles recherchés',
+      'Bénévoles recherché·es',
       'Non',
       'Site du festival',
       'Billetterie',
@@ -63,6 +63,20 @@ test.describe('Story 3: festival card', () => {
     await expect(popup).toHaveURL('https://hellfest.fr/')
     await popup.close()
     await expect(panel).toBeVisible()
+  })
+
+  // Given la fiche du Hellfest ouverte
+  // When un lecteur d'écran lit la ligne des bénévoles
+  // Then il entend « recherchés ou recherchées », et l'écran montre « recherché·es »
+  test('the volunteers label is inclusive on screen and spelled out for screen readers', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await bars(page, festivals.hellfest.id).first().click()
+
+    const panel = dialog(page)
+    await expect(panel.getByText('Bénévoles recherché·es', { exact: true })).toHaveAttribute('aria-hidden', 'true')
+    await expect(panel.getByText('Bénévoles recherchés ou recherchées', { exact: true })).toHaveClass(/sr-only/)
+    await expect(panel.getByText('Bénévoles recherchés', { exact: true })).toHaveCount(0)
   })
 
   test('empty optional fields are hidden', async ({ page }) => {

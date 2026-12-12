@@ -230,9 +230,10 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
             <Mandala />
           </div>
-          {/* Smaller on phones so the title, the identity button and the outfit invitation share one row (007). */}
+          {/* Smaller and on two lines on phones so the title, the identity button and the outfit invitation share one row (007, 008). */}
           <h1 className="mr-auto font-display text-[25px] leading-tight whitespace-nowrap text-background [text-shadow:0_2px_0_var(--magenta),0_0_18px_color-mix(in_srgb,var(--tangerine)_33%,transparent)] max-[700px]:text-base max-[639px]:text-[15px] max-[374px]:text-sm">
-            Festivals entre amis
+            Festivals entre <br className="sm:hidden" />
+            copaines
           </h1>
           <IdentityPicker
             people={data.people}

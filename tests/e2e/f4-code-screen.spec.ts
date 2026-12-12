@@ -73,7 +73,7 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
   test('the code screen hides every calendar and the app never pulls before the right code', async ({ page }) => {
     const fake = groupServer()
     await openConfigured(page, fake)
-    await expect(page.getByRole('heading', { level: 1, name: 'Festivals entre amis' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Festivals entre copaines' })).toBeVisible()
     await expect(page.getByText('Entre le code du groupe pour voir le calendrier partagé.')).toBeVisible()
     await expect(codeField(page)).toBeFocused()
     await expect(page.locator('[data-testid="calendar"]')).toHaveCount(0)

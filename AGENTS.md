@@ -69,6 +69,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 - Interdiction d'introduire `any` (code et tests) sauf absence d'alternative typée, justifiée au plus près du code.
 - Éviter les fonctions définies dans d'autres fonctions quand une fonction de module nommée suffit.
 - Avant d'ajouter du code, chercher si un helper existant couvre déjà le besoin (`src/domain/dates.ts`, `src/lib/utils.ts`, `tests/e2e/helpers.ts`).
+- Textes visibles en français inclusif : un mot fusionné quand il existe (« copaines »), sinon le point médian avec un seul point (« recherché·es ») doublé d'un texte `sr-only` écrit en toutes lettres pour les lecteurs d'écran ; jamais de masculin générique. Les mots déjà neutres (« personne », « bénévoles ») restent tels quels.
 - Textes visibles en français ; les libellés du contrat UI ne changent pas sans mettre à jour `contracts/ui.md` et les tests.
 - Style Golden Hour : couleurs, polices, rayons, ombres et durées uniquement depuis les tokens de `src/index.css` et leur miroir `src/domain/golden-hour.ts` ; aucune couleur en dur dans `src/features/` ni `src/App.tsx` (constitution V, ADR-0005).
 
