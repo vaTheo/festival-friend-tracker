@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData } from './fixtures'
-import { bars } from './helpers'
+import { bars, storedData } from './helpers'
 
 // 009 US2: a topless person's dot is white with an ink border, everywhere a dot shows (FR-002, FR-003,
 // FR-007). Computed styles, so the test reads what the eye sees.
@@ -64,5 +64,70 @@ test.describe('white dot visible (US2)', () => {
     const item = card.getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
     await expectWhiteDot(dotOf(item))
     await expect(item).toContainText('Léa')
+  })
+})
+
+// 009 FR-015 (contracts/ui.md "Swatches under the row"): the 21 swatches under the picker's "Haut" row,
+// tapped or keyed, fit the screen and stay in step with the row, its dot and the preview.
+test.describe('swatches (FR-015)', () => {
+  const picker = (page: Page) => page.getByTestId('outfit-picker')
+  const shirtRow = (page: Page) => picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]')
+  const swatch = (page: Page, name: string) => picker(page).getByRole('radiogroup', { name: 'Haut' }).getByRole('radio', { name, exact: true })
+
+  async function openPicker(page: Page) {
+    await seed(page)
+    await page.goto('/')
+    await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+    const line = page.getByRole('dialog', { name: 'Personnes' }).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    await line.getByRole('button', { name: 'Personnage' }).click()
+    await expect(picker(page)).toBeVisible()
+  }
+
+  test('21 swatches of 44 × 44 px, no horizontal scroll, footer in view', async ({ page }) => {
+    await openPicker(page)
+    const all = picker(page).getByTestId('shirt-swatch')
+    await expect(all).toHaveCount(21)
+    const viewport = page.viewportSize()!
+    for (const one of await all.all()) {
+      const box = (await one.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+    }
+    const scroll = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, inner: window.innerWidth }))
+    expect(scroll.width).toBeLessThanOrEqual(scroll.inner)
+    for (const name of ['Au hasard', 'Annuler', 'Enregistrer']) {
+      const box = (await picker(page).getByRole('button', { name }).boundingBox())!
+      expect(box.y + box.height, name).toBeLessThanOrEqual(viewport.height)
+    }
+    await expect(swatch(page, 'Vert')).toHaveAttribute('aria-checked', 'true')
+  })
+
+  test('a tap moves the row, its dot and the preview; "Enregistrer" saves that colour', async ({ page }) => {
+    await openPicker(page)
+    await swatch(page, 'Corail').click()
+    await expect(shirtRow(page).getByTestId('outfit-choice')).toHaveText('Corail')
+    await expect(shirtRow(page).getByTestId('outfit-dot')).toHaveAttribute('data-dot', '#F32451')
+    await expect(picker(page).getByTestId('outfit-preview')).toHaveAttribute('data-outfit', '#F32451|none')
+    await expect(swatch(page, 'Corail')).toHaveAttribute('aria-checked', 'true')
+    await expect(swatch(page, 'Vert')).toHaveAttribute('aria-checked', 'false')
+    await picker(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(picker(page)).toHaveCount(0)
+    const lea = (await storedData(page)).people.find((p) => p.id === people.lea.id)
+    expect(lea?.color).toBe('#F32451')
+    expect(lea?.outfit?.shirt).toBe('own')
+  })
+
+  test('keyboard: End checks "Torse nu", the arrows wrap to "Rouge"', async ({ page }) => {
+    await openPicker(page)
+    await swatch(page, 'Vert').focus()
+    await page.keyboard.press('End')
+    await expect(swatch(page, 'Torse nu')).toBeFocused()
+    await expect(shirtRow(page).getByTestId('outfit-dot')).toHaveAttribute('data-dot', 'white')
+    await page.keyboard.press('ArrowRight')
+    await expect(swatch(page, 'Rouge')).toBeFocused()
+    await expect(shirtRow(page)).toHaveAttribute('data-value', '#DC2626')
   })
 })

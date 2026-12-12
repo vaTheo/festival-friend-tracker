@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { SHIRT_CHOICES } from '@/domain/outfit'
+import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import type { Outfit, Person } from '@/domain/types'
 import { OutfitPicker } from '@/features/people/OutfitPicker'
 
 // 007 T156 and 009 T178 (FR-001, FR-004, contracts/ui.md "Outfit picker", data-model.md "Picker draft"):
-// the dialog's rows ("Haut" = the 20 colours then "Torse nu"), the dot, random draw, save and cancel.
+// the dialog's rows ("Haut" = the 20 colours then "Torse nu"), the dot, random draw, save and cancel;
+// 009 T179 (FR-015, contracts/ui.md "Swatches under the row"): the 21 swatches under the "Haut" row.
 // jsdom has no WebGL: the engine refuses, so the preview shows its text form.
 vi.mock('@/features/scenes/engine/scene-engine', () => ({
   createSceneEngine: () => {
@@ -301,5 +303,104 @@ describe('OutfitPicker', () => {
     expect(dot()).toHaveAttribute('data-dot', '#0D9488')
     await user.click(arrow('Enregistrer'))
     expect(onSave).toHaveBeenCalledWith('p-lea', { shirt: '#0D9488', item: 'none' })
+  })
+})
+
+describe('OutfitPicker swatches (009 FR-015)', () => {
+  const swatchGroup = () => within(dialog()).getByRole('radiogroup', { name: 'Haut' })
+  const swatches = () => within(swatchGroup()).getAllByRole('radio')
+  const swatch = (name: string) => within(swatchGroup()).getByRole('radio', { name })
+  const checked = () => swatches().filter((s) => s.getAttribute('aria-checked') === 'true')
+  const tabStops = () => swatches().filter((s) => s.tabIndex === 0)
+
+  test('21 radios named "Haut", in the row\'s order, each with its dot; the shown colour is checked', () => {
+    open()
+    expect(swatchGroup()).toHaveAttribute('data-testid', 'shirt-swatches')
+    expect(swatches().map((s) => s.dataset.value)).toEqual(SHIRT_CHOICES)
+    expect(swatches().map((s) => s.getAttribute('aria-label'))).toEqual([...PERSON_COLORS.map((c) => COLOR_NAMES[c]), 'Torse nu'])
+    expect(swatches().every((s) => s.dataset.testid === 'shirt-swatch')).toBe(true)
+    expect(checked()).toEqual([swatch('Vert')])
+    expect(tabStops()).toEqual([swatch('Vert')])
+    const dotIn = (s: HTMLElement) => s.querySelector<HTMLElement>('span[aria-hidden="true"]')!
+    expect(dotIn(swatch('Vert')).style.backgroundColor).toBe('rgb(22, 163, 74)')
+    expect(dotIn(swatch('Torse nu')).style.backgroundColor).toBe('rgb(255, 255, 255)')
+    expect(dotIn(swatch('Torse nu'))).toHaveClass('border-ink')
+  })
+
+  test('a tap selects: row name, value, dot, preview and the checked swatch change at once; nothing saved or announced', async () => {
+    const { user, onSave } = open()
+    await user.click(swatch('Rouge'))
+    expect(choiceOf('Haut')).toHaveTextContent('Rouge')
+    expect(rowOf('Haut')).toHaveAttribute('data-value', '#DC2626')
+    expect(dot()).toHaveAttribute('data-dot', '#DC2626')
+    expect(preview()).toHaveAttribute('data-outfit', '#DC2626|none')
+    expect(checked()).toEqual([swatch('Rouge')])
+    expect(tabStops()).toEqual([swatch('Rouge')])
+    await user.click(swatch('Torse nu'))
+    expect(choiceOf('Haut')).toHaveTextContent('Torse nu')
+    expect(dot()).toHaveAttribute('data-dot', 'white')
+    expect(preview()).toHaveAttribute('data-outfit', 'bare|none')
+    expect(onSave).not.toHaveBeenCalled()
+    expect(announce()).toHaveTextContent('')
+  })
+
+  test('the row\'s arrows move the checked swatch, and a swatch pick is what "Enregistrer" saves', async () => {
+    const { user, onSave } = open()
+    await user.click(arrow('Haut : suivant'))
+    expect(checked()).toEqual([swatch('Turquoise')])
+    await user.click(swatch('Noir'))
+    await user.click(arrow('Haut : suivant'))
+    expect(checked()).toEqual([swatch('Torse nu')])
+    await user.click(swatch('Lime'))
+    await user.click(arrow('Enregistrer'))
+    expect(onSave).toHaveBeenCalledWith('p-lea', { shirt: PERSON_COLORS[18], item: 'none' })
+  })
+
+  test('keyboard: one tab stop after "Haut : suivant"; arrows move and select with wrap; Home and End', async () => {
+    const { user } = open()
+    await user.tab()
+    expect(arrow('Haut : suivant')).toHaveFocus()
+    await user.tab()
+    expect(swatch('Vert')).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    expect(swatch('Turquoise')).toHaveFocus()
+    expect(choiceOf('Haut')).toHaveTextContent('Turquoise')
+    await user.keyboard('{ArrowDown}')
+    expect(swatch('Cyan')).toHaveFocus()
+    await user.keyboard('{ArrowLeft}{ArrowUp}')
+    expect(swatch('Vert')).toHaveFocus()
+    await user.keyboard('{End}')
+    expect(swatch('Torse nu')).toHaveFocus()
+    expect(choiceOf('Haut')).toHaveTextContent('Torse nu')
+    await user.keyboard('{ArrowRight}')
+    expect(swatch('Rouge')).toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    expect(swatch('Torse nu')).toHaveFocus()
+    await user.keyboard('{Home}')
+    expect(swatch('Rouge')).toHaveFocus()
+    expect(checked()).toEqual([swatch('Rouge')])
+    expect(tabStops()).toEqual([swatch('Rouge')])
+    await user.tab()
+    expect(arrow('Accessoire : précédent')).toHaveFocus()
+    expect(announce()).toHaveTextContent('')
+  })
+
+  test('"Autre couleur": no swatch is checked and "Rouge" holds the tab stop', async () => {
+    const { user } = open({ ...lea, color: '#123456' })
+    expect(checked()).toEqual([])
+    expect(tabStops()).toEqual([swatch('Rouge')])
+    await user.tab()
+    await user.tab()
+    expect(swatch('Rouge')).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    expect(choiceOf('Haut')).toHaveTextContent('Orange')
+  })
+
+  test('a topless person opens with "Torse nu" checked; a lower-case palette colour checks its swatch', () => {
+    const { view } = open({ ...lea, outfit: { shirt: 'bare', item: 'none' } })
+    expect(checked()).toEqual([swatch('Torse nu')])
+    view.unmount()
+    open({ ...lea, color: '#16a34a' })
+    expect(checked()).toEqual([swatch('Vert')])
   })
 })

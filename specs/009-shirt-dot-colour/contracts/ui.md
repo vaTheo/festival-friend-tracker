@@ -103,9 +103,14 @@ Unchanged form: "Haut : <couleur>" or "Haut : Torse nu" after an arrow; "Tenue a
 
 - Tab order: "Haut : précédent", "Haut : suivant", the checked swatch, "Accessoire : précédent",
   "Accessoire : suivant", "Au hasard", "Annuler", "Enregistrer", "Fermer". Focus on open unchanged.
-- At 375 × 812 the footer stays visible; the preview may shrink so the rows and swatches fit. If they
-  still do not fit, the rows area scrolls vertically and the footer stays pinned. The final choice is
-  written here by the picker task.
+- Phone rule (T179, measured at 375 × 812): no scrolling. The swatches wrap seven per line, three lines
+  (132 px), between the "Haut" and "Accessoire" rows. The preview keeps its 007 bounds (192 px to
+  384 px, growing first) and still reaches its 384 px cap, so the preview, both rows, the 21 swatches
+  and the footer show on one screen, and the rows block stays centred between the preview and the
+  footer. A shorter phone shrinks the preview first. On desktop (1280 × 800)
+  the swatches sit in the right column, seven per line, beside the preview.
+- The checked swatch draws a 2 px ink ring around its dot (token `ink`); the focus ring is the `ring`
+  token.
 
 ## Calendar and card stages
 

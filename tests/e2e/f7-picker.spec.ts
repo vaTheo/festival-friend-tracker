@@ -153,16 +153,22 @@ test.describe('007 picker', () => {
 
   // Given the picker opened with the keyboard
   // When the user tabs and presses Enter and Space
-  // Then focus starts on "Haut : précédent", follows the contract order, and the keys press the arrows
+  // Then focus starts on "Haut : précédent", follows the contract order (the checked swatch after
+  // "Haut : suivant", 009 FR-015), and the keys press the arrows
   test('keyboard: focus order, Enter and Space, Escape cancels', async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPicker(page)
     await expect(arrow(page, 'Haut', 'précédent')).toBeFocused()
-    const order = ['Haut : suivant', 'Accessoire : précédent', 'Accessoire : suivant', 'Au hasard', 'Annuler', 'Enregistrer', 'Fermer', 'Haut : précédent']
-    for (const name of order) {
+    const button = (name: string) => picker(page).getByRole('button', { name, exact: true })
+    const order = [
+      button('Haut : suivant'),
+      picker(page).getByRole('radio', { name: 'Vert', exact: true }),
+      ...['Accessoire : précédent', 'Accessoire : suivant', 'Au hasard', 'Annuler', 'Enregistrer', 'Fermer', 'Haut : précédent'].map(button),
+    ]
+    for (const control of order) {
       await page.keyboard.press('Tab')
-      await expect(picker(page).getByRole('button', { name, exact: true })).toBeFocused()
+      await expect(control).toBeFocused()
     }
     await arrow(page, 'Accessoire', 'suivant').focus()
     await page.keyboard.press('Enter')
@@ -176,7 +182,8 @@ test.describe('007 picker', () => {
 
   // Given the picker open on the project's screen (1280 × 800 or 375 × 812)
   // When its boxes are measured
-  // Then no horizontal scroll, preview, rows and footer in view, every control at least 44 × 44 px
+  // Then no horizontal scroll; preview, rows, the 21 swatches (009 FR-015) and footer in view; every
+  // control at least 44 × 44 px
   test('fits the screen with 44 px controls', async ({ page }) => {
     await seed(page)
     await page.goto('/')
@@ -190,7 +197,10 @@ test.describe('007 picker', () => {
     const dialogBox = await boxOf(picker(page))
     expect(dialogBox.x).toBeGreaterThanOrEqual(0)
     expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(viewport.width)
-    for (const part of [preview(page), row(page, 'shirt'), row(page, 'item'), picker(page).getByRole('button', { name: 'Enregistrer' })]) {
+    const swatches = picker(page).getByTestId('shirt-swatch')
+    await expect(swatches).toHaveCount(21)
+    const parts = [preview(page), row(page, 'shirt'), picker(page).getByTestId('shirt-swatches'), row(page, 'item'), picker(page).getByRole('button', { name: 'Enregistrer' })]
+    for (const part of parts) {
       const box = await boxOf(part)
       expect(box.y).toBeGreaterThanOrEqual(0)
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
@@ -202,6 +212,11 @@ test.describe('007 picker', () => {
       expect(box.width, name).toBeGreaterThanOrEqual(44)
       expect(box.height, name).toBeGreaterThanOrEqual(44)
     }
+    for (const swatch of await swatches.all()) {
+      const box = await boxOf(swatch)
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
     // The choice name is not cut.
     const cut = await choice(page, 'item').evaluate((el) => el.scrollWidth > el.clientWidth)
     expect(cut).toBe(false)
@@ -209,7 +224,8 @@ test.describe('007 picker', () => {
 
   // Given the full-screen picker on a phone (375 × 812)
   // When the free height between the preview and the footer is measured
-  // Then the rows sit in its middle, not stuck under the preview over a large empty band (T159 review)
+  // Then the rows and swatches sit in its middle, not stuck under the preview over a large empty band
+  // (T159 review; 009 T179: the swatches sit between the two rows)
   test('phone: the rows are centred between the preview and the footer', async ({ page }) => {
     test.skip(test.info().project.name !== 'phone', 'full-screen layout below 640 px only')
     await seed(page)

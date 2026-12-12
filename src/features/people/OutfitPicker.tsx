@@ -1,6 +1,6 @@
-// The character picker (007 Story 1, 009 FR-001, FR-004, contracts/ui.md "Outfit picker"): a live
-// preview and two rows, "Haut" (the 20 colours then "Torse nu") and "Accessoire", each stepped with
-// wrap-around arrows. The draft lives here (009 data-model "Picker draft") and reaches the store only
+// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, contracts/ui.md "Outfit picker"): a
+// live preview and two rows, "Haut" (the 20 colours then "Torse nu", also as swatches) and "Accessoire",
+// each stepped with wrap-around arrows. The draft lives here (009 data-model "Picker draft") and reaches the store only
 // through "Enregistrer"; every other way out drops it. A centred two-column dialog from 640 px, full
 // screen below.
 import { ChevronLeftIcon, ChevronRightIcon, DicesIcon, XIcon } from 'lucide-react'
@@ -21,6 +21,7 @@ import {
 import type { Outfit, Person } from '@/domain/types'
 import { OutfitPreview, type ShownLook } from './OutfitPreview'
 import { PersonDot } from './PersonDot'
+import { ShirtSwatches } from './ShirtSwatches'
 
 interface OutfitPickerProps {
   /** The person being dressed; undefined keeps the picker closed (also once that person is deleted). */
@@ -65,6 +66,8 @@ export function OutfitPicker({ person, onSave, onClose, fallbackFocus }: OutfitP
 interface RowProps {
   place: 'shirt' | 'item'
   label: string
+  /** Id of the visible label; the "Haut" swatch group is named by it too. */
+  labelId: string
   value: string
   name: string
   /** The "Haut" row's dot colour (white while topless); none on the "Accessoire" row. */
@@ -72,8 +75,7 @@ interface RowProps {
   onStep(delta: 1 | -1): void
 }
 
-function ChoiceRow({ place, label, value, name, dot, onStep }: RowProps) {
-  const labelId = useId()
+function ChoiceRow({ place, label, labelId, value, name, dot, onStep }: RowProps) {
   return (
     <div role="group" aria-labelledby={labelId} data-testid="outfit-row" data-place={place} data-value={value} className="flex items-center gap-2">
       <Button variant="outline" className="size-11 rounded-full" aria-label={`${label} : précédent`} onClick={() => onStep(-1)}>
@@ -108,6 +110,8 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
   const [said, setSaid] = useState('')
   // Read while rendering, before the dialog moves focus in: the control that opened the picker.
   const [opener] = useState(() => document.activeElement)
+  const shirtLabelId = useId()
+  const itemLabelId = useId()
 
   const shown = shownLook(draft, person)
   const shirtName = choiceName('shirt', shown.shirt, shown.colour)
@@ -117,6 +121,8 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
     setDraft({ ...draft, shirt })
     setSaid(`Haut : ${choiceName('shirt', shirt, person.color)}`)
   }
+  // No announcement: the radio says its own name and state (contracts/ui.md).
+  const pickShirt = (shirt: string) => setDraft({ ...draft, shirt })
   const stepItem = (delta: 1 | -1) => {
     const item = stepChoice(ACCESSORY_CHOICES, draft.outfit.item, delta)
     setDraft({ ...draft, outfit: { ...draft.outfit, item } })
@@ -153,15 +159,26 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
       <OutfitPreview person={person} look={shown} className="h-60 max-sm:h-auto max-sm:max-h-96 max-sm:min-h-48 max-sm:flex-1" />
       {/* Phone: the preview grows to its cap first, then the rows sit midway between it and the footer. */}
       <div className="grid content-center gap-5 max-sm:my-auto">
+        <div className="grid gap-2">
+          <ChoiceRow
+            place="shirt"
+            label="Haut"
+            labelId={shirtLabelId}
+            value={shown.shirt}
+            name={shirtName}
+            dot={dotColour({ color: shown.colour, outfit: { ...draft.outfit, shirt: shown.shirt } })}
+            onStep={stepShirtRow}
+          />
+          <ShirtSwatches labelId={shirtLabelId} value={shown.shirt} onSelect={pickShirt} />
+        </div>
         <ChoiceRow
-          place="shirt"
-          label="Haut"
-          value={shown.shirt}
-          name={shirtName}
-          dot={dotColour({ color: shown.colour, outfit: { ...draft.outfit, shirt: shown.shirt } })}
-          onStep={stepShirtRow}
+          place="item"
+          label="Accessoire"
+          labelId={itemLabelId}
+          value={draft.outfit.item}
+          name={choiceName('item', draft.outfit.item)}
+          onStep={stepItem}
         />
-        <ChoiceRow place="item" label="Accessoire" value={draft.outfit.item} name={choiceName('item', draft.outfit.item)} onStep={stepItem} />
       </div>
       <div className="flex items-center gap-2 sm:col-span-2">
         <Button variant="outline" className="mr-auto h-11 rounded-full px-4 max-sm:px-3" onClick={random}>
