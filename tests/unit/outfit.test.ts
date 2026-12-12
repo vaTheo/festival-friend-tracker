@@ -234,8 +234,7 @@ describe('shirt = dot for every stored shape as read', () => {
   it('resolveOutfit(p).shirt ?? BARE_DOT equals dotColour(p)', () => {
     for (const color of colours) {
       for (const outfit of shapes) {
-        // T172 ends personSchema with shirtAsColour; the helper is idempotent, so this stays valid then.
-        const read = shirtAsColour(personSchema.parse({ id: 'p', name: 'Léa', color, updatedAt: AT, outfit }))
+        const read = personSchema.parse({ id: 'p', name: 'Léa', color, updatedAt: AT, outfit })
         expect(resolveOutfit(read).shirt ?? BARE_DOT, `${color} ${JSON.stringify(outfit)}`).toBe(dotColour(read))
       }
     }

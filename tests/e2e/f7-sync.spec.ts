@@ -59,6 +59,8 @@ async function dress(page: Page, name: string, steps: { item: number; shirt?: nu
 
 const outfitOf = async (page: Page, name: string): Promise<Outfit | undefined> =>
   (await storedData(page)).people.find((p) => p.name === name)?.outfit
+const colourOf = async (page: Page, name: string): Promise<string | undefined> =>
+  (await storedData(page)).people.find((p) => p.name === name)?.color
 
 const serverOutfit = (fake: FakeSupabase, id: string) =>
   (fakeRows(fake).people.find((p) => p.id === id)?.data as { outfit?: Outfit } | null)?.outfit
@@ -81,7 +83,9 @@ test.describe('007 sync', () => {
     await expect.poll(() => outfitOf(b, 'Léa')).toEqual(saved)
     await openPicker(b, 'Léa')
     await expect(choice(b, 'item')).not.toHaveText('Rien')
-    await expect(choice(b, 'shirt')).not.toHaveText('Ma couleur')
+    // 009 R4: the picked shirt colour travels as Léa's colour (T183 rewrites this test).
+    expect(saved?.shirt).toBe('own')
+    await expect.poll(() => colourOf(b, 'Léa')).toBe(await colourOf(a, 'Léa'))
     // The other people are untouched.
     expect(await outfitOf(b, 'Théo')).toBeUndefined()
     await close()

@@ -1,8 +1,8 @@
 // Feature 007 (data-model.md "Versioning", contracts/storage.md, research R2-R5): `fft:data` version 4
 // adds the optional `Person.outfit`. Versions 2 and 3 read as is, nothing is rewritten on load, and
 // writers keep the outfit (and whatever a newer app put in it).
-import { describe, expect, test } from 'vitest'
-import { NO_OUTFIT } from '@/domain/outfit'
+import { describe, expect, test, vi } from 'vitest'
+import { dotColour, lookKey, NO_OUTFIT, resolveOutfit } from '@/domain/outfit'
 import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, setOutfit, storageMessages, updatePerson } from '@/storage/store'
 import { defaultSyncState } from '@/sync/schema'
@@ -119,9 +119,10 @@ describe('setOutfit', () => {
   // Given a person without outfit
   // When an outfit is saved for them
   // Then it is stored with both keys, the person is stamped now, the others keep their objects
+  // 009: a picked colour is saved as the person colour with the shirt "own" (contracts/storage.md "Writes").
   test('stores the outfit and stamps the person', () => {
     const next = setOutfit(v3, 'p2', { shirt: '#DC2626', item: 'poi' }, NOW)
-    expect(next.people[1]).toEqual({ ...lea, outfit: { shirt: '#DC2626', item: 'poi' }, updatedAt: NOW })
+    expect(next.people[1]).toEqual({ ...lea, color: '#DC2626', outfit: { shirt: 'own', item: 'poi' }, updatedAt: NOW })
     expect(next.people[0]).toBe(v3.people[0])
     expect(next.festivals).toBe(v3.festivals)
   })
@@ -205,5 +206,120 @@ describe('writers keep the outfit', () => {
     store.reload()
     expect(store.getState().data.people[0]).toBe(before)
     expect(queued(storage)).toEqual(queue)
+  })
+})
+
+// Feature 009 (research R3, R4, contracts/storage.md): the shirt colour is the person colour. Reading
+// turns a 007 hex shirt into `color` in memory only; one picker save writes colour and outfit at once.
+describe('shirt colour is the person colour (009)', () => {
+  const blue = theo.color
+  /** Every stored shirt shape of contracts/storage.md "Migration table", one person each. */
+  const shapes: AppData = {
+    ...v3,
+    version: 4,
+    people: [
+      { ...theo, id: 'a' },
+      { ...theo, id: 'b', name: 'B', outfit: { shirt: 'own', item: 'none' } },
+      { ...theo, id: 'c', name: 'C', outfit: { shirt: '#2563eb', item: 'chai' } },
+      { ...theo, id: 'd', name: 'D', outfit: { shirt: '#DC2626', item: 'poi' } },
+      { ...theo, id: 'e', name: 'E', outfit: { shirt: 'bare', item: 'none' } },
+      { ...theo, id: 'f', name: 'F', outfit: { shirt: '#123456', item: 'none' } },
+      { ...theo, id: 'g', name: 'G', outfit: { shirt: 'cape', item: 'none' } },
+    ],
+  }
+  const findIn = (data: AppData, id: string) => data.people.find((p) => p.id === id)!
+
+  // Given a version 4 document holding every shirt shape, on a group device
+  // When the store opens
+  // Then hex shirts read as colours in memory, and nothing is written, backed up or queued (SC-005)
+  test('a v4 document with every shirt shape loads with no write, no backup, no queued change', () => {
+    const { storage, store } = storeWith(shapes, { sync: joined })
+    const raw = storage.getItem(DATA_KEY)
+    const { data } = store.getState()
+    expect(findIn(data, 'c')).toMatchObject({ color: blue, outfit: { shirt: 'own', item: 'chai' } })
+    expect(findIn(data, 'd')).toMatchObject({ color: '#DC2626', outfit: { shirt: 'own', item: 'poi' }, updatedAt: OLD })
+    expect(findIn(data, 'e')).toMatchObject({ color: blue, outfit: { shirt: 'bare' } })
+    expect(findIn(data, 'f').outfit?.shirt).toBe('#123456')
+    expect(findIn(data, 'g').outfit?.shirt).toBe('cape')
+    expect(storage.getItem(DATA_KEY)).toBe(raw)
+    expect(hasBackup(storage)).toBe(false)
+    expect(queued(storage)).toEqual([])
+  })
+
+  // Given a person in blue with the plain look, on a group device
+  // When the picker saves red
+  // Then one write stores colour red and shirt "own", one stamp, one queued person change
+  test('a colour save is one write with the colour and "own", one stamp, one queued change', () => {
+    const { storage, store } = storeWith(dressed, { sync: joined })
+    const writes = vi.spyOn(storage, 'setItem')
+    expect(store.setOutfit('p2', { shirt: '#DC2626', item: 'none' })).toBe(true)
+    expect(writes.mock.calls.filter(([key]) => key === DATA_KEY)).toHaveLength(1)
+    expect(stored(storage).people[1]).toEqual({ ...lea, color: '#DC2626', outfit: { shirt: 'own', item: 'none' }, updatedAt: NOW })
+    expect(queued(storage)).toEqual([expect.objectContaining({ kind: 'person', key: 'person:p2', updatedAt: NOW })])
+  })
+
+  // Given a person in blue
+  // When the picker saves "Torse nu", then a colour
+  // Then "Torse nu" keeps blue underneath (white dot) and the colour then puts a shirt back on
+  test('"Torse nu" keeps the colour; a colour then restores the shirt', () => {
+    const bare = setOutfit(v3, 'p1', { shirt: 'bare', item: 'none' }, NOW)
+    expect(bare.people[0]).toMatchObject({ color: blue, outfit: { shirt: 'bare' } })
+    expect(dotColour(bare.people[0])).not.toBe(blue)
+    const back = setOutfit(bare, 'p1', { shirt: '#7C3AED', item: 'none' }, NOW)
+    expect(back.people[0]).toMatchObject({ color: '#7C3AED', outfit: { shirt: 'own', item: 'none' } })
+    expect(dotColour(back.people[0])).toBe('#7C3AED')
+  })
+
+  // Given a topless person
+  // When a People swatch changes their colour
+  // Then they stay topless with the new colour kept underneath
+  test('a swatch on a topless person keeps "bare"', () => {
+    const next = updatePerson(dressed, 'p1', { name: 'Théo', color: '#DC2626' }, NOW)
+    expect(next.people[0]).toMatchObject({ color: '#DC2626', outfit: { shirt: 'bare', item: 'elf-hat' } })
+  })
+
+  // Given a shirt outside the palette (written by another app)
+  // When a swatch saves a colour, then the picker saves with the "Haut" row untouched
+  // Then the unknown shirt is still stored
+  test('an unknown "#123456" shirt survives a swatch save and an untouched save', () => {
+    const outfit = { shirt: '#123456', item: 'none' }
+    const { storage, store } = storeWith({ ...dressed, people: [{ ...theo, outfit }, lea] })
+    expect(store.updatePerson('p1', { name: 'Théo', color: '#DC2626' })).toBe(true)
+    expect(stored(storage).people[0]).toMatchObject({ color: '#DC2626', outfit })
+    expect(store.setOutfit('p1', { ...outfit, item: 'chai' })).toBe(true)
+    expect(stored(storage).people[0]).toMatchObject({ color: '#DC2626', outfit: { ...outfit, item: 'chai' } })
+  })
+
+  // Given a person whose colour and outfit already match the save (the hex is their own colour)
+  // When the picker saves
+  // Then nothing changes and nothing is queued
+  test('a save equal in colour and outfit is a no-op', () => {
+    const doc = { ...v3, version: 4, people: [{ ...theo, outfit: { shirt: 'own', item: 'none' } }, lea] }
+    expect(setOutfit(doc, 'p1', { shirt: blue, item: 'none' }, NOW)).toBe(doc)
+    expect(setOutfit(doc, 'p1', { shirt: blue.toLowerCase(), item: 'none' }, NOW)).toBe(doc)
+    expect(setOutfit(doc, 'p1', { shirt: 'own', item: 'none' }, NOW)).toBe(doc)
+    const { storage, store } = storeWith(doc, { sync: joined })
+    expect(store.setOutfit('p1', { shirt: blue, item: 'none' })).toBe(true)
+    expect(stored(storage).people[0]).toEqual(doc.people[0])
+    expect(queued(storage)).toEqual([])
+  })
+
+  // Only the colour differs: still a save.
+  test('a save that changes only the colour is written', () => {
+    const doc = { ...v3, people: [{ ...theo, outfit: { shirt: 'own', item: 'none' } }, lea] }
+    expect(setOutfit(doc, 'p1', { shirt: '#DC2626', item: 'none' }, NOW).people[0]).toMatchObject({ color: '#DC2626', updatedAt: NOW })
+  })
+
+  // Given a store that saved a colour on a document of every shape
+  // When a second store opens the same storage
+  // Then both read the same dot colour and look for every person
+  test('a second store on the same storage reads the same dot colour and look', () => {
+    const { storage, store } = storeWith(shapes)
+    expect(store.setOutfit('e', { shirt: '#0D9488', item: 'wings' })).toBe(true)
+    const other = createAppStore(storage, now)
+    const look = (data: AppData) => data.people.map((p) => [p.id, dotColour(p), lookKey(resolveOutfit(p))])
+    expect(look(other.getState().data)).toEqual(look(store.getState().data))
+    expect(findIn(other.getState().data, 'e')).toMatchObject({ color: '#0D9488', outfit: { shirt: 'own', item: 'wings' } })
+    expect(findIn(other.getState().data, 'd')).toMatchObject({ color: '#DC2626', outfit: { shirt: 'own' } })
   })
 })

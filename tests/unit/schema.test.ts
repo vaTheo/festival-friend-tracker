@@ -235,7 +235,8 @@ describe('person outfit', () => {
 
   test.each([
     [{ shirt: 3, item: 'chai' }, { shirt: 'own', item: 'chai' }],
-    [{ shirt: '#2563EB', item: null }, { shirt: '#2563EB', item: 'none' }],
+    // 009: a palette hex shirt equal to the person colour (#2563EB) reads as the worn colour.
+    [{ shirt: '#2563EB', item: null }, { shirt: 'own', item: 'none' }],
     [{}, { shirt: 'own', item: 'none' }],
     [{ shirt: 'x'.repeat(41), item: 'y'.repeat(41) }, { shirt: 'own', item: 'none' }],
     [{ shirt: 'x'.repeat(40), item: 'y'.repeat(40) }, { shirt: 'x'.repeat(40), item: 'y'.repeat(40) }],
@@ -249,6 +250,32 @@ describe('person outfit', () => {
   test('keeps an unknown item and a hex outside the palette', () => {
     const outfit = { shirt: '#123456', item: 'jetpack' }
     expect(personSchema.parse({ ...person, outfit }).outfit).toEqual(outfit)
+  })
+
+  // Feature 009 (research R3, contracts/storage.md "Migration table"): a 007 hex shirt is the person
+  // colour once read, so every reader reads `color` only; unknown values stay as stored.
+  // Given a 007 person whose shirt is a palette colour other than theirs
+  // When it is parsed
+  // Then the shirt colour becomes the person colour (palette case) and the shirt reads "own"
+  test('a palette hex shirt reads as the person colour', () => {
+    const parsed = personSchema.parse({ ...person, outfit: { shirt: '#dc2626', item: 'chai', glow: 'neon' } })
+    expect(parsed).toEqual({ ...person, color: '#DC2626', outfit: { shirt: 'own', item: 'chai', glow: 'neon' } })
+  })
+
+  test('a hex shirt equal to the person colour, in any case, keeps the colour', () => {
+    const parsed = personSchema.parse({ ...person, outfit: { shirt: '#2563eb', item: 'none' } })
+    expect(parsed).toEqual({ ...person, outfit: { shirt: 'own', item: 'none' } })
+  })
+
+  test.each([['own'], ['bare'], ['#123456'], ['cape']])('shirt %j is kept, colour unchanged', (shirt) => {
+    const parsed = personSchema.parse({ ...person, outfit: { shirt, item: 'none' } })
+    expect(parsed).toEqual({ ...person, outfit: { shirt, item: 'none' } })
+  })
+
+  // Two reads of the same stored person compare equal, so an unchanged pull writes nothing.
+  test('reading a read person again gives the same person', () => {
+    const once = personSchema.parse({ ...person, outfit: { shirt: '#DC2626', item: 'poi' } })
+    expect(personSchema.parse(once)).toEqual(once)
   })
 
   test('keeps extra string keys of at most 40 chars, drops the others', () => {

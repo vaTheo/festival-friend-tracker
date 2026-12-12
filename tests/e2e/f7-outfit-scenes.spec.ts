@@ -4,8 +4,8 @@ import { festival as festivalOf, people, seed, stamp } from './fixtures'
 import { bars, driveUntil, sceneHeads, sceneStages, scenesReady } from './helpers'
 
 // 007 Story 3 (FR-008, FR-013, SC-003 local half, SC-006): a save shows on every stage of that person
-// without reload, friends in the same outfit keep their own colours and names, and "Ma couleur" follows
-// a later colour change. Read from the `scene-stage` markers, the attendance dots and the name bubble,
+// without reload, friends in the same outfit are told apart by their names, and a colour change moves
+// the shirt (009: the shirt colour is the person colour; T183 rewrites these tests). Read from the `scene-stage` markers, the attendance dots and the name bubble,
 // never from canvas pixels. Both festivals lie in the rows shown at load (1 June 2027).
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
@@ -85,8 +85,8 @@ test.describe('007 outfits in the scenes', () => {
 
   // Given Théo and Sam, both saved in red with the totem, on the same stage
   // When the scenes run
-  // Then their looks are equal but each keeps its own dot colour, and each name bubble carries its own name (SC-006)
-  test('two friends in one outfit keep their own dot and name bubble', async ({ page }) => {
+  // Then their looks and red dots are equal (009 R3), and each name bubble carries its own name (SC-006)
+  test('two friends in one outfit share the dot colour, names tell them apart', async ({ page }) => {
     const same = { shirt: '#DC2626', item: 'totem' } as const
     const data = sceneData([{ ...people.theo, outfit: same }, { ...people.sam, outfit: same }], [first], [second])
     await openStages(page, data, 'install')
@@ -94,8 +94,8 @@ test.describe('007 outfits in the scenes', () => {
     expect(await looks(page, first)).toEqual(['p-theo=#DC2626|totem p-sam=#DC2626|totem'])
 
     const dots = bars(page, first.id).first().locator('[data-testid="attendee-dot"]')
-    await expect(dots.nth(0)).toHaveCSS('background-color', 'rgb(37, 99, 235)')
-    await expect(dots.nth(1)).toHaveCSS('background-color', 'rgb(234, 88, 12)')
+    await expect(dots.nth(0)).toHaveCSS('background-color', 'rgb(220, 38, 38)')
+    await expect(dots.nth(1)).toHaveCSS('background-color', 'rgb(220, 38, 38)')
 
     for (const who of [people.theo, people.sam]) {
       const head = (await sceneHeads(page)).find((h) => h.festivalId === first.id && h.personId === who.id)!
@@ -106,8 +106,8 @@ test.describe('007 outfits in the scenes', () => {
 
   // Given Léa on "Ma couleur" (never dressed) and Sam in a fixed red shirt, then both recoloured to Rose
   // When their colours change in the People screen
-  // Then Léa's shirt follows (FR-013) and Sam's red stays; the dots follow both
-  test('"Ma couleur" follows a later colour change, a fixed colour does not', async ({ page }) => {
+  // Then both shirts follow, Sam's 007 red included (009 R3: it read as Sam's colour); the dots follow both
+  test('a later colour change moves the shirt, a 007 fixed colour included', async ({ page }) => {
     const sam: Person = { ...people.sam, outfit: { shirt: '#DC2626', item: 'none' } }
     await openStages(page, sceneData([people.lea, sam], [first], [second]))
     expect(await looks(page, first, second)).toEqual(Array(2).fill('p-lea=#16A34A|none p-sam=#DC2626|none'))
@@ -118,7 +118,7 @@ test.describe('007 outfits in the scenes', () => {
       await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
       await expect(sheet(page).getByLabel('Nom')).toHaveValue('')
     }
-    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#DB2777|none p-sam=#DC2626|none'))
+    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#DB2777|none p-sam=#DB2777|none'))
     await page.keyboard.press('Escape')
     const dots = bars(page, first.id).first().locator('[data-testid="attendee-dot"]')
     await expect(dots.nth(0)).toHaveCSS('background-color', 'rgb(219, 39, 119)')

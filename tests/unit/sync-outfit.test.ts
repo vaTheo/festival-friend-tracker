@@ -134,8 +134,10 @@ describe('two devices on one server', () => {
     await a.engine.syncNow()
     await b.engine.syncNow()
     await a.engine.syncNow()
-    expect(personOf(a, p)?.outfit).toEqual({ shirt: '#16A34A', item: 'cowboy-hat' })
-    expect(personOf(b, p)?.outfit).toEqual({ shirt: '#16A34A', item: 'cowboy-hat' })
+    // 009 R4: the picked colour is saved as the person colour with the shirt "own".
+    for (const device of [a, b]) {
+      expect(personOf(device, p)).toMatchObject({ color: '#16A34A', outfit: { shirt: 'own', item: 'cowboy-hat' } })
+    }
   })
 
   // Given an outfit queued offline and a reload
