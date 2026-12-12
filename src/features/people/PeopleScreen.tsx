@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { dotColour } from '@/domain/outfit'
+import { dotColour, needsDotEdge } from '@/domain/outfit'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import { freeColor, personFormDefaults } from '@/domain/people'
 import { makePersonFormSchema, type PersonFormValues } from '@/domain/schema'
@@ -107,6 +107,8 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
                       className={cn(
                         'block size-8 rounded-full ring-offset-2 ring-offset-card',
                         'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
+                        // A light colour on the white form reads by the same ink edge as its dot (009 FR-014).
+                        needsDotEdge(color) && 'border border-ink',
                       )}
                       style={{ backgroundColor: color }}
                     />

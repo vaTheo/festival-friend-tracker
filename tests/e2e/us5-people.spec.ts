@@ -92,6 +92,19 @@ test.describe('Story 5: people screen', () => {
     expect(scroll.width).toBeLessThanOrEqual(scroll.inner)
   })
 
+  // 009 FR-014: a light swatch on the white form draws the ink edge of its dot; a dark one does not.
+  test('light swatches keep an ink edge on the form, desktop and phone', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await openPeople(page)
+    const disc = (name: string) => sheet(page).getByRole('radio', { name, exact: true }).locator('xpath=following-sibling::span')
+    for (const name of ['Moutarde', 'Jaune', 'Bleu ciel', 'Menthe', 'Lime']) {
+      await expect(disc(name)).toHaveCSS('border-top-width', '1px')
+      await expect(disc(name)).toHaveCSS('border-top-color', 'rgb(43, 15, 46)')
+    }
+    await expect(disc('Rouge')).toHaveCSS('border-top-width', '0px')
+  })
+
   test('a swatch save on a topless person keeps the white dot and the topless outfit (US2-3)', async ({ page }) => {
     const topless = {
       ...seedData,

@@ -27,6 +27,8 @@ that ships it (FR-012).
   order: "Rouge", "Orange", "Moutarde", "Vert pomme", "Vert", "Turquoise", "Cyan", "Bleu", "Violet",
   "Rose", "Marron", "Ardoise", "Jaune", "Corail", "Fuchsia", "Indigo", "Bleu ciel", "Menthe", "Lime",
   "Noir". No white swatch. They wrap; no horizontal scroll at 375 px.
+  A light swatch (less than 3:1 on white: Moutarde, Jaune, Bleu ciel, Menthe, Lime) draws the same
+  1 px ink border as its dot, so it reads on the white form (T189).
 - The checked swatch is the person's colour. A swatch save sets the colour of the dot and of the shirt.
 - A topless person stays topless after a swatch save: the dot stays white; the new colour shows once a
   shirt colour is chosen in the picker. A swatch save does not save an outfit, so "Habille ton
