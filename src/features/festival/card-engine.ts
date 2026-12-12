@@ -1,6 +1,7 @@
-// The card stage's one warm scene engine (003 R15, perf pass G13/R5): opening a card, or going from
-// card to card, reuses one canvas and one WebGL context instead of creating, compiling and losing
-// a context each time. Never more than one card context, so the page keeps two at most. The lease
+// The one warm scene engine (003 R15, perf pass G13/R5) of its two owners: the festival card stage
+// and the outfit picker's preview (007 R22, never visible together; the newer owner takes over).
+// Opening a card or the picker reuses one canvas and one WebGL context instead of creating,
+// compiling and losing a context each time, so the page keeps two contexts at most. The lease
 // ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
 import type { EngineMode, EngineState, SceneEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
 import type { SceneStage } from '@/features/scenes/useStages'
@@ -110,10 +111,11 @@ function release(owned: Slot, owner: CardOwner) {
 }
 
 /**
- * The card engine for `owner`, created on first use and kept warm between cards; a newer owner
- * takes it over (the canvas moves to its box). Throws when WebGL is unavailable.
+ * The warm engine for `owner` (a card stage or the outfit preview), created on first use and kept
+ * warm between leases; a newer owner takes it over (the canvas moves to its box). Throws when
+ * WebGL is unavailable.
  */
-export function acquireCardEngine(mod: EngineModule, mode: EngineMode, owner: CardOwner): CardLease {
+export function acquireWarmEngine(mod: EngineModule, mode: EngineMode, owner: CardOwner): CardLease {
   cancelIdle()
   slot ??= create(mod, mode)
   const owned = slot

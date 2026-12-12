@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import { DUSK, SAND, TERRACOTTA, WHITE } from '@/domain/golden-hour'
+import { ITEM_KEYS, type ItemKey } from '@/domain/outfit'
+import { PERSON_COLORS } from '@/domain/palette'
 import type { CastMember } from '@/domain/scene-people'
 import {
   BATCH_NORMAL,
@@ -14,6 +16,7 @@ import {
   patchInstanceShader,
 } from '@/features/scenes/engine/batching'
 import { createCharacter, toon, toonVertexColors } from '@/features/scenes/engine/characters'
+import type { Character } from '@/features/scenes/engine/scenario'
 
 // 006 T106 (research R7, FR-039): with WEBGL_multi_draw every plain opaque part of the cast root is
 // one BatchedMesh instance (opt `batchall`) and the transparent character parts are instanced per
@@ -378,5 +381,114 @@ describe('three shader chunk guard', () => {
     expect(material.vertexColors).toBe(true)
     expect(material.color.getHex()).toBe(new THREE.Color(WHITE).getHex())
     expect(material.gradientMap).toBe(toon(WHITE).gradientMap)
+  })
+})
+
+// 007 T146 (research R19): outfit items are vertex-coloured (lit `rim-vc`, unlit when they glow). With
+// multi-draw they join the stage batch; without it each item geometry is one instanced draw per stage,
+// never one per wearer. Each character holds at most six scene-graph nodes for its item.
+describe('outfit items cost no draw per wearer', () => {
+  const COSTLY: readonly ItemKey[] = ['wings', 'totem', 'poi']
+
+  /** `n` people each wearing `item` (null: plain), posed and dressed as a stage does; `glow` = "after". */
+  function wearing(n: number, item: ItemKey | null, glow = false): { root: THREE.Group; camera: THREE.OrthographicCamera; characters: Character[] } {
+    const root = new THREE.Group()
+    const characters: Character[] = []
+    for (let i = 0; i < n; i++) {
+      const colour = PERSON_COLORS[i % PERSON_COLORS.length]
+      const outfit = { shirt: colour, item: item ?? 'none' } as const
+      const c = createCharacter({ personId: `p-${i}`, colour, name: `P${i}`, look: `${colour}|${item ?? 'none'}` }, i, { outfit }, glow)
+      c.place(i * 0.5 - n * 0.25, -0.05 * i)
+      root.add(c.root)
+      characters.push(c)
+    }
+    root.updateMatrixWorld(true)
+    const camera = new THREE.OrthographicCamera(-5, 5, 2, -2, 0.1, 50)
+    camera.position.set(0, 0, 10)
+    camera.updateMatrixWorld()
+    return { root, camera, characters }
+  }
+
+  /** Draw calls of the cast: the drawer's own meshes plus every source still drawn by itself. */
+  function draws(root: THREE.Object3D, group: THREE.Object3D): number {
+    let n = 0
+    group.traverse((o) => {
+      if ((o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.BatchedMesh).isBatchedMesh) n++
+    })
+    root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o.layers.isEnabled(0) && shown(o)) n++
+    })
+    return n
+  }
+
+  function drawsOf(n: number, item: ItemKey | null, multiDraw: boolean, glow = false): number {
+    const { root, camera } = wearing(n, item, glow)
+    const draw = createCastDraw(root, multiDraw)
+    draw.sync(camera)
+    return draws(root, draw.group)
+  }
+
+  /** Distinct geometries of the item's pieces (held, socket and played copies included). */
+  function itemGeometries(item: ItemKey): number {
+    const found = new Set<THREE.BufferGeometry>()
+    wearing(1, item).root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o.userData.outfit === item) found.add((o as THREE.Mesh).geometry)
+    })
+    return found.size
+  }
+
+  // Given 8 then 15 people each wearing wings, a totem or poi
+  // When the cast is drawn with WEBGL_multi_draw
+  // Then the items add no draw: the same count as the plain cast
+  test.each(COSTLY.flatMap((item) => [8, 15].map((n) => [item, n] as const)))('with multi-draw: %s on %i people adds no draw', (item, n) => {
+    expect(drawsOf(n, item, true)).toBe(drawsOf(n, null, true))
+  })
+
+  // Given the same casts without WEBGL_multi_draw (the 003 instancing)
+  // When the cast is drawn
+  // Then each item geometry adds at most one draw, whatever the number of wearers
+  test.each(COSTLY.flatMap((item) => [8, 15].map((n) => [item, n] as const)))('without multi-draw: %s on %i people adds at most one draw per item geometry', (item, n) => {
+    const extra = drawsOf(n, item, false) - drawsOf(n, null, false)
+    expect(extra).toBeLessThanOrEqual(itemGeometries(item))
+    expect(drawsOf(n, item, false)).toBe(drawsOf(1, item, false) + drawsOf(n, null, false) - drawsOf(1, null, false))
+  })
+
+  // Given the "after" ambiance (glowing pieces drawn unlit) without multi-draw
+  // When fifteen people wear glow bracelets or poi
+  // Then the unlit vertex-colour pieces are instanced too
+  test.each(['glow-bracelets', 'poi'] as const)('without multi-draw, glowing %s pieces are instanced too', (item) => {
+    expect(drawsOf(15, item, false, true) - drawsOf(15, null, false, true)).toBeLessThanOrEqual(itemGeometries(item))
+  })
+
+  // Given a fallback instance of an item piece
+  // When it is synced
+  // Then it draws with a white vertex-colour toon (lit) or basic (unlit) material: the baked colours as they are
+  test('the fallback item instances keep the vertex colours, white per instance, lit with the rim toon', () => {
+    const { root } = wearing(3, 'wings')
+    const drawer = createCharacterInstances(root)
+    drawer.sync()
+    const items = instancedIn(drawer.group).filter((m) => m.geometry.getAttribute('color'))
+    expect(items.length).toBeGreaterThan(0)
+    for (const mesh of items) {
+      const material = mesh.material as THREE.MeshToonMaterial
+      expect(material.vertexColors).toBe(true)
+      expect(material.color.getHex()).toBe(new THREE.Color(WHITE).getHex())
+      expect(material.customProgramCacheKey()).toBe('rim-vc-instanced')
+      const colour = new THREE.Color()
+      mesh.getColorAt(0, colour)
+      expect(colour.getHex()).toBe(new THREE.Color(WHITE).getHex())
+    }
+  })
+
+  // Given every item
+  // When one character wears it
+  // Then the item adds at most six scene-graph nodes (held and socket copies included)
+  test.each(ITEM_KEYS)('%s: at most six nodes per character', (item) => {
+    let nodes = 0
+    wearing(1, item).root.traverse((o) => {
+      if (o.userData.outfit === item) nodes++
+    })
+    expect(nodes).toBeGreaterThan(0)
+    expect(nodes).toBeLessThanOrEqual(6)
   })
 })

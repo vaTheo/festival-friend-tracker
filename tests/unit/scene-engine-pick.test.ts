@@ -205,3 +205,15 @@ describe('engine head (T121, name bubble anchor)', () => {
     engine.dispose()
   })
 })
+
+// 007 T146 (research R22): the picker preview leases the warm engine with the engine-only scene
+// `portrait` (StageScene); the festival form never offers it.
+describe('portrait stage', () => {
+  test('a stage with scene "portrait" is built with the portrait scenario and its zoom', () => {
+    const at: SceneStage = { ...stage(-1), scene: 'portrait', cast: [ANNA], box: { ...stage(-1).box, festivalId: 'outfit-preview' } }
+    setup('running', at)
+    const input = vi.mocked(createLivingStage).mock.calls.at(-1)![0]
+    expect(input.scenario.key).toBe('portrait')
+    expect(input.scenario.zoom).toBe(1.6)
+  })
+})

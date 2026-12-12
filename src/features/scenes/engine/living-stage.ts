@@ -27,6 +27,7 @@ import {
   type CharacterOptions,
   type Click,
   type DecorContext,
+  type Restyle,
   type Scenario,
   type ScenarioContext,
   type Stage,
@@ -193,6 +194,7 @@ class Living implements LivingStage {
   private drawer: Drawer | null = null
   private drawnMeshes = -1
   private change: PeopleChange | null = null
+  private restyle: Restyle | undefined = undefined
   private clicks: Click[] = []
 
   constructor(input: LivingStageInput) {
@@ -228,7 +230,7 @@ class Living implements LivingStage {
     if (last && last.width === size.width && last.height === size.height && last.freeHeight === size.freeHeight) return
     this.size = { ...size }
     // The change is kept: a resize mid walk-in or farewell replays the same instant (FR-014).
-    const frame = this.background.fit(size)
+    const frame = this.background.fit(size, this.scenario.zoom)
     const width = this.camera.right - this.camera.left
     this.water?.layout(frame, WATER_FAR, (SUN_X - 0.5) * width)
     this.air?.seed(this.rng('dust'), width)
@@ -255,6 +257,7 @@ class Living implements LivingStage {
           time,
           this.change,
         )
+    this.restyle = instant ? undefined : { at: time, before: this.cast }
     this.cast = next.slice()
     this.forgetMembers()
     this.clicks = this.clicks.filter((c) => ids.includes(c.id))
@@ -454,6 +457,7 @@ class Living implements LivingStage {
       cast,
       leavers: change ? change.left.flatMap((id) => this.members.get(id) ?? []) : [],
       change,
+      restyle: this.restyle,
       root,
       makeCharacter: (person, options = {}) => this.makeCharacter(person, options, target),
     }

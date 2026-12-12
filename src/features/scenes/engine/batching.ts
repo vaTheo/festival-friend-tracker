@@ -128,24 +128,30 @@ function whiteToon(key: string, vertexColors: boolean, patch: (shader: THREE.Web
 
 // ---------- fallback: the 003 instancing of the opaque character parts ----------
 
-type Kind = 'rim' | 'ink'
+// `-vc`: vertex-coloured outfit items (007 R19), so each item geometry is one draw, not one per wearer.
+type Kind = 'rim' | 'ink' | 'rim-vc' | 'ink-vc'
 
 // White materials: per-instance colour times white is the source colour.
-let inkWhite: THREE.MeshBasicMaterial | null = null
-let rimWhite: THREE.MeshToonMaterial | null = null
+const instanceMaterials = new Map<Kind, THREE.Material>()
 
 function instanceMaterial(kind: Kind): THREE.Material {
-  if (kind === 'ink') return (inkWhite ??= new THREE.MeshBasicMaterial())
-  return (rimWhite ??= whiteToon('rim-instanced', false, patchInstanceShader))
+  let material = instanceMaterials.get(kind)
+  if (!material) {
+    if (kind === 'ink' || kind === 'ink-vc') material = new THREE.MeshBasicMaterial({ vertexColors: kind === 'ink-vc' })
+    else material = whiteToon(kind === 'rim' ? 'rim-instanced' : 'rim-vc-instanced', kind === 'rim-vc', patchInstanceShader)
+    instanceMaterials.set(kind, material)
+  }
+  return material
 }
 
 /** Plain opaque state only, so the instanced draw writes exactly what the mesh's own draw would. */
 function kindOf(material: THREE.Material | THREE.Material[]): Kind | null {
   if (Array.isArray(material)) return null
-  const plain = !material.transparent && material.opacity === 1 && material.side === THREE.FrontSide && material.depthTest && material.depthWrite && !material.vertexColors && material.alphaTest === 0
+  const plain = !material.transparent && material.opacity === 1 && material.side === THREE.FrontSide && material.depthTest && material.depthWrite && material.alphaTest === 0
   if (!plain) return null
-  if (material instanceof THREE.MeshToonMaterial) return plainToon(material, ['rim']) ? 'rim' : null
-  if (material instanceof THREE.MeshBasicMaterial) return !material.map && !material.alphaMap ? 'ink' : null
+  const vc = material.vertexColors
+  if (material instanceof THREE.MeshToonMaterial) return plainToon(material, [vc ? 'rim-vc' : 'rim']) ? (vc ? 'rim-vc' : 'rim') : null
+  if (material instanceof THREE.MeshBasicMaterial) return !material.map && !material.alphaMap ? (vc ? 'ink-vc' : 'ink') : null
   return null
 }
 

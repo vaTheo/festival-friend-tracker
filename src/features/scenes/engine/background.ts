@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { SAND, SUN_GLOW, type Sky } from '@/domain/golden-hour'
 import { range, type Rng } from '@/domain/seed'
-import { toon } from './characters'
+import { CHARACTER_SCALE, CHIBI_HEIGHT, toon } from './characters'
 import { skyMesh, skyUniforms, waterMaterial, type SkyUniforms, type WaterUniforms } from './shaders'
 
 /** Framing of a background: each kind looks at its ground from its own height. */
@@ -39,6 +39,8 @@ const LOOK_OFFSET: Record<BackgroundKind, number> = { dancefloor: 0.12, circus: 
 const SUN_LIFT: Record<BackgroundKind, number> = { dancefloor: 0.08, circus: 0.06, river: 0.06 }
 // Mock-up draws 0.17–0.21 from its stream; the spec has no such draw, so the middle is used.
 const SUN_RADIUS = 0.19
+/** A zoomed stage puts the middle of a standing character at this fraction of the free height from the bottom (a little low: hats need the room above, 007 R22). */
+export const ZOOM_ANCHOR_AT = 0.45
 // A row whose bars leave almost no room would zoom the world in absurdly: keep a floor.
 const MIN_FREE_RATIO = 0.3
 
@@ -80,8 +82,11 @@ export function duneSeed(sunX: number): number {
   return (sunX * 7919) % 10
 }
 
-/** Fits the camera to the stage and puts the horizon, the sun's size and height in the sky. */
-export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, kind: BackgroundKind, size: StageSize) {
+/**
+ * Fits the camera to the stage and puts the horizon, the sun's size and height in the sky. `zoom`
+ * draws the world that many times larger, a standing character's middle at ZOOM_ANCHOR_AT.
+ */
+export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, kind: BackgroundKind, size: StageSize, zoom = 1) {
   const height = Math.max(size.height, 1)
   const free = Math.min(height, Math.max(size.freeHeight, height * MIN_FREE_RATIO))
   const upp = UNITS_H / free
@@ -92,6 +97,15 @@ export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, ki
   camera.bottom = -UNITS_H / 2
   camera.top = -UNITS_H / 2 + height * upp
   const lookY = UNITS_H * (0.5 - LOOK_OFFSET[kind])
+  if (zoom !== 1) {
+    // View-space height of the character's middle (the camera only tilts about x). Read here, not at
+    // module level: characters.ts reaches this module back through dress.ts.
+    const anchor = ((CHIBI_HEIGHT * CHARACTER_SCALE) / 2 - lookY) * Math.cos(TILT)
+    camera.left /= zoom
+    camera.right /= zoom
+    camera.bottom = anchor - (ZOOM_ANCHOR_AT * free * upp) / zoom
+    camera.top = camera.bottom + (height * upp) / zoom
+  }
   camera.position.set(0, lookY + Math.sin(TILT) * CAMERA_DISTANCE, Math.cos(TILT) * CAMERA_DISTANCE)
   camera.lookAt(0, lookY, 0)
   camera.updateProjectionMatrix()
@@ -110,8 +124,8 @@ export interface Background {
   sky: SkyUniforms
   quad: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
   ground: THREE.Mesh<THREE.BufferGeometry, THREE.Material>
-  /** Fits camera and sky to `size` and re-cuts the ground to the window; the frame for the props. */
-  fit(size: StageSize): StageFrame
+  /** Fits camera and sky to `size` (`zoom`: see fitCamera) and re-cuts the ground to the window; the frame for the props. */
+  fit(size: StageSize, zoom?: number): StageFrame
   /** Sun x in [0, 1] of the stage width. */
   setSunX(x: number): void
   update(time: number): void
@@ -134,8 +148,8 @@ export function createBackground(root: THREE.Object3D, kind: BackgroundKind, col
     sky,
     quad,
     ground,
-    fit(size) {
-      fitCamera(camera, sky, kind, size)
+    fit(size, zoom) {
+      fitCamera(camera, sky, kind, size, zoom)
       const frame = stageFrame(camera, kind, (camera.right - camera.left) / Math.max(size.width, 1), sky)
       ground.geometry.dispose()
       ground.geometry = frame.ground(HORIZON_Z)

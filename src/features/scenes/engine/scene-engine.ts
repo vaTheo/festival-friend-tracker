@@ -8,7 +8,6 @@
 import type { Ambiance } from '@/domain/ambiance'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, type CastMember } from '@/domain/scene-people'
-import type { SceneKey } from '@/domain/scene-pick'
 import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from '@/features/scenes/governor'
 import { camp } from '@/features/scenes/scenarios/camp'
 import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
@@ -21,7 +20,8 @@ import type { SceneStage } from '@/features/scenes/useStages'
 import { createLivingStage, type LivingStage, type StageStatus } from './living-stage'
 import { CARD_PICK_RADIUS, pick, type PickedPerson, type SceneHead } from './picking'
 import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
-import { STILL_TIME, type Scenario } from './scenario'
+import { portrait } from './portrait'
+import { STILL_TIME, type Scenario, type StageScene } from './scenario'
 
 /** States the engine reports; `loading` and `unsupported` belong to the overlay. */
 export type EngineState = 'running' | 'still' | 'paused' | 'lost'
@@ -107,8 +107,8 @@ const smooth = (x: number) => x * x * (3 - 2 * x)
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
 const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
 
-// The seven scenes: a full Record, so a key without a scenario fails the typecheck.
-const SCENARIOS: Record<SceneKey, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim }
+// The seven scenes and the picker's portrait: a full Record, so a key without a scenario fails the typecheck.
+const SCENARIOS: Record<StageScene, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim, portrait }
 
 /** Scene seconds now, quantised to the ambient beat the frames are drawn on (R9): a change never sits between beats. */
 const sceneNow = () => beatTime(performance.now(), AMBIENT_FPS)
@@ -120,7 +120,7 @@ const CARD_SEGMENT = -1
 /** One built stage and what it was built from. */
 interface Built {
   view: LivingStage
-  scene: SceneKey
+  scene: StageScene
   ambiance: Ambiance
   castHere: boolean
   cast: readonly CastMember[]

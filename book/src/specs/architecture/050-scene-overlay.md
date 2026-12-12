@@ -435,8 +435,9 @@ receives it and clips it.
 sits over it in a `bg-dusk/85` pill, outside the hidden box.
 
 - Every width (006 T129): after the sheet content's open animation (`getAnimations().finished`)
-  and one rAF, it imports `scene-engine` and borrows the page's one warm card engine
-  (`card-engine.ts`, `acquireCardEngine`): a module-level canvas and engine created on first use
+  and one rAF, it imports `scene-engine` and borrows the page's one warm engine
+  (`card-engine.ts`, `acquireWarmEngine`, renamed in 007: the outfit picker's preview is its second
+  owner, with the engine-only `portrait` scene): a module-level canvas and engine created on first use
   with `prewarm: false`, its canvas appended into the card box. It draws the festival's living
   stage (segment −1, a week wide, `castHere` true) with the whole cast, in the card's people
   order, camera fit `freeHeight` 164 px (ground under the dates pill);

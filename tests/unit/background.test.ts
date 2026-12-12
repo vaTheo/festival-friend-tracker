@@ -12,8 +12,10 @@ import {
   riverWater,
   stageFrame,
   UNITS_H,
+  ZOOM_ANCHOR_AT,
   type BackgroundKind,
 } from '@/features/scenes/engine/background'
+import { CHARACTER_SCALE, CHIBI_HEIGHT } from '@/features/scenes/engine/characters'
 import { skyUniforms } from '@/features/scenes/engine/shaders'
 
 // 006 T102: the stage background moved out of build-scene and the 003 activities (camera fit, sky
@@ -59,6 +61,24 @@ describe('fitCamera', () => {
     expect(sky.uAspect.value).toBeCloseTo(SIZE.width / SIZE.height)
     expect(sky.uSize.value.toArray()).toEqual([SIZE.width, SIZE.height])
     expect(sky.uSunR.value).toBeCloseTo((0.19 * SIZE.freeHeight) / SIZE.height)
+  })
+
+  // Given a zoom (the picker's portrait, 007 R22)
+  // When the camera is fitted with it
+  // Then the world is drawn zoom times larger, a standing character's middle at ZOOM_ANCHOR_AT of the free height
+  test.each(KINDS)('%s: a zoom enlarges the world and frames a standing character', (kind) => {
+    const plain = fitted(kind)
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
+    const sky = skyUniforms(STAGE_SKIES[kind], 0)
+    fitCamera(camera, sky, kind, SIZE, 1.6)
+    expect(camera.right - camera.left).toBeCloseTo((plain.camera.right - plain.camera.left) / 1.6)
+    expect(camera.top - camera.bottom).toBeCloseTo((plain.camera.top - plain.camera.bottom) / 1.6)
+    const anchor = new THREE.Vector3(0, (CHIBI_HEIGHT * CHARACTER_SCALE) / 2, 0)
+    expect(screenY(camera, anchor)).toBeCloseTo((ZOOM_ANCHOR_AT * SIZE.freeHeight) / SIZE.height)
+    const feet = new THREE.Vector3(0, 0, 0)
+    const height = (c: THREE.OrthographicCamera) => screenY(c, anchor) - screenY(c, feet)
+    expect(height(camera) / height(plain.camera)).toBeCloseTo(1.6)
+    expect(sky.uHorizon.value).toBeCloseTo(screenY(camera, new THREE.Vector3(0, 0, HORIZON_Z)))
   })
 
   test('river looks lower than the dancefloor: the ground origin rises, the lagoon in front grows', () => {

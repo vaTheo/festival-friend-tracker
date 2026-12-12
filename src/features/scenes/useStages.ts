@@ -6,10 +6,11 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { Ambiance } from '@/domain/ambiance'
 import { startOfWeek } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
-import { effectiveScene, type SceneKey } from '@/domain/scene-pick'
+import { effectiveScene } from '@/domain/scene-pick'
 import { castSegmentOf, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { afterPaint } from './after-paint'
+import type { StageScene } from './engine/scenario'
 import { ambianceOf, currentDay, subscribeAmbiance } from './ambiance-store'
 import { measureGrid } from './measure'
 
@@ -18,7 +19,8 @@ export interface SceneStage {
   box: StageBox
   /** Height under the lowest bar of the row: the camera fits the scene there (R19 scaling rule). */
   freeHeight: number
-  scene: SceneKey
+  /** A festival scene; the picker preview leases the warm engine with `portrait` (007 R22). */
+  scene: StageScene
   /** The festival's whole cast, in attendance order; the same array while it is unchanged. */
   cast: readonly CastMember[]
   /** This segment carries the cast (R12); the other segments of the festival are decor only. */

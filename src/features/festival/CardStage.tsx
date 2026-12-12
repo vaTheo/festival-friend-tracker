@@ -12,7 +12,7 @@ import type { SceneHit } from '@/features/scenes/engine/scene-engine'
 import { useAmbiance } from '@/features/scenes/ambiance-store'
 import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget } from '@/features/scenes/NameBubbles'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
-import { acquireCardEngine, type CardLease } from './card-engine'
+import { acquireWarmEngine, type CardLease } from './card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
@@ -97,7 +97,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     if (!engineModule || !box) return
     let leased: CardLease
     try {
-      leased = acquireCardEngine(engineModule, stillRef.current ? 'still' : 'running', {
+      leased = acquireWarmEngine(engineModule, stillRef.current ? 'still' : 'running', {
         onState: (_state, ready) => setDrawn(ready),
         onStatus: (statuses) => setReaction([...statuses.values()][0]?.reaction ?? null),
       })

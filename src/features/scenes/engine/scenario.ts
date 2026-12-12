@@ -16,6 +16,9 @@ import type { G, mesh, stretch, toon } from './characters'
 import type { WornItem } from './outfits'
 import type { flat } from './props'
 
+/** What a stage draws: a festival scene, or the picker preview's `portrait` (never in the festival form, 007 R22). */
+export type StageScene = SceneKey | 'portrait'
+
 /** Scene time (s) at which the still picture and frozen accents are posed. */
 export const STILL_TIME = 2
 /** Most moving accents one scene may have (each 1 draw, 2 at most). */
@@ -170,7 +173,7 @@ export interface CharacterOptions {
 
 /** What the still picture and the accents get: the same whoever comes, 0 people included. */
 export interface DecorContext {
-  key: SceneKey
+  key: StageScene
   /** Stage seed (the festival id): two festivals with the same scene differ, a reload does not. */
   seed: string
   bounds: Bounds
@@ -202,6 +205,12 @@ export interface Accent {
   dispose?(): void
 }
 
+/** A cast set at scene time `at` over `before` (a new look shows as the same person with another look key). */
+export interface Restyle {
+  at: number
+  before: readonly CastMember[]
+}
+
 export interface ScenarioContext extends DecorContext {
   /** People coming, in attendance order; exactly one character each. Empty only during a farewell. */
   cast: readonly CastMember[]
@@ -213,6 +222,8 @@ export interface ScenarioContext extends DecorContext {
   leavers: readonly CastMember[]
   /** The cast change still running at this build, or null (first build, size change, settled). */
   change: PeopleChange | null
+  /** The latest new cast (looks included) and the cast before it; absent on a first build or after an instant change. */
+  restyle?: Restyle
   /** Group for everything the scene draws (characters and props); world units. */
   root: THREE.Group
   /** A chibi for `person`, added to `root`. Make every character in `build`, never in `update`. */
@@ -247,7 +258,9 @@ export function onStage(b: Bounds, ground: AmbianceSpots['ground'], pile: Spot):
 }
 
 export interface Scenario {
-  key: SceneKey
+  key: StageScene
+  /** The world drawn this many times larger around a standing character's middle (default 1). */
+  zoom?: number
   /** Engine background frozen in the still picture (camera framing per kind); `water` adds the lagoon. */
   background: { kind: BackgroundKind; water?: boolean }
   /** The scene's own still background, painted once with depth; may return a cleanup. */
