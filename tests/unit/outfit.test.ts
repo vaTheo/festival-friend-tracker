@@ -55,6 +55,11 @@ describe('item catalogue', () => {
     }
     expect(ITEM_DESCRIPTIONS['elf-hat']).toBe('un bonnet pointu multicolore avec un grelot.')
   })
+
+  it('describes the totem in inclusive French (feature 008)', () => {
+    expect(ITEM_DESCRIPTIONS.totem).toBe('un grand bâton décoré, levé d’une main pour que les copaines te retrouvent.')
+    for (const key of ITEM_KEYS) expect(ITEM_DESCRIPTIONS[key], key).not.toMatch(/\b(amis?|copains?)\b/)
+  })
 })
 
 describe('choice rows', () => {

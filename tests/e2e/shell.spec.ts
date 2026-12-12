@@ -5,7 +5,8 @@ test('seeded app opens on 1 June 2027 with the shell and no error', async ({ pag
   await seed(page)
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await expect(page.getByRole('heading', { name: 'Festivals entre amis' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Festivals entre copaines' })).toBeVisible()
+  await expect(page).toHaveTitle('Festivals entre copaines')
   await expect(page.getByRole('button', { name: /Je suis : Théo/ })).toBeVisible()
   for (const name of ["Aujourd'hui", 'Ajouter un festival', 'Personnes']) {
     await expect(page.getByRole('button', { name })).toBeVisible()

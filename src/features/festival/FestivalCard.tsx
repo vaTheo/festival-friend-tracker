@@ -43,7 +43,7 @@ const yesNo = (value: boolean) => (value ? 'Oui' : 'Non')
 // Warm white section on the sand panel (003 FR-009); shared by the card blocks.
 const SECTION = 'rounded-2xl bg-card p-4 shadow-xs ring-1 ring-border'
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-2">
       <dt className="text-muted-foreground">{label}</dt>
@@ -107,7 +107,17 @@ export function FestivalCard({
       <dl className={`${SECTION} divide-y divide-border py-1`}>
         <Row label="Camping">{yesNo(festival.camping)}</Row>
         {festival.musicStyle && <Row label="Style">{festival.musicStyle}</Row>}
-        <Row label="Bénévoles recherchés">{yesNo(festival.volunteering)}</Row>
+        {/* Screen readers stumble on the median point: they get the spelled-out pair instead. */}
+        <Row
+          label={
+            <>
+              <span aria-hidden="true">Bénévoles recherché·es</span>
+              <span className="sr-only">Bénévoles recherchés ou recherchées</span>
+            </>
+          }
+        >
+          {yesNo(festival.volunteering)}
+        </Row>
       </dl>
 
       <p className="px-1 text-muted-foreground">Scène : {SCENE_NAMES[effectiveScene(festival)]}</p>

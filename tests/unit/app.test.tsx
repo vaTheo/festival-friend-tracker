@@ -35,7 +35,7 @@ describe('App shell', () => {
   test('header shows the title and the main controls', async () => {
     await renderApp(<App store={createAppStore()} />)
     const header = await screen.findByRole('banner')
-    expect(within(header).getByRole('heading', { name: 'Festivals entre amis' })).toBeInTheDocument()
+    expect(within(header).getByRole('heading', { name: 'Festivals entre copaines' })).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: 'Qui es-tu ?' })).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: "Aujourd'hui" })).toBeInTheDocument()
     expect(within(header).getByRole('button', { name: 'Ajouter un festival' })).toBeInTheDocument()

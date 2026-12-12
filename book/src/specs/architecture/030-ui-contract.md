@@ -11,7 +11,7 @@ adds the code screen and the sync indicator, only in a configured build (see "Sy
 
 ## Layout
 
-- **Header**: title "Festivals entre amis", identity picker, "Aujourd'hui", "Ajouter un festival", "Personnes".
+- **Header**: title "Festivals entre copaines", identity picker, "Aujourd'hui", "Ajouter un festival", "Personnes".
 - **Page**: exactly the window height; the calendar fills everything under the header and month label, with no empty band and no horizontal scroll at 375 px.
 - **Calendar** (`data-testid="calendar"`): Monday-first week rows filling the space as 4 weeks (3 on phone), at least 72 px (64 px on phone) tall, continuous vertical scroll, sticky month label (`calendar-month-label`), today highlighted.
 - **Festival bar** (`festival-bar`, `data-festival-id`): line 1 the name, line 2 the dots (`attendee-dot`, `title` = person name) and "+N".
@@ -33,7 +33,7 @@ Delta: [007 contracts/ui.md](../../../../specs/007-character-outfits/contracts/u
 A local-only build has neither element.
 
 - **Code screen** (`<main data-testid="code-screen">`), shown instead of the whole app while the
-  device has no token: heading "Festivals entre amis", field "Code du groupe" (password, eye toggle
+  device has no token: heading "Festivals entre copaines", field "Code du groupe" (password, eye toggle
   "Afficher le code" / "Masquer le code"), button "Entrer", error `code-error` (`role="alert"`),
   notice `code-notice` (`role="status"`) "Le code du groupe a changé : entre le nouveau code.".
 - **Sync indicator** (`sync-status`, `role="status"`, `data-sync-state`, `data-pending`) right after

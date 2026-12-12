@@ -18,7 +18,7 @@ the DOM, FR-001).
 | Element | Contract |
 |---|---|
 | `<main data-testid="code-screen">` | full page; dusk background of the 003 header, sand card centred, no horizontal scroll at 375 px |
-| heading (level 1) | "Festivals entre amis" (Shrikhand) |
+| heading (level 1) | "Festivals entre copaines" (Shrikhand) |
 | intro text | "Entre le code du groupe pour voir le calendrier partagé." |
 | notice (`role="status"`, `data-testid="code-notice"`) | only after a refused token: "Le code du groupe a changé : entre le nouveau code." |
 | text field | label "Code du groupe"; `type="password"` by default, `type="text"` when shown; `autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`; focused when the screen opens |

@@ -128,7 +128,7 @@ test.describe('007 invitation', () => {
       const centre = (box: { y: number; height: number }) => box.y + box.height / 2
       const chip = await boxOf(invite(page, 'header'))
       const me = await boxOf(identity(page))
-      const title = await boxOf(banner.getByRole('heading', { name: 'Festivals entre amis' }))
+      const title = await boxOf(banner.getByRole('heading', { name: 'Festivals entre copaines' }))
       expect(Math.abs(centre(chip) - centre(me))).toBeLessThanOrEqual(2)
       expect(Math.abs(centre(chip) - centre(title))).toBeLessThanOrEqual(4)
       expect(chip.x).toBeGreaterThan(me.x + me.width)

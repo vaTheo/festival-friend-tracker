@@ -71,7 +71,7 @@ export function CodeScreen({ onSubmit, pending = false, error = null, notice = n
         </svg>
 
         <h1 className="text-center font-display text-[clamp(28px,7.4vw,52px)] text-balance leading-tight text-sand [text-shadow:0_3px_0_var(--magenta),0_0_24px_color-mix(in_srgb,var(--tangerine)_40%,transparent)]">
-          Festivals entre amis
+          Festivals entre copaines
         </h1>
 
         <form
