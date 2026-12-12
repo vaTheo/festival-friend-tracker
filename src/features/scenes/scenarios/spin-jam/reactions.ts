@@ -219,6 +219,7 @@ function poseFumble(C: Cast, P: Posed, r: Extract<Reaction, { kind: 'fumble' }>,
     c.head.rotation.x = 0.35
     c.armL.rotation.set(-2.3, 0, 0.55)
     c.armR.rotation.set(-2.3, 0, -0.55)
+    c.busyHands()
   } else {
     if (gap > 0.15 && back < 1) c.face(angleTo(at.x, at.z, A.x, A.z) * 0.8).walk(back * gap * STRIDE, 1)
     c.armsUp(0.85, 'R').tilt(0.3)
@@ -260,7 +261,8 @@ function wheel(c: Character, b: Bounds, e: number, x0: number, x1: number, z: nu
   c.place(clamp(lerp(x0, x1, k) + WHEEL_R * Math.sin(th), b.left, b.right), z)
   c.root.position.y += WHEEL_R - WHEEL_R * Math.cos(th)
   c.root.rotation.z = th
-  c.armsUp(1)
+  // Hands on the ground: a hand item is set aside for the turn.
+  c.armsUp(1).busyHands()
   c.legL.rotation.z = -0.5
   c.legR.rotation.z = 0.5
 }

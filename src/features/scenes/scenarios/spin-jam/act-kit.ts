@@ -30,6 +30,8 @@ export interface Gear {
   /** Spin sense of the right poi (+1 counter-clockwise, -1 clockwise): a trail arc behind each head; 0: none. */
   trail?: number
   hoop: { angle: number; drop: number } | null
+  /** Spinning its poi or hoop as a show (not carrying them): a worn poi or totem joins in (007 R16). */
+  solo?: boolean
 }
 
 /** Empties a gear in place (the stage reuses one per character, frame after frame). */
@@ -38,6 +40,7 @@ export function clearGear(g: Gear): void {
   g.hoop = null
   g.poiL = undefined
   g.trail = undefined
+  g.solo = undefined
 }
 
 type PoseFn = (c: Character, gear: Gear) => void
@@ -113,12 +116,13 @@ export function lying(c: Character, e: number): void {
   c.shadow.visible = e < 0.5
 }
 
-/** Laughing: hard bounce, leaning back, hands on the belly. */
+/** Laughing: hard bounce, leaning back, hands on the belly (busy: a hand item is set aside). */
 export function laugh(c: Character, time: number): void {
   c.bounce(time, 2.6, 1.6).lean(-0.3)
   c.head.rotation.x = -0.35
   c.armL.rotation.set(-0.9, 0, 0.5)
   c.armR.rotation.set(-0.9, 0, -0.5)
+  c.busyHands()
 }
 
 /** Bowing (all together at the end of an act) from `from` s, then a little hop of joy. */

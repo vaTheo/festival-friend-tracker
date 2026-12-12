@@ -13,9 +13,15 @@ import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/feat
 import { clearGear, emptyFrame, type Gear, type MarkKind } from './act-kit'
 import { frameAt, liftOf, motionOf, poseActor, settle, SETTLE_S, type Lift, type Motion } from './change'
 import { accents, backdrop } from './decor'
-import { applyGear, drawFlyers, makeProps, type Props } from './gear'
+import { applyGear, drawFlyers, joinSolo, makeProps, markHands, type Props } from './gear'
 import { ambianceSpots } from './layout'
 import { easeWarp, poseReaction, resolve, type Cast, type Posed } from './reactions'
+
+/**
+ * Acts that set a worn hand item aside (007 FR-011, FR-020), in the order of the "Outfit items"
+ * section of SCENE.md, which a unit test compares with this list.
+ */
+export const TWO_HAND_ACTS = ['juggling', 'club passing', 'prop box', 'poi', 'head rub', 'laughing', 'clapping', 'acro', 'pyramid', 'hoop chain', 'throw and catch', 'fumble', 'cartwheel'] as const
 
 interface Leaver {
   c: Character
@@ -101,6 +107,8 @@ function update(state: JamState, time: number, clicks: readonly TimedClick[]): v
   })
   for (const r of reactions) poseReaction(C, P, r, time)
   C.characters.forEach((c, i) => applyGear(c, P.gears[i], props.held[i]))
+  markHands(C.characters, P.flyers)
+  C.characters.forEach((c, i) => joinSolo(c, P.gears[i], props.held[i], time))
   drawFlyers(props, C.characters, bounds, P.flyers)
   props.chainHoop.visible = f.hoop !== null
   if (f.hoop) props.chainHoop.position.set(f.hoop.x, f.hoop.y, f.hoop.z)

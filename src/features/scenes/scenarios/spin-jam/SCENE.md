@@ -1,6 +1,6 @@
 # Le spin jam (circus and flow arts)
 
-Status: in the app (T112, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T112, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -106,6 +106,38 @@ The act loops. Times below are from the start of the act.
 - A blue hula hoop round the waist, and a bigger blue hoop for the hand-holding chain.
 - At most three objects in the air per pair.
 
+## Outfit items
+
+A friend's hand item (totem, chai, poi, didgeridoo) stays in its hands while they are free. The acts
+below need the hands, so the item is set aside for the act and comes back after it: a one-hand item
+(totem, chai) goes to the free hand when only one is taken, else to its place on the body (totem slung
+on the back, cup at the hip); poi and didgeridoo go to the body as soon as either hand is taken.
+
+- `juggling`: a hand holding a ball or a club, whether juggling, carrying the balls to the prop box or
+  chasing the runaway ball (the cup then rides in the free hand).
+- `club passing`: both passers, in the pair and in the ring.
+- `prop box`: digging in the box with both hands.
+- `poi`: the scene's poi in both hands (lone and partner poi), unless the friend wears its own poi.
+- `head rub`: the bonked one rubbing its head, that hand only.
+- `laughing`: hands on the belly (the club ring, the poi drop, the pyramid spotters).
+- `clapping`: the acro spotter, the thrower of the sky-high pass, the slackliner, the side jugglers.
+- `acro`: the base and the flyer while they hold the bird; the spotter's reaching hands.
+- `pyramid`: every builder from the climb to the wobble; the catcher and the spotters reaching in.
+- `hoop chain`: everyone holds hands until the hoop has passed down the whole line.
+- `throw and catch`: a click's high throw, for the thrower and the catcher.
+- `fumble`: hands over the face after dropping everything.
+- `cartwheel`: hands on the ground.
+
+Items join the act too:
+
+- The friend's own poi replace the scene's yellow poi: they hang from its hands on the walk back from
+  the prop box and spin in the poi solo and the partner poi, with the same pale trails. Its poi glow
+  cyan, never magenta (see "Dropped").
+- The poi and hoop solos are solo moments: poi spin round the hands, a totem is swung high.
+- The waist hoop takes the waist: a flamingo ring hides while the hoop is on.
+- Lying in the acro lift, the pile or a cartwheel, long items (totem, didgeridoo) stay slung on the
+  back; on the back face up they hide (engine rule).
+
 ## Staging notes
 
 - Each throw lasts long enough to be seen at a low frame rate.
@@ -139,12 +171,16 @@ The act loops. Times below are from the start of the act.
     `acts.ts`, which picks the act for a group size and keeps every foot on the stage.
   - `change.ts`: the walk of a people change, a chained change included, and coming down from a height.
   - `reactions.ts`: the five click reactions (throw, fumble, cartwheel, early collapse, wriggle).
-  - `gear.ts`: poi with their trails, hoops, and the clubs and balls (one draw per kind).
+  - `gear.ts`: poi with their trails, hoops, and the clubs and balls (one draw per kind); the outfit
+    lines: hands holding a ball or a club are busy, the person's own poi swap and its trails, the
+    hoop's waist slot, the poi and hoop solo moments.
   - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
   - Tests: `tests/unit/scenes/spin-jam.test.ts` (cast, layouts, bounds, determinism, acts, beyond
     twelve, 60 Hz loop), `spin-jam-clicks.test.ts` (the five reactions, each checked on every size),
     `spin-jam-changes.test.ts` (arrivals, goodbyes, chained change, 60 Hz around changes and clicks on
-    every size), sharing `spin-jam-harness.ts`.
+    every size), `spin-jam-outfits.test.ts` (007: busy hands per act and click, own poi and solo
+    moments, the hand-item sweep, the tallest items under the bars, the two-hand act list above),
+    sharing `spin-jam-harness.ts`.
 - **Prototype files:** `spike/scenarios/spin-jam.ts` (people, clicks, arriving and leaving),
   `spike/scenarios/spin-jam/acts.ts` (the acts), `spike/scenarios/spin-jam/decor.ts` (landmarks, decor,
   moving parts), in the spike worktree (branch `spike/scene-scenarios`).
@@ -219,3 +255,4 @@ The act loops. Times below are from the start of the act.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).
+- 2026-12-12: outfit items (007 T149, FR-009 to FR-011, FR-020): the "Outfit items" section. Hands holding balls or clubs, structures, the hoop chain, laughing, the head rub, the fumble and the cartwheel set a hand item aside; the poi and hoop solos are solo moments; a poi wearer spins its own poi with the trails; the waist hoop hides the flamingo ring.

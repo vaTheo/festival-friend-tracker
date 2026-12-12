@@ -128,6 +128,7 @@ function spinProps(f: Frame, L: Landmarks, l: number, k: number): void {
       g.poi = tangled ? Math.PI * 0.9 : a
       g.poiL = tangled ? -Math.PI * 0.85 : undefined
       g.trail = tangled ? 0 : 1
+      g.solo = !tangled
     }, { holds: true })
     if (tangled) f.marks.push({ kind: '?', i: 0 })
     return
@@ -139,6 +140,7 @@ function spinProps(f: Frame, L: Landmarks, l: number, k: number): void {
     if (drop > 0) c.tilt(0.3).lookAt(h.x, h.z + 1)
     if (l > 4.1) c.hop((l - 4.1) / 0.5, 0.3)
     g.hoop = { angle: l * TAU * 2 * (1 - drop * 0.7), drop }
+    g.solo = drop < 0.5
   }, { holds: true })
   if (drop > 0.5) f.marks.push({ kind: '?', i: 0 })
 }
@@ -241,6 +243,7 @@ function partnerPoi(f: Frame, L: Landmarks, l: number, k: number): void {
         c.armL.rotation.z -= Math.sin(a) * 0.12
         g.poi = (i === 0 ? 1 : -1) * a
         g.trail = i === 0 ? 1 : -1
+        g.solo = true
       }
     }, { holds: true })
   }

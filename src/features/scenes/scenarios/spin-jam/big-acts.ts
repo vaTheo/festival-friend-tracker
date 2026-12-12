@@ -225,12 +225,14 @@ function chainPose(c: Character, g: Gear, B: Big, l: number, i: number, inside: 
     if (B.slot[i] === B.n - 1 && e > 0.4) {
       c.armsUp(0.8)
       g.hoop = { angle: e * TAU * 2, drop: 0 }
+      g.solo = true
       return
     }
     c.armsUp(0.95).hop(wrap(e / 0.7, 1), 0.25)
     return
   }
-  c.armsOut(B.L.narrow ? 0.5 : 0.8)
+  // Hand in hand down the line: a hand item is set aside until the hoop has passed everyone.
+  c.armsOut(B.L.narrow ? 0.5 : 0.8).busyHands()
   if (inside) {
     c.squash(u > 0.25 && u < 0.85 ? 0.14 : 0).lean(u < 0.5 ? 0.4 : 0.1)
     c.body.rotation.z = Math.sin(u * TAU * 2) * 0.25
