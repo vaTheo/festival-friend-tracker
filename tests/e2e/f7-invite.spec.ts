@@ -115,4 +115,25 @@ test.describe('007 invitation', () => {
     expect((await boxOf(invite(page, 'people'))).height).toBeGreaterThanOrEqual(44)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
+
+  // Given the phone width (375 px and the narrower 360 px)
+  // When the header shows the invitation
+  // Then the chip stays on the title's row beside the identity button: the header is no taller (T159 review)
+  for (const width of [375, 360]) {
+    test(`phone ${width} px: the header chip shares the title row`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 812 })
+      await seed(page)
+      await page.goto('/')
+      const banner = page.getByRole('banner')
+      const centre = (box: { y: number; height: number }) => box.y + box.height / 2
+      const chip = await boxOf(invite(page, 'header'))
+      const me = await boxOf(identity(page))
+      const title = await boxOf(banner.getByRole('heading', { name: 'Festivals entre amis' }))
+      expect(Math.abs(centre(chip) - centre(me))).toBeLessThanOrEqual(2)
+      expect(Math.abs(centre(chip) - centre(title))).toBeLessThanOrEqual(4)
+      expect(chip.x).toBeGreaterThan(me.x + me.width)
+      expect(chip.x + chip.width).toBeLessThanOrEqual(width)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    })
+  }
 })

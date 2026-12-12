@@ -193,6 +193,23 @@ test.describe('007 picker', () => {
     expect(cut).toBe(false)
   })
 
+  // Given the full-screen picker on a phone (375 × 812)
+  // When the free height between the preview and the footer is measured
+  // Then the rows sit in its middle, not stuck under the preview over a large empty band (T159 review)
+  test('phone: the rows are centred between the preview and the footer', async ({ page }) => {
+    test.skip(test.info().project.name !== 'phone', 'full-screen layout below 640 px only')
+    await seed(page)
+    await page.goto('/')
+    await openPicker(page)
+    const previewBox = await boxOf(preview(page))
+    const shirtBox = await boxOf(row(page, 'shirt'))
+    const itemBox = await boxOf(row(page, 'item'))
+    const footerBox = await boxOf(picker(page).getByRole('button', { name: 'Enregistrer' }))
+    const above = shirtBox.y - (previewBox.y + previewBox.height)
+    const below = footerBox.y - (itemBox.y + itemBox.height)
+    expect(Math.abs(above - below), `above ${above}, below ${below}`).toBeLessThanOrEqual(8)
+  })
+
   // Given Léa's picker open in this tab
   // When another tab deletes Léa
   // Then the picker closes without saving and the People screen shows two people

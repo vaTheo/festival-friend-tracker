@@ -126,12 +126,13 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
         <DialogTitle className="font-display text-lg">Personnage de {person.name}</DialogTitle>
       </DialogHeader>
       <OutfitPreview person={person} draft={draft} className="h-60 max-sm:h-auto max-sm:max-h-96 max-sm:min-h-48 max-sm:flex-1" />
-      <div className="grid content-center gap-5">
+      {/* Phone: the preview grows to its cap first, then the rows sit midway between it and the footer. */}
+      <div className="grid content-center gap-5 max-sm:my-auto">
         {ROWS.map(({ place, label, choices }) => (
           <ChoiceRow key={place} place={place} label={label} value={draft[place]} person={person} onStep={(delta) => step(place, label, choices, delta)} />
         ))}
       </div>
-      <div className="flex items-center gap-2 sm:col-span-2 max-sm:mt-auto">
+      <div className="flex items-center gap-2 sm:col-span-2">
         <Button variant="outline" className="mr-auto h-11 rounded-full px-4 max-sm:px-3" onClick={random}>
           <DicesIcon />
           Au hasard
