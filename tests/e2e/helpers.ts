@@ -129,6 +129,10 @@ export interface SceneStageMarker {
   outfits: string | null
   /** The stage animates now: friends on it, a farewell, or easing (006 R8). */
   active: boolean
+  /** `data-boosted` (010): the touch rule chose this stage as the topmost fully visible one. */
+  boosted: boolean
+  /** `data-smooth` (010): the engine runs this stage towards the smooth rate. */
+  smooth: boolean
   /** Viewport coordinates, like `locator.boundingBox()`. */
   box: { x: number; y: number; width: number; height: number }
 }
@@ -154,6 +158,8 @@ export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
           attendeeCharacters: Number(d.attendeeCharacters),
           outfits: d.outfits ?? null,
           active: d.stageActive === 'true',
+          boosted: d.boosted === 'true',
+          smooth: d.smooth === 'true',
           box: { x: r.x, y: r.y, width: r.width, height: r.height },
         }
       }),

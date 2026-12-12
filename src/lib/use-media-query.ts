@@ -24,3 +24,5 @@ export const TOUCH_QUERY = '(pointer: coarse), (max-width: 639px)'
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 /** Hover-only effects stay off on touch screens (research.md R14). */
 export const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)'
+/** Any touch or pen input on the device, even next to a mouse (010 R8): the scene boost's input mode. */
+export const ANY_COARSE_QUERY = '(any-pointer: coarse)'
