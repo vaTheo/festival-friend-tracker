@@ -164,7 +164,9 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `renderer.ts` | the one `WebGLRenderer` (antialias, pixel ratio ≤ 2), per-stage viewport and scissor, the `StageView` model (still part painted once and blitted, live part posed over it), the aligned frame loop (`createFrameLoop`, `beatTime`) and the governor fed by its draws |
 | `background.ts` | a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground` (sky quad then ground, `fit(size)`, `setSunX`), `riverWater` and the dancefloor `dust` |
 | `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost") |
-| `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour and accessory): shared geometry table, cached toon materials, accessories, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants, accessory) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ |
+| `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item): shared geometry table, cached toon materials, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt and the item come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
+| `outfits.ts`, `dress.ts` | feature 007 (ADR-0010): the 17 outfit items as merged vertex-colour geometries on body anchors, and the per-frame `dress` pass (see "Outfits") |
+| `portrait.ts` | the outfit picker preview's engine-only scenario (`scene: 'portrait'`) |
 | `scenario.ts` | the 006 scenario API (types only, T103): `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`), `Stage`, `Character`, `Bounds` (width class instead of the spike's `days`), `DecorContext` and `ScenarioContext` with the stage seed, `ambiance`, `castHere`, the cast by person id, its leavers and the running `PeopleChange`; the farewell and clicks kept across a cast change are stage behaviour, not opt-ins |
 | `picking.ts` | hit areas (T120, R10): `characterTarget(character, bounds)` projects the head and the hips (body origin) of the last pose into a head + torso box in stage px, none while the scene hides the character; `pick(targets, x, y, radius?)` keeps the front-most hit (feet z), then the nearest head; the card stage (segment -1) uses `CARD_PICK_RADIUS` (34 px) around the head instead of the box |
 | `bounds.ts` | `makeBounds(camera, near, size)`: the stage's `Bounds` from the fitted background camera and `StageFrame.near` (front and back rows `Z_FRONT` / `Z_BACK`, side margin, bars band, `ceiling(z)`, `project`) |
@@ -378,9 +380,10 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   per colour too. A stage therefore owns only its sky material, its ground geometry, its water or
   dust, its merged backdrop and its cast drawer; `LivingStage.dispose` frees those.
 - **Looks.** The shirt and sleeves are strictly the person's colour (FR-002). Skin, hair and pants
-  come from `SCENE_SKIN`, `SCENE_HAIR`, `SCENE_PANTS`, then accessory colours, from a stream seeded
-  `person:<id>:looks`, and the accessory from `person:<id>:accessory`: a friend looks the same in
-  every scene, and two friends in one shirt colour still differ (R4). Every colour is a
+  come from `SCENE_SKIN`, `SCENE_HAIR` and `SCENE_PANTS`, from a stream seeded
+  `person:<id>:looks`: a friend looks the same in every scene, and two friends in one shirt colour
+  still differ (R4). Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
+  a person who never chose an outfit is plain (own shirt colour, no item). Every colour is a
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character`; the batching finds characters by it.
 - **Placement.** `createCharacter` scales each root by `CHARACTER_SCALE = 1.55` (about 46 % of the
@@ -392,6 +395,34 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   window's rounded corners, inset and radius read from the sky uniforms.
 - **Skies.** `STAGE_SKIES` (`golden-hour.ts`) holds the approved 003 sky and ground colours keyed
   by background kind (`dancefloor`, `circus`, `river`); a scenario picks its kind.
+
+## Outfits
+
+Feature 007, decision in [ADR-0010](700-adr/ADR-0010-outfit-items-in-scene-engine.md). A person's
+saved outfit (`resolveOutfit`, `src/domain/outfit.ts`) becomes the cast member's look key
+(`castMember(person)`, `src/domain/scene-people.ts`); a changed key rebuilds the cast, so a saved outfit
+shows on every stage within a second. `createCharacter` reads it back with `outfitOfLook`.
+
+- **Items.** `outfits.ts` builds each of the 17 items as one merged vertex-colour geometry in fixed
+  `OUTFIT_ITEM_COLOURS`, hung on the body anchor of its place (head, face, hand, hands, back, waist,
+  wrists), so every pose moves it. Hand items get a held copy per grip plus a socket copy on the body;
+  `dress` shows one. All wearers share the geometry, so items cost no draw call per wearer
+  (`rim-vc` / `ink-vc` kinds on the no-multi-draw fallback). A topless torso is the skin colour.
+- **`dress`.** Runs after each scene update, once world matrices are current, and sets every
+  transform it touches each frame (poses stay pure in time, 006 FR-014). It decides: hand item in the
+  left hand, else the right, else its socket; two-hand item only when both hands are free; posture
+  rules (lying, face up, scene backpacks); the flamingo ring stays level and floats on water; the
+  ceiling fit tilts or sets aside tall items so nothing rises into the festival bars (SC-005); item
+  motion and glow ("after" only).
+- **What a scene says.** `busyHands(side)` marks a hand busy this frame (reset by `rest()`);
+  `itemMoment('music' | 'solo' | 'lead' | 'quiet')` lets an item play its move. Each scene lists its
+  busy-hand acts in its `SCENE.md` "Outfit items" paragraph; a unit test compares the exported act
+  lists with that text. The shared rule is in `specs/006-living-scenes/scenes.md`.
+- **Preview.** The picker leases the warm card engine as a second owner (`CardOwner.hovered`, 30 fps)
+  with the `portrait` scenario: one character, three-quarter view, zoom 1.6, turning its back for 1.2 s
+  when a back item lands. Reduced motion draws one frozen picture.
+- **Known limits.** A held totem tilted near a stage side can poke past it on very narrow days (the
+  scissor clips it); recorded in the scene notes and the 007 tasks.
 
 ## Props
 

@@ -14,3 +14,4 @@ and in `SUMMARY.md` in the same change.
 | [ADR-0007](ADR-0007-scene-draw-batching.md) | Scene draw batching: one shared lit scene, instanced characters, baked rigid props, pixel-diff gate | Accepted |
 | [ADR-0008](ADR-0008-supabase-sync.md) | Supabase sync: database functions only, device token, lockout on the code check, server-time cursor, latest save wins per item with final tombstones, local copy plus queue | Accepted |
 | [ADR-0009](ADR-0009-scene-quality-and-power.md) | Scene quality floor (full density, smooth edges, never lower resolution) and power from drawing less often | Accepted |
+| [ADR-0010](ADR-0010-outfit-items-in-scene-engine.md) | Outfit items in the scene engine: one optional outfit per person, engine-owned items on body anchors, busy hands and sockets, seeded accessories removed | Accepted |
