@@ -312,6 +312,53 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
     return { min: box.min.x, max: box.max.x }
   }
 
+  /** Lowest screen y (CSS px from the stage top) of the drawn item's mesh corners: under the bars when >= barsPx. */
+  function itemScreenTop(c: Character, b: Bounds): number {
+    let top = Infinity
+    const corner = new THREE.Vector3()
+    for (const { node } of c.wear?.copies ?? []) {
+      if (!drawn(node)) continue
+      node.traverseVisible((n) => {
+        if (!(n instanceof THREE.Mesh)) return
+        n.geometry.computeBoundingBox()
+        const { min, max } = n.geometry.boundingBox!
+        for (let i = 0; i < 8; i++) {
+          corner.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).applyMatrix4(n.matrixWorld)
+          top = Math.min(top, b.project(corner.x, corner.y, corner.z).y)
+        }
+      })
+    }
+    return top
+  }
+
+  // Given a held totem, the head just under the bars, the body leaning back or forward (a camp sway)
+  // When the frame is dressed
+  // Then the totem's top stays under the bars on screen: the ceiling is lower at the top's depth than at the grip's (T167)
+  test.each([-0.35, -0.2, 0.2, 0.35])('a held totem on a body leaning %s stays under the bars on screen', (lean) => {
+    const c = wearer('totem')
+    const lift = headAtCeiling(c)
+    for (const time of [0, 1, 2.5]) {
+      frame(c, time, (k) => {
+        k.root.position.y = lift
+        k.lean(lean)
+      }, { still: true })
+      expect(itemScreenTop(c, BOUNDS)).toBeGreaterThanOrEqual(BOUNDS.barsPx - 1e-6)
+    }
+  })
+
+  // Given each head item on a head leaning back right under the bars (robustness)
+  // When dressed
+  // Then no corner of the item rises into the bars on screen
+  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae'] as const)('%s on a head leaning back stays under the bars on screen', (item) => {
+    const c = wearer(item)
+    const lift = headAtCeiling(c)
+    frame(c, 1, (k) => {
+      k.root.position.y = lift
+      k.lean(-0.35)
+    })
+    expect(itemScreenTop(c, BOUNDS)).toBeGreaterThanOrEqual(BOUNDS.barsPx - 1e-6)
+  })
+
   // Given a totem held high by a wearer at the side margin of the stage, the head just under the bars (T167, SC-005)
   // When the frame is dressed and the totem must tilt under the ceiling
   // Then it never tilts past the stage side: it leans the other way or goes to its socket

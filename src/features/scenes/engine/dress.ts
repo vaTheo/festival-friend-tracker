@@ -17,7 +17,7 @@ export interface DressContext {
   bounds: Bounds | null
   /** The stage has the lagoon: the flamingo ring floats on it. */
   water: boolean
-  /** Still mode (picker preview under reduced motion): every motion at amplitude 0, the neutral pose. */
+  /** A frozen picture (reduced motion, still mode): every motion at amplitude 0, the neutral pose. */
   still?: boolean
 }
 
@@ -149,7 +149,16 @@ function extentOf(node: THREE.Object3D): THREE.Box3 {
   return extent
 }
 
-const topOf = (node: THREE.Object3D): number => extentOf(node).max.y
+/**
+ * How far (world y) the visible meshes under `node` rise over the ceiling; <= 0: under the bars. The ceiling
+ * is linear in z (tilted orthographic camera), so the box's nearer or farther face bounds it: exact on
+ * screen where the grip's depth alone was not (a top leaning back sits under a lower ceiling, T167).
+ */
+function overCeiling(node: THREE.Object3D, bounds: Bounds): number {
+  node.updateMatrixWorld(true)
+  const { min, max } = extentOf(node)
+  return max.y - Math.min(bounds.ceiling(min.z), bounds.ceiling(max.z))
+}
 
 function home(copy: ItemCopy) {
   copy.node.position.copy(copy.home.position)
@@ -171,11 +180,7 @@ function upright(copy: ItemCopy, c: Character, side: Side, turn: number) {
   copy.node.quaternion.copy(qa).multiply(q.setFromAxisAngle(v.set(0, 0, 1), turn))
 }
 
-/** Under the ceiling at the item's own depth. */
-function underCeiling(node: THREE.Object3D, bounds: Bounds): boolean {
-  node.updateMatrixWorld(true)
-  return topOf(node) <= bounds.ceiling(node.getWorldPosition(v).z)
-}
+const underCeiling = (node: THREE.Object3D, bounds: Bounds): boolean => overCeiling(node, bounds) <= 0
 
 /** Inside the stage's side edges (SC-005: an item never leaves the stage). */
 function insideSides(node: THREE.Object3D, bounds: Bounds): boolean {
@@ -276,21 +281,18 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
   }
   const bounds = ctx.bounds
   if (!bounds) return
-  node.updateMatrixWorld(true)
-  const ceiling = bounds.ceiling(node.getWorldPosition(v).z)
-  const full = topOf(node)
-  if (full <= ceiling) return
-  // R15: squash in y. The top is a max of lines in the scale (convex), so the chord from flat to full
-  // height gives a scale that fits; with no room even flat, the item hides.
+  const full = overCeiling(node, bounds)
+  if (full <= 0) return
+  // R15: squash in y. The overshoot is a max of lines in the scale (convex), so the chord from flat to
+  // full height gives a scale that fits; with no room even flat, the item hides.
   const height = node.scale.y
   node.scale.y = 1e-3
-  node.updateMatrixWorld(true)
-  const flat = topOf(node)
-  if (flat >= ceiling) {
+  const flat = overCeiling(node, bounds)
+  if (flat >= 0) {
     node.visible = false
     return
   }
-  node.scale.y = height * Math.min(1, (ceiling - flat) / (full - flat))
+  node.scale.y = height * Math.min(1, -flat / (full - flat))
 }
 
 function dressBack(c: Character, worn: WornItem, ctx: DressContext, amp: number) {
