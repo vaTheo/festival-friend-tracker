@@ -1,6 +1,7 @@
 // Two casts that between them wear all 17 items once (research R31): a = the 9 head and face items,
-// b = the 8 others. Each cast mixes "Ma couleur", a fixed colour and "Torse nu". Shared by the
-// capture matrix and the @scenes pixel suite so both look at the same people.
+// b = the 8 others. Each cast is a legacy 007 document: shirt "own", a hex shirt of the 12 colours
+// 007 had, or "bare" (009 reads the hex as the person's colour, so the cast stays a document 007 could
+// have written). Shared by the capture matrix, the @scenes pixel suite and the "007 data" test.
 import { ITEM_KEYS } from '../../src/domain/outfit'
 import { PERSON_COLORS } from '../../src/domain/palette'
 import type { SceneKey } from '../../src/domain/scene-pick'
@@ -11,9 +12,12 @@ export const CAST_NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max
 export const CAST_KEYS = { a: ITEM_KEYS.slice(0, 9), b: ITEM_KEYS.slice(9) } as const
 export type CastName = keyof typeof CAST_KEYS
 
-/** The shirt of the i-th person: own colour, a fixed palette colour, or bare, in turn. */
+/** The 12 colours 007 offered; the legacy hex draw stays inside them (the palette has 20 since 009). */
+const LEGACY_COLORS = PERSON_COLORS.slice(0, 12)
+
+/** The shirt of the i-th person as 007 stored it: "own", a legacy hex colour, or "bare", in turn. */
 export function shirtOf(i: number): string {
-  return ['own', PERSON_COLORS[(i * 5 + 3) % PERSON_COLORS.length], 'bare'][i % 3]
+  return ['own', LEGACY_COLORS[(i * 5 + 3) % LEGACY_COLORS.length], 'bare'][i % 3]
 }
 
 export const outfitsOf = (cast: CastName): Outfit[] => CAST_KEYS[cast].map((item, i) => ({ shirt: shirtOf(i), item }))

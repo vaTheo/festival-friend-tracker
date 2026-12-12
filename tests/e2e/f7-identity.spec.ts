@@ -61,7 +61,7 @@ test.describe('007 identity entry', () => {
 
   // Given the keyboard only
   // When the menu is opened with Enter and "Mon personnage" pressed with Enter
-  // Then the picker opens and Tab walks the contract order
+  // Then the picker opens and Tab walks the contract order, the checked swatch after "Haut : suivant"
   test('keyboard path through the menu and the picker order', async ({ page }) => {
     await seed(page)
     await page.goto('/')
@@ -71,7 +71,12 @@ test.describe('007 identity entry', () => {
     await page.keyboard.press('Enter')
     await expect(picker(page)).toBeVisible()
     await expect(picker(page).getByRole('button', { name: 'Haut : précédent' })).toBeFocused()
-    for (const name of ['Haut : suivant', 'Accessoire : précédent', 'Accessoire : suivant', 'Au hasard', 'Annuler', 'Enregistrer', 'Fermer']) {
+    await page.keyboard.press('Tab')
+    await expect(picker(page).getByRole('button', { name: 'Haut : suivant', exact: true })).toBeFocused()
+    // Théo's colour is "Bleu": his swatch is the group's one tab stop (009 FR-015).
+    await page.keyboard.press('Tab')
+    await expect(picker(page).getByRole('radio', { name: 'Bleu', exact: true })).toBeFocused()
+    for (const name of ['Accessoire : précédent', 'Accessoire : suivant', 'Au hasard', 'Annuler', 'Enregistrer', 'Fermer']) {
       await page.keyboard.press('Tab')
       await expect(picker(page).getByRole('button', { name, exact: true })).toBeFocused()
     }

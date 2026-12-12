@@ -379,7 +379,7 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   Prop geometries are unit-sized and scaled per mesh, and lycra and beam materials are cached
   per colour too. A stage therefore owns only its sky material, its ground geometry, its water or
   dust, its merged backdrop and its cast drawer; `LivingStage.dispose` frees those.
-- **Looks.** The shirt and sleeves are strictly the person's colour (FR-002). Skin, hair and pants
+- **Looks.** The shirt and sleeves are strictly the person's colour (FR-002), which is also the colour of their dots (feature 009). Skin, hair and pants
   come from `SCENE_SKIN`, `SCENE_HAIR` and `SCENE_PANTS`, from a stream seeded
   `person:<id>:looks`: a friend looks the same in every scene, and two friends in one shirt colour
   still differ (R4). Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and

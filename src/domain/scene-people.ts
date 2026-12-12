@@ -7,7 +7,7 @@ import type { AppData, Person } from '@/domain/types'
 
 export interface CastMember {
   personId: string
-  /** `Person.color`: dots, bars and name bubbles, whatever the shirt (007 FR-013). */
+  /** `Person.color`, whatever the shirt: a topless member keeps it (the dot alone turns white, 009). */
   colour: string
   name: string
   /** Look key of the resolved outfit (007 data-model "Look key"): a new one rebuilds the character. */

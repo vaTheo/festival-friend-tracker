@@ -2,6 +2,7 @@
 // `data`, survives the queue and the wire schema, and the latest save wins on the whole person.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppData, Person } from '@/domain/types'
+import { dotColour } from '@/domain/outfit'
 import { diffChanges } from '@/sync/diff'
 import { mergePulled } from '@/sync/merge'
 import { changeSchema, pulledPersonSchema } from '@/sync/schema'
@@ -134,8 +135,50 @@ describe('two devices on one server', () => {
     await a.engine.syncNow()
     await b.engine.syncNow()
     await a.engine.syncNow()
-    expect(personOf(a, p)?.outfit).toEqual({ shirt: '#16A34A', item: 'cowboy-hat' })
-    expect(personOf(b, p)?.outfit).toEqual({ shirt: '#16A34A', item: 'cowboy-hat' })
+    // 009 R4: the picked colour is saved as the person colour with the shirt "own".
+    for (const device of [a, b]) {
+      expect(personOf(device, p)).toMatchObject({ color: '#16A34A', outfit: { shirt: 'own', item: 'cowboy-hat' } })
+    }
+  })
+
+  // Given A saves orange through the picker and B later saves blue through the People form
+  // When both sync
+  // Then both hold blue, and the dot colour is that blue on both (one value, no shirt/dot split)
+  test('009 FR-008: a picker colour then a form colour: the later one wins everywhere', async () => {
+    const p = uuid()
+    const data = doc(person(p))
+    const a = joined({ data })
+    const b = joined({ data })
+    a.store.setOutfit(p, { shirt: '#EA580C', item: 'none' })
+    await a.engine.syncNow()
+    vi.advanceTimersByTime(1000)
+    await b.engine.syncNow()
+    vi.advanceTimersByTime(1000)
+    expect(b.store.updatePerson(p, { name: p, color: '#2563EB' })).toBe(true)
+    await b.engine.syncNow()
+    await a.engine.syncNow()
+    for (const device of [a, b]) {
+      const found = personOf(device, p)!
+      expect(found).toMatchObject({ color: '#2563EB', outfit: { shirt: 'own' } })
+      expect(dotColour(found)).toBe('#2563EB')
+    }
+  })
+
+  // Given a pulled 007 row whose shirt is a hex colour
+  // When it is merged
+  // Then the person colour is that hex and the shirt is "own"
+  // And pulling the same row again changes nothing
+  test('009 R3: a pulled 007 hex shirt reads as the colour; an unchanged pull writes nothing', async () => {
+    const p = uuid()
+    const a = joined({ data: doc(person(p)) })
+    const pulled: PulledRows = {
+      festivals: [],
+      attendance: [],
+      people: [{ id: p, updatedAt: NEW, deleted: false, data: { name: p, color: '#2563EB', outfit: { shirt: '#16A34A', item: 'none' } } }],
+    }
+    const once = mergePulled(a.store.getState().data, pulled, [])
+    expect(once.people[0]).toMatchObject({ color: '#16A34A', outfit: { shirt: 'own', item: 'none' } })
+    expect(mergePulled(once, pulled, [])).toBe(once)
   })
 
   // Given an outfit queued offline and a reload

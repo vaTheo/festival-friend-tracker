@@ -23,6 +23,7 @@
     - [ADR-0008 Supabase Sync](specs/architecture/700-adr/ADR-0008-supabase-sync.md)
     - [ADR-0009 Scene Quality and Power](specs/architecture/700-adr/ADR-0009-scene-quality-and-power.md)
     - [ADR-0010 Outfit Items in the Scene Engine](specs/architecture/700-adr/ADR-0010-outfit-items-in-scene-engine.md)
+    - [ADR-0011 Shirt Colour Is the Dot Colour](specs/architecture/700-adr/ADR-0011-shirt-colour-is-dot-colour.md)
   - [Limits and Roadmap](specs/architecture/800-limits-roadmap.md)
 - [Dev Guide](specs/dev-guide/README.md)
   - [Démarrage](specs/dev-guide/001-getting-started.md)

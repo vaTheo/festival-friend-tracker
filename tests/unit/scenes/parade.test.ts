@@ -26,7 +26,6 @@ describe('cast', () => {
       const cast = castOf(n)
       const d = direct(cast, size)
       expect(d.characters.map((c) => c.id)).toEqual(ids(cast))
-      expect(d.characters.map((c) => c.colour)).toEqual(cast.map((m) => m.colour))
     }
   })
 

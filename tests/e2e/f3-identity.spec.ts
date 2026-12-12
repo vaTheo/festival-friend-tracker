@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData } from './fixtures'
 import { bars, dayCell, scroller } from './helpers'
+import { dotColour } from '../../src/domain/outfit'
 
 // T020 (003 Story 1): the Golden Hour identity, read from computed styles (contracts/ui-delta.md
 // "Visual identity"). Colours compared as computed `rgb()` strings, values from golden-hour.ts.
@@ -8,6 +9,7 @@ import { bars, dayCell, scroller } from './helpers'
 const DUSK = 'rgb(61, 26, 58)'
 const SUN = 'rgb(255, 201, 60)'
 const SAND = 'rgb(255, 241, 220)'
+const INK = 'rgb(43, 15, 46)'
 const MAGENTA = 'rgb(181, 23, 158)'
 const TERRACOTTA_DEEP = 'rgb(169, 68, 48)'
 const HEX = /^#[0-9A-F]{6}$/
@@ -117,14 +119,22 @@ async function expectDots(page: Page) {
   const read = await dots.evaluateAll((nodes) =>
     nodes.map((el) => {
       const s = getComputedStyle(el)
-      return { title: el.getAttribute('title'), bg: s.backgroundColor, ring: `${s.boxShadow} ${s.outlineStyle} ${s.outlineColor}` }
+      return {
+        title: el.getAttribute('title'),
+        bg: s.backgroundColor,
+        ring: `${s.boxShadow} ${s.outlineStyle} ${s.outlineColor}`,
+        border: `${s.borderTopWidth} ${s.borderTopColor}`,
+      }
     }),
   )
-  const colorOf = new Map(Object.values(people).map((p) => [p.name as string, hexToRgb(p.color)]))
+  // 009: a dot shows the dot colour (the person colour, white when topless), not always `Person.color`.
+  const colorOf = new Map(Object.values(people).map((p) => [p.name as string, hexToRgb(dotColour(p))]))
   for (const dot of read) {
     expect(dot.bg, `dot of ${dot.title}`).toBe(colorOf.get(dot.title ?? ''))
     // Contract: a sand ring around every dot, so it reads on any bar gradient.
     expect(dot.ring, `ring of ${dot.title}`).toContain(SAND)
+    // A white dot also draws a 1 px ink border (FR-003).
+    if (dot.bg === 'rgb(255, 255, 255)') expect(dot.border, `border of ${dot.title}`).toBe(`1px ${INK}`)
   }
 }
 
@@ -307,7 +317,7 @@ test.describe('Golden Hour identity', () => {
     const peopleScreen = dialog(page)
     await expect(peopleScreen.getByRole('heading', { name: 'Personnes' })).toBeVisible()
     await expect(peopleScreen.getByLabel('Nom', { exact: true })).toBeVisible()
-    await expect(peopleScreen.getByRole('radio')).toHaveCount(12)
+    await expect(peopleScreen.getByRole('radio')).toHaveCount(20)
     await check(peopleScreen)
     await page.keyboard.press('Escape')
     await expect(peopleScreen).toBeHidden()

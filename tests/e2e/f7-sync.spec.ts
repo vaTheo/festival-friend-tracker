@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
+import { COLOR_NAMES, type PersonColor } from '../../src/domain/palette'
 import type { AppData, Outfit } from '../../src/domain/types'
 import type { Change } from '../../src/sync/types'
 import { FakeSupabase } from '../support/fake-supabase'
@@ -6,8 +7,9 @@ import { SEED_NOW, seedData } from './fixtures'
 import { bars, storedData } from './helpers'
 import { fakeRows, fillFake, GROUP_CODE, newDevice, openJoined, syncByFocus, withUuids } from './supabase-mock'
 
-// 007 Story 4 (FR-014, SC-003 sync half, SC-007): the outfit travels with the person through the
-// existing sync, the latest save wins, and data written before outfits opens plain and unchanged.
+// 007 Story 4 (FR-014, SC-003 sync half, SC-007), as 009 reads it: the outfit travels with the person
+// through the existing sync (the shirt colour is the person colour, so the other device's dots follow),
+// the latest save wins, and data written before outfits opens plain and unchanged.
 
 const shared: AppData = withUuids(seedData)
 const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
@@ -59,6 +61,14 @@ async function dress(page: Page, name: string, steps: { item: number; shirt?: nu
 
 const outfitOf = async (page: Page, name: string): Promise<Outfit | undefined> =>
   (await storedData(page)).people.find((p) => p.name === name)?.outfit
+const colourOf = async (page: Page, name: string): Promise<string | undefined> =>
+  (await storedData(page)).people.find((p) => p.name === name)?.color
+const EUROCKS = shared.festivals.find((f) => f.name === 'Les Eurockéennes')!.id
+const dotOf = (page: Page, name: string) => bars(page, EUROCKS).first().locator(`[data-testid="attendee-dot"][title="${name}"]`)
+const rgbOf = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
+}
 
 const serverOutfit = (fake: FakeSupabase, id: string) =>
   (fakeRows(fake).people.find((p) => p.id === id)?.data as { outfit?: Outfit } | null)?.outfit
@@ -81,7 +91,13 @@ test.describe('007 sync', () => {
     await expect.poll(() => outfitOf(b, 'Léa')).toEqual(saved)
     await openPicker(b, 'Léa')
     await expect(choice(b, 'item')).not.toHaveText('Rien')
-    await expect(choice(b, 'shirt')).not.toHaveText('Ma couleur')
+    // 009 R4: the picked shirt colour travels as Léa's colour, so B's dot for her follows A's pick.
+    expect(saved?.shirt).toBe('own')
+    const picked = (await colourOf(a, 'Léa'))!
+    expect(picked).not.toBe(shared.people.find((p) => p.name === 'Léa')!.color)
+    await expect.poll(() => colourOf(b, 'Léa')).toBe(picked)
+    await expect(dotOf(b, 'Léa')).toHaveCSS('background-color', rgbOf(picked))
+    await expect(choice(b, 'shirt')).toHaveText(COLOR_NAMES[picked as PersonColor])
     // The other people are untouched.
     expect(await outfitOf(b, 'Théo')).toBeUndefined()
     await close()
@@ -90,16 +106,19 @@ test.describe('007 sync', () => {
   // Given both devices dress Léa before either syncs, B a minute after A
   // When A syncs, then B, then A again
   // Then both keep B's later save, and the server holds it (latest save wins, FR-014)
-  test('offline edits on both: the latest save wins', async ({ page, browser }, testInfo) => {
+  test('offline edits on both: the latest save wins, dot included', async ({ page, browser }, testInfo) => {
     const fake = groupServer()
     const { a, b, close } = await twoDevices(page, browser, testInfo, fake)
 
-    await dress(a, 'Léa', { item: 1 })
+    await dress(a, 'Léa', { item: 1, shirt: 1 })
     await b.clock.fastForward(60_000)
-    await dress(b, 'Léa', { item: 2 })
+    await dress(b, 'Léa', { item: 2, shirt: 2 })
     const fromA = await outfitOf(a, 'Léa')
     const fromB = await outfitOf(b, 'Léa')
+    const colourA = await colourOf(a, 'Léa')
+    const colourB = (await colourOf(b, 'Léa'))!
     expect(fromA?.item).not.toBe(fromB?.item)
+    expect(colourA).not.toBe(colourB)
 
     await syncByFocus(a, fake)
     await syncByFocus(b, fake)
@@ -107,6 +126,12 @@ test.describe('007 sync', () => {
     await expect.poll(() => outfitOf(a, 'Léa')).toEqual(fromB)
     expect(await outfitOf(b, 'Léa')).toEqual(fromB)
     expect(serverOutfit(fake, personId('Léa'))).toEqual(fromB)
+    // US3-3: the colour is the shirt, so both devices end on B's colour and B's dot.
+    for (const device of [a, b]) {
+      await expect.poll(() => colourOf(device, 'Léa')).toBe(colourB)
+      await expect(dotOf(device, 'Léa')).toHaveCSS('background-color', rgbOf(colourB))
+    }
+    expect(fakeRows(fake).people.find((p) => p.id === personId('Léa'))?.data).toMatchObject({ color: colourB })
     await close()
   })
 
@@ -129,7 +154,7 @@ test.describe('007 sync', () => {
     await expect.poll(() => outfitOf(page, 'Léa')).toEqual(newer)
     await openPicker(page, 'Léa')
     await expect(choice(page, 'item')).toHaveText('Rien')
-    await expect(choice(page, 'shirt')).toHaveText('Ma couleur')
+    await expect(choice(page, 'shirt')).toHaveText('Vert')
     expect(serverOutfit(fake, lea.id)).toEqual(newer)
   })
 
@@ -152,7 +177,7 @@ test.describe('007 sync', () => {
     expect(data.attendance).toHaveLength(shared.attendance.length)
 
     await openPicker(page, 'Léa')
-    await expect(choice(page, 'shirt')).toHaveText('Ma couleur')
+    await expect(choice(page, 'shirt')).toHaveText('Vert')
     await expect(choice(page, 'item')).toHaveText('Rien')
     expect(serverOutfit(fake, personId('Léa'))).toBeUndefined()
   })

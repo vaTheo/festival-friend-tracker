@@ -201,10 +201,9 @@ describe('shirt (FR-002, research R11)', () => {
 
   // Given a forced outfit with a palette shirt and an item
   // When the character is made
-  // Then torso and sleeves wear that colour, the item is on, and Character.colour stays the person's
+  // Then torso and sleeves wear that colour, the item is on
   test('a chosen shirt colour and item', () => {
     const c = createCharacter(member('p1', '#DC2626'), 0, { outfit: { shirt: '#16A34A', item: 'elf-hat' } })
-    expect(c.colour).toBe('#DC2626')
     expect([colourOf(torsoOf(c)), colourOf(sleeveOf(c.armL)), colourOf(sleeveOf(c.armR))]).toEqual(['#16A34A', '#16A34A', '#16A34A'])
     expect(c.head.getObjectByName('outfit-elf-hat')).toBeDefined()
   })

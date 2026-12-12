@@ -1,16 +1,27 @@
-// The character picker (007 Story 1, FR-004..006, FR-016..018, contracts/ui.md "Picker"): a live
-// preview and two rows, "Haut" and "Accessoire", each stepped with wrap-around arrows. The draft lives
-// here (data-model "Picker draft") and reaches the store only through "Enregistrer"; every other way
-// out drops it. A centred two-column dialog from 640 px, full screen below.
+// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, contracts/ui.md "Outfit picker"): a
+// live preview and two rows, "Haut" (the 20 colours then "Torse nu", also as swatches) and "Accessoire",
+// each stepped with wrap-around arrows. The draft lives here (009 data-model "Picker draft") and reaches the store only
+// through "Enregistrer"; every other way out drops it. A centred two-column dialog from 640 px, full
+// screen below.
 import { ChevronLeftIcon, ChevronRightIcon, DicesIcon, XIcon } from 'lucide-react'
 import { useId, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ACCESSORY_CHOICES, choiceName, NO_OUTFIT, SHIRT_CHOICES, stepChoice, type OutfitRow } from '@/domain/outfit'
-import { isPaletteColor } from '@/domain/palette'
+import {
+  ACCESSORY_CHOICES,
+  choiceName,
+  dotColour,
+  NO_OUTFIT,
+  SHIRT_BARE,
+  SHIRT_CHOICES,
+  shirtRowValue,
+  stepChoice,
+  stepShirt,
+} from '@/domain/outfit'
 import type { Outfit, Person } from '@/domain/types'
-import { OutfitPreview } from './OutfitPreview'
+import { OutfitPreview, type ShownLook } from './OutfitPreview'
 import { PersonDot } from './PersonDot'
+import { ShirtSwatches } from './ShirtSwatches'
 
 interface OutfitPickerProps {
   /** The person being dressed; undefined keeps the picker closed (also once that person is deleted). */
@@ -22,22 +33,26 @@ interface OutfitPickerProps {
   fallbackFocus?: RefObject<HTMLElement | null>
 }
 
-const ROWS: ReadonlyArray<{ place: OutfitRow; label: string; choices: readonly string[] }> = [
-  { place: 'shirt', label: 'Haut', choices: SHIRT_CHOICES },
-  { place: 'item', label: 'Accessoire', choices: ACCESSORY_CHOICES },
-]
+/** 009 data-model "Picker draft": `shirt` stays null until the "Haut" row is touched, so it follows the live colour. */
+interface Draft {
+  outfit: Outfit
+  shirt: string | null
+}
 
 const pick = (choices: readonly string[]) => choices[Math.floor(Math.random() * choices.length)]
 
-/** R25: a uniform draw on both rows ("Rien" and "Ma couleur" included), drawn again once if nothing changed. */
-function randomLook(draft: Outfit): Pick<Outfit, 'shirt' | 'item'> {
+/** 007 R25: a uniform draw on both rows (21 "Haut" choices, "Rien" included), drawn again once if nothing changed. */
+function randomLook(shown: ShownLook): { shirt: string; item: string } {
   const draw = () => ({ shirt: pick(SHIRT_CHOICES), item: pick(ACCESSORY_CHOICES) })
   const first = draw()
-  return first.shirt === draft.shirt && first.item === draft.item ? draw() : first
+  return first.shirt === shown.shirt && first.item === shown.item ? draw() : first
 }
 
-/** The "Haut" swatch: the palette colour, the person's live colour for "Ma couleur" (or an unknown value), none topless. */
-const swatchOf = (shirt: string, person: Person): string | null => (shirt === 'bare' ? null : isPaletteColor(shirt) ? shirt : person.color)
+/** The shown value: the touched draft, else the live person (009 R8, R9); "Torse nu" keeps the live colour. */
+function shownLook(draft: Draft, person: Person): ShownLook {
+  const shirt = draft.shirt ?? shirtRowValue(person)
+  return { shirt, colour: shirt === SHIRT_BARE ? person.color : shirt, item: draft.outfit.item }
+}
 
 export function OutfitPicker({ person, onSave, onClose, fallbackFocus }: OutfitPickerProps) {
   return (
@@ -49,16 +64,18 @@ export function OutfitPicker({ person, onSave, onClose, fallbackFocus }: OutfitP
 }
 
 interface RowProps {
-  place: OutfitRow
+  place: 'shirt' | 'item'
   label: string
+  /** Id of the visible label; the "Haut" swatch group is named by it too. */
+  labelId: string
   value: string
-  person: Person
+  name: string
+  /** The "Haut" row's dot colour (white while topless); none on the "Accessoire" row. */
+  dot?: string
   onStep(delta: 1 | -1): void
 }
 
-function ChoiceRow({ place, label, value, person, onStep }: RowProps) {
-  const labelId = useId()
-  const swatch = place === 'shirt' ? swatchOf(value, person) : null
+function ChoiceRow({ place, label, labelId, value, name, dot, onStep }: RowProps) {
   return (
     <div role="group" aria-labelledby={labelId} data-testid="outfit-row" data-place={place} data-value={value} className="flex items-center gap-2">
       <Button variant="outline" className="size-11 rounded-full" aria-label={`${label} : précédent`} onClick={() => onStep(-1)}>
@@ -69,8 +86,8 @@ function ChoiceRow({ place, label, value, person, onStep }: RowProps) {
           {label}
         </span>
         <span data-testid="outfit-choice" className="flex items-center justify-center gap-2 text-base font-medium text-balance">
-          {swatch && <PersonDot data-testid="outfit-swatch" color={swatch} className="size-3.5" />}
-          {choiceName(place, value)}
+          {dot !== undefined && <PersonDot data-testid="outfit-dot" data-dot={value === SHIRT_BARE ? 'white' : value} color={dot} className="size-4" />}
+          {name}
         </span>
       </div>
       <Button variant="outline" className="size-11 rounded-full" aria-label={`${label} : suivant`} onClick={() => onStep(1)}>
@@ -88,24 +105,38 @@ interface ContentProps {
 }
 
 function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps) {
-  // Untouched rows and extra keys of a newer app are saved back as they were (FR-015).
-  const [draft, setDraft] = useState<Outfit>(() => ({ ...(person.outfit ?? NO_OUTFIT) }))
+  // Untouched rows and extra keys of a newer app are saved back as they were (007 FR-015, 009 R9).
+  const [draft, setDraft] = useState<Draft>(() => ({ outfit: { ...(person.outfit ?? NO_OUTFIT) }, shirt: null }))
   const [said, setSaid] = useState('')
   // Read while rendering, before the dialog moves focus in: the control that opened the picker.
   const [opener] = useState(() => document.activeElement)
+  const shirtLabelId = useId()
+  const itemLabelId = useId()
 
-  const step = (place: OutfitRow, label: string, choices: readonly string[], delta: 1 | -1) => {
-    const value = stepChoice(choices, draft[place], delta)
-    setDraft({ ...draft, [place]: value })
-    setSaid(`${label} : ${choiceName(place, value)}`)
+  const shown = shownLook(draft, person)
+  const shirtName = choiceName('shirt', shown.shirt, shown.colour)
+
+  const stepShirtRow = (delta: 1 | -1) => {
+    const shirt = stepShirt(shown.shirt, delta)
+    setDraft({ ...draft, shirt })
+    setSaid(`Haut : ${choiceName('shirt', shirt, person.color)}`)
+  }
+  // No announcement: the radio says its own name and state (contracts/ui.md).
+  const pickShirt = (shirt: string) => setDraft({ ...draft, shirt })
+  const stepItem = (delta: 1 | -1) => {
+    const item = stepChoice(ACCESSORY_CHOICES, draft.outfit.item, delta)
+    setDraft({ ...draft, outfit: { ...draft.outfit, item } })
+    setSaid(`Accessoire : ${choiceName('item', item)}`)
   }
   const random = () => {
-    const look = randomLook(draft)
-    setDraft({ ...draft, ...look })
-    setSaid(`Tenue au hasard : ${choiceName('shirt', look.shirt)}, ${choiceName('item', look.item)}`)
+    const look = randomLook(shown)
+    setDraft({ outfit: { ...draft.outfit, item: look.item }, shirt: look.shirt })
+    setSaid(`Tenue au hasard : ${choiceName('shirt', look.shirt, person.color)}, ${choiceName('item', look.item)}`)
   }
+  // An untouched "Haut" row saves the live stored shirt back, as shown (R9); the store turns a picked
+  // colour into `color` + 'own' (R4).
   const save = () => {
-    if (onSave(person.id, draft)) onClose()
+    if (onSave(person.id, { ...draft.outfit, shirt: draft.shirt ?? (person.outfit ?? NO_OUTFIT).shirt })) onClose()
   }
 
   return (
@@ -125,12 +156,29 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
       <DialogHeader className="min-h-11 justify-center pr-12 sm:col-span-2">
         <DialogTitle className="font-display text-lg">Personnage de {person.name}</DialogTitle>
       </DialogHeader>
-      <OutfitPreview person={person} draft={draft} className="h-60 max-sm:h-auto max-sm:max-h-96 max-sm:min-h-48 max-sm:flex-1" />
+      <OutfitPreview person={person} look={shown} className="h-60 max-sm:h-auto max-sm:max-h-96 max-sm:min-h-48 max-sm:flex-1" />
       {/* Phone: the preview grows to its cap first, then the rows sit midway between it and the footer. */}
       <div className="grid content-center gap-5 max-sm:my-auto">
-        {ROWS.map(({ place, label, choices }) => (
-          <ChoiceRow key={place} place={place} label={label} value={draft[place]} person={person} onStep={(delta) => step(place, label, choices, delta)} />
-        ))}
+        <div className="grid gap-2">
+          <ChoiceRow
+            place="shirt"
+            label="Haut"
+            labelId={shirtLabelId}
+            value={shown.shirt}
+            name={shirtName}
+            dot={dotColour({ color: shown.colour, outfit: { ...draft.outfit, shirt: shown.shirt } })}
+            onStep={stepShirtRow}
+          />
+          <ShirtSwatches labelId={shirtLabelId} value={shown.shirt} onSelect={pickShirt} />
+        </div>
+        <ChoiceRow
+          place="item"
+          label="Accessoire"
+          labelId={itemLabelId}
+          value={draft.outfit.item}
+          name={choiceName('item', draft.outfit.item)}
+          onStep={stepItem}
+        />
       </div>
       <div className="flex items-center gap-2 sm:col-span-2">
         <Button variant="outline" className="mr-auto h-11 rounded-full px-4 max-sm:px-3" onClick={random}>

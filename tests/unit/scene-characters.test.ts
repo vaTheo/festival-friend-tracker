@@ -27,7 +27,7 @@ describe('createCharacter', () => {
   // Then it carries their id, index and exact shirt colour, at the stage's character scale
   test('identity, shirt and scale', () => {
     const c = createCharacter(member('p1'), 3)
-    expect([c.id, c.index, c.colour]).toEqual(['p1', 3, RED])
+    expect([c.id, c.index]).toEqual(['p1', 3])
     expect(c.root.name).toBe('character')
     expect(c.root.scale.x).toBe(CHARACTER_SCALE)
     expect(c.root.rotation.order).toBe('YXZ')
@@ -81,11 +81,10 @@ describe('createCharacter', () => {
 
   // Given a cast member whose look key is topless with an elf hat
   // When the character is made
-  // Then it wears that item and a skin-tone torso; Character.colour stays the person's (FR-013)
+  // Then it wears that item and a skin-tone torso (FR-013)
   test('the cast look key dresses the character', () => {
     const c = createCharacter(member('p4', RED, 'bare|elf-hat'), 0)
     expect(c.wear?.key).toBe('elf-hat')
-    expect(c.colour).toBe(RED)
     const [skin] = looksOf(c.head).split(',')
     const torso = c.body.children.find((child) => child instanceof THREE.Mesh)
     expect(torso instanceof THREE.Mesh && torso.material instanceof THREE.MeshToonMaterial && torso.material.color.getHexString()).toBe(skin)

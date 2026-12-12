@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { dotColour } from '@/domain/outfit'
 import type { Person } from '@/domain/types'
 import { PersonDot } from '@/features/people/PersonDot'
 
@@ -38,7 +39,7 @@ export function AttendeePicker({ people, selected, onChange, onManagePeople }: A
               checked={selected.includes(person.id)}
               onCheckedChange={(checked) => toggle(person.id, checked === true)}
             />
-            <PersonDot color={person.color} />
+            <PersonDot color={dotColour(person)} />
             <span className="break-words">{person.name}</span>
           </label>
         </li>

@@ -100,7 +100,6 @@ export interface Character {
   readonly id: string
   /** Index in the cast (a leaver: its index in `change.previous`). */
   readonly index: number
-  readonly colour: string
   readonly root: THREE.Group
   readonly body: THREE.Group
   readonly head: THREE.Group

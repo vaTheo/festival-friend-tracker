@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { COLOR_NAMES, isPaletteColor, PERSON_COLORS } from '@/domain/palette'
+import { dotColour, needsDotEdge } from '@/domain/outfit'
+import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
+import { freeColor, personFormDefaults } from '@/domain/people'
 import { makePersonFormSchema, type PersonFormValues } from '@/domain/schema'
 import type { Attendance, Outfit, Person } from '@/domain/types'
 import { cn } from '@/lib/utils'
@@ -33,12 +35,6 @@ interface PeopleScreenProps {
   onSaveOutfit(personId: string, outfit: Outfit): boolean
 }
 
-/** First palette colour nobody uses yet, so new people get distinct dots. */
-function freeColor(people: readonly Pick<Person, 'color'>[]): string {
-  const used = new Set(people.map((p) => p.color.toUpperCase()))
-  return PERSON_COLORS.find((c) => !used.has(c)) ?? PERSON_COLORS[0]
-}
-
 function deleteMessage(name: string, count: number): string {
   if (count === 0) return `${name} ne vient à aucun festival.`
   if (count === 1) return `${name} vient à 1 festival ; son point disparaîtra du calendrier.`
@@ -52,14 +48,11 @@ interface PersonFormProps {
   onCancel(): void
 }
 
-/** "Nom" and the 12 colour swatches; "Ce nom existe déjà" under the name. */
+/** "Nom" and the 20 colour swatches; "Ce nom existe déjà" under the name. */
 function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
-  const emptyValues = (): PersonFormValues => ({ name: '', color: freeColor(people) })
   const form = useForm<PersonFormValues>({
     resolver: zodResolver(makePersonFormSchema(people, editing?.id)),
-    defaultValues: editing
-      ? { name: editing.name, color: isPaletteColor(editing.color) ? editing.color.toUpperCase() : '' }
-      : emptyValues(),
+    defaultValues: personFormDefaults(people, editing),
   })
 
   return (
@@ -114,6 +107,8 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
                       className={cn(
                         'block size-8 rounded-full ring-offset-2 ring-offset-card',
                         'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
+                        // A light colour on the white form reads by the same ink edge as its dot (009 FR-014).
+                        needsDotEdge(color) && 'border border-ink',
                       )}
                       style={{ backgroundColor: color }}
                     />
@@ -161,7 +156,7 @@ export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete
         <ul className="grid grid-cols-1 gap-2">
           {people.map((person) => (
             <li key={person.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-card py-2 pr-2 pl-3 ring-1 ring-border">
-              <PersonDot color={person.color} />
+              <PersonDot color={dotColour(person)} />
               <span className="flex min-w-24 flex-1 flex-col items-start text-left">
                 <span className="max-w-full truncate font-medium">{person.name}</span>
                 {person.id === me?.id && <OutfitInvite me={me} place="people" onOpen={() => setOutfitId(person.id)} />}
@@ -190,8 +185,9 @@ export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete
       )}
 
       <PersonForm
-        // A fresh form when switching between adding and editing someone.
-        key={editing?.id ?? 'new'}
+        // A fresh form when switching person, and when the colour changes under it (picker save, pull)
+        // so it never writes an old colour back (009 R12).
+        key={`${editing?.id ?? 'new'}:${editing?.color ?? ''}`}
         people={people}
         editing={editing}
         onSubmit={(values) => {

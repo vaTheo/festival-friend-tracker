@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { barColors } from '@/domain/bar-colors'
+import { dotColour } from '@/domain/outfit'
 import type { Person } from '@/domain/types'
 import { visibleDotCount } from '@/features/calendar/dots'
 import { FestivalBar } from '@/features/calendar/FestivalBar'
@@ -9,7 +10,7 @@ import { FestivalBar } from '@/features/calendar/FestivalBar'
 const OLD = '2027-05-01T10:00:00.000Z'
 
 // Feature 003 wristband (contracts/ui-delta.md "Festival bar", research R19 "Bar"): colours come
-// from barColors(festival.id), attendee dots keep the exact Person.color.
+// from barColors(festival.id), attendee dots show dotColour (009).
 
 const people: Person[] = [
   { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD },
@@ -35,9 +36,9 @@ function renderBar(festivalId: string, attendees: Person[] = people) {
   return screen.getByTestId('festival-bar')
 }
 
-/** The decorative sunrise rays: aria-hidden spans, so dots and "+N" never count. */
+/** The decorative sunrise rays: aria-hidden spans other than the (aria-hidden) dots. */
 function rays(bar: HTMLElement) {
-  return bar.querySelectorAll('span[aria-hidden="true"]')
+  return bar.querySelectorAll('span[aria-hidden="true"]:not([data-testid="attendee-dot"])')
 }
 
 describe('FestivalBar (Golden Hour wristband)', () => {
@@ -81,17 +82,21 @@ describe('FestivalBar (Golden Hour wristband)', () => {
     expect(getComputedStyle(name).color).toBe(cssValue('color', text))
   })
 
-  // Given four people coming and room for all their dots
+  // Given four people coming, one of them topless ("Torse nu"), and room for all their dots
   // When the bar renders
-  // Then each dot keeps that person's exact colour inline, in display order
-  test('dots keep the exact Person.color inline', () => {
-    renderBar('hadra')
+  // Then each dot is dotColour(person) in display order, the topless one white with the ink border,
+  // and every dot's title is the person's name
+  test('dots show dotColour(person), a topless attendee is white with the border', () => {
+    const attendees: Person[] = [people[0], { ...people[1], outfit: { shirt: 'bare', item: 'none' } }, ...people.slice(2)]
+    renderBar('hadra', attendees)
     const dots = screen.getAllByTestId('attendee-dot')
-    expect(dots).toHaveLength(people.length)
+    expect(dots).toHaveLength(attendees.length)
     dots.forEach((dot, i) => {
-      expect(dot).toHaveAttribute('title', people[i].name)
-      expect(dot.style.backgroundColor).toBe(cssValue('background-color', people[i].color))
+      expect(dot).toHaveAttribute('title', attendees[i].name)
+      expect(dot.style.backgroundColor).toBe(cssValue('background-color', dotColour(attendees[i])))
+      expect(/\bborder-ink\b/.test(dot.className)).toBe(i === 1)
     })
+    expect(dots[1].style.backgroundColor).toBe(cssValue('background-color', '#FFFFFF'))
   })
 
   // Given a dot drawn over the gradient

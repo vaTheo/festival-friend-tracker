@@ -11,8 +11,7 @@ expensive or the items poking into the festival bars (owner decisions D78, D81, 
 
 ## Decision
 
-- **Data.** One optional `outfit` per person: `{ shirt, item }`, shirt = "Ma couleur" (`own`, follows the
-  person's colour), one of the 12 colours, or `bare` (topless); item = `none` or one of 17. One item per
+- **Data.** One optional `outfit` per person: `{ shirt, item }`, shirt = `own` (worn in the person's colour) or `bare` (topless; amended by [ADR-0011](ADR-0011-shirt-colour-is-dot-colour.md): "Ma couleur" and the per-shirt hex are gone, the person colour is the shirt colour); item = `none` or one of 17. One item per
   person. No outfit means a plain character; nothing is derived from a seed. `fft:data` goes to
   version 4 with tolerant reading, and the outfit travels inside the person's sync data (server unchanged).
 - **Items belong to the engine, not to the scenes.** The engine draws the 17 items on body anchors and a

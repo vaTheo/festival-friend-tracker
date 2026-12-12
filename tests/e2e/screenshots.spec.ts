@@ -6,6 +6,7 @@ import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sc
 import { FakeSupabase } from '../support/fake-supabase'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
 import { ITEM_KEYS } from '../../src/domain/outfit'
+import { PERSON_COLORS } from '../../src/domain/palette'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
@@ -544,8 +545,26 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '26b-full-outfit-cast-card')
   })
 
-  // 007 T156: the outfit picker opened from Léa's "Personnage" button, on the plain look then dressed
-  // (elf hat, topless) after the arrows; desktop two columns, phone full screen.
+  // 009 T177: Léa (me) goes topless; her white ringed dot on a light bar (Nuits sonores), a dark bar
+  // (Hellfest, where she joins Théo and Sam), the Hellfest card and the header button.
+  test('26c topless dot', async ({ page }) => {
+    const data = {
+      ...seedData,
+      people: seedData.people.map((p) => (p.id === seedPeople.lea.id ? { ...p, outfit: { shirt: 'bare', item: 'none' } } : p)),
+      attendance: [...seedData.attendance, { festivalId: festivals.hellfest.id, personId: seedPeople.lea.id, updatedAt: stamp }],
+    }
+    await openApp(page, { data, me: seedPeople.lea.id })
+    await expect(page.getByRole('banner').getByRole('button', { name: /Je suis : Léa/ })).toBeVisible()
+    await shoot(page, '26c-topless-dot-bars-header')
+    await openHellfest(page)
+    const lea = dialog(page).getByRole('listitem').filter({ hasText: 'Léa' })
+    await lea.scrollIntoViewIfNeeded()
+    await expect(lea).toBeInViewport()
+    await shoot(page, '26c-topless-dot-card')
+  })
+
+  // 007 T156: the outfit picker opened from Léa's "Personnage" button, on the plain look (her green
+  // shirt, dot included) then dressed (elf hat, topless: white dot) after the arrows; desktop two columns, phone full screen.
   test('53 outfit picker', async ({ page }) => {
     await openApp(page)
     await page.getByRole('button', { name: 'Personnes' }).click()
@@ -556,8 +575,11 @@ test.describe('screenshots @screenshots', () => {
     await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
     await shoot(page, '53-picker')
     await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
-    await picker.getByRole('button', { name: 'Haut : précédent' }).click()
+    // 009: "Torse nu" is five steps back from Léa's "Vert" (the 20 colours then "Torse nu").
+    for (let i = 0; i < 5; i++) await picker.getByRole('button', { name: 'Haut : précédent' }).click()
     await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-outfit', 'bare|elf-hat')
+    // The row's dot is the white ringed one of "Torse nu" (009 FR-004).
+    await expect(picker.getByTestId('outfit-dot').first()).toHaveAttribute('data-dot', 'white')
     await shoot(page, '53b-picker-elf-hat-topless')
   })
 
@@ -583,8 +605,93 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '54b-invite-people')
   })
 
+  // 009 T186 (quickstart section 3, states 56-60): the shirt colour is the dot colour.
+  // 56: everyone topless, so every dot is white with its ink ring, on the June bars (light and dark
+  // ones through the festival-id colours) and in Nuits sonores' open card.
+  test('56 white dots on light and dark bars', async ({ page }) => {
+    const data = { ...seedData, people: seedData.people.map((p) => ({ ...p, outfit: { shirt: 'bare', item: 'none' } })) }
+    await openApp(page, { data, me: seedPeople.lea.id })
+    await shoot(page, '56-white-dots-bars')
+    await bars(page, festivals.nuitsSonores.id).first().click()
+    await expect(dialog(page)).toBeVisible()
+    await shoot(page, '56-white-dots-card-nuits-sonores')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await openHellfest(page)
+    await shoot(page, '56-white-dots-card-hellfest')
+  })
+
+  // 57: a topless "me": identity button in the header and the People line.
+  test('57 topless me in header and People', async ({ page }) => {
+    const data = { ...seedData, people: seedData.people.map((p) => (p.id === seedPeople.lea.id ? { ...p, outfit: { shirt: 'bare', item: 'none' } } : p)) }
+    await openApp(page, { data, me: seedPeople.lea.id })
+    await expect(page.getByRole('banner').getByRole('button', { name: /Je suis : Léa/ })).toBeVisible()
+    await shoot(page, '57-topless-me-header')
+    await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+    await expect(dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })).toBeVisible()
+    await shoot(page, '57-topless-me-people')
+  })
+
+  // 58: the picker on "Torse nu" (white dot in the row, swatches) and on a light colour (Lime).
+  for (const [slug, person] of [
+    ['topless', { outfit: { shirt: 'bare', item: 'none' } }],
+    ['lime', { color: '#9CE569' }],
+  ] as const) {
+    test(`58 picker ${slug}`, async ({ page }) => {
+      const data = { ...seedData, people: seedData.people.map((p) => (p.id === seedPeople.lea.id ? { ...p, ...person } : p)) }
+      await openApp(page, { data, me: seedPeople.lea.id })
+      await page.getByRole('button', { name: 'Personnes' }).click()
+      const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+      await lea.getByRole('button', { name: 'Personnage', exact: true }).click()
+      const picker = page.getByTestId('outfit-picker')
+      await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+      await expect(picker.getByTestId('shirt-swatch')).toHaveCount(21)
+      await shoot(page, `58-picker-${slug}`)
+    })
+  }
+
+  // 59: the People form with its 20 swatches, and 20 friends in one scene, one per colour.
+  test('59 People form with 20 swatches', async ({ page }) => {
+    await openApp(page)
+    await page.getByRole('button', { name: 'Personnes' }).click()
+    await expect(dialog(page).getByRole('radio')).toHaveCount(20)
+    await dialog(page).getByRole('radiogroup').scrollIntoViewIfNeeded()
+    await shoot(page, '59-people-form-20-swatches')
+  })
+
+  test('59b cast of 20 in one scene', async ({ page }) => {
+    const people = PERSON_COLORS.map((color, i) => ({
+      id: `p-c${i}`,
+      name: `Ami ${i + 1}`,
+      color,
+      updatedAt: stamp,
+      outfit: { shirt: 'own', item: 'none' },
+    }))
+    await openApp(page, { data: castData('living-festival', people), me: people[0].id, now: UNDER_WAY })
+    await showSceneWeek(page, '2027-06-07', 'juin 2027', [[castFestival('living-festival').id, 'living-festival']])
+    await shoot(page, '59b-cast-of-20')
+  })
+
+  // 60: the light colours (Jaune, Bleu ciel, Menthe, Lime, Moutarde) as dots on bars and in a card.
+  test('60 light colour dots', async ({ page }) => {
+    const light = ['#CAB700', '#68A7EA', '#3BE183', '#9CE569', '#CA8A04']
+    const lightNames = ['Jaune', 'Bleu ciel', 'Menthe', 'Lime', 'Moutarde']
+    const people = light.map((color, i) => ({ id: `p-l${i}`, name: lightNames[i], color, updatedAt: stamp }))
+    const data: AppData = {
+      ...seedData,
+      people,
+      attendance: [festivals.nuitsSonores, festivals.hellfest, festivals.download].flatMap((f) =>
+        people.map((p) => ({ festivalId: f.id, personId: p.id, updatedAt: stamp })),
+      ),
+    }
+    await openApp(page, { data, me: people[0].id })
+    await shoot(page, '60-light-dots-bars')
+    await openHellfest(page)
+    await shoot(page, '60-light-dots-card')
+  })
+
   // 007 T163 (R31 A, SC-002): per scene two casts that between them wear all 17 items (a: nine head and
-  // face items, b: the eight others; "Ma couleur", a fixed colour and topless mixed), festival under way,
+  // face items, b: the eight others; the own colour, a legacy hex shirt read as the colour, and topless mixed), festival under way,
   // narrow, medium and wide stages through the two projects and the 1920 copy.
   for (const scene of SCENE_KEYS) {
     for (const cast of Object.keys(CAST_KEYS) as CastName[]) {

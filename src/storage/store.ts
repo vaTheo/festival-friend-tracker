@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { cleanAttendance, sameRecord, shareUnchanged } from '@/domain/document'
 import { newId } from '@/domain/id'
+import { shirtAsColour } from '@/domain/outfit'
 import {
   appDataSchema,
   appDataV1Schema,
@@ -177,15 +178,17 @@ export function updatePerson(data: AppData, id: string, values: PersonFormValues
 }
 
 /**
- * Saves a person's outfit, stamped `now` (007 contracts/storage.md). An unknown person or an outfit
- * equal to the stored one changes nothing, so no sync change is queued; the plain look is still a choice.
+ * Saves a person's outfit, stamped `now` (009 contracts/storage.md "Writes"): a picked colour becomes
+ * `color` with the shirt `'own'`, in one write. An unknown person, or colour and outfit both equal to the
+ * stored ones, changes nothing, so no sync change is queued; the plain look is still a choice.
  */
 export function setOutfit(data: AppData, personId: string, outfit: Outfit, now: string): AppData {
   const person = data.people.find((p) => p.id === personId)
-  // Same cleaning as a read, so a reload of this save keeps the person's identity.
-  const clean = outfitSchema.parse(outfit)
-  if (!person || (person.outfit && sameRecord(person.outfit, clean))) return data
-  return { ...data, people: data.people.map((p) => (p === person ? { ...p, outfit: clean, updatedAt: now } : p)) }
+  if (!person) return data
+  // Same cleaning and reading as a load, so a reload of this save keeps the person's identity.
+  const next = shirtAsColour({ ...person, outfit: outfitSchema.parse(outfit) })
+  if (person.outfit && next.color === person.color && sameRecord(person.outfit, next.outfit)) return data
+  return { ...data, people: data.people.map((p) => (p === person ? { ...next, updatedAt: now } : p)) }
 }
 
 /** Removes a person and all their attendance. */

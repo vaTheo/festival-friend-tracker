@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { formatDateRange } from '@/domain/dates'
+import { dotColour } from '@/domain/outfit'
 import { effectiveScene, SCENE_NAMES } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { AmbianceSwitch } from '@/features/festival/AmbianceSwitch'
@@ -176,7 +177,7 @@ export function FestivalCard({
                 key={person.id}
                 className="flex min-w-0 items-center gap-1.5 rounded-full bg-background py-1 pr-3 pl-1.5 font-medium break-words ring-1 ring-border"
               >
-                <PersonDot color={person.color} />
+                <PersonDot color={dotColour(person)} />
                 {person.name}
               </li>
             ))}

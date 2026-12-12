@@ -1,5 +1,7 @@
 # Storage contract delta: Character outfits (feature 007)
 
+> Amended by 009 (`specs/009-shirt-dot-colour/contracts/`): `shirt` is written as `"own"` or `"bare"` only; a palette hex is a legacy value read as `Person.color` (`shirtAsColour`); `PERSON_COLORS` has 20 colours. See the migration table in 009.
+
 Base contracts: `specs/001-festival-calendar-ui/contracts/storage.md`,
 `specs/004-multi-device-sync/contracts/storage.md`, `specs/006-living-scenes/contracts/storage.md`.
 Only the differences are listed.
@@ -17,12 +19,12 @@ Only the differences are listed.
   }
   ```
 
-  - `shirt`: `"own"` | `"bare"` | one of the 12 `PERSON_COLORS` hex strings.
+  - `shirt`: `"own"` | `"bare"` | a palette hex (legacy: 009 reads it as `Person.color` and never writes it).
   - `item`: an item key of `data-model.md` or `"none"`. One item per person (D81).
   - Writers MUST write both known keys when they write an outfit, MUST carry unknown extra keys read
     from the stored outfit through unchanged, and MUST omit `outfit` when the person has none (no
     `null`, no explicit `undefined`).
-  - Writers MUST store `"own"` for "Ma couleur", never the hex the person had at save time.
+  - Writers MUST store `"own"` for a worn shirt (009: the colour is `Person.color`), never a hex.
   - A person without `outfit` is a plain character; nothing derived (look, invitation) is written.
 - `updatePerson` (rename, recolour) MUST keep `outfit` unchanged.
 - `setOutfit` with an outfit equal to the stored one, or for an unknown person id, MUST leave the

@@ -98,10 +98,11 @@ test.describe('cast at rest (reduced motion)', () => {
     ])
   })
 
-  // Given Théo topless with an elf hat, Léa who never chose an outfit, Sam in red with a totem (007)
+  // Given Théo topless with an elf hat, Léa who never chose an outfit, Sam (orange) with a 007 red shirt and a totem
   // When the scenes of their three-row festival are ready, then its card is open
   // Then the cast segment and the card stage list each drawn character's look key in cast order;
-  // Léa is plain: her own colour, no item (FR-012); decor-only segments carry no outfits
+  // Léa is plain: her own colour, no item (FR-012); Sam's dot is red, read from the legacy shirt (009 R3),
+  // Théo's is white; decor-only segments carry no outfits
   test('data-outfits: the look key of each drawn character', async ({ page }) => {
     const data: AppData = {
       ...castData([longFestival], [3]),
@@ -120,6 +121,10 @@ test.describe('cast at rest (reduced motion)', () => {
     await scenesReady(page)
     const stages = await sceneStages(page)
     expect(stagesOf(stages, longFestival.id).map((s) => s.outfits)).toEqual([null, expected, null])
+    const dot = (name: string) => bars(page, longFestival.id).locator(`[data-testid="attendee-dot"][title="${name}"]`).first()
+    await expect(dot('Sam')).toHaveCSS('background-color', 'rgb(220, 38, 38)')
+    await expect(dot('Théo')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(dot('Léa')).toHaveCSS('background-color', 'rgb(22, 163, 74)')
     await openCard(page, longFestival.name)
     await expect(dialog(page).getByTestId('card-stage')).toHaveAttribute('data-outfits', expected)
   })

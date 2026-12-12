@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import { PERSON_COLORS } from '@/domain/palette'
-import type { AppData, Festival } from '@/domain/types'
+import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
+import { freeColor, personFormDefaults } from '@/domain/people'
+import type { AppData, Festival, Person } from '@/domain/types'
 import {
   addPerson,
   createAppStore,
@@ -52,10 +53,55 @@ const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
 
 describe('palette', () => {
-  test('12 distinct #RRGGBB colours', () => {
-    expect(PERSON_COLORS).toHaveLength(12)
-    expect(new Set(PERSON_COLORS.map((c) => c.toUpperCase())).size).toBe(12)
+  // 009 FR-014: the 12 of 007 first (their order is the swatch and "Haut" row order), then the 8 of D90.
+  test('20 distinct #RRGGBB colours', () => {
+    expect(PERSON_COLORS).toHaveLength(20)
+    expect(new Set(PERSON_COLORS.map((c) => c.toUpperCase())).size).toBe(20)
     for (const c of PERSON_COLORS) expect(c).toMatch(/^#[0-9A-F]{6}$/)
+  })
+
+  test('the 20 French names, in order, one per colour', () => {
+    expect(PERSON_COLORS.map((c) => COLOR_NAMES[c])).toEqual([
+      'Rouge',
+      'Orange',
+      'Moutarde',
+      'Vert pomme',
+      'Vert',
+      'Turquoise',
+      'Cyan',
+      'Bleu',
+      'Violet',
+      'Rose',
+      'Marron',
+      'Ardoise',
+      'Jaune',
+      'Corail',
+      'Fuchsia',
+      'Indigo',
+      'Bleu ciel',
+      'Menthe',
+      'Lime',
+      'Noir',
+    ])
+    expect(Object.keys(COLOR_NAMES)).toHaveLength(20)
+  })
+
+  // The 12 colours of 007 are stored on people today: a nudge moves a new colour, never one of these.
+  test('the 12 colours of 007 are unchanged', () => {
+    expect(PERSON_COLORS.slice(0, 12)).toEqual([
+      '#DC2626',
+      '#EA580C',
+      '#CA8A04',
+      '#65A30D',
+      '#16A34A',
+      '#0D9488',
+      '#0891B2',
+      '#2563EB',
+      '#7C3AED',
+      '#DB2777',
+      '#92400E',
+      '#475569',
+    ])
   })
 })
 
@@ -154,5 +200,40 @@ describe('store people actions', () => {
       result.current.deletePerson('p1')
     })
     expect(result.current.data.people.map((p) => p.name)).toEqual(['Lou', 'Sam'])
+  })
+})
+
+describe('freeColor (009 FR-005)', () => {
+  const using = (...colors: string[]) => colors.map((color) => ({ color }))
+
+  test('the first colour nobody uses, in palette order', () => {
+    expect(freeColor([])).toBe(PERSON_COLORS[0])
+    expect(freeColor(using('#DC2626', '#ea580c'))).toBe(PERSON_COLORS[2])
+  })
+
+  test('reaches the 20th colour, then wraps to the first when all 20 are used', () => {
+    expect(freeColor(using(...PERSON_COLORS.slice(0, 19)))).toBe(PERSON_COLORS[19])
+    expect(freeColor(using(...PERSON_COLORS))).toBe(PERSON_COLORS[0])
+  })
+})
+
+describe('personFormDefaults (009 FR-005)', () => {
+  const lea: Person = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }
+
+  test('editing: name and colour of the person, whatever the outfit', () => {
+    expect(personFormDefaults([], lea)).toEqual({ name: 'Léa', color: '#16A34A' })
+    const bare: Person = { ...lea, color: '#f32451', outfit: { shirt: 'bare', item: 'none' } }
+    expect(personFormDefaults([], bare)).toEqual({
+      name: 'Léa',
+      color: '#F32451',
+    })
+  })
+
+  test('a colour outside the palette selects no swatch', () => {
+    expect(personFormDefaults([], { ...lea, color: '#123456' }).color).toBe('')
+  })
+
+  test('adding: empty name and the first free colour', () => {
+    expect(personFormDefaults([lea])).toEqual({ name: '', color: PERSON_COLORS[0] })
   })
 })

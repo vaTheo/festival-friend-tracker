@@ -2,6 +2,7 @@ import { ShirtIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { dotColour } from '@/domain/outfit'
 import type { Outfit, Person } from '@/domain/types'
 import { OutfitInvite } from './OutfitInvite'
 import { OutfitPicker } from './OutfitPicker'
@@ -28,7 +29,7 @@ export function PersonChoices({ people, selectedId, onChoose }: PersonChoicesPro
             className="w-full justify-start rounded-full px-3"
             onClick={() => onChoose(person.id)}
           >
-            <PersonDot color={person.color} />
+            <PersonDot color={dotColour(person)} />
             {person.name}
           </Button>
         </li>
@@ -67,7 +68,7 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOut
           >
             {me ? (
               <>
-                <PersonDot color={me.color} />
+                <PersonDot color={dotColour(me)} />
                 Je suis : {me.name}
               </>
             ) : (

@@ -1,5 +1,7 @@
 # UI contract delta: Character outfits (feature 007)
 
+> Amended by 009 (`specs/009-shirt-dot-colour/contracts/`): "Ma couleur" is removed; the "Haut" row lists the 20 person colours then "Torse nu"; the swatch is an `outfit-dot` (`outfit-swatch` removed) with a `shirt-swatches` radiogroup; dots follow the shirt colour (white while topless); `data-value` is a palette hex or `bare`. Where this page disagrees, 009 wins.
+
 Base contract: `specs/001-festival-calendar-ui/contracts/ui.md` (People screen, identity menu, festival
 scenes as amended by 006). This delta is merged into the base contract in the batch that ships it.
 Labels are French. Buttons are found by role and name; test ids are listed only where no role and name
@@ -42,7 +44,7 @@ right); full screen below 640 px (preview at the top, rows, footer pinned).
 - `data-scenes-ready` = `"true"` once the first picture is drawn or the engine attempt failed (as on
   `card-stage`);
 - `data-outfit` = the draft's raw values joined by `|` in key order (shirt, item), e.g.
-  `own|elf-hat`; updated on every change.
+  `#EA580C|elf-hat` or `bare|none` (009: never `own`); updated on every change.
 - WebGL: one character, gently swaying; turns its back for about 1.2 s when the "Accessoire" row lands
   on a back item (wings, unicorn backpack). Reduced motion: still, three-quarter view, neutral pose,
   items not moving, no turn.
@@ -57,12 +59,12 @@ labelled by its visible label:
 
 | `data-place` | Label | Choices, in arrow order |
 |---|---|---|
-| `shirt` | Haut | "Ma couleur", "Rouge", "Orange", "Moutarde", "Vert pomme", "Vert", "Turquoise", "Cyan", "Bleu", "Violet", "Rose", "Marron", "Ardoise", "Torse nu" |
+| `shirt` | Haut | (009: "Ma couleur" removed; 20 colours then "Torse nu") "Rouge", "Orange", "Moutarde", "Vert pomme", "Vert", "Turquoise", "Cyan", "Bleu", "Violet", "Rose", "Marron", "Ardoise", "Torse nu" |
 | `item` | Accessoire | "Rien", "Bonnet de lutin", "Chapeau champignon", "Bob à motifs", "Couronne de fleurs", "Oreilles de chat lumineuses", "Antennes d'alien", "Haut-de-forme", "Bandana", "Lunettes kaléidoscope", "Totem", "Poi lumineux", "Tasse de chaï", "Didgeridoo", "Ailes de fée", "Sac licorne", "Bouée flamant rose", "Bracelets fluo" |
 
 - The colour names are the `COLOR_NAMES` of `src/domain/palette.ts`, in palette order (the contract
   lists them as of 006; the code list wins if it is reworded).
-- `data-value` = the draft's stored value for that row: `own`, `bare`, a palette hex, `none`, an item
+- `data-value` = the draft's stored value for that row: (009) a palette hex or `bare`; `none`, an item
   key, or an unknown stored value kept as is.
 - Inside each row: `button` "<Label> : précédent" (left chevron), the label and the choice name
   (`data-testid="outfit-choice"`), `button` "<Label> : suivant" (right chevron). Names:
@@ -70,10 +72,9 @@ labelled by its visible label:
 - Arrows wrap: next from the last choice → first; previous from the first → last. From "Rien", three
   presses of "Accessoire : suivant" show "Bob à motifs" (US1-1); "Accessoire : suivant" on "Bracelets
   fluo" shows "Rien" and "Accessoire : précédent" on "Rien" shows "Bracelets fluo" (US1-2).
-- An unknown stored item shows "Rien" (an unknown shirt shows "Ma couleur"); next goes to the first
+- An unknown stored item shows "Rien" (009: an unknown shirt shows the person's colour); next goes to the first
   item, previous to the last. A row never touched keeps its stored value on save.
-- The "Haut" row shows a colour swatch (`PersonDot`) for "Ma couleur" (the person's live colour) and
-  each colour name; none for "Torse nu".
+- (009) The "Haut" row shows an `outfit-dot` for every choice, white with an ink border for "Torse nu".
 
 ### Footer
 
@@ -110,5 +111,5 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
   It changes within one second of a save (FR-008).
 - Characters wear the resolved outfit in every scene, ambiance and stage size. A person without outfit
   shows `<hex>|none` and no item. Name bubbles keep the person's name and colour; attendance dots and
-  festival bars are unchanged (FR-013).
+  festival bars follow the shirt colour (009).
 - `__fftSceneInfo` (webdriver only): unchanged.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PERSON_COLORS } from '../../src/domain/palette'
-import { SCENE_KEYS } from '../../src/domain/scene-pick'
+import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { AppData, Outfit, Person } from '../../src/domain/types'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
 import { changedPixels, type Box, type Png } from '../support/pixels'
@@ -78,32 +78,32 @@ test.describe('@scenes outfit pixels', () => {
     }
   }
 
-  // Given the camp with three people in plain shirts ("Ma couleur") and no item
-  // When one person's shirt choice changes, or their colour changes
-  // Then the shirt pixels follow the choice: a fixed colour or topless moves pixels, "Ma couleur" follows
-  // the person's colour, a fixed colour does not
+  // 009 SC-003 (pixel half, research R17): the shirt colour is the person colour, so a legacy 007 shirt
+  // that differs from the colour (`{ color: Y, shirt: X }`) is read as `{ color: X, shirt: 'own' }`.
+  // Given a scene with three people in plain shirts and no item, the first one in colour X
+  // When the same scene is drawn from the legacy document B, then with the colour Z (positive control)
+  // Then A and B give identical pixels and the same dot X; Z moves the shirt pixels
   const crew: Person[] = PERSON_COLORS.slice(0, 3).map((color, i) => ({ id: `p-px-${i}`, name: `Ami ${i + 1}`, color, updatedAt: stamp }))
-  const plain = castData('camp', crew)
-  const OTHER_COLOR = PERSON_COLORS[9]
-  const shirtOf = (shirt: string, color?: string): AppData =>
-    withOutfits(plain, (p, i) => (i === 0 ? { ...p, color: color ?? p.color, outfit: { shirt, item: 'none' } } : p))
-
-  const cases: [string, AppData, 'moves' | 'holds'][] = [
-    ['a fixed colour replaces "Ma couleur"', shirtOf(PERSON_COLORS[7]), 'moves'],
-    ['topless replaces the shirt', shirtOf('bare'), 'moves'],
-    ['"Ma couleur" follows a new person colour', shirtOf('own', OTHER_COLOR), 'moves'],
-  ]
-  for (const [name, changed, result] of cases) {
-    test(`shirt: ${name}`, async ({ page }) => {
-      const before = await open(page, plain)
-      const after = await reopenWith(page, changed)
-      expect((await changedPixels(page, before.png, after.png, Infinity)).count).toBeGreaterThanOrEqual(result === 'moves' ? MIN_PIXELS : 0)
-    })
+  const [X, Z] = [PERSON_COLORS[7], PERSON_COLORS[9]]
+  const firstWears = (scene: SceneKey, color: string, shirt: string): AppData =>
+    withOutfits(castData(scene, crew), (p, i) => (i === 0 ? { ...p, color, outfit: { shirt, item: 'none' } } : { ...p, outfit: { shirt: 'own', item: 'none' } }))
+  const firstDot = (page: Page) => bars(page, FESTIVAL).first().locator('[data-testid="attendee-dot"]').first()
+  const rgb = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16)
+    return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
   }
 
-  test('shirt: a fixed colour does not follow a new person colour', async ({ page }) => {
-    const before = await open(page, shirtOf(PERSON_COLORS[7]))
-    const after = await reopenWith(page, shirtOf(PERSON_COLORS[7], OTHER_COLOR))
-    expect((await changedPixels(page, before.png, after.png, Infinity)).count).toBe(0)
-  })
+  for (const scene of SCENE_KEYS) {
+    test(`${scene}: { X, own } and the legacy { Y, X } draw the same shirt and dot`, async ({ page }) => {
+      const own = await open(page, firstWears(scene, X, 'own'))
+      await expect(firstDot(page)).toHaveCSS('background-color', rgb(X))
+      const legacy = await reopenWith(page, firstWears(scene, crew[0].color, X))
+      await expect(firstDot(page)).toHaveCSS('background-color', rgb(X))
+      expect((await changedPixels(page, own.png, legacy.png, Infinity)).count).toBe(0)
+
+      const other = await reopenWith(page, firstWears(scene, Z, 'own'))
+      await expect(firstDot(page)).toHaveCSS('background-color', rgb(Z))
+      expect((await changedPixels(page, own.png, other.png, Infinity)).count).toBeGreaterThanOrEqual(MIN_PIXELS)
+    })
+  }
 })

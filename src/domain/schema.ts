@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidIsoDate } from './dates'
+import { shirtAsColour } from './outfit'
 import { isPaletteColor } from './palette'
 import { SCENE_KEYS, type SceneKey } from './scene-pick'
 import type { Outfit, Person } from './types'
@@ -200,6 +201,8 @@ export const personSchema = personV1Schema
     outfit: outfitSchema.optional().catch(undefined),
   })
   .transform(withoutAbsentOutfit)
+  // 009 R3: the one door for every person (load, re-read before a save, pull), so readers see `color` only.
+  .transform(shirtAsColour)
 
 const sameName = (a: string, b: string) =>
   a.trim().localeCompare(b.trim(), 'fr', { sensitivity: 'accent' }) === 0
