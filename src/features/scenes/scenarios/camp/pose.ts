@@ -1,9 +1,9 @@
 // Le camp, posing one character from its state (spike scenarios/camp.ts): the body moves of every
 // pose layer of the acts and reactions. Absolute: the stage rests every character before each frame.
 import { lerp, smoothstep } from '@/domain/motion'
-import type { Character } from '@/features/scenes/engine/scenario'
+import { otherSide, type Bounds, type Character, type Side } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'
-import type { Pose, St } from './state'
+import type { Held, Pose, St } from './state'
 
 /** Extra root height of a body lying in the hammock (on top of the lie-down's own lift). */
 export const HAMMOCK_Y = 0.3
@@ -29,12 +29,43 @@ function sway(c: Character, t: number, k = 1): void {
   c.root.position.x += Math.sin(t * 4.2) * 0.07 * k
 }
 
-/** Sit, slap the drum in front: lift 0..1 raises both hands high before the hit. */
-function drumPose(c: Character, lift: number): void {
+/**
+ * Acts that use both hands without a prop (007 FR-011): a hand item is set aside for them; seated
+ * still ones plant the totem beside the friend. The list is copied in SCENE.md "Outfit items".
+ */
+export const TWO_HAND_ACTS: readonly Pose['k'][] = ['drum', 'drumWatch', 'drumIdle', 'drumAll', 'hug', 'hugged', 'topple', 'selfHug', 'laughClap', 'laughSit', 'pet', 'flung']
+const SEATED: readonly Pose['k'][] = ['drum', 'drumWatch', 'drumIdle', 'drumAll', 'laughClap', 'laughSit']
+
+/** The camp cup a friend's own chai replaces (research R17), and the hand it is held in. */
+export function ownCup(c: Character, st: St): { cup: Held; side: Side } | null {
+  if (c.wear?.key !== 'chai') return null
+  if (st.held?.includes('cup')) return { cup: 'cup', side: 'L' }
+  if (st.held?.includes('cupR')) return { cup: 'cupR', side: 'R' }
+  return null
+}
+
+/** A totem tilted out under the bars reaches this far (world) from its friend's feet. */
+const TOTEM_REACH = 1.5
+
+/**
+ * Near a side of the stage the totem goes to the hand on the stage side: raised and tilted outwards
+ * under the bars (engine, research R15) it would leave the stage from the outer hand.
+ */
+export function edgeHand(c: Character, b: Bounds): void {
+  const x = c.root.position.x
+  if (c.wear?.key !== 'totem' || Math.abs(x) < b.width / 2 - TOTEM_REACH) return
+  // Facing the camera, the left hand is on the screen's left.
+  c.busyHands((x < 0) === (Math.cos(c.root.rotation.y) > 0) ? 'L' : 'R')
+}
+
+/** Sit, slap the drum in front: lift 0..1 raises both hands high before the hit. True: a didgeridoo is played instead. */
+function drumPose(c: Character, lift: number, t: number): boolean {
   c.sit().lean(0.3 - lift * 0.35)
+  if (c.itemMoment('music', t)) return true
   const x = lerp(-0.8, -2.7, lift)
   c.armL.rotation.set(x, 0, -0.25)
   c.armR.rotation.set(x, 0, 0.25)
+  return false
 }
 
 /** Both arms up, waving wildly: calling the friends. */
@@ -45,10 +76,17 @@ function call(c: Character, t: number): void {
   c.root.position.y += Math.abs(Math.sin(t * 8)) * 0.06
 }
 
-/** Places `c` from its state and applies every pose layer at frame time `t`. */
+/**
+ * Places `c` from its state and applies every pose layer at frame time `t`, then says which hands
+ * are busy. Its own chai sits in the camp cup's hand: the other hand is the busy one, hugs included.
+ */
 export function applyState(c: Character, st: St, t: number): void {
   c.place(st.x, st.z).face(st.yaw)
+  const own = ownCup(c, st)
+  // Before the poses, so a sip moment takes the cup's hand.
+  if (own) c.busyHands(otherSide(own.side))
   for (const p of st.poses) applyPose(c, p, t)
+  for (const p of st.poses) if (TWO_HAND_ACTS.includes(p.k)) c.busyHands(own ? otherSide(own.side) : 'both', { plant: SEATED.includes(p.k) })
 }
 
 function applyPose(c: Character, p: Pose, t: number): void {
@@ -152,8 +190,9 @@ function duoPose(c: Character, p: Pose, t: number): void {
       c.wave(t, 'R')
       return
     case 'sitHold':
-      c.sit().reach('L', 0.95)
-      c.armL.rotation.x = -1.75
+      // Not `reach`: that marks the hand busy, and a friend's own chai takes the camp cup's place there.
+      c.sit()
+      c.armL.rotation.set(-1.75, 0, -0.05)
       return
     case 'burnt':
       if (p.u < 0.35) c.sit()
@@ -196,21 +235,22 @@ function duoPose(c: Character, p: Pose, t: number): void {
 function firePose(c: Character, p: Pose, t: number): void {
   switch (p.k) {
     case 'drum':
-      drumPose(c, p.lift)
+      // A didgeridoo player stays seated: no rise, no slam.
+      if (drumPose(c, p.lift, t)) return
       c.root.position.y += p.rise
       if (p.slam) c.squash(0.28)
       return
     case 'drumWatch':
-      drumPose(c, p.lift)
+      drumPose(c, p.lift, t)
       c.lean(p.lean)
       c.lookAt(p.look.x, p.look.z)
       return
     case 'drumIdle':
-      drumPose(c, 0.08 * Math.abs(Math.sin(t * 7.5)))
+      drumPose(c, 0.08 * Math.abs(Math.sin(t * 7.5)), t)
       c.lookAt(p.look.x, p.look.z)
       return
     case 'drumAll':
-      drumPose(c, p.lift)
+      drumPose(c, p.lift, t)
       c.root.position.y += p.lift * 0.08
       c.root.rotation.z = p.roll
       c.head.rotation.x = 0.2 * p.lift
@@ -253,7 +293,7 @@ function firePose(c: Character, p: Pose, t: number): void {
       return
     case 'sitRelax':
       c.sit().lean(-0.2).bounce(t, 0.4, 0.3)
-      c.armL.rotation.x = -0.6
+      if (!c.itemMoment('quiet', t)) c.armL.rotation.x = -0.6
       return
     default:
       searchPose(c, p, t)
@@ -286,7 +326,7 @@ function searchPose(c: Character, p: Pose, t: number): void {
       return
     case 'chat':
       c.bounce(t + p.i * 0.3, 1, 0.7)
-      c.armL.rotation.x = -1.0 - 0.6 * smoothstep(0.5, 0.9, Math.sin(t * 1.7 + p.i))
+      if (!c.itemMoment('quiet', t)) c.armL.rotation.x = -1.0 - 0.6 * smoothstep(0.5, 0.9, Math.sin(t * 1.7 + p.i))
       if (p.i % 3 === 0) c.wave(t, 'R')
       return
     case 'wonder':

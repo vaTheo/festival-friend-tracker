@@ -57,7 +57,7 @@ description: "Task list for feature 007 character outfits"
 
 - [x] T148 [P] [US2] {opus} Le cercle `scenarios/dance-circle/`: busy-hand declarations and `solo` / `lead` moments per plan.md table; exported two-hand act list compared with `SCENE.md` (R28); outfit sweep in `tests/unit/scenes/dance-circle.test.ts`; "Outfit items" paragraph in its `SCENE.md`.
 - [x] T149 [P] [US2] {opus} Le spin jam `scenarios/spin-jam/`: same, `holds` / `struct` actors, gear hand ends, the person's poi replaces the scene poi (R17).
-- [ ] T150 [P] [US2] {opus} Le camp `scenarios/camp/`: same, `music` (didgeridoo in the drum circle) and `quiet` (chai) moments, chai swap.
+- [x] T150 [P] [US2] {opus} Le camp `scenarios/camp/`: same, `music` (didgeridoo in the drum circle) and `quiet` (chai) moments, chai swap.
 - [ ] T151 [P] [US2] {opus} La récré `scenarios/games/`: same (frisbee and limbo pole ends, ribbon, caller's hands).
 - [ ] T152 [P] [US2] {opus} Le festival vivant `scenarios/living-festival/`: same, drum act, juggling, lifts, `music` and `quiet` moments, stall chai swap.
 - [x] T153 [P] [US2] {opus} La parade `scenarios/parade/`: same (baton thrower, dragon pole side).

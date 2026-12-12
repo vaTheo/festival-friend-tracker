@@ -14,7 +14,7 @@ import { WOOD } from '@/features/scenes/engine/props'
 import type { Bounds, Character, Click, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { accents, backdrop } from './decor'
 import { ambianceSpots, landmarks, type Marks } from './layout'
-import { applyState, HAMMOCK_Y, lieAmount } from './pose'
+import { applyState, edgeHand, HAMMOCK_Y, lieAmount, ownCup } from './pose'
 import { BYE_WAVE_S, castPlan, clicksFor, leaverIn, stateAt, type Leaver, type Plan } from './reactions'
 import type { Held, MarkKind, St } from './state'
 
@@ -154,10 +154,12 @@ function update(state: CampState, time: number, clicks: readonly Click[]) {
   state.characters.forEach((c, i) => {
     const h = state.held[i]
     for (const o of Object.values(h)) o.visible = false
-    h.pot.rotation.set(0, 0, 0)
-    applyState(c, states[i], time)
-    for (const k of states[i].held ?? []) h[k].visible = true
+    // Props first: the outfit pass and the item moments read busy hands from the grips.
+    const own = ownCup(c, states[i])
+    for (const k of states[i].held ?? []) h[k].visible = k !== own?.cup
     h.pot.rotation.x = states[i].potTilt ?? 0
+    applyState(c, states[i], time)
+    edgeHand(c, state.bounds)
   })
   showMarks(state, states)
   showSparks(state, states)

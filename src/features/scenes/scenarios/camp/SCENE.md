@@ -1,6 +1,6 @@
 # Le camp (camp life and chill)
 
-Status: in the app (T113, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-11 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
+Status: in the app (T113, shown on the calendar since T118) · Written 2026-12-10 · Updated 2026-12-12 · Part of the [scene book](../../../../../specs/006-living-scenes/scenes.md),
 which holds the rules shared by every scene.
 
 ## The idea
@@ -132,6 +132,31 @@ Three. Frozen when nobody comes.
 - A stick to poke the fire; a burst of white sparks.
 - Marks over the heads: "z", "!", "?", a heart. Always below the festival bars.
 
+## Outfit items
+
+Each friend wears the item it chose (007); the engine hangs it on the body and fits it under the
+bars. What this scene adds for the items held in the hands (totem, poi, chai cup, didgeridoo):
+
+- When an act needs both hands, the item is set aside: the totem and the didgeridoo slung on the
+  back, the poi and the cup clipped at the hip. In the drum circle and while laughing seated at the
+  fire, the totem stands planted beside its friend instead. It comes back to the hand after the act.
+- **Two-hand acts** (code list `TWO_HAND_ACTS` in `pose.ts`): `drum`, `drumWatch`, `drumIdle`, `drumAll`, `hug`, `hugged`, `topple`, `selfHug`, `laughClap`, `laughSit`, `pet`, `flung`.
+- In plain words: the drum slams, the friend's turn to come and the circle drumming together; every
+  hug (in the duo, the click hug, the lost friend's group hug and its topple); the self hug;
+  laughing and clapping at the poker or after the topple; petting the cat; being kicked off the
+  hammock.
+- The camp's own props (teapot, cups, stick) already take a hand by themselves: a one-hand item
+  moves to the other hand, a two-hand item to the back.
+- Lying in the hammock: long items go on the back (the engine's posture rule), a cup stays in hand.
+- The didgeridoo is played in the drum circle: when the beat comes round its friend stays seated
+  and blows into it, the end resting on the ground in front, instead of slapping the drum.
+- The chai cup is sipped in the chat of the big group and while relaxing at the fire after the
+  cheers.
+- A friend with its own chai cup holds it instead of the camp's cup, in the same hand: it receives
+  the pour in it, clinks it, hugs with it and raises it at the cheers.
+- Near a side of the stage the totem is held in the hand on the stage side: raised and tilted under
+  the bars it would otherwise leave the stage.
+
 ## Staging notes
 
 - The tents are empty: nobody answers from inside.
@@ -169,7 +194,9 @@ Three. Frozen when nobody comes.
 - `reactions.ts`: the walk of a people change (a chained change too) and the click reactions.
 - `pose.ts`: how a character takes each pose layer.
 - `decor.ts`: the still decor (`backdrop`) and the three moving parts (`accents`).
-- Test: `tests/unit/scenes/camp.test.ts`.
+- Tests: `tests/unit/scenes/camp.test.ts`, and `tests/unit/scenes/camp-outfits.test.ts` for the
+  outfit items (hand rule, moments, chai swap, tallest items under the bars and on the stage, the
+  two-hand act list above).
 
 **Prototype files:** `spike/scenarios/camp.ts` in the spike worktree (branch
 `spike/scene-scenarios`). There is no helper folder.
@@ -254,3 +281,7 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   (T118).
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: outfit items (007 T150): hand items set aside in the two-hand acts (the totem planted
+  in the drum circle), the didgeridoo played in the drum circle, the chai sipped in the chat and at
+  the fire, a friend's own chai cup instead of the camp's, the totem in the stage-side hand near a
+  side of the stage. "Outfit items" paragraph added.
