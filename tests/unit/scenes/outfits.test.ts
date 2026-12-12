@@ -10,10 +10,10 @@ import type { Character } from '@/features/scenes/engine/scenario'
 // 007 T143: the 17 items hang on body anchors (research R9-R11), so every pose moves them for free.
 // The engine pass that hides, swaps and animates them (`dress`) is T144.
 
-const member = (personId: string, colour = '#2563EB'): CastMember => ({ personId, colour, name: personId })
+const member = (personId: string, colour = '#2563EB'): CastMember => ({ personId, colour, name: personId, look: `${colour}|none` })
 
 function dressed(key: ItemKey | 'none', glow = false): { c: Character; worn: WornItem | null } {
-  const c = createCharacter(member(`wearer-${key}`), 0, { accessory: 'none' })
+  const c = createCharacter(member(`wearer-${key}`), 0)
   const grips = { L: c.armL.getObjectByName('grip-L')!, R: c.armR.getObjectByName('grip-R')! }
   return { c, worn: wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, key, glow) }
 }
@@ -187,7 +187,7 @@ describe('outfit items (FR-003, FR-009)', () => {
   // When worn
   // Then nothing is added to the character
   test('no item, nothing added', () => {
-    const plain = meshesOf(createCharacter(member('wearer-none'), 0, { accessory: 'none' }).root).length
+    const plain = meshesOf(createCharacter(member('wearer-none'), 0).root).length
     const { c, worn } = dressed('none')
     expect(worn).toBeNull()
     expect(meshesOf(c.root).length).toBe(plain)
@@ -223,12 +223,11 @@ describe('shirt (FR-002, research R11)', () => {
 
   // Given a forced outfit
   // When the character is made
-  // Then no seeded accessory is added on top of it (an outfit replaces the 006 accessory)
-  test('a forced outfit wears no seeded accessory', () => {
+  // Then it is the plain character plus its item: nothing seeded on top of it (FR-012)
+  test('a forced outfit adds only its item', () => {
     for (let i = 0; i < 12; i++) {
       const c = createCharacter(member(`p-${i}`), 0, { outfit: { shirt: '#2563EB', item: 'none' } })
-      const bare = createCharacter(member(`p-${i}`), 0, { accessory: 'none' })
-      expect(meshesOf(c.root).length).toBe(meshesOf(bare.root).length)
+      expect(meshesOf(c.root).length).toBe(meshesOf(createCharacter(member(`p-${i}`), 0).root).length)
     }
   })
 })

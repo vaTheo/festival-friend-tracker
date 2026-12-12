@@ -41,7 +41,7 @@ function programsOf(view: LivingStage): Set<string> {
 }
 
 const cast = (n: number): CastMember[] =>
-  Array.from({ length: n }, (_, i) => ({ personId: `p-${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: '' }))
+  Array.from({ length: n }, (_, i) => ({ personId: `p-${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: '', look: `${PERSON_COLORS[i % PERSON_COLORS.length]}|none` }))
 
 const WIDTHS = [60, 120, 250, 420, 700, 1200]
 

@@ -7,8 +7,6 @@ import * as THREE from 'three'
 import { CORAL, SUN, WHITE } from '@/domain/golden-hour'
 import type { Spot, TimedClick } from '@/domain/motion'
 import type { PeopleChange } from '@/domain/scene-people'
-import { pick } from '@/domain/seed'
-import type { Accessory } from '@/features/scenes/engine/characters'
 import { goodbye } from '@/features/scenes/engine/kit'
 import { mark } from '@/features/scenes/engine/marks'
 import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
@@ -18,9 +16,6 @@ import { accents, backdrop } from './decor'
 import { applyGear, drawFlyers, makeProps, type Props } from './gear'
 import { ambianceSpots } from './layout'
 import { easeWarp, poseReaction, resolve, type Cast, type Posed } from './reactions'
-
-/** No top hats here: stacked in a pyramid they hid the faces. Drawn per person id, never per place. */
-const ACCESSORIES: readonly Accessory[] = ['none', 'bandana', 'crown', 'none', 'bandana']
 
 interface Leaver {
   c: Character
@@ -43,10 +38,6 @@ interface JamState {
 
 const head = new THREE.Vector3()
 
-function accessoryOf(ctx: ScenarioContext, personId: string): Accessory {
-  return pick(ctx.rng(`accessory:${personId}`), ACCESSORIES)
-}
-
 function build(ctx: ScenarioContext): Stage {
   const { bounds, change } = ctx
   const ids = ctx.cast.map((m) => m.personId)
@@ -54,11 +45,11 @@ function build(ctx: ScenarioContext): Stage {
   // The old group at the change (the last leaver too): where each leaver waves from.
   const old = M ? M.oldFrame : change && change.previous.length > 0 ? frameAt(motionOf(change.previous, change.chained, bounds), change.at, 0) : null
   const leavers = ctx.leavers.map((person): Leaver => {
-    const c = ctx.makeCharacter(person, { leaver: true, accessory: accessoryOf(ctx, person.personId) })
+    const c = ctx.makeCharacter(person, { leaver: true })
     const a = old?.actors[change?.previous.indexOf(person.personId) ?? -1]
     return { c, from: a ? { x: a.x, z: a.z } : { x: 0, z: 0.3 }, lift: liftOf(c, a) }
   })
-  const characters = ctx.cast.map((person) => ctx.makeCharacter(person, { accessory: accessoryOf(ctx, person.personId) }))
+  const characters = ctx.cast.map((person) => ctx.makeCharacter(person))
   const marks = { '!': mark('!', SUN), '?': mark('?', WHITE), heart: mark('heart', CORAL) }
   for (const m of Object.values(marks)) {
     m.scale.setScalar(0.3)

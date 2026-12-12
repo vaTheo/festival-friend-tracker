@@ -16,7 +16,7 @@ import { overBars } from './outfit-checks'
 // where the worn item is this frame (hand, other hand, socket), keeps the flamingo ring level, fits
 // items under the bar band and moves the moving pieces from scene time only.
 
-const member = (personId: string): CastMember => ({ personId, colour: '#2563EB', name: personId })
+const member = (personId: string): CastMember => ({ personId, colour: '#2563EB', name: personId, look: '#2563EB|none' })
 
 const WIDE: StageSize = { width: 1190, height: 150, freeHeight: 95 }
 

@@ -97,6 +97,32 @@ test.describe('cast at rest (reduced motion)', () => {
       [2, false, 0, 0],
     ])
   })
+
+  // Given Théo topless with an elf hat, Léa who never chose an outfit, Sam in red with a totem (007)
+  // When the scenes of their three-row festival are ready, then its card is open
+  // Then the cast segment and the card stage list each drawn character's look key in cast order;
+  // Léa is plain: her own colour, no item (FR-012); decor-only segments carry no outfits
+  test('data-outfits: the look key of each drawn character', async ({ page }) => {
+    const data: AppData = {
+      ...castData([longFestival], [3]),
+      version: 4,
+      people: [
+        { ...people.theo, outfit: { shirt: 'bare', item: 'elf-hat' } },
+        people.lea,
+        { ...people.sam, outfit: { shirt: '#DC2626', item: 'totem' } },
+        ...crowd.slice(3),
+      ],
+    }
+    const expected = 'p-theo=bare|elf-hat p-lea=#16A34A|none p-sam=#DC2626|totem'
+    await seed(page, { webgl: true, data })
+    await page.goto('/')
+    await expect.poll(async () => stagesOf(await sceneStages(page), longFestival.id).length).toBe(3)
+    await scenesReady(page)
+    const stages = await sceneStages(page)
+    expect(stagesOf(stages, longFestival.id).map((s) => s.outfits)).toEqual([null, expected, null])
+    await openCard(page, longFestival.name)
+    await expect(dialog(page).getByTestId('card-stage')).toHaveAttribute('data-outfits', expected)
+  })
 })
 
 // Motion allowed on the paused clock: frames and scene time advance only with `runFor` / `fastForward`.

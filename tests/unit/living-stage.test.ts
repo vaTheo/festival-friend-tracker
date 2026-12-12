@@ -17,9 +17,9 @@ import { MAX_ACCENTS, STILL_TIME } from '@/features/scenes/engine/scenario'
 // (opt `freedecor`). Checked on the scene graph in jsdom, no renderer.
 
 const SIZE = { width: 400, height: 130, freeHeight: 70 }
-const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna' }
-const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben' }
-const CHLOE: CastMember = { personId: 'p-chloe', colour: '#DC2626', name: 'Chloé' }
+const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' }
+const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben', look: '#2563EB|none' }
+const CHLOE: CastMember = { personId: 'p-chloe', colour: '#DC2626', name: 'Chloé', look: '#DC2626|none' }
 
 interface Log {
   backdrops: DecorContext[]
@@ -271,6 +271,17 @@ describe('cast changes (keepdecor)', () => {
     living.setCast([{ ...ANNA, colour: '#16A34A' }, BEN], 3)
     expect(log.builds).toHaveLength(2)
     expect(log.builds[1].change).toBeNull()
+  })
+
+  // Given a drawn cast, then a saved outfit for Anna: same people, same colours, a new look (007 T145)
+  // When the stage gets the new cast
+  // Then the cast is rebuilt without a walk-in, and Anna's character wears the new item (FR-008)
+  test('a new look alone rebuilds the cast, without a walk-in', () => {
+    const { living, log } = stage([ANNA, BEN])
+    living.setCast([{ ...ANNA, look: '#DC2626|elf-hat' }, BEN], 3)
+    expect(log.builds).toHaveLength(2)
+    expect(log.builds[1].change).toBeNull()
+    expect(living.characters.map((c) => c.wear?.key ?? 'none')).toEqual(['elf-hat', 'none'])
   })
 
   test('a leaver is built from the previous cast, kept out of the characters, dropped after the farewell', () => {

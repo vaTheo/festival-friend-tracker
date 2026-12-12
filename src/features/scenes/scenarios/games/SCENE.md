@@ -146,7 +146,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
   scissors, white with a dark outline. Hands are too small to read.
 - White "!" and "?" marks, a coral heart with a dark outline (without it, it vanished on the
   pink sky).
-- Hats: none, a bandana or a crown. No top hats: in a crowd they hide the heads behind.
+- Hats: only the outfit a person chose (007); a person who never chose wears none.
 
 ## Staging notes
 
@@ -175,7 +175,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
 ## As built
 
 **App files** (T114), in this folder:
-- `index.ts`: the scenario (`games`) and its stage: one character per person (no top hats), leavers
+- `index.ts`: the scenario (`games`) and its stage: one character per person, in its outfit, leavers
   waving off with the kit's `goodbye` along the front strip, the frame posed on the characters.
 - `layout.ts`: the play area, the lake, the mushrooms, the counting tree and the kite read from the
   stage bounds; which game a group plays (`gameOf`); small shared helpers.
@@ -299,3 +299,4 @@ outline).
   and goodbyes at every width, bounds on every frame of a reaction, nobody, and fifteen people.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: seeded hats removed (007 T145, FR-012): the "No top hats" rule went with the bandana and crown drawn from the person id; people wear the outfit they chose, the engine fits tall hats under the bars (research R15).

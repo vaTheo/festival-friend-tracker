@@ -38,8 +38,8 @@ vi.mock('@/features/scenes/engine/living-stage', async (importOriginal) => {
   return { ...actual, createLivingStage: vi.fn(actual.createLivingStage) }
 })
 
-const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna' }
-const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben' }
+const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' }
+const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben', look: '#2563EB|none' }
 const LEFT = 100
 const TOP = 200
 const FREE = 90

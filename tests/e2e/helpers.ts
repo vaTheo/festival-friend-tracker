@@ -125,6 +125,8 @@ export interface SceneStageMarker {
   fading: string | null
   characters: number
   attendeeCharacters: number
+  /** `data-outfits` (007): `<personId>=<look key>` per drawn character, on the cast segment only. */
+  outfits: string | null
   /** The stage animates now: friends on it, a farewell, or easing (006 R8). */
   active: boolean
   /** Viewport coordinates, like `locator.boundingBox()`. */
@@ -150,6 +152,7 @@ export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
           fading: d.fading ?? null,
           characters: Number(d.characters),
           attendeeCharacters: Number(d.attendeeCharacters),
+          outfits: d.outfits ?? null,
           active: d.stageActive === 'true',
           box: { x: r.x, y: r.y, width: r.width, height: r.height },
         }

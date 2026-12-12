@@ -10,15 +10,13 @@ import {
   MAGENTA,
   MANGO,
   MUTED,
-  SAND,
   SCENE_HAIR,
-  SCENE_OUTFITS,
   SCENE_PANTS,
   SCENE_SKIN,
-  SUN,
   SUN_GLOW,
   WHITE,
 } from '@/domain/golden-hour'
+import { outfitOfLook } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { fnv1a, mulberry32, pick } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
@@ -26,13 +24,9 @@ import { momentHand, poseMoment } from './dress'
 import { wear } from './outfits'
 import type { Character, CharacterOptions, DressState, Side } from './scenario'
 
-/** Head or body extra. */
-export type Accessory = 'none' | 'crown' | 'bandana' | 'hat' | 'fringe'
-
-/** What a chibi wears: the shirt colour (null: topless, research R11) and its accessory. */
+/** What a chibi wears: the shirt colour (null: topless, research R11); its item is added by `wear`. */
 interface ChibiLooks {
   shirt: string | null
-  accessory: Accessory
 }
 
 // World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; 003 T050 raised 1.35 → 1.55
@@ -186,7 +180,6 @@ export const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
   circle: new THREE.CircleGeometry(1, 20),
   torus: new THREE.TorusGeometry(1, 0.16, 8, 24),
-  bandana: new THREE.TorusGeometry(0.2, 0.035, 6, 18),
   cone: new THREE.ConeGeometry(1, 1, 12),
   dome: new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
 }
@@ -214,7 +207,6 @@ const shadowMat = new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, 
 const inkMat = new THREE.MeshBasicMaterial({ color: INK })
 // The mock-up's pink cheeks (no palette constant): coral at a lower opacity reads the same over skin.
 const blushMat = new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.6 })
-const CROWN_FLOWERS = [SUN, CORAL, MAGENTA, WHITE, SUN_GLOW] as const
 
 export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const result = new THREE.Mesh(geometry, material)
@@ -247,39 +239,6 @@ export interface Chibi {
   shadow: THREE.Mesh
 }
 
-function addAccessory(head: THREE.Group, body: THREE.Group, accessory: Accessory, rng: Rng) {
-  if (accessory === 'crown') {
-    const ring = mesh(G.bandana, toon(SCENE_OUTFITS[3]), 0, 0.13, 0)
-    ring.rotation.x = Math.PI / 2 - 0.25
-    ring.scale.setScalar(0.82)
-    head.add(ring)
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2
-      head.add(mesh(G.ball, toon(pick(rng, CROWN_FLOWERS)), Math.cos(a) * 0.165, 0.14, Math.sin(a) * 0.165 - 0.02))
-    }
-  } else if (accessory === 'bandana') {
-    const band = mesh(G.bandana, toon(pick(rng, SCENE_OUTFITS)), 0, 0.07, 0)
-    band.rotation.x = Math.PI / 2 - 0.2
-    head.add(band)
-  } else if (accessory === 'hat') {
-    const brim = mesh(G.cyl, toon(INK), 0, 0.17, 0)
-    brim.scale.set(0.26, 0.02, 0.26)
-    const crown = mesh(G.cyl, toon(INK), 0, 0.3, 0)
-    crown.scale.set(0.15, 0.26, 0.15)
-    const band = mesh(G.cyl, toon(CORAL), 0, 0.22, 0)
-    band.scale.set(0.155, 0.05, 0.155)
-    head.add(brim, crown, band)
-  } else if (accessory === 'fringe') {
-    const color = pick(rng, SCENE_OUTFITS)
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11 - 0.5) * Math.PI * 1.1
-      const strand = mesh(G.cyl, toon(i % 2 ? color : SAND), Math.sin(a) * 0.125, 0, Math.cos(a) * 0.11)
-      strand.scale.set(0.012, 0.1, 0.012)
-      body.add(strand)
-    }
-  }
-}
-
 /** Sleeve in the shirt colour and a skin hand, pivoting at the shoulder. */
 function arm(body: THREE.Group, side: number, shirt: string, skin: string): THREE.Group {
   const pivot = new THREE.Group()
@@ -300,7 +259,7 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 
 /**
  * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
- * hair, pants and accessory colours come from `rng`, the scene's seeded stream, in a fixed draw order.
+ * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order.
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const skin = pick(rng, SCENE_SKIN)
@@ -324,7 +283,6 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
   head.add(new THREE.Mesh(FACE_INK, inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
-  addAccessory(head, body, looks.accessory, rng)
 
   const armL = arm(body, -1, shirt, skin)
   const armR = arm(body, 1, shirt, skin)
@@ -347,8 +305,6 @@ export function sceneLights(): THREE.Object3D[] {
 
 const ARM_REST = 0.15
 const HEAD_TURN = 1.1
-// Two in five go bare-headed, as in the spike.
-const ACCESSORIES: readonly Accessory[] = ['none', 'none', 'bandana', 'crown', 'hat']
 
 function armOf(c: Chibi, side: Side): THREE.Group {
   return side === 'L' ? c.armL : c.armR
@@ -366,14 +322,13 @@ function wrapAngle(a: number): number {
 /**
  * A scene character for `person` (006, spike shared/character.ts): world-unit root, named parts,
  * absolute pose helpers. Looks are seeded by person id only, so a friend looks the same in every
- * scene and two friends in one shirt colour still differ (R4); the shirt is the person's colour.
+ * scene and two friends in one shirt colour still differ (R4); shirt and item come from the outfit.
  * `glow`: the stage is in the "after" ambiance, glowing items are drawn unlit (007 FR-010).
  */
 export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}, glow = false): Character {
-  const { outfit } = options
-  // A chosen outfit replaces the seeded accessory (FR-012; the accessories themselves go in T145).
-  const accessory = outfit ? 'none' : (options.accessory ?? pick(mulberry32(fnv1a(`person:${person.personId}:accessory`)), ACCESSORIES))
-  const c = chibi({ shirt: outfit ? outfit.shirt : person.colour, accessory }, mulberry32(fnv1a(`person:${person.personId}:looks`)))
+  // No outfit = plain (007 FR-012): the look key alone dresses a character, nothing is seeded.
+  const outfit = options.outfit ?? outfitOfLook(person.look, person.colour)
+  const c = chibi({ shirt: outfit.shirt }, mulberry32(fnv1a(`person:${person.personId}:looks`)))
   const S = CHARACTER_SCALE
   c.root.scale.setScalar(S)
   // Yaw outermost, so lieDown/lean pitch happens in the character's own frame whatever it faces.
@@ -386,7 +341,7 @@ export function createCharacter(person: CastMember, index: number, options: Char
   grips.R.position.set(0, -0.2, 0)
   c.armL.add(grips.L)
   c.armR.add(grips.R)
-  const worn = outfit ? wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, outfit.item, glow) : null
+  const worn = wear({ head: c.head, body: c.body, armL: c.armL, armR: c.armR, grips }, outfit.item, glow)
   const dressing: DressState = { L: false, R: false, plant: false, moment: null, momentHand: null }
 
   const self: Character = {

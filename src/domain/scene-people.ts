@@ -2,12 +2,23 @@
  * Cast of a stage and its changes (data-model.md "Cast", "Cast change", research R4): pure, keyed by
  * person id because person colours repeat (12-colour palette, no cap on attendees, FR-004).
  */
-import type { AppData } from '@/domain/types'
+import { lookKey, resolveOutfit } from '@/domain/outfit'
+import type { AppData, Person } from '@/domain/types'
 
 export interface CastMember {
   personId: string
+  /** `Person.color`: dots, bars and name bubbles, whatever the shirt (007 FR-013). */
   colour: string
   name: string
+  /** Look key of the resolved outfit (007 data-model "Look key"): a new one rebuilds the character. */
+  look: string
+}
+
+/** The `data-outfits` stage marker (contracts/ui.md "Calendar and card stages"): `<id>=<look>` in cast order. */
+export const outfitsMarker = (cast: readonly CastMember[]): string => cast.map((m) => `${m.personId}=${m.look}`).join(' ')
+
+export function castMember(person: Pick<Person, 'id' | 'color' | 'name' | 'outfit'>): CastMember {
+  return { personId: person.id, colour: person.color, name: person.name, look: lookKey(resolveOutfit(person)) }
 }
 
 /** Scene seconds a leaver stays drawn after the change: it waves and walks off inside it. */
@@ -41,7 +52,7 @@ export function castOf(data: Pick<AppData, 'people' | 'attendance'>, festivalId:
   const byId = new Map(data.people.map((p) => [p.id, p]))
   return data.attendance.flatMap((a) => {
     const person = a.festivalId === festivalId ? byId.get(a.personId) : undefined
-    return person ? [{ personId: person.id, colour: person.color, name: person.name }] : []
+    return person ? [castMember(person)] : []
   })
 }
 

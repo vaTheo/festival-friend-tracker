@@ -21,9 +21,9 @@ import { createCharacter, toon, toonVertexColors } from '@/features/scenes/engin
 // character parts. No WebGL: the batch buffers are read back and compared with their sources.
 
 const PEOPLE: CastMember[] = [
-  { personId: 'p-anna', colour: '#DC2626', name: 'Anna' },
-  { personId: 'p-ben', colour: '#2563EB', name: 'Ben' },
-  { personId: 'p-chloe', colour: '#16A34A', name: 'Chloé' },
+  { personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' },
+  { personId: 'p-ben', colour: '#2563EB', name: 'Ben', look: '#2563EB|none' },
+  { personId: 'p-chloe', colour: '#16A34A', name: 'Chloé', look: '#16A34A|none' },
 ]
 
 interface Fixture {

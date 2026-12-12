@@ -12,7 +12,7 @@ import type { SceneKey } from '@/domain/scene-pick'
 import type { Rng } from '@/domain/seed'
 import type { WidthClass } from '@/domain/stage-layout'
 import type { BackgroundKind } from './background'
-import type { Accessory, G, mesh, stretch, toon } from './characters'
+import type { G, mesh, stretch, toon } from './characters'
 import type { WornItem } from './outfits'
 import type { flat } from './props'
 
@@ -162,9 +162,7 @@ export interface Character {
 }
 
 export interface CharacterOptions {
-  /** Force an accessory; default drawn from the person's seed. */
-  accessory?: Accessory
-  /** The person's resolved outfit (shirt, item); given, it replaces the seeded accessory. */
+  /** Overrides the outfit read from the cast member's look key (harnesses, item sweeps). */
   outfit?: ResolvedOutfit
   /** A person who just left: drawn and posed, never picked, kept out of `Stage.characters`. */
   leaver?: boolean

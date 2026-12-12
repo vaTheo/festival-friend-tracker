@@ -14,8 +14,8 @@ import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
 // character is never hit. Boxes come from the last pose, projected through the stage bounds.
 
 const SIZE = { width: 600, height: 150, freeHeight: 100 }
-const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna' }
-const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben' }
+const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' }
+const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben', look: '#2563EB|none' }
 
 function boundsOf() {
   const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)

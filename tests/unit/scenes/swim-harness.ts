@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -28,7 +28,7 @@ export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
 export const LOOP = 25
 
 export function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 export interface Direct {
@@ -73,9 +73,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      // Plain characters (FR-012): the seeded 006 top hat rises into the bar band the box check now
-      // sees (research R15); T145 removes the seeded accessories and this override with them.
-      const c = createCharacter(person, index, { accessory: 'none', ...options })
+      const c = createCharacter(person, index, options)
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)

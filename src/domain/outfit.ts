@@ -92,3 +92,12 @@ export function resolveOutfit(person: { color: string; outfit?: Outfit }): Resol
 
 /** Compared by `sameCast` and the card stage to redraw a character only when its look changed. */
 export const lookKey = (resolved: ResolvedOutfit): string => `${resolved.shirt ?? 'bare'}|${resolved.item}`
+
+/** The resolved outfit of a look key (the cast carries the key only); anything unknown reads as plain. */
+export function outfitOfLook(look: string, colour: string): ResolvedOutfit {
+  const [shirt = '', stored = ''] = look.split('|')
+  return {
+    shirt: shirt === 'bare' ? null : (paletteHex(shirt) ?? colour),
+    item: isItemKey(stored) ? stored : 'none',
+  }
+}

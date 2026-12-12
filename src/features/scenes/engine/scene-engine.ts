@@ -7,7 +7,7 @@
 // living stage (006 R3): a new cast is played as a walk-in or a farewell, never a rebuild.
 import type { Ambiance } from '@/domain/ambiance'
 import { PERSON_COLORS } from '@/domain/palette'
-import type { CastMember } from '@/domain/scene-people'
+import { castMember, type CastMember } from '@/domain/scene-people'
 import type { SceneKey } from '@/domain/scene-pick'
 import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from '@/features/scenes/governor'
 import { camp } from '@/features/scenes/scenarios/camp'
@@ -150,11 +150,7 @@ function guarded(run: () => void) {
 }
 
 // Wide and narrow, with friends: the cast batch, the decor and the accents of both layouts.
-const SAMPLE_CAST: CastMember[] = PERSON_COLORS.slice(0, 5).map((colour, i) => ({
-  personId: `prewarm-${i}`,
-  colour,
-  name: '',
-}))
+const SAMPLE_CAST: CastMember[] = PERSON_COLORS.slice(0, 5).map((color, i) => castMember({ id: `prewarm-${i}`, color, name: '' }))
 const SAMPLE_SIZES = [
   { width: 1200, height: 180, freeHeight: 120 },
   { width: 180, height: 130, freeHeight: 70 },

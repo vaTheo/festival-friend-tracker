@@ -92,7 +92,7 @@ The act loops. Times below are from the start of the act.
 - **Someone leaves, from anywhere in the group.** It waves goodbye from where it stood for a moment, then walks off the nearest side, still waving. If it was up in the pyramid or lying in a lift, it first comes down. The others wave back while it waves, then close the gap by walking to their new places.
 - **The last one leaves.** It waves and walks off the same way; about two and a half seconds later the meadow is empty and fully still again.
 - **Walking to new places.** Those who walk right pass slightly in front, those who walk left slightly behind, so they never walk through each other. Anyone who was up in the air comes down first. Nothing pops or teleports.
-- Each person keeps its own look (bandana, crown or nothing) whoever arrives or leaves.
+- Each person keeps its own look (skin, hair and the outfit they chose; nothing if they never chose) whoever arrives or leaves.
 
 ## Before and after the festival
 
@@ -130,8 +130,8 @@ The act loops. Times below are from the start of the act.
 ## As built
 
 - **App files** (T112), in this folder:
-  - `index.ts`: the scenario (`spinJam`) and its stage: one character per person (its accessory drawn
-    from its person id), leavers waving off with the kit's `goodbye`, comic marks.
+  - `index.ts`: the scenario (`spinJam`) and its stage: one character per person, in the outfit its
+    person chose, leavers waving off with the kit's `goodbye`, comic marks.
   - `layout.ts`: landmarks read from the stage bounds; the travelling stations on seven days.
   - `act-kit.ts`: what a frame is (places, poses, props in the air, marks) and the shared moves
     (walking between phases, the cascade, laughing, the bow).
@@ -149,8 +149,8 @@ The act loops. Times below are from the start of the act.
   `spike/scenarios/spin-jam/acts.ts` (the acts), `spike/scenarios/spin-jam/decor.ts` (landmarks, decor,
   moving parts), in the spike worktree (branch `spike/scene-scenarios`).
 - **Changed in the port:**
-  - The accessory (bandana, crown or nothing) follows the person id, not the shirt colour: two
-    friends in the same colour can differ, and a friend keeps its look when someone in front leaves.
+  - The look follows the person, not the shirt colour nor the place: two friends in the same colour
+    can differ, and a friend keeps its look when someone in front leaves.
   - The layout follows the stage's width class, not a number of days. A "medium" stage too small for
     the full meadow (the phone card, a short three-day row) gets the one-day meadow.
   - Every foot is kept on the stage: on the smallest phone day (about 90 px) the acts squeeze
@@ -177,7 +177,7 @@ The act loops. Times below are from the start of the act.
   - The turning windmill sails: the dog is livelier, and only three parts may move.
   - The pyramid on all fours: it read as a heap of heads. It is a standing shoulder stand now.
   - Magenta poi and balls: they vanished against the pink sky.
-  - Accessories given by place in the group: they changed when someone in front left. They now follow the person.
+  - Accessories given by place in the group: they changed when someone in front left. They followed the person, then went with every seeded accessory (007): people wear the outfit they chose.
   - The plain "fumble" for people holding nothing: there was nothing to drop. They do a cartwheel now.
 - **Best moments to look at** (three days, 150 px row; time in seconds; the same in the app, three days being a medium stage; on seven days, three to five start 1 s later and six and more 0.5 s later, for the longer walk between stations):
   - Nobody: any time.
@@ -218,3 +218,4 @@ The act loops. Times below are from the start of the act.
 - 2026-12-11: review fixes (T112). The clicks and the people changes are now checked frame by frame on every stage size, and fifteen friends too. Fixed what that found: past twelve, a spotter dashed across the stage to its place in the bow line (the line now follows the ground order); an early collapse popped the spotters (they glide now); the cartwheel left the 90 px stage; the front walking lane went past the front edge, and a tiny step jumped.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
+- 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).

@@ -12,7 +12,7 @@ import { mark, markMaterial } from '@/features/scenes/engine/marks'
 // 006 T103: the spike's three.js kit (walk between spots, a leaver's goodbye, hand props, comic
 // marks, swarms), ported with the cast keyed by person id and the app's FAREWELL_S.
 
-const member = (personId: string) => ({ personId, colour: '#2563EB', name: personId })
+const member = (personId: string) => ({ personId, colour: '#2563EB', name: personId, look: '#2563EB|none' })
 
 function boundsFor(size: StageSize) {
   const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)

@@ -4,7 +4,7 @@ import type { Ambiance } from '@/domain/ambiance'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import type { SceneKey } from '@/domain/scene-pick'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { ambianceStage, BEFORE_LOOP, pileSlots, SETTLED, tentSpots, TOPPLE_S, YAWN_S } from '@/features/scenes/engine/ambiances'
@@ -42,7 +42,7 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
 }
 
 function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 interface Direct {

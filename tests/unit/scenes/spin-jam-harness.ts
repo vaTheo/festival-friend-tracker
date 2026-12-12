@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -30,7 +30,7 @@ export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
 export const LOOP = 32
 
 export function castOf(n: number, colourShift = 0): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[(i + colourShift) % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[(i + colourShift) % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 export interface Direct {

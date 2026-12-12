@@ -5,11 +5,12 @@ import type { CastMember } from '@/domain/scene-people'
 import { CHARACTER_SCALE, createCharacter } from '@/features/scenes/engine/characters'
 
 // 006 T103: the spike's character wrapper merged into engine/characters.ts. Looks (skin, hair,
-// pants, accessory) are seeded by person id, so two friends in the same shirt colour still differ
-// and a friend looks the same in every scene (spec edge case, research R4).
+// pants) are seeded by person id, so two friends in the same shirt colour still differ and a friend
+// looks the same in every scene (spec edge case, research R4). 007 T145: the seeded accessories are
+// gone; a character wears the outfit of its cast look key, nothing else (FR-012).
 
 const RED = '#DC2626'
-const member = (personId: string, colour = RED): CastMember => ({ personId, colour, name: personId })
+const member = (personId: string, colour = RED, look = `${colour}|none`): CastMember => ({ personId, colour, name: personId, look })
 
 /** Colours of every toon material under the root, in graph order: the character's whole look. */
 function looksOf(root: THREE.Object3D): string {
@@ -57,14 +58,37 @@ describe('createCharacter', () => {
     }
   })
 
-  // Given a forced accessory and a leaver
+  // Given a leaver
   // When made
-  // Then the accessory is the forced one and the leaver is marked so it is never picked
-  test('options: accessory and leaver', () => {
-    const hat = createCharacter(member('p2'), 0, { accessory: 'hat' })
-    expect(hat.head.children.length).toBe(createCharacter(member('p2'), 0, { accessory: 'none' }).head.children.length + 3)
+  // Then it is marked so it is never picked
+  test('options: leaver', () => {
     expect(createCharacter(member('p2'), 0, { leaver: true }).root.userData.leaver).toBe(true)
-    expect(hat.root.userData.leaver).toBeUndefined()
+    expect(createCharacter(member('p2'), 0).root.userData.leaver).toBeUndefined()
+  })
+
+  // Given 60 people who never saved an outfit (FR-012, SC-007)
+  // When their characters are made
+  // Then each is plain: head, hair and face on the head, torso, head and arms on the body, nothing
+  // else (no crown, bandana, top hat or fringe), no item, the shirt in the person's colour
+  test('no outfit: plain character, no seeded accessory', () => {
+    for (let i = 0; i < 60; i++) {
+      const c = createCharacter(member(`friend-${i}`), i)
+      expect(c.head.children).toHaveLength(4)
+      expect(c.body.children).toHaveLength(4)
+      expect(c.wear).toBeNull()
+    }
+  })
+
+  // Given a cast member whose look key is topless with an elf hat
+  // When the character is made
+  // Then it wears that item and a skin-tone torso; Character.colour stays the person's (FR-013)
+  test('the cast look key dresses the character', () => {
+    const c = createCharacter(member('p4', RED, 'bare|elf-hat'), 0)
+    expect(c.wear?.key).toBe('elf-hat')
+    expect(c.colour).toBe(RED)
+    const [skin] = looksOf(c.head).split(',')
+    const torso = c.body.children.find((child) => child instanceof THREE.Mesh)
+    expect(torso instanceof THREE.Mesh && torso.material instanceof THREE.MeshToonMaterial && torso.material.color.getHexString()).toBe(skin)
   })
 })
 

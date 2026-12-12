@@ -56,7 +56,7 @@ const stage = (festivalId: string): SceneStage => ({
   box: { left: 0, top: 0, right: 600, bottom: 160, festivalId, segment: -1, days: 7, firstDate: '2027-06-14' },
   freeHeight: 104,
   scene: 'dance-circle',
-  cast: [{ personId: 'p-anna', colour: '#DC2626', name: 'Anna' }],
+  cast: [{ personId: 'p-anna', colour: '#DC2626', name: 'Anna', look: '#DC2626|none' }],
   castHere: true,
   ambiance: 'before',
 })

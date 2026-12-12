@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { FAREWELL_S, castOf, changeProgress, farewellRunning, peopleChange, peopleDiff, sinceChange } from '@/domain/scene-people'
+import { FAREWELL_S, castMember, castOf, changeProgress, farewellRunning, peopleChange, peopleDiff, sinceChange } from '@/domain/scene-people'
 import type { AppData } from '@/domain/types'
 
 const stamp = '2026-01-01T00:00:00.000Z'
@@ -20,6 +20,24 @@ describe('castOf', () => {
     expect(castOf(data, 'f').map((m) => [m.personId, m.colour, m.name])).toEqual([
       ['c', '#2563EB', 'C'], ['b', '#EA580C', 'B'], ['a', '#EA580C', 'A'],
     ])
+  })
+
+  // Given a person without outfit, one in "Ma couleur" with an elf hat and one topless (007 T145)
+  // When the cast is built
+  // Then each member carries its look key: the plain one wears its own colour and no item (FR-012)
+  test('carries the look key of the resolved outfit', () => {
+    const data = {
+      version: 4,
+      festivals: [],
+      people: [
+        person('a', '#EA580C'),
+        { ...person('b', '#2563EB'), outfit: { shirt: 'own', item: 'elf-hat' } },
+        { ...person('c', '#16A34A'), outfit: { shirt: 'bare', item: 'future-item' } },
+      ],
+      attendance: [row('f', 'a'), row('f', 'b'), row('f', 'c')],
+    } as AppData
+    expect(castOf(data, 'f').map((m) => m.look)).toEqual(['#EA580C|none', '#2563EB|elf-hat', 'bare|none'])
+    expect(castMember(data.people[1])).toEqual({ personId: 'b', colour: '#2563EB', name: 'B', look: '#2563EB|elf-hat' })
   })
 })
 

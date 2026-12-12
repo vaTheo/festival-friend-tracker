@@ -7,6 +7,7 @@ import {
   SHIRT_CHOICES,
   choiceName,
   lookKey,
+  outfitOfLook,
   resolveOutfit,
   stepChoice,
 } from '@/domain/outfit'
@@ -92,5 +93,14 @@ describe('resolveOutfit and lookKey', () => {
     const a = lookKey(resolveOutfit(person({ shirt: 'own', item: 'none' })))
     const b = lookKey(resolveOutfit(person({ shirt: '#16A34A', item: 'future' })))
     expect(a).toBe(b)
+  })
+
+  // T145: the cast carries the look key only; the engine reads the outfit back from it.
+  it('a look key reads back as the resolved outfit; anything else as the plain character', () => {
+    for (const shirt of [...PERSON_COLORS, null]) {
+      for (const item of [...ITEM_KEYS, 'none' as const]) expect(outfitOfLook(lookKey({ shirt, item }), '#16A34A')).toEqual({ shirt, item })
+    }
+    expect(outfitOfLook('#123456|future', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none' })
+    expect(outfitOfLook('', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none' })
   })
 })

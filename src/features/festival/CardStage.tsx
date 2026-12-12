@@ -4,7 +4,7 @@
 // once the card has painted; without WebGL the gradient stays. A click or tap on one of its characters
 // plays its reaction and names it, as on the calendar (FR-019, FR-020, R10: larger card pick radius).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import type { CastMember } from '@/domain/scene-people'
+import { castMember, outfitsMarker, type CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
 import { afterPaint } from '@/features/scenes/after-paint'
@@ -63,10 +63,12 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   const [clicked, setClicked] = useState<BubbleTarget | null>(null)
   const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(clickTimer.current), [])
-  // The parent passes a new array on every render: key the cast on its people, not the array.
-  const castKey = JSON.stringify(attendees.map((p) => [p.id, p.color, p.name]))
+  // The parent passes a new array on every render: key the cast on its people (look included, so a
+  // saved outfit redraws them, 007 R18), not the array.
+  const members = attendees.map(castMember)
+  const castKey = JSON.stringify(members)
   const cast = useMemo(
-    (): CastMember[] => attendees.map((p) => ({ personId: p.id, colour: p.color, name: p.name })),
+    (): CastMember[] => members,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the people, not the array identity
     [castKey],
   )
@@ -174,6 +176,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
       data-scene={scene}
       data-ambiance={ambiance}
       data-characters={cast.length}
+      data-outfits={outfitsMarker(cast)}
       data-reaction={reaction ?? undefined}
       style={{ height: STAGE_HEIGHT }}
       className="relative overflow-hidden rounded-2xl bg-(image:--sunset-gradient)"

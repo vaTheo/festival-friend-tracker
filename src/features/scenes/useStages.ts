@@ -79,7 +79,7 @@ function derive({ festivals }: StagesInput): Derived {
 }
 
 const sameCast = (a: readonly CastMember[], b: readonly CastMember[]) =>
-  a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.name === b[i].name)
+  a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.name === b[i].name && m.look === b[i].look)
 
 /**
  * The festival's cast, the array published before when nothing in it changed: an unrelated edit

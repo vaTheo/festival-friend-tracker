@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
-import { FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -33,7 +33,7 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
 const LOOP = 80
 
 function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => ({ personId: `p${i}`, colour: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
+  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
 }
 
 interface Direct {
@@ -178,15 +178,14 @@ describe('cast', () => {
 
   // Given the same person on two stages
   // When its character is built
-  // Then it wears the same look (seeded by its id), never a top hat
-  test('looks by person id, no top hat', () => {
+  // Then it wears the same look (seeded by its id), and without an outfit no seeded accessory
+  // (007 FR-012): head, hair and face only
+  test('looks by person id, plain without an outfit', () => {
     const a = direct(castOf(12), SIZES.medium)
     const b = direct(castOf(12).reverse(), SIZES.medium)
     const looks = (c: Character) => c.head.children.map((o) => (o instanceof THREE.Mesh && o.material instanceof THREE.MeshToonMaterial ? `${o.geometry.uuid}:${o.material.color.getHexString()}:${o.scale.y.toFixed(3)}` : o.type))
     for (const c of a.characters) expect(looks(c)).toEqual(looks(b.characters.find((o) => o.id === c.id) as Character))
-    // A top hat's crown is a tall cylinder on the head.
-    const tallCylinder = (o: THREE.Object3D) => o instanceof THREE.Mesh && o.geometry === G.cyl && o.scale.y > 0.2
-    for (const c of a.characters) expect(c.head.children.some(tallCylinder)).toBe(false)
+    for (const c of a.characters) expect([c.head.children.length, c.wear]).toEqual([4, null])
   })
 })
 

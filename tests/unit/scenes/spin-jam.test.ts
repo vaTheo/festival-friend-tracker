@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import type { StageSize } from '@/features/scenes/engine/background'
-import { G } from '@/features/scenes/engine/characters'
 import { createLivingStage } from '@/features/scenes/engine/living-stage'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
@@ -11,13 +10,13 @@ import { castOf, direct, instanced, jumps, LOOP, problems, SIZES, spots } from '
 
 // 006 T112: Le spin jam ported from the spike (spike/scenarios/spin-jam.ts and its folder). The
 // spike's page checks run here on the scene graph, without a renderer: one character per person
-// (accessory by person id), inside the stage and under the bars, the same pose for the same inputs,
+// (looks by person id, plain without an outfit), inside the stage and under the bars, the same pose for the same inputs,
 // the acts' key moments, the packing beyond twelve, and a 60 Hz sampler for teleports. Clicks are in
 // spin-jam-clicks.test.ts, arrivals and goodbyes in spin-jam-changes.test.ts.
 
 const head = new THREE.Vector3()
 
-/** What a head wears: geometry and colour of every head part (the accessory is among them). */
+/** What a head wears: geometry and colour of every head part. */
 function looks(c: Character): string[] {
   return c.head.children.map((m) => (m instanceof THREE.Mesh && m.material instanceof THREE.MeshToonMaterial ? `${m.geometry.uuid}:${m.material.color.getHexString()}` : m.type))
 }
@@ -43,17 +42,16 @@ describe('cast', () => {
 
   // Given a person, then the same person after someone in front left, and with another shirt colour
   // When the scene is built
-  // Then it wears the same accessory every time (by person id, not by place or colour), never a top hat
-  test('accessory by person id', () => {
+  // Then its head looks the same every time (by person id, not by place or colour), and nobody
+  // without an outfit wears a seeded accessory (007 FR-012): head, hair and face only
+  test('looks by person id, plain without an outfit', () => {
     const three = direct(castOf(3), SIZES.medium)
     const two = direct(castOf(3).slice(1), SIZES.medium)
     const recoloured = direct(castOf(3, 5), SIZES.medium)
     expect(looks(two.characters[0])).toEqual(looks(three.characters[1]))
     expect(looks(two.characters[1])).toEqual(looks(three.characters[2]))
-    // The shirt colour changes, the head stays: only the accessory's own seeded colour, by id.
-    expect(recoloured.characters.map((c) => looks(c).length)).toEqual(three.characters.map((c) => looks(c).length))
-    const hats = direct(castOf(40), SIZES.wide).characters.filter((c) => c.head.children.some((m) => m instanceof THREE.Mesh && m.geometry === G.cyl))
-    expect(hats).toEqual([])
+    expect(recoloured.characters.map(looks)).toEqual(three.characters.map(looks))
+    for (const c of direct(castOf(40), SIZES.wide).characters) expect([c.head.children.length, c.wear]).toEqual([4, null])
   })
 
   // Given a living stage of Le spin jam with three people, then four, then two
