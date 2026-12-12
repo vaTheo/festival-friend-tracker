@@ -1,15 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festival, people, seed, stamp } from './fixtures'
-import { driveUntil, hoverStage, sceneHeads, sceneStages, scroller, type SceneStageMarker } from './helpers'
+import { driveUntil, hoverStage, rafCallsOver500ms, sceneHeads, sceneStages, sceneState, scroller, setTabHidden, type SceneStageMarker } from './helpers'
 
 // 010 T195 (US1, FR-001 to FR-005, FR-007 to FR-009): on a touch screen the topmost fully visible
 // stage runs at the smooth rate, chosen 300 ms after the last scroll, resize or card change. The
 // expected stage comes from an oracle over the marker boxes, the weekday header bottom and the
-// scroller bottom (border box), never from the app's own picker.
-
-test.use({ reducedMotion: 'no-preference' })
-test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'touch boost: the desktop checks are T198'))
+// scroller bottom (border box), never from the app's own picker. T198 adds the priorities (reduced
+// motion, hidden tab, slow frames, empty stage on top) and the desktop mouse-only checks.
 
 const fest = (id: string, startDate: string, endDate: string) => ({
   ...festival({ id, name: `Fête ${id}`, startDate, endDate }),
@@ -76,6 +74,9 @@ async function expectOracle(page: Page) {
 }
 
 test.describe('topmost whole stage runs smooth (phone)', () => {
+  test.use({ reducedMotion: 'no-preference' })
+  test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'touch boost'))
+
   // Given a phone with a coarse pointer and three whole stages in view
   // When the calendar has loaded
   // Then the touch mode is on, only the topmost stage is boosted and it runs smooth
@@ -239,4 +240,116 @@ test.describe('topmost whole stage runs smooth (phone)', () => {
     await page.mouse.move(5, 5)
     await driveUntil(page, () => marked(page, 'smooth'), ['a:0'], 5)
   })
+})
+
+/** Opens `data` on the paused clock and waits until the first stage has its marker and is ready. */
+async function openData(page: Page, data: AppData) {
+  await seed(page, { clock: 'install', webgl: true, data })
+  await page.goto('/')
+  await driveUntil(page, async () => (await sceneStages(page)).length > 0 && (await overlay(page).getAttribute('data-scenes-ready')) === 'true', true)
+}
+
+test.describe('priorities over the boost (phone)', () => {
+  test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'touch boost'))
+
+  // Given a phone that asks for reduced motion (the project default) and a whole stage on top
+  // When the calendar has loaded
+  // Then the stage is boosted but still, nothing is smooth and no animation frame is requested (SC-004)
+  test('reduced motion: still, never smooth, no animation frame', async ({ page }) => {
+    await openData(page, topData)
+    await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+    await driveUntil(page, () => sceneState(page), 'still')
+    expect(await marked(page, 'smooth')).toEqual([])
+    expect(await page.locator('[data-smooth]').count()).toBe(0)
+    expect(await rafCallsOver500ms(page)).toBe(0)
+    expect(await marked(page, 'smooth')).toEqual([])
+  })
+
+  // Given the boosted stage running smooth
+  // When the tab is hidden
+  // Then the scenes pause, nothing is smooth and no animation frame is requested
+  test.describe('motion allowed', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('hidden tab: paused, not smooth, no animation frame', async ({ page }) => {
+      await openData(page, topData)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+      await driveUntil(page, () => marked(page, 'smooth'), ['a:0'], 20)
+      expect(await rafCallsOver500ms(page), 'control: the loop runs').toBeGreaterThan(0)
+      await setTabHidden(page, true)
+      await driveUntil(page, () => sceneState(page), 'paused')
+      expect(await marked(page, 'smooth')).toEqual([])
+      expect(await rafCallsOver500ms(page)).toBe(0)
+      await setTabHidden(page, false)
+      await driveUntil(page, () => sceneState(page), 'running')
+      await driveUntil(page, () => marked(page, 'smooth'), ['a:0'], 20)
+    })
+
+    // Given the boosted stage smooth and every draw costing 20 ms (method of f3-robust)
+    // When the governor has seen a few seconds of slow frames
+    // Then detail 2, scenes still and nothing smooth, as for a hovered stage
+    test('slow frames: detail 2, still, not smooth', async ({ page }) => {
+      await openData(page, topData)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+      await driveUntil(page, () => marked(page, 'smooth'), ['a:0'], 20)
+      const canvas = page.getByTestId('scene-canvas')
+      await expect(canvas).toHaveAttribute('data-scene-detail', '0')
+      await page.evaluate(() => {
+        const fake = performance.now.bind(performance)
+        let calls = 0
+        performance.now = () => fake() + 20 * ++calls
+      })
+      await page.clock.runFor(4000)
+      await expect(canvas).toHaveAttribute('data-scene-detail', '2')
+      await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
+      expect(await marked(page, 'smooth')).toEqual([])
+    })
+
+    // Given an empty festival on the first row and festivals with friends below
+    // When the calendar has loaded
+    // Then the empty stage is the boosted one and stays still; no other stage is boosted or smooth
+    test('empty on top: boosted, not smooth, nothing else marked', async ({ page }) => {
+      const data: AppData = {
+        ...topData,
+        festivals: [fest('e', '2027-06-01', '2027-06-05'), fest('b', '2027-06-07', '2027-06-11'), fest('c', '2027-06-14', '2027-06-18')],
+        attendance: [comes('b', people.lea.id), comes('c', people.theo.id)],
+      }
+      await openData(page, data)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+      await driveUntil(page, () => marked(page, 'boosted'), ['e:0'], 20)
+      expect((await sceneStages(page)).filter((s) => s.festivalId === 'e')).toHaveLength(1)
+      await page.clock.runFor(1000)
+      expect(await marked(page, 'boosted')).toEqual(['e:0'])
+      expect(await marked(page, 'smooth')).toEqual([])
+    })
+  })
+})
+
+test.describe('mouse only (desktop)', () => {
+  test.use({ reducedMotion: 'no-preference' })
+  test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'desktop', 'mouse device'))
+
+  for (const [width, height] of [[1280, 800], [640, 400]]) {
+    // Given a mouse-only device at this window size
+    // When the calendar scrolls and settles, then the mouse rests on a stage, then leaves
+    // Then nothing is ever boosted and only the hovered stage is smooth (desktop unchanged)
+    test(`${width} x ${height}: no boost, hover alone gives the smooth rate`, async ({ page }) => {
+      await seed(page, { clock: 'install', webgl: true, data: topData })
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await driveUntil(page, async () => (await sceneStages(page)).filter((s) => s.active).length > 0, true)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'mouse')
+      await scrollAndSettle(page, (await scroller(page).evaluate((el) => el.scrollTop)) + 40)
+      expect(await marked(page, 'boosted')).toEqual([])
+      expect(await marked(page, 'smooth')).toEqual([])
+      const target = (await sceneStages(page)).find((s) => s.active && s.box.y > 0 && s.box.y < height - 60)!
+      expect(target, 'an active stage in view').toBeTruthy()
+      await hoverStage(page, target.festivalId, target.segment)
+      await driveUntil(page, () => marked(page, 'smooth'), [key(target)], 20)
+      expect(await marked(page, 'boosted')).toEqual([])
+      await page.mouse.move(2, 2)
+      await driveUntil(page, () => marked(page, 'smooth'), [], 20)
+      expect(await marked(page, 'boosted')).toEqual([])
+    })
+  }
 })

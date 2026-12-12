@@ -8,11 +8,13 @@ import {
   hoverStage,
   isSceneEngineRequest,
   loseContext,
+  rafCallsOver500ms,
   restoreContext,
   sceneStages,
   sceneState,
   scenesReady,
   scrollToWeek,
+  setTabHidden,
   storedData,
   trackSceneEngineRequests,
 } from './helpers'
@@ -78,15 +80,6 @@ async function runningMandalaAnimations(page: Page): Promise<number> {
   return mandala.evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length)
 }
 
-/** Fakes a tab switch: Playwright has no API to hide a page, so the document reports it. */
-async function setTabHidden(page: Page, hidden: boolean) {
-  await page.evaluate((h) => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
-    document.dispatchEvent(new Event('visibilitychange'))
-  }, hidden)
-}
-
 /**
  * Opens the app with the page clock installed and paused (seed `clock: 'install'`, R12): frames run
  * only inside `runFor`, 16 ms apart, so the governor, which also counts late frames (T061), never
@@ -112,26 +105,6 @@ async function showDrivenWeek(page: Page, monday: string) {
 async function showHoveredWeek(page: Page) {
   await showDrivenWeek(page, HELLFEST_WEEK)
   await hoverStage(page, festivals.hellfest.id, 0)
-}
-
-/**
- * Counts the page's `requestAnimationFrame` calls while the paused clock runs 500 ms (≈ 31 frames).
- * Wraps the global after load: the engine looks it up on each call (renderer.ts `createFrameLoop`).
- */
-async function rafCallsOver500ms(page: Page): Promise<number> {
-  await page.evaluate(() => {
-    const win = window as Window & { __fftRafCalls?: number }
-    const first = win.__fftRafCalls === undefined
-    win.__fftRafCalls = 0
-    if (!first) return
-    const original = window.requestAnimationFrame
-    window.requestAnimationFrame = (cb) => {
-      win.__fftRafCalls!++
-      return original(cb)
-    }
-  })
-  await page.clock.runFor(500)
-  return page.evaluate(() => (window as Window & { __fftRafCalls?: number }).__fftRafCalls ?? 0)
 }
 
 /** Stage identity without the governor-dependent character count. */

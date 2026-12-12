@@ -277,3 +277,32 @@ export async function driveUntil<T>(page: Page, read: () => Promise<T>, expected
   }
   expect<unknown>(last, `still not reached after ${steps * 100} ms of page time`).toEqual(expected)
 }
+
+/** Fakes a tab switch: Playwright has no API to hide a page, so the document reports it. */
+export async function setTabHidden(page: Page, hidden: boolean) {
+  await page.evaluate((h) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+}
+
+/**
+ * Counts the page's `requestAnimationFrame` calls while the paused clock runs 500 ms (≈ 31 frames).
+ * Wraps the global after load: the engine looks it up on each call (renderer.ts `createFrameLoop`).
+ */
+export async function rafCallsOver500ms(page: Page): Promise<number> {
+  await page.evaluate(() => {
+    const win = window as Window & { __fftRafCalls?: number }
+    const first = win.__fftRafCalls === undefined
+    win.__fftRafCalls = 0
+    if (!first) return
+    const original = window.requestAnimationFrame
+    window.requestAnimationFrame = (cb) => {
+      win.__fftRafCalls!++
+      return original(cb)
+    }
+  })
+  await page.clock.runFor(500)
+  return page.evaluate(() => (window as Window & { __fftRafCalls?: number }).__fftRafCalls ?? 0)
+}
