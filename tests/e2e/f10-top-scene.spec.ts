@@ -375,4 +375,28 @@ test.describe('mouse only (desktop)', () => {
       expect(await marked(page, 'boosted')).toEqual([])
     })
   }
+
+  // Given a device with no coarse pointer (a touch laptop that hides it)
+  // When a mouse presses the calendar, then a finger or a pen does
+  // Then the mouse press keeps `mouse`; the touch or pen press switches to `touch` and, after the
+  // settle, the oracle's stage is boosted (contracts/ui.md: "once a finger or a pen has pressed")
+  for (const pointerType of ['touch', 'pen']) {
+    test(`first ${pointerType} press switches a mouse device to the touch boost`, async ({ page }) => {
+      await seed(page, { clock: 'install', webgl: true, data: topData })
+      await page.goto('/')
+      await driveUntil(page, async () => (await sceneStages(page)).filter((s) => s.active).length > 0, true)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'mouse')
+      const press = (type: string) => scroller(page).dispatchEvent('pointerdown', { pointerType: type, isPrimary: true, clientX: 2, clientY: 2 })
+      await press('mouse')
+      await page.clock.runFor(400)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'mouse')
+      expect(await marked(page, 'boosted')).toEqual([])
+      await press(pointerType)
+      await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+      await page.clock.runFor(400)
+      const want = await oracle(page)
+      expect(want, 'test data: a whole stage is in view').toHaveLength(1)
+      await driveUntil(page, () => marked(page, 'boosted'), want, 5)
+    })
+  }
 })
