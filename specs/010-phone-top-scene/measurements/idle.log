@@ -1,0 +1,4 @@
+rep- cell- new no attendees: fps=0 calls/f=null main=0.26% gpu=0% rend=1.4% p95=- over33=- inView=12/0 hovered=null(null) mode=touch boosted=f0>f0 smooth=> detail=0 load=0.47 errors=0
+rep- cell- new reduced motion: fps=0 calls/f=null main=0.24% gpu=0% rend=1.5% p95=- over33=- inView=12/9 hovered=null(null) mode=touch boosted=f0>f0 smooth=> detail=0 load=0.57 errors=0
+rep- cell- new control: ambient with attendees: fps=16.2 calls/f=55.5 main=99.84% gpu=1125.8% rend=13.9% p95=- over33=- inView=12/9 hovered=null(null) mode=touch boosted=f0>f0 smooth=f0>f0 detail=0 load=0.41 errors=0
+wrote /tmp/ratatouille/bootstrap-fft-t/010/phone/idle.json
