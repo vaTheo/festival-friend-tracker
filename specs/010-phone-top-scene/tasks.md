@@ -64,7 +64,7 @@ description: "Task list for feature 010 phone top scene runs smooth"
 **Independent Test**: quickstart section 3.
 
 - [x] T201 [US3] {sonnet} Short phone-sized benchmark (FR-010, SC-005, research R12): copy `specs/006-living-scenes/measurements/app/appbench.mjs` to `specs/010-phone-top-scene/measurements/phonebench.mjs` with the phone context and the seven cells of research R12; phone cells use `locator.tap()` only, never the mouse. Run quickstart section 3 alone on the machine (2 repeats, 25 s windows). Write `specs/010-phone-top-scene/performance.md` in plain words: each cell's main thread, CPU, frames per second, stages in view, markers, `data-scene-detail`; the phone delta (cells 2-1) and the one-festival delta (cells 5-6) against the laptop hover delta (cells 4-3); old against new laptop hover (cells 7 and 4, desktop unchanged); each verdict ("within 10 %", "over", or "inside the noise"); the idle check; the governor while scrolling (research R10) and copy-texture churn (R11) if seen. Raw `.json` and `.log` next to the script. Stop the preview servers by pid; remove the base worktree.
-- [ ] T202 {sonnet} Review T201: method matches T132, the pass rule is applied as written, numbers in the page match the raw files, no claim beyond the data. If the governor tripped or the delta is over, report it to the lead with the R10 or R11 fallback; do not change code in this task.
+- [x] T202 {sonnet} Review T201: method matches T132, the pass rule is applied as written, numbers in the page match the raw files, no claim beyond the data. If the governor tripped or the delta is over, report it to the lead with the R10 or R11 fallback; do not change code in this task.
 
 ---
 
