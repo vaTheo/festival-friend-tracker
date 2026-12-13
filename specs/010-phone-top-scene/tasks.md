@@ -73,7 +73,7 @@ description: "Task list for feature 010 phone top scene runs smooth"
 - [x] T203 [P] {sonnet} Captures: `npm run screenshots -- --workers=2`; open every phone capture that shows scenes at 375 × 812 and the desktop ones at 1280 × 800 and 1920 × 1080; a pose change on the boosted stage is expected, anything else is fixed. Add a state to `tests/e2e/screenshots.spec.ts` only if a touched state has none (and list it in `tests/AGENTS.md`).
 - [x] T204 [P] {sonnet} Contracts and book (research R14): merge contracts/ui.md into `specs/001-festival-calendar-ui/contracts/ui.md` (line 38 and the three attributes, "feature 010"); the touch focus rule in `book/src/specs/architecture/050-scene-overlay.md`; an "amended by 010" pointer in `book/src/specs/architecture/700-adr/ADR-0009-scene-quality-and-power.md`. No `docs/` folder.
 - [x] T205 {sonnet} Dead code and leftovers in the touched files: no unused export, no `any`, no colour literal; `npm run build` and `node scripts/check-bundle.mjs` green.
-- [ ] T206 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, data-model.md, contracts/ui.md and the constitution 3.2.0, with fresh eyes; findings fixed with a test each; then final gates alone on the machine: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2`, `npm run scenes`, `npm run perf`, `npm run screenshots -- --workers=2` (captures opened), `npm run build`. Per-FR/SC verdict table in Notes, and the questions for the owner: the empty or decor-only topmost stage (research R6), the `step()` fix reaching a mouse hover in two corner cases (research R2 "Desktop deviation"), any `[role=dialog]` (not only the festival card) counting as covering (R7), the benchmark verdicts, and the real-phone check after release.
+- [x] T206 {opus} Whole-branch review against spec.md (every FR and SC), plan.md, data-model.md, contracts/ui.md and the constitution 3.2.0, with fresh eyes; findings fixed with a test each; then final gates alone on the machine: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2`, `npm run scenes`, `npm run perf`, `npm run screenshots -- --workers=2` (captures opened), `npm run build`. Per-FR/SC verdict table in Notes, and the questions for the owner: the empty or decor-only topmost stage (research R6), the `step()` fix reaching a mouse hover in two corner cases (research R2 "Desktop deviation"), any `[role=dialog]` (not only the festival card) counting as covering (R7), the benchmark verdicts, and the real-phone check after release.
 
 ---
 
@@ -167,3 +167,29 @@ Phase 6: captures (T203) and docs (T204) at once.
 ### T203 captures
 
 - `npm run screenshots -- --workers=2`: 101 passed, 0 failed. Opened 24-scenes-june (phone, desktop 1280 x 800, 1920 x 1080), 25-scenes-crossing-week (phone), 26-scene-swim (phone), 26-scene-camp (desktop): scenes, markers, bars and layout look as before; no state lacks a capture, so `screenshots.spec.ts` and `tests/AGENTS.md` are unchanged. Copies in /tmp/ratatouille/bootstrap-fft-t/010/.
+
+### T206 whole-branch review and final gates
+
+- Review of `git diff main...HEAD` against spec.md, plan.md, data-model.md, contracts/ui.md and the constitution 3.2.0: no bug found in the code. One test gap fixed (commit "T206: e2e for the mouse to touch switch"): the contract's "once a finger or a pen has pressed the calendar" path had no test. Two desktop e2e (touch, pen) now check that a mouse press keeps `mouse`, and that a touch or pen press switches to `touch` and boosts the oracle's stage after the settle. Both were red first with the `enterTouch` call removed.
+- Checked with no change needed: timers and the body observer are cleared on unmount; `onLayout` fires only on a changed layout, so the 300 ms wait cannot be restarted forever by marker re-renders (`data-boosted` is not in the scroller's attribute filter); the sheet and dialog animations last at most 200 ms, under the 300 ms settle; the card stage (segment -1) has its own engine and never reaches the picker; no `any`, no colour literal, no new French text.
+- Final gates (alone on the machine, `FFT_DEV_PORT=5186`): typecheck green; `npm run test` 95 files, 2069 passed; `npm run e2e -- --workers=2` 573 passed, 100 skipped, 3 failed (29.3 min): f2-participants:46 on desktop and phone (known flaky) and f6-click:257 desktop reduced motion (fails on main too, T192 notes); `npm run screenshots -- --workers=2` 195 passed, 11 skipped (opened 24-scenes-june phone, desktop 1280 x 800 and 1920 x 1080, 07-festival-card phone: no visible change); `npm run scenes` 30 passed; `npm run perf` 5 passed, 3 skipped; `npm run build` green; `node scripts/check-bundle.mjs` OK.
+
+| Requirement | Verdict | Evidence |
+|---|---|---|
+| FR-001 topmost fully visible stage smooth, others ambient | met | `pickBoostedStage` unit tests; f10 "at load", "scroll positions" (oracle over 5 offsets) |
+| FR-002 none fully visible, none boosted | met | unit "no candidate gives null"; f10 "nothing whole" |
+| FR-003 eases up and down | met | engine "touch focus (010)" A to B easing tests; same `hover()` path as the mouse |
+| FR-004 change only after 300 ms of stillness | met | f10 "settle" (unchanged at 200 ms, moved at 400 ms), "flick" |
+| FR-005 mouse unchanged, no scroll boost under the mouse | met (with the R2 desktop deviation, owner call) | f10 "mouse only" at 1280 x 800 and 640 x 400, "mouse wins"; desktop e2e unchanged; benchmark cell 7 against 4 within the noise |
+| FR-006 priorities (reduced motion, still, hidden, empty, governor) | met | f10 "reduced motion", "hidden tab", "slow frames", "empty on top"; engine guard tests |
+| FR-007 taps unchanged | met | f10 "taps"; f6-click phone tap tests green |
+| FR-008 one boosted stage | met | single focus key in `applyRate`; f10 "flick" counts one change per stage |
+| FR-009 covered by the open card, not boosted | met (any `[role=dialog]` counts, owner call R7) | unit "covered by a bottom box / right box"; f10 "card open" |
+| FR-010 cost measured, plain words | met | `performance.md` |
+| SC-001 exactly one smooth stage in 100 % of tested positions | met | f10 "scroll positions", "rotate" |
+| SC-002 right stage within 1 s, at most one change per stage during a scroll | met | f10 "settle" (400 ms), "flick" |
+| SC-003 desktop tests pass unchanged | met | full desktop e2e green but the known f2-participants:46 and f6-click:257 (both fail on main); no desktop assertion edited (T199) |
+| SC-004 0 extra pictures under reduced motion, hidden, empty | met | f10 rAF counts (0 under reduced motion and hidden), "empty on top" never smooth; idle check 0 pictures |
+| SC-005 phone delta within 10 % of a laptop hover | met as R12 reads it (at most 1.1 x) | phone delta 3.06 points against laptop hover 5.56 (ratio 0.55); read literally as "within ±10 %" it is far below, not near: owner call |
+
+- Calls for the owner: (1) an empty or decor-only topmost stage is boosted and stays still, no skip (R6, matches D95); (2) the `step()` fix also changes two desktop hover corner cases: a hovered stage that gains a friend now wakes to 30, and a hovered stage whose last farewell ends lets the canvas go back to 12 (R2); (3) any open `[role=dialog]`, not only the festival card, blocks the boost for the stages it covers (R7); (4) benchmark: the phone boost costs about half of a laptop hover (0.55), the one-festival case 0.37, desktop unchanged; SC-005 read as "at most 1.1 x"; (5) the real-phone check after release (battery, scroll cost, governor while scrolling: R10, R11 not measured headless).
