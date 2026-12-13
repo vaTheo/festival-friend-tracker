@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festival, people, seed, stamp } from './fixtures'
@@ -67,6 +68,33 @@ async function oracle(page: Page): Promise<string[]> {
 async function scrollAndSettle(page: Page, top: number) {
   await scroller(page).evaluate((el, y) => { el.scrollTop = y }, top)
   await page.clock.runFor(400)
+}
+
+/** Logs every `data-boosted` and `data-smooth` change as `festivalId:attribute`; returns the reader. */
+async function watchMarks(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __marks: string[] }
+    w.__marks = []
+    new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as HTMLElement
+        w.__marks.push(`${el.dataset.festivalId}:${r.attributeName}`)
+      }
+    }).observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted', 'data-smooth'] })
+  })
+  return () => page.evaluate(() => (window as unknown as { __marks: string[] }).__marks)
+}
+
+/** Waits until two reads 100 ms of page time apart give the same marker boxes: the scroll has reached the markers. */
+async function settleMarkers(page: Page) {
+  const boxes = async () => (await sceneStages(page)).map((s) => `${key(s)}@${s.box.x},${s.box.y}`)
+  let last = await boxes()
+  await driveUntil(page, async () => {
+    const now = await boxes()
+    const same = isDeepStrictEqual(now, last)
+    last = now
+    return same
+  }, true)
 }
 
 async function expectOracle(page: Page) {
@@ -145,17 +173,7 @@ test.describe('topmost whole stage runs smooth (phone)', () => {
     const from = await oracle(page)
     expect(from, 'test data: the third row is the first whole one').toEqual(['c:0'])
     await driveUntil(page, () => marked(page, 'smooth'), from, 5)
-    await page.evaluate(() => {
-      const w = window as unknown as { __marks: string[] }
-      w.__marks = []
-      new MutationObserver((records) => {
-        for (const r of records) {
-          const el = r.target as HTMLElement
-          w.__marks.push(`${el.dataset.festivalId}:${r.attributeName}`)
-        }
-      }).observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted', 'data-smooth'] })
-    })
-    const log = () => page.evaluate(() => (window as unknown as { __marks: string[] }).__marks)
+    const log = await watchMarks(page)
     for (let i = 0; i < 8; i++) {
       await scroller(page).evaluate((el) => el.scrollBy(0, -30))
       await page.clock.runFor(100)
@@ -318,9 +336,12 @@ test.describe('priorities over the boost (phone)', () => {
       await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
       await driveUntil(page, () => marked(page, 'boosted'), ['e:0'], 20)
       expect((await sceneStages(page)).filter((s) => s.festivalId === 'e')).toHaveLength(1)
+      const log = await watchMarks(page)
       await page.clock.runFor(1000)
       expect(await marked(page, 'boosted')).toEqual(['e:0'])
       expect(await marked(page, 'smooth')).toEqual([])
+      // SC-004: the empty stage never takes the smooth rate, not even for one frame.
+      expect(await log(), 'no smooth change on any stage').toEqual([])
     })
   })
 })
@@ -342,10 +363,12 @@ test.describe('mouse only (desktop)', () => {
       await scrollAndSettle(page, (await scroller(page).evaluate((el) => el.scrollTop)) + 40)
       expect(await marked(page, 'boosted')).toEqual([])
       expect(await marked(page, 'smooth')).toEqual([])
+      // Aim from settled markers: a box read mid-update would put the pointer off the stage.
+      await settleMarkers(page)
       const target = (await sceneStages(page)).find((s) => s.active && s.box.y > 0 && s.box.y < height - 60)!
       expect(target, 'an active stage in view').toBeTruthy()
       await hoverStage(page, target.festivalId, target.segment)
-      await driveUntil(page, () => marked(page, 'smooth'), [key(target)], 20)
+      await driveUntil(page, () => marked(page, 'smooth'), [key(target)])
       expect(await marked(page, 'boosted')).toEqual([])
       await page.mouse.move(2, 2)
       await driveUntil(page, () => marked(page, 'smooth'), [], 20)

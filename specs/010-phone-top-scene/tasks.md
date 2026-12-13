@@ -133,3 +133,33 @@ Phase 6: captures (T203) and docs (T204) at once.
 
 - No important finding. Gates: typecheck green; `npm run test` 2068 passed, 1 timing flake (`sync-merge.test.ts`, green alone 15/15); full `npm run e2e -- --workers=2`: 561 passed, 92 skipped, 7 failed (34 min): f2-participants:46 (known flaky), f6-cast:88 and :106, f6-click:257, f6-scenes:346 (pre-existing, T190/T192), f9-shirt-dot-scenes:72 and :106 desktop (load: 20 passed alone). Screenshots green; opened 24-scenes-june (phone, desktop) and 07-festival-card (phone): no visible change.
 - Phone scene specs (f6-click, f6-cast, f3-motion + f10): 33 passed, 14 skipped, 1.9 min (T190 baseline 1.8 min without f10, 1 known failure); slowest 12.1 s, f10 tests 6-10 s; none over 15 s.
+
+### T198 priorities (phone) and mouse only (desktop)
+
+- `tests/e2e/f10-top-scene.spec.ts` gains "priorities over the boost (phone)": reduced motion (`still`, no `data-smooth`, 0 rAF calls over 500 ms), hidden tab (`paused`, 0 rAF calls while hidden, smooth back on return), slow frames (detail 2, `still`, no `data-smooth`), empty on top (the empty stage is boosted, nothing is smooth, and since T200 no `data-smooth` change at all over 1 s); and "mouse only (desktop)" at 1280 × 800 and 640 × 400 (`data-boost-mode="mouse"`, never boosted, hover alone gives `data-smooth`). `setTabHidden` and `rafCallsOver500ms` moved from `f3-robust.spec.ts` to `tests/e2e/helpers.ts`.
+- SC-004 in the "empty on top" test: 0 rAF calls cannot hold there, because the other stages (with friends) animate; the test checks instead that no stage ever takes the smooth rate.
+
+### T199 SC-003 and phone specs that use the mouse (research R8)
+
+- Desktop: full desktop e2e, the hover unit tests ("frame scheduling (R8)", `card-engine.test.ts`) and `npm run scenes` green with the `step()` fix for everyone. `git diff --stat ed344c8 -- tests/` holds no edited desktop assertion: only additions, the helper move out of `f3-robust.spec.ts`, and one fake change in `tests/unit/scene-engine-loop.test.ts` (T192: `visible` also checks `fake.offCanvas`, empty by default), which changes no assertion.
+- Phone, one verdict per spec that calls `page.mouse` or `hoverStage` (a mouse pointer on the phone project wins over the boost, `applyRate` = `mouseKey ?? boostedKey`, so a hover still means the hovered stage; a click or drag does not touch the boost):
+  - `f2-edit-drag`: mouse drag desktop only; the phone test (:402) uses taps. Unchanged.
+  - `f3-motion`: hover (:184) and drag (:143) desktop only; the touch part (:208) asserts motion, not the rate. Unchanged.
+  - `f3-robust`: `showHoveredWeek` hovers Hellfest; on phone the mouse wins, so Hellfest is still the 30 fps stage. Unchanged meaning.
+  - `f3-scenes-input`: mouse clicks desktop only (:48); the phone taps (:164). Unchanged.
+  - `f6-cast`: "an empty stage stays still, even hovered" (:146) holds on phone too: an empty boosted or hovered stage stays still. Unchanged.
+  - `f6-click`: mouse tests desktop only (:70, :74); the phone tap path (:271) and `touchscreen.tap` (:376). Unchanged.
+  - `f6-scenes`: `mouse.move(1, 1)` and the hover of the decor-only and empty stages (:348-:355) assert `active`, not the rate; the drag test is desktop only. Unchanged.
+  - `f7-outfit-scenes`: `mouse.click` on a head opens the name bubble; the boost does not change heads or picks. Unchanged.
+  - `f7-picker`: `mouse.click(2, 2)` closes the picker (outside click); nothing about scenes. Unchanged.
+  - `f9-shirt-dot`: outside click and a head click for the name bubble, as in `f7-outfit-scenes`. Unchanged.
+  - `us1-scroll`: `mouse.wheel` scrolls the calendar; the test asserts the week reached. Unchanged.
+  - `us2-add`: mouse drag desktop only (:145, :173); the phone uses two taps (:196). Unchanged.
+  - `screenshots`: hover only on desktop (:781) or on a hovered-scene state (:795, same as the f3-robust case); the drag (:275) is a desktop capture. Pose changes on the boosted stage are expected (T203).
+  - `perf`: hover and wheel (:103-:120) measure the desktop budget; the phone timing runs without asserting a rate. Unchanged.
+  - `perf-scenes`: the bench is desktop only (:415, :645). Unchanged.
+- The phone runs of all these specs passed in the T200 full e2e.
+
+### T200 review fixes
+
+- No important finding. Minor fixes: these T198/T199 notes; `f10-top-scene.spec.ts` "mouse only" waits for the marker boxes to read the same twice 100 ms apart (`settleMarkers`) before aiming the hover, and drives up to 5 s of page time (it failed once under load with an empty smooth list after 2 s); "empty on top" logs every mark change over 1 s and expects none (`watchMarks`, shared with "flick").
