@@ -12,7 +12,10 @@ Short phone benchmark for FR-010, SC-005 and US3-2. Raw data: `measurements/egl.
 - Two builds: old = `ed344c8` (main before 010), new = this branch. Both built with empty Supabase keys.
 - Same page: 16 festivals in 4 weeks, 1 to 8 people each, scenes at 2x. Phone = 375 × 812, touch screen,
   `tap()` only, the mouse is never used. Laptop = 1280 × 800.
-- The machine was quiet: load average 0.6 to 2.9 during the cells (one run only, nothing else timed).
+- Machine load: the 1-minute load average was 0.6 to 2.9 during the cells (one run only, nothing else
+  timed). The run started after a busier period: 5- and 15-minute loads about 6 at the first cells
+  (cells 1 and 2 of repeat 1), down to 1.9 and 4.1 at the last; the repeats still agree within 0.5
+  points of main thread, so the verdicts stand.
 - Noise rule of 006: a main thread difference under 10 % is noise. Here the two repeats of each cell
   agree within 0.5 points of main thread (most within 0.1), so the cells are repeatable.
 
@@ -34,6 +37,10 @@ Short phone benchmark for FR-010, SC-005 and US3-2. Raw data: `measurements/egl.
 - `data-boost-mode` was `touch` on the new phone cells and `mouse` on the new laptop cells. In the phone
   cells exactly one stage had `data-boosted` and the same one had `data-smooth`, at the start and at the
   end of the window. The old phone cells had none. In the laptop cells `data-boosted` never showed.
+- Which stage cell 2 boosts: f0, the topmost stage, which the page seeds with one person (festival `i`
+  gets `i % 8 + 1` people). It is not empty (it moves, `data-smooth` is set) but it is the lightest
+  moving stage, so the phone delta is not the worst case for a crowded stage. The crowded case is cell 5
+  (one festival, 8 people on the boosted stage): its delta of 2.03 points is also within the rule.
 - Cell 2 draws 53 calls per picture at 30 pictures a second (average over all pictures); cell 1 draws 96 calls
   per picture at 12 a second.
 
@@ -58,7 +65,7 @@ proves something). New build, phone context:
 |---|---|---|---|
 | Nobody comes (no attendees) | 0 | 0.26 % | boosted f0 (empty stage), no smooth |
 | Reduced motion | 0 | 0.24 % | boosted f0, no smooth |
-| Control: attendees, motion allowed | 405 (it draws) | not comparable (software rendering) | boosted f0 and smooth f0 |
+| Control: attendees, motion allowed | 405 (it draws; the count follows the pinned clock, not real time) | not comparable (software rendering) | boosted f0 and smooth f0 |
 
 0 pictures in both idle cases, as required (SC-004). An empty topmost stage is boosted and stays still
 (owner decision: the topmost stage is boosted even when empty).
@@ -69,6 +76,8 @@ proves something). New build, phone context:
   (like T132), so it does not scroll. In the window the governor stayed at level 0 in every cell.
 - Copy-texture churn on a partly clipped stage (research R11): not measured, for the same reason: no
   scrolling in the window. Both remain a question for a scroll test on a real phone after release.
+- R12 never required a scroll measurement and no rule was broken, so no R10 or R11 fallback is needed
+  now; the scroll check stays open for a real phone.
 
 ## Limits of this page
 
