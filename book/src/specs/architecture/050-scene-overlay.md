@@ -123,6 +123,19 @@ sunrise play and no jump play any more (006 R2): a stage with friends is always 
   The origin is read once per pointer entry or window resize, never on a scroll: each measure pass
   re-matches the still pointer against the new boxes (box math only), so the stage under a
   wheel-scrolled pointer takes over. The key goes to `engine.hover(key)`.
+- **Touch focus (010).** A phone has no hover, so on a touch screen the overlay gives the smooth rate
+  (30 pictures a second, same wake and settle) to the topmost fully visible stage. `data-boost-mode` is
+  `touch` when `(any-pointer: coarse)` matches or after a finger or pen presses the calendar (never back
+  to `mouse` in a session). 300 ms after the last scroll, resize, card open or close or mode change
+  (never during a continuous scroll) a pure picker takes the stage boxes and chooses the topmost one whose
+  whole box is under the weekday header, above the scroller bottom and outside any open `[role=dialog]`
+  (box read once per pick, a `MutationObserver` on `document.body` re-picks when one opens or closes);
+  leftmost on a tie. It never skips an empty or decor-only stage: that one is boosted but stays still.
+  One key only: `mouseKey ?? (touch ? boostedKey : null)` goes through the existing `engine.hover(key)`,
+  so a mouse over another stage wins and at most one stage is ever fast. In `step()` the hovered key is
+  the target only while its stage moves (it arms when the stage starts to move and drops when it stops),
+  which also applies to a desktop hover. Reduced motion, a hidden page and governor still mode keep
+  priority (no `data-smooth`). Markers: `data-boosted`, `data-smooth`. Spec: `specs/010-phone-top-scene/`.
 - **Click on a character (006 T120, research R10).** Capture listeners on the scroller run before
   FullCalendar's and React's. On `pointerdown` (primary pointer, target not inside a bar, button or
   link) `engine.pick(x, y)` hit-tests the scroller point against the stage holding it, below its bar
