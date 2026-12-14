@@ -15,7 +15,7 @@ import { addOutside, bigTop, fence, grass, hill, lanternPost, patch, pine, place
 import { landmarks, type Landmarks } from './layout'
 
 const [PINK, YELLOW, BLUE, VIOLET, , WHITE_BLOOM] = FLOWER_COLOURS
-/** Bright on the orange ground: pink and blue twice, a little yellow, no orange (it vanished). */
+/** Bright on the plum ground: pink and blue twice, a little yellow, no orange (it vanished). */
 const BLOOMS = [PINK, BLUE, VIOLET, WHITE_BLOOM, YELLOW, PINK, BLUE]
 /** Flower beds drawn half again as big: the kit's 4-5 px heads were lost at real size. */
 const FLOWER_SCALE = 1.5

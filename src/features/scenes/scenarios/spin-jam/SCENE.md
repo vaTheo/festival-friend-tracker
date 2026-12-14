@@ -29,7 +29,7 @@ Drawn once, never moves, the same whoever comes. From back to front:
 - More crates with balls or hoops on them, three lantern posts and a short fence at the back.
 - Bushes and pines at both sides, rocks and tufts of grass at the front corners, and a row of grass tufts along the back of the stage.
 - A pale sawdust stage in the middle, so the shirts stand out.
-- Flowers, bright on purpose, in pink, blue, violet, white and a little yellow (no orange: it would vanish on the orange ground). Drawn half again as big as usual, so each head is a clear dot of colour at real size:
+- Flowers, bright on purpose, in pink, blue, violet, white and a little yellow (no orange: it would vanish on the plum ground (#6E3E70 token)). Drawn half again as big as usual, so each head is a clear dot of colour at real size:
   - a deep bed up each side of the stage, and a second bed in front of it;
   - low beds along the front edge, at the corners and across the front, with the middle left open. They are kept low so they never hide feet;
   - beds at the foot of the caravan, the canopy, both slackline posts, the pool and a lantern post;

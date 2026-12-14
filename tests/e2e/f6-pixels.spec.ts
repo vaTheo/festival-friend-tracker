@@ -111,6 +111,7 @@ test.describe('@scenes pixels', () => {
 const cercle = festival({ id: 'f-cercle', name: 'Cercle pixels', startDate: '2027-06-07', endDate: '2027-06-10', scene: 'dance-circle' })
 const skyOnly = (f: Festival): AppData => ({ ...data, festivals: [f], attendance: [] })
 // Le cercle's sky band captured on origin/main 89a9fde, before 014 touched the shader (same method as below).
+// It is a SwiftShader capture: if Chromium or SwiftShader changes, regenerate it from a throwaway worktree at 89a9fde (same method, band of the empty Cercle stage).
 const CERCLE_FIXTURE = new URL('./__fixtures__/014-cercle-sky.png', import.meta.url)
 // Stage heights left out around the moon when counting stars (its disc and glow).
 const MOON_CLEAR = 0.3

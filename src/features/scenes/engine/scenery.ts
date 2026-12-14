@@ -3,9 +3,8 @@
 // posed once and never moves; `mergeStatic` folds the plain opaque meshes into two draws. Flowers
 // and animals live in flowers.ts and animals.ts.
 import * as THREE from 'three'
-import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
+import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP, WHITE, type SceneSky } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
-import type { SceneSky } from '@/domain/golden-hour'
 import { sunRadiusPx } from './background'
 import { bakeParts, CHARACTER_SCALE, G, mesh, toon, toonVertexColors } from './characters'
 import { bush, festoon, flagBanner, flat, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'

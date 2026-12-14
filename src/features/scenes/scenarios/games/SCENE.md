@@ -266,6 +266,7 @@ a narrow one).
 | Last goodbye | 0 | leave 0 at 4; t 4.3, 5.0, 5.8; still again at 7 |
 
 **Known weak points.**
+- On day cells of about 90 px and narrower (small phones) the off-centre sun or moon disc can touch the window edge: it is not clamped, to stay on its clearing and the owner-approved place (014 R7).
 - Limbo: the pass under the pole is a move in depth of only about 12 px; the lean-back pose
   and the white pole carry the idea.
 - Twelve people on a narrow stage make a wall of people, though every head shows.

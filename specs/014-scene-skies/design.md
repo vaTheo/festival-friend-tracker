@@ -102,6 +102,7 @@ below, and says so in the scene's `SCENE.md`.
   récré, la baignade) get a plain bright disc in the scene's sun colour, as in the mock-up. Night
   scenes (le camp, le spin jam) draw a crescent moon in the sun colour plus small stars. The disc
   style is a per-scene token, so le cercle stays pixel-identical.
+  Update (T3, owner-approved in the captures): the plain-sun glow was lowered to 0.4.
 - **Decor recolour (builder's call, 2026-12-14).** A decor piece or hill mix that vanishes against
   its scene's new sky (dark-ink pieces or olive hills on a navy sky, spin-jam props chosen against
   magenta, the shared tree line `engine/scenery.ts` `HILLS`) may be recoloured for that scene,

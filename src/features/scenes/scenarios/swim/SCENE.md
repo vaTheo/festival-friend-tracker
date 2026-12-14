@@ -197,6 +197,7 @@ moves it, and the scene only says when both hands are used.
   - on a one-day width with twelve people the heads overlap; on the smallest stages everyone is
     squeezed together;
   - a click in the water is small at real size;
+  - on day cells of about 90 px and narrower (small phones) the off-centre sun or moon disc can touch the window edge: it is not clamped, to stay on its clearing and the owner-approved place (014 R7);
   - after a click, the return can blend a swimmer up into the next jump;
   - on a seven-day width someone leaving from the jetty or the bank sprints to the side to be gone
     within 2 seconds (a swimmer goes to the nearby waterfall instead);
