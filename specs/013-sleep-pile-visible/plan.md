@@ -100,16 +100,16 @@ Also: a settled-after-change case (`joining(6, 3)` and `leaving(6, 0, 3)` on `ti
 
 - [x] **Step 5: Commit** (tick Task 2): `git commit -m "013 T2: seeded pose variety in the sleep pile"`.
 
-### Task 3: Spec and book follow the new pile
+### Task 3: Spec and book follow the new pile — done (book has no pile text)
 
 **Files:**
 - Modify: `specs/006-living-scenes/spec.md` (FR-024, the US acceptance "they sleep in a pile", the clarification line 43)
 - Modify: `book/src/specs/architecture/050-scene-overlay.md` only if it describes the pile (grep `pile`)
 - Modify: `/home/tvincent/.claude/projects/-home-tvincent-code-festival-friend-tracker/memory/backlog-tasks.md` item 9 when merged (outside the repo)
 
-- [ ] **Step 1:** Replace "asleep in a pile" with "asleep in a cuddly head-to-toe pile where each sleeper's head and shirt stay visible (013)" in FR-024, and the same meaning in the other lines. No visible UI text changes, so `contracts/ui.md` is untouched.
-- [ ] **Step 2:** `grep -rn -i "pile" specs/006-living-scenes src/features/scenes/scenarios book/src` → every hit matches the new behaviour.
-- [ ] **Step 3: Commit** (tick Task 3): `git commit -m "013 T3: spec and book follow the visible sleep pile"`.
+- [x] **Step 1:** Replace "asleep in a pile" with "asleep in a cuddly head-to-toe pile where each sleeper's head and shirt stay visible (013)" in FR-024, and the same meaning in the other lines. No visible UI text changes, so `contracts/ui.md` is untouched.
+- [x] **Step 2:** `grep -rn -i "pile" specs/006-living-scenes src/features/scenes/scenarios book/src` → every hit matches the new behaviour.
+- [x] **Step 3: Commit** (tick Task 3): `git commit -m "013 T3: spec and book follow the visible sleep pile"`.
 
 ### Task 4: Captures and gates
 
