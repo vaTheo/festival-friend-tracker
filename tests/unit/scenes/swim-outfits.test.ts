@@ -21,7 +21,7 @@ import { castOf, direct, LOOP, problems, SIZE_NAMES, SIZES, type Direct } from '
 const BUSY: readonly Act[] = ['climb', 'push', 'carry', 'ride', 'fan', 'throw', 'flinch', 'windmill', 'fall', 'slip', 'fallback', 'flop', 'dive', 'shower']
 const HAND_ITEMS: readonly ItemKey[] = ['totem', 'poi', 'chai', 'didgeridoo']
 /** Tallest and widest items (R28), worn in turn along the cast. */
-const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
 const SHIRT = '#16A34A'
 
 const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item })

@@ -260,6 +260,8 @@ export interface Scenario {
   key: StageScene
   /** The world drawn this many times larger around a standing character's middle (default 1). */
   zoom?: number
+  /** The zoom for this cast when its items need more room than `zoom` leaves (015: the star beanie's points). */
+  zoomFor?(cast: readonly CastMember[]): number
   /** Engine background frozen in the still picture (camera framing per kind); `water` adds the lagoon. */
   background: { kind: BackgroundKind; water?: boolean }
   /** The scene's own still background, painted once with depth; may return a cleanup. */

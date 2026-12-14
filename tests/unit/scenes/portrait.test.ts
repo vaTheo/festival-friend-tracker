@@ -83,7 +83,7 @@ describe('portrait scenario', () => {
     expect(PORTRAIT_ZOOM).toBe(1.6)
     expect(portrait.zoom).toBe(PORTRAIT_ZOOM)
     const zoomed = preview()
-    const plain = preview([ANNA], { ...portrait, zoom: undefined })
+    const plain = preview([ANNA], { ...portrait, zoom: undefined, zoomFor: undefined })
     zoomed.pose(1)
     plain.pose(1)
     const height = (living: LivingStage) => {
@@ -185,5 +185,41 @@ describe('portrait scenario', () => {
       if (o.name === 'character') drawn++
     })
     expect(drawn).toBe(1)
+  })
+
+  // Given the preview landing on the star beanie, from "Rien" or opened on it (015 owner: "grosse aussi dans le sélecteur")
+  // When it is posed over a few seconds of sway, and in the still picture
+  // Then the star points are drawn at full size (never shrunk under the top edge), and the whole character stays on the stage
+  test('the star beanie shows at full size, the character framed to fit', () => {
+    const points = (living: LivingStage) => living.characters[0].root.getObjectByName('outfit-star-beanie-points')!
+    const stepped = preview()
+    stepped.setCast([look('star-beanie')], 10)
+    for (const living of [preview([look('star-beanie')]), stepped]) {
+      for (let t = 10; t < 14; t += 0.1) {
+        living.pose(t)
+        expect(points(living).scale.y, `t ${t}`).toBe(1)
+        const box = screenBox(living, living.characters[0])
+        expect(box.top).toBeGreaterThanOrEqual(0)
+        expect(box.bottom).toBeLessThanOrEqual(SIZE.height)
+      }
+      living.pose(STILL_TIME)
+      expect(points(living).scale.y).toBe(1)
+    }
+  })
+
+  // Given the preview stepping from the star beanie back to another item
+  // When it is posed
+  // Then the usual ×1.6 framing comes back (only the star beanie changes it)
+  test('other items keep the ×1.6 framing', () => {
+    const living = preview([look('star-beanie')])
+    living.setCast([look('elf-hat')], 10)
+    const plain = preview([look('elf-hat')])
+    living.pose(11)
+    plain.pose(11)
+    const height = (l: LivingStage) => {
+      const { top, bottom } = screenBox(l, l.characters[0])
+      return bottom - top
+    }
+    expect(height(living)).toBeCloseTo(height(plain), 3)
   })
 })

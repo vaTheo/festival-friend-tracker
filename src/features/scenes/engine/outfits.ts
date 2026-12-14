@@ -134,16 +134,16 @@ const STAR_BEANIE = merged([
 ])
 // The points hang from a pivot just under the beanie top (their own mesh: they sway, FR-004); bases sunk in it.
 const STAR_PIVOT: Vec = [0, 0.09, 0]
-// Wide apart, 4× the first lengths (owner, 015): far over the other hats, so the R15 squash in dress.ts
+// Wide apart, 4× the first lengths then a third less (owner, 015): far over the other hats, so the R15 squash in dress.ts
 // flattens them under the festival bars on small stages.
 const STAR_LEAN = 0.95
 const starPoint = (side: number, height: number, radius: number) => {
-  const base: Vec = [side * 0.09, side ? -0.02 : 0, 0]
+  const base: Vec = [side * 0.08, side ? -0.02 : 0, 0]
   const lean = side * STAR_LEAN
   return piece(CONE, C.sun, [base[0] + (height / 2) * Math.sin(lean), base[1] + (height / 2) * Math.cos(lean), 0], [radius, height, radius * 0.55], [0, 0, -lean])
 }
 // Left, middle, right: one primitive each, in this order (the unit test reads them so).
-const STAR_POINTS = merged([starPoint(-1, 0.44, 0.09), starPoint(0, 0.52, 0.1), starPoint(1, 0.44, 0.09)])
+const STAR_POINTS = merged([starPoint(-1, 0.29, 0.06), starPoint(0, 0.35, 0.067), starPoint(1, 0.29, 0.06)])
 
 // ---------- face (anchor 0.19 in front of the head centre) ----------
 

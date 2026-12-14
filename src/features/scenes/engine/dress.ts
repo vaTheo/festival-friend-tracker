@@ -182,12 +182,15 @@ function upright(copy: ItemCopy, c: Character, side: Side, turn: number) {
 
 const underCeiling = (node: THREE.Object3D, bounds: Bounds): boolean => overCeiling(node, bounds) <= 0
 
-/** Inside the stage's side edges (SC-005: an item never leaves the stage). */
-function insideSides(node: THREE.Object3D, bounds: Bounds): boolean {
+/** How far (world x) the visible meshes under `node` reach past a stage side; <= 0: inside (SC-005). */
+function overSides(node: THREE.Object3D, bounds: Bounds): number {
   node.updateMatrixWorld(true)
   const { min, max } = extentOf(node)
-  return min.x >= -bounds.width / 2 && max.x <= bounds.width / 2
+  return Math.max(-bounds.width / 2 - min.x, max.x - bounds.width / 2)
 }
+
+/** Inside the stage's side edges (SC-005: an item never leaves the stage). */
+const insideSides = (node: THREE.Object3D, bounds: Bounds): boolean => overSides(node, bounds) <= 0
 
 function heldFits(node: THREE.Object3D, c: Character, bounds: Bounds): boolean {
   const { x } = c.root.position
@@ -285,29 +288,32 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
   }
   const bounds = ctx.bounds
   if (!bounds) return
-  let over = overCeiling(node, bounds)
-  if (over <= 0) return
-  // 015: the long star points shrink first (all axes: still a star, not a flat fan), so the beanie keeps
-  // its shape; then the whole item, as below.
+  const ceiling = (n: THREE.Object3D) => overCeiling(n, bounds)
+  let over = ceiling(node)
   if (worn.key === 'star-beanie') {
-    const left = squash(node.children[0], node, bounds, over, true)
-    if (left === null) return
-    over = left
+    // 015: the long star points shrink first (all axes: still a star, not a flat fan), so the beanie keeps
+    // its shape: under the bars, then inside the stage sides (they reach far out).
+    const tips = node.children[0]
+    if (over > 0) over = squash(tips, node, ceiling, over, true) ?? 0
+    const sides = (n: THREE.Object3D) => overSides(n, bounds)
+    const out = sides(node)
+    if (out > 0) squash(tips, node, sides, out, true)
   }
+  if (over <= 0) return
   // R15: squash in y; with no room even flat, the item hides.
-  if (squash(node, node, bounds, over) !== null) node.visible = false
+  if (squash(node, node, ceiling, over) !== null) node.visible = false
 }
 
 /**
- * Scales `target` in y (or on all axes) so `whole` fits under the ceiling, given its overshoot `full` at
- * its current scale. The overshoot is a max of lines in the scale (convex), so the chord from flat to full size gives
- * a scale that fits. Returns null when it fits; else the overshoot left with `target` flat.
+ * Scales `target` in y (or on all axes) so `over(whole)` drops to 0, given its value `full` at the current
+ * scale. The overshoot is a max of lines in the scale (convex), so the chord from flat to the current size
+ * gives a scale that fits. Returns null when it fits; else the overshoot left with `target` flat.
  */
-function squash(target: THREE.Object3D, whole: THREE.Object3D, bounds: Bounds, full: number, uniform = false): number | null {
+function squash(target: THREE.Object3D, whole: THREE.Object3D, over: (n: THREE.Object3D) => number, full: number, uniform = false): number | null {
   const size = target.scale.y
   const set = (k: number) => (uniform ? target.scale.setScalar(k) : (target.scale.y = k))
   set(1e-3)
-  const flat = overCeiling(whole, bounds)
+  const flat = over(whole)
   if (flat >= 0) return flat
   set(size * Math.min(1, -flat / (full - flat)))
   return null

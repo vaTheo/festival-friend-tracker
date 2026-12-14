@@ -1,14 +1,17 @@
 // The picker preview's scenario (feature 007, research R22), never a festival scene: on a plain
 // circus ground, the person stands alone in the middle, a little turned (three-quarter view), swaying
-// gently, drawn 1.6 times larger than in the scenes. When the "Accessoire" row lands on an item worn
-// on the back (fairy wings, unicorn backpack) the character turns to show its back for 1.2 s, then
-// comes back. Reduced motion draws the frozen picture: it just stands in its three-quarter view.
+// gently, drawn 1.6 times larger than in the scenes (1.18 with the star beanie, so its points show
+// whole). When the "Accessoire" row lands on an item worn on the back (fairy wings, unicorn backpack)
+// the character turns to show its back for 1.2 s, then comes back. Reduced motion draws the frozen
+// picture: it just stands in its three-quarter view.
 import { ITEMS, outfitOfLook, type ItemKey } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { onStage, type Restyle, type Scenario, type ScenarioContext, type Stage } from './scenario'
 
 /** Size of the character against the scenes' framing. */
 export const PORTRAIT_ZOOM = 1.6
+/** The star beanie's long points (015) need the top room of a smaller framing to show at full size. */
+export const STAR_ZOOM = 1.18
 /** How long the character shows its back when a back item lands (s). */
 export const TURN_S = 1.2
 // Body yaw of the slight three-quarter view, and the ease in and out of the back turn (s).
@@ -62,6 +65,7 @@ function build(ctx: ScenarioContext): Stage {
 export const portrait: Scenario = {
   key: 'portrait',
   zoom: PORTRAIT_ZOOM,
+  zoomFor: (cast) => (cast.some((m) => itemOf(m) === 'star-beanie') ? STAR_ZOOM : PORTRAIT_ZOOM),
   background: { kind: 'circus' },
   build,
   ambianceSpots: (b) => onStage(b, { x0: -1, x1: 1, back: -0.6, front: 0.4 }, { x: 0, z: 0 }),

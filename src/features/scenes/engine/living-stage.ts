@@ -195,6 +195,7 @@ class Living implements LivingStage {
   private drawnMeshes = -1
   private change: PeopleChange | null = null
   private restyle: Restyle | undefined = undefined
+  private zoom: number | undefined = undefined
   private clicks: Click[] = []
 
   constructor(input: LivingStageInput) {
@@ -228,8 +229,17 @@ class Living implements LivingStage {
     const last = this.size
     if (last && last.width === size.width && last.height === size.height && last.freeHeight === size.freeHeight) return
     this.size = { ...size }
+    this.fit(size)
+  }
+
+  private zoomOf(cast: readonly CastMember[]): number | undefined {
+    return this.scenario.zoomFor?.(cast) ?? this.scenario.zoom
+  }
+
+  private fit(size: StageSize) {
     // The change is kept: a resize mid walk-in or farewell replays the same instant (FR-014).
-    const frame = this.background.fit(size, this.scenario.zoom)
+    this.zoom = this.zoomOf(this.cast)
+    const frame = this.background.fit(size, this.zoom)
     const width = this.camera.right - this.camera.left
     this.water?.layout(frame, WATER_FAR, (SUN_X - 0.5) * width)
     this.air?.seed(this.rng('dust'), width)
@@ -261,6 +271,8 @@ class Living implements LivingStage {
     this.forgetMembers()
     this.clicks = this.clicks.filter((c) => ids.includes(c.id))
     if (!this.bounds) return
+    // A look that needs another framing (the preview's star beanie) refits the camera.
+    if (this.size && this.zoomOf(this.cast) !== this.zoom) return this.fit(this.size)
     this.buildCast()
     this.placeAccents()
   }
