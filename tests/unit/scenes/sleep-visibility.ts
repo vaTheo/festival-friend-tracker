@@ -7,7 +7,7 @@ import type { Character } from '@/features/scenes/engine/scenario'
 
 /** Share of a part that may be hidden: arms and legs may brush a head's edge, never cover it. */
 export const MAX_COVERED = 0.25
-const GRID = 7
+const GRID = 5
 
 function drawn(node: THREE.Object3D): boolean {
   for (let n: THREE.Object3D | null = node; n; n = n.parent) if (!n.visible) return false
