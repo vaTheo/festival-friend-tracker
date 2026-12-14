@@ -130,18 +130,19 @@ const BANDANA = merged([
 const STAR_BANDS = [C.white, C.white, C.sand, C.glow, C.sun, C.sun] as const
 const STAR_BEANIE = merged([
   piece(ring(0.216, 0.032), C.white, [0, -0.05, 0], [1, 1, 1], FLAT),
-  piece(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), (c) => STAR_BANDS[Math.min(5, Math.floor(c.y * 6))], [0, -0.05, 0], [0.218, 0.17, 0.218]),
+  piece(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), (c) => STAR_BANDS[Math.min(5, Math.floor(c.y * 6))], [0, -0.05, 0], [0.218, 0.16, 0.218]),
 ])
 // The points hang from a pivot just under the beanie top (their own mesh: they sway, FR-004); bases sunk in it.
-const STAR_PIVOT: Vec = [0, 0.1, 0]
-const STAR_LEAN = 0.6
+const STAR_PIVOT: Vec = [0, 0.09, 0]
+// Wide apart, long and thick (owner, 015): the top reads as a star even in a calendar row.
+const STAR_LEAN = 0.95
 const starPoint = (side: number, height: number) => {
-  const base: Vec = [side * 0.06, side ? -0.015 : 0, 0]
+  const base: Vec = [side * 0.08, side ? -0.02 : 0, 0]
   const lean = side * STAR_LEAN
-  return piece(CONE, C.sun, [base[0] + (height / 2) * Math.sin(lean), base[1] + (height / 2) * Math.cos(lean), 0], [0.04, height, 0.025], [0, 0, -lean])
+  return piece(CONE, C.sun, [base[0] + (height / 2) * Math.sin(lean), base[1] + (height / 2) * Math.cos(lean), 0], [0.06, height, 0.035], [0, 0, -lean])
 }
 // Left, middle, right: one primitive each, in this order (the unit test reads them so).
-const STAR_POINTS = merged([starPoint(-1, 0.11), starPoint(0, 0.13), starPoint(1, 0.11)])
+const STAR_POINTS = merged([starPoint(-1, 0.165), starPoint(0, 0.145), starPoint(1, 0.165)])
 
 // ---------- face (anchor 0.19 in front of the head centre) ----------
 

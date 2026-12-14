@@ -312,8 +312,17 @@ describe('star beanie (015 FR-002, FR-005)', () => {
       }
       centre.divideScalar(per)
       // The cone's lean from the beanie's up axis, signed: < 0 towards -x, > 0 towards +x.
-      const axis = apex.clone().sub(centre)
-      return { apex, lean: Math.atan2(axis.x, axis.y) }
+      const axis = apex.clone().sub(centre).normalize()
+      // Length along the axis, and base radius (the farthest vertex from the axis).
+      let low = Infinity
+      let radius = 0
+      for (let i = k * per; i < (k + 1) * per; i++) {
+        const d = p.fromBufferAttribute(position, i).applyMatrix4(tips.matrix).sub(apex)
+        const along = d.dot(axis)
+        low = Math.min(low, along)
+        radius = Math.max(radius, d.sub(axis.clone().multiplyScalar(along)).length())
+      }
+      return { apex, lean: Math.atan2(axis.x, axis.y), length: -low, radius }
     })
     return { c, beanie: beanie.geometry.boundingBox!, cones }
   }
@@ -335,8 +344,15 @@ describe('star beanie (015 FR-002, FR-005)', () => {
     const [left, middle, right] = cones
     for (const cone of cones) expect(cone.apex.y).toBeGreaterThan(beanie.max.y)
     expect(Math.abs(middle.lean)).toBeLessThan(0.05)
-    expect(left.lean).toBeLessThan(-0.3)
-    expect(right.lean).toBeGreaterThan(0.3)
+    // Owner feedback: wide apart (about ±0.95 rad), long and thick enough to read as a star in a calendar row.
+    expect(left.lean).toBeLessThan(-0.85)
+    expect(left.lean).toBeGreaterThan(-1.05)
+    expect(right.lean).toBeGreaterThan(0.85)
+    expect(right.lean).toBeLessThan(1.05)
+    expect(right.apex.x - left.apex.x).toBeGreaterThan(0.4)
+    for (const side of [left, right]) expect(side.length).toBeGreaterThanOrEqual(0.16)
+    expect(middle.length).toBeGreaterThanOrEqual(0.14)
+    for (const cone of cones) expect(cone.radius).toBeGreaterThanOrEqual(0.055)
     expect(left.apex.x).toBeLessThan(middle.apex.x)
     expect(right.apex.x).toBeGreaterThan(middle.apex.x)
     expect(middle.apex.y).toBeGreaterThan(Math.max(left.apex.y, right.apex.y))
@@ -350,10 +366,10 @@ describe('star beanie (015 FR-002, FR-005)', () => {
     const position = g.getAttribute('position')
     const colour = g.getAttribute('color')
     const steps = [OUTFIT_ITEM_COLOURS.white, OUTFIT_ITEM_COLOURS.sand, OUTFIT_ITEM_COLOURS.glow, OUTFIT_ITEM_COLOURS.sun].map((hex) => new THREE.Color(hex).getHexString())
-    // The dome is the half ellipsoid centred 0.05 under the anchor, 0.218 wide and 0.17 high; the ring is off it.
+    // The dome is the half ellipsoid centred 0.05 under the anchor, 0.218 wide and 0.16 high; the ring is off it.
     const onDome = (i: number) => {
       const y = position.getY(i) + 0.05
-      return y >= -1e-6 && Math.abs((position.getX(i) / 0.218) ** 2 + (y / 0.17) ** 2 + (position.getZ(i) / 0.218) ** 2 - 1) < 1e-3
+      return y >= -1e-6 && Math.abs((position.getX(i) / 0.218) ** 2 + (y / 0.16) ** 2 + (position.getZ(i) / 0.218) ** 2 - 1) < 1e-3
     }
     const dome: { y: number; step: number }[] = []
     for (let t = 0; t < position.count; t += 3) {
