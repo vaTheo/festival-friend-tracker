@@ -65,17 +65,19 @@ Shirt choices, in arrow order (009): the 20 `COLOR_NAMES` (Rouge … Noir) in pa
 `NO_OUTFIT = { shirt: 'own', item: 'none' }`: what a person without `outfit` wears, and the picker's
 starting draft for them. Same on every device and reload because it depends on nothing. The 006
 seeded accessories (`person:<id>:accessory` stream, the spin-jam and games overrides) are removed;
-skin, hair and pants keep their `person:<id>:looks` stream, so faces do not change.
+skin, hair and pants keep their `person:<id>:looks` stream, so faces do not change. Since feature
+012 the skin is the person's chosen tone when there is one (the draw still happens, so hair and pants
+keep theirs); every face is the same, ink with a white catchlight in each eye (012 T4b).
 
 ### Resolved outfit
-`resolveOutfit(person): ResolvedOutfit` = `{ shirt: string | null, item: ItemKey | 'none' }` where
+`resolveOutfit(person): ResolvedOutfit` = `{ shirt: string | null, item: ItemKey | 'none', skin: string | null }` where
 `shirt` is a hex (`'own'` → `person.color`, a palette hex → itself, unknown → `person.color`) or `null`
 for topless, and `item` is a known item key or `'none'` (unknown → `'none'`). Input is
-`person.outfit ?? NO_OUTFIT`.
+`person.outfit ?? NO_OUTFIT`. `skin` (feature 012) is one of the 8 `SCENE_SKIN` tones, or `null` for the seeded tone.
 
 ### Look key
 `lookKey(resolved)`: the resolved shirt (hex or `bare`) and item joined by `|`, for example
-`#16A34A|elf-hat` or `bare|none`. `CastMember.look` carries it; `sameCast` and `CardStage` compare it
+`#16A34A|elf-hat` or `bare|none`; a third segment `|<tone hex>` (feature 012) is present only when a tone is chosen, e.g. `#16A34A|elf-hat|#3C251A`. `CastMember.look` carries it; `sameCast` and `CardStage` compare it
 (R18). The `data-outfits` stage marker exposes it to tests; the preview's `data-outfit` shows the
 draft's raw values in the same order (contracts/ui.md).
 

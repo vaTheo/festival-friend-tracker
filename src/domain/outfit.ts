@@ -4,8 +4,9 @@
  * 009: the shirt colour is the person colour; the dot is white while topless.
  */
 import { contrast } from './contrast'
-import { BARE_DOT, WHITE } from './golden-hour'
+import { BARE_DOT, SCENE_SKIN, SCENE_SKIN_DRAW, WHITE } from './golden-hour'
 import { COLOR_NAMES, PERSON_COLORS, type PersonColor } from './palette'
+import { looksRng, pick } from './seed'
 import type { Outfit } from './types'
 
 export type ItemPlace = 'head' | 'face' | 'hand' | 'hands' | 'back' | 'waist' | 'wrists'
@@ -88,7 +89,16 @@ export interface ResolvedOutfit {
   /** Hex, or null for a topless torso. */
   shirt: string | null
   item: ItemKey | 'none'
+  /** The chosen tone of `SCENE_SKIN`, or null for the seeded one (012). */
+  skin: string | null
 }
+
+/** The tone a person without a chosen skin gets, drawn from their seeded looks stream. */
+export const defaultSkin = (personId: string): string => pick(looksRng(personId), SCENE_SKIN_DRAW)
+
+/** A stored skin read as one of the eight tones (canonical case); anything else is not a choice. */
+export const skinOf = (value: string | undefined): string | null =>
+  SCENE_SKIN.find((tone) => tone.toLowerCase() === value?.toLowerCase()) ?? null
 
 /** What a person without a stored outfit wears, and the picker's starting draft (FR-012). */
 export const NO_OUTFIT: Outfit = { shirt: SHIRT_WORN, item: 'none' }
@@ -153,21 +163,24 @@ export const dotColour = (person: { color: string; outfit?: Outfit }): string =>
 export const needsDotEdge = (colour: string): boolean => contrast(colour, WHITE) < 3
 
 export function resolveOutfit(person: { color: string; outfit?: Outfit }): ResolvedOutfit {
-  const { shirt, item: stored } = person.outfit ?? NO_OUTFIT
+  const { shirt, item: stored, skin } = person.outfit ?? NO_OUTFIT
   return {
     shirt: shirt === SHIRT_BARE ? null : (paletteHex(shirt) ?? person.color),
     item: isItemKey(stored) ? stored : 'none',
+    skin: skinOf(skin),
   }
 }
 
 /** Compared by `sameCast` and the card stage to redraw a character only when its look changed. */
-export const lookKey = (resolved: ResolvedOutfit): string => `${resolved.shirt ?? 'bare'}|${resolved.item}`
+export const lookKey = (resolved: ResolvedOutfit): string =>
+  `${resolved.shirt ?? 'bare'}|${resolved.item}${resolved.skin ? `|${resolved.skin}` : ''}`
 
 /** The resolved outfit of a look key (the cast carries the key only); anything unknown reads as plain. */
 export function outfitOfLook(look: string, colour: string): ResolvedOutfit {
-  const [shirt = '', stored = ''] = look.split('|')
+  const [shirt = '', stored = '', skin] = look.split('|')
   return {
     shirt: shirt === 'bare' ? null : (paletteHex(shirt) ?? colour),
     item: isItemKey(stored) ? stored : 'none',
+    skin: skinOf(skin),
   }
 }

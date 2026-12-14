@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
+import { SCENE_SKIN, WHITE } from '@/domain/golden-hour'
 import { PERSON_COLORS } from '@/domain/palette'
-import { createCharacterInstances } from '@/features/scenes/engine/batching'
+import { createCharacterInstances, createStageBatch } from '@/features/scenes/engine/batching'
 import { createCharacter } from '@/features/scenes/engine/characters'
 import type { Character } from '@/features/scenes/engine/scenario'
 
@@ -14,12 +15,15 @@ function cast(n: number): THREE.Group {
   return castWith(n).root
 }
 
-function castWith(n: number): { root: THREE.Group; characters: Character[] } {
+/** `skin(i)`: the chosen skin of friend i (012), none by default. */
+function castWith(n: number, skin: (i: number) => string | null = () => null): { root: THREE.Group; characters: Character[] } {
   const root = new THREE.Group()
   const characters: Character[] = []
   for (let i = 0; i < n; i++) {
     const colour = PERSON_COLORS[i % PERSON_COLORS.length]
-    const character = createCharacter({ personId: `p-${i}`, colour, name: `P${i}`, look: `${colour}|none` }, i)
+    const chosen = skin(i)
+    const look = chosen ? `${colour}|none|${chosen}` : `${colour}|none`
+    const character = createCharacter({ personId: `p-${i}`, colour, name: `P${i}`, look }, i)
     character.place(i * 0.8 - n * 0.4, 0)
     root.add(character.root)
     characters.push(character)
@@ -125,6 +129,32 @@ describe('character instances', () => {
     const color = new THREE.Color()
     mesh.getColorAt(i, color)
     expect(color.getHex()).toBe((source.material as THREE.MeshToonMaterial).color.getHex())
+  })
+
+  // Given six friends, every other one with the deepest skin (one face for everyone, 012 T4b)
+  // When the cast is instanced, or batched
+  // Then the faces, catchlights included, share one draw with the seeded cast's count
+  test('every face batches in one draw, whatever the skin', () => {
+    const deep = (i: number) => (i % 2 ? SCENE_SKIN[SCENE_SKIN.length - 1] : null)
+    const { root, characters } = castWith(6, deep)
+    const instances = createCharacterInstances(root)
+    instances.sync()
+    expect(instances.group.children.length).toBe(createCharacterInstances(cast(6)).group.children.length)
+    const faces = characters.map((c) => c.head.children[2] as THREE.Mesh)
+    const facePairs = pairs(root, instances.group).filter(({ source }) => faces.includes(source))
+    expect(facePairs).toHaveLength(6)
+    expect(new Set(facePairs.map(({ mesh }) => mesh)).size).toBe(1)
+    const color = new THREE.Color()
+    for (const { mesh, i } of facePairs) {
+      expect(mesh.geometry.getAttribute('color')).toBeDefined()
+      mesh.getColorAt(i, color)
+      expect('#' + color.getHexString().toUpperCase()).toBe(WHITE)
+    }
+    const batched: THREE.Object3D[] = []
+    createStageBatch(castWith(6, deep).root).group.traverse((o) => {
+      if ((o as THREE.BatchedMesh).isBatchedMesh) batched.push(o)
+    })
+    expect(batched).toHaveLength(1)
   })
 
   // Given instanced characters

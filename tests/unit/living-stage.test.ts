@@ -628,8 +628,8 @@ describe('status for the markers', () => {
 
 // 007 T144 (research R9, R12-R16): the stage dresses every drawn character after the scene's update.
 describe('outfits (dress pass)', () => {
-  const TOTEM: ResolvedOutfit = { shirt: '#16A34A', item: 'totem' }
-  const RING: ResolvedOutfit = { shirt: '#16A34A', item: 'flamingo-ring' }
+  const TOTEM: ResolvedOutfit = { shirt: '#16A34A', item: 'totem', skin: null }
+  const RING: ResolvedOutfit = { shirt: '#16A34A', item: 'flamingo-ring', skin: null }
 
   function roles(c: Character): string[] {
     return (c.wear?.copies ?? []).filter(({ node }) => drawn(node, c.root)).map(({ role }) => role)
@@ -680,7 +680,7 @@ describe('outfits (dress pass)', () => {
   // When it is posed at two times
   // Then the items stand in their neutral pose (FR-010, picker edge case), while live frames move them (T167)
   test('a frozen picture dresses the items in their neutral pose', () => {
-    const { scenario } = fakeScenario({ outfit: { shirt: '#16A34A', item: 'elf-hat' } })
+    const { scenario } = fakeScenario({ outfit: { shirt: '#16A34A', item: 'elf-hat', skin: null } })
     const living = createLivingStage({ scenario, seed: 'fest-1', ambiance: 'during', castHere: true, cast: [ANNA] })
     living.layout(SIZE)
     const tip = () => living.characters[0].root.getObjectByName('outfit-elf-hat-tip')!.rotation.z

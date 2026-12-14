@@ -136,4 +136,4 @@
 - [x] **Step 1: Whole-branch review** by a fresh opus reviewer (design + plan + diff); fix confirmed findings.
 - [x] **Step 2: Gates** (Global Constraints list) — all green except the known flakes, each rerun alone and checked on plain main.
 - [x] **Step 3: Merge `origin/main`** if it moved; rerun typecheck, unit and the touched e2e (`f6-pixels`, `f6-scenes`, `screenshots`).
-- [ ] **Step 4: PR** with `.github/pull_request_template.md` (problem, how, tests with counts, before/after captures of the seven scenes, perf numbers, known limits), wait for GitHub's check, `gh pr merge --merge`, pull the owner's checkout only per the brief, remove the worktree and branch, update the backlog line.
+- [x] **Step 4: PR** with `.github/pull_request_template.md` (problem, how, tests with counts, before/after captures of the seven scenes, perf numbers, known limits), wait for GitHub's check, `gh pr merge --merge`, pull the owner's checkout only per the brief, remove the worktree and branch, update the backlog line.

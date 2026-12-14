@@ -40,7 +40,7 @@ Sources this spec is bound to: the shared scene rules in [scenes.md](./scenes.md
 - Q: Narrow stages? → A: A stage narrower than about 40 px is not drawn; one narrower than about 90 px shows the decor only; the cast goes to the widest segment that can hold it, otherwise only to the card.
 - Q: What does "remove the old engine" keep? → A: The building blocks the prototypes reuse (character bodies, props, skies, water, materials, single-surface renderer, stage measuring) move into the new engine; the 003 crowd, scene kinds, gags, jumps, intro and character cap are deleted.
 - Q: Baseline for the power criterion? → A: The prototype "before" measurement of performance.md (16 scenes, one hovered); "idle" means tab hidden, no visible stage with attendees, or reduced motion.
-- Q: Before/after acts? → A: Shared by the seven scenes: "before" = characters walk in with backpacks, drop them and pitch small tents, then wave; click = the backpack topples the character. "After" = asleep in a pile with floating "z"; click = that sleeper sits up, yawns and flops back. Described in scenes.md.
+- Q: Before/after acts? → A: Shared by the seven scenes: "before" = characters walk in with backpacks, drop them and pitch small tents, then wave; click = the backpack topples the character. "After" = asleep in a pile with floating "z"; click = that sleeper sits up, yawns and flops back. Described in scenes.md. (Amended by 013: a cuddly pile where every face stays visible, lying like spoons, some friends dozing sitting behind.)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -100,7 +100,7 @@ Clicking (or tapping on a phone) a character makes it do something visible and f
 
 ### User Story 4 - The scene follows the festival's dates, and anyone can switch it (Priority: P2)
 
-Before a festival, its characters arrive with backpacks and pitch tents; during it, they play; after it, they sleep in a pile. On load, each festival shows the ambiance that matches today's date. In the festival card, three buttons "Avant", "Pendant" and "Après" let the viewer switch that festival's ambiance to see all three; the choice applies to that festival's scenes on this screen until the page is reloaded.
+Before a festival, its characters arrive with backpacks and pitch tents; during it, they play; after it, they sleep in a cuddly pile where everyone is seen (013). On load, each festival shows the ambiance that matches today's date. In the festival card, three buttons "Avant", "Pendant" and "Après" let the viewer switch that festival's ambiance to see all three; the choice applies to that festival's scenes on this screen until the page is reloaded.
 
 **Why this priority**: Gives a reason to come back and look (D50) and lets everyone see the whole show (D65).
 
@@ -110,7 +110,7 @@ Before a festival, its characters arrive with backpacks and pitch tents; during 
 
 1. **Given** today is before a festival's first day, **When** the calendar loads, **Then** its scene shows the "before" ambiance (arriving, pitching tents).
 2. **Given** today is inside the festival, **When** the calendar loads, **Then** its scene shows the "during" ambiance (the scene's acts).
-3. **Given** today is after the festival's last day, **When** the calendar loads, **Then** its characters sleep in a pile.
+3. **Given** today is after the festival's last day, **When** the calendar loads, **Then** its characters sleep in a cuddly pile, every face visible (013).
 4. **Given** the festival card is open, **When** the viewer presses "Après", **Then** that festival's scenes in the card and on the calendar switch to "after", and the pressed button shows as selected.
 5. **Given** the viewer switched an ambiance, **When** the page is reloaded, **Then** the festival follows its dates again, and other devices never saw the switch.
 
@@ -218,7 +218,7 @@ Scenes are sharp on high-density screens, with smooth edges, and cost no more po
 
 **Ambiance (before, during, after)**
 - **FR-023**: On load, each festival MUST show "before" when today is earlier than its first day, "during" from its first to its last day, and "after" once its last day has passed.
-- **FR-024**: "Before" MUST show the characters arriving with backpacks and pitching tents; "after" MUST show them asleep in a pile. These two ambiances are shared by every scene, drawn in each scene's own decor.
+- **FR-024**: "Before" MUST show the characters arriving with backpacks and pitching tents; "after" MUST show them asleep in a cuddly pile where every sleeper's face stays visible and nobody floats, lying like spoons and some dozing sitting behind (amended by 013: from two days wide up to 12 people, the lagoon 6 to 7 on its smallest stages; a one-day stage shows as many as fit). These two ambiances are shared by every scene, drawn in each scene's own decor.
 - **FR-025**: The festival card MUST offer three buttons "Avant", "Pendant", "Après" showing the current ambiance as selected; pressing one MUST switch that festival's scenes in the card and on the calendar.
 - **FR-026**: The ambiance switch MUST be kept only in memory for this page: never stored, never synced, gone on reload.
 - **FR-026a**: Switching ambiance or scene MUST cross-fade in about 0.3 s, never cut.
