@@ -3,7 +3,7 @@
 // backdrop, plus the casts, changes and checks the tests share (feet on stage, heads under the bars,
 // no teleport between 60 Hz frames).
 import * as THREE from 'three'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
@@ -43,7 +43,7 @@ export interface Direct {
 
 /** The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz sampling). */
 export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
-  const background = createBackground(new THREE.Group(), 'circus', STAGE_SKIES.circus, 0.5)
+  const background = createBackground(new THREE.Group(), 'circus', SCENE_SKIES['spin-jam'])
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
   const made: Character[] = []

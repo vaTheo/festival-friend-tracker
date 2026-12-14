@@ -3,7 +3,7 @@
 // checks the tests share (feet on stage, heads under the bars, no teleport between 60 Hz frames). Each
 // frame ends with the engine's outfit pass, as on a living stage (007 R9).
 import * as THREE from 'three'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { ResolvedOutfit } from '@/domain/outfit'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -58,7 +58,7 @@ export function direct(
   previous: readonly CastMember[] = [],
   outfitOf?: (personId: string) => ResolvedOutfit | undefined,
 ): Direct {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.swim)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
   const made: Character[] = []

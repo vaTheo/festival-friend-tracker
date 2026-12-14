@@ -4,7 +4,7 @@
 // post, the lake with its bank fringe, reeds, rocks, water lilies, the jetty and a frog. Moving: the
 // lake's ripples, a kite tied to its post, a duck paddling along the lake.
 import * as THREE from 'three'
-import { BERRY, CORAL, DUSK, FLOWER_COLOURS, FLOWER_STEM, MUTED, OLIVE, OLIVE_DEEP, SAND, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_B } from '@/domain/golden-hour'
+import { BERRY, CORAL, DUSK, FLOWER_COLOURS, FLOWER_STEM, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_B } from '@/domain/golden-hour'
 import { lerp } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import { animalAccent, riverStrip } from '@/features/scenes/engine/accents'
@@ -141,7 +141,7 @@ export function backdrop(ctx: BackdropContext) {
   const half = L.half
   const small = !L.roomy
   // Back: hills and a dense treeline; grass patches behind the play zone.
-  treeline(root, rng, -half + 0.1, half - 0.1, -1.75, -2.25, small ? 0.55 : 0.42)
+  treeline(root, rng, -half + 0.1, half - 0.1, -1.75, -2.25, small ? 0.55 : 0.42, SCENE_SKIES.games.hills)
   for (let x = -half; x < half + 1; x += 1.9) root.add(place(patch(1.4, 0.32, rng() < 0.5 ? OLIVE : OLIVE_DEEP), x + rng() * 0.6, -1.5))
   // Tents and picnic blankets between the trees and the play zone.
   const tentN = Math.max(2, Math.round(b.width / 2.0))

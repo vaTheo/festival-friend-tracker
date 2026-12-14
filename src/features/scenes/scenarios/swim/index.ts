@@ -5,7 +5,7 @@
 // (in the air). Every pose is a pure function of (time, cast, change, clicks): the act (acts.ts,
 // groups.ts), wrapped by the people change (change.ts) and the clicks (reactions.ts), posed by body.ts.
 import * as THREE from 'three'
-import { WHITE } from '@/domain/golden-hour'
+import { SCENE_SKIES, WHITE } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
 import { applyPose } from './body'
@@ -65,7 +65,7 @@ function update(state: SwimState, time: number, clicks: readonly TimedClick[]) {
 
 export const swim: Scenario = {
   key: 'swim',
-  background: { kind: 'river', water: true },
+  background: { kind: 'river', water: true, sky: SCENE_SKIES.swim },
   backdrop,
   accents,
   build,

@@ -15,6 +15,7 @@ Automatique picks it third: "cirque", "jonglage", "flow", "acro" or "atelier" in
 
 Drawn once, never moves, the same whoever comes. From back to front:
 
+- **Sky (014):** a violet night with neon, its own sky token `SCENE_SKIES['spin-jam']`: ink-violet top `#1A0F3A`, violet `#4A2A86`, a pink glow `#C0559A` on the horizon, hills `#2E1A5A`, a plum ground `#6E3E70`. A pink crescent moon (`#FFB0DA`) and small stars on the left (x 0.2, lift 0.14, starting place; the moon and stars are drawn from 014 T2). The hill row keeps its own olive and rock tones.
 - Low hills and a thick line of pines and round trees along the whole horizon.
 - At the back left, a cliff of dark rock blocks with grass on top. A small still pool sits at its foot, with a few rocks round it.
 - At the back right, a windmill: a tower with a red cap and a small door. Its sails are part of the picture and do not turn.

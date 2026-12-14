@@ -19,7 +19,8 @@ wide about seven days or more. The layout reads the class, never a number of day
 
 Drawn once, never moves, the same whoever comes. From the back to the front:
 
-- A golden sky, hills, and a dense row of trees and pines along the horizon.
+- **Sky (014):** a golden afternoon, its own sky token `SCENE_SKIES.games`: clear blue top `#9ED2E6`, cream `#FBE7B0` then apricot `#FFCF8F` towards the horizon, meadow hills `#8FA05A`, a light meadow ground `#D6C483`. A plain bright sun (`#FFF4C8`) on the left (x 0.28, lift 0.1, starting place; the plain disc is drawn from 014 T2). The tree line's hills are olive and the meadow hill tone.
+- Hills and a dense row of trees and pines along the horizon.
 - Olive grass patches behind the play area.
 - A row of tents in quiet colours (grey-mauve, olive, sand, dark terracotta), domes and ridge
   tents. No bright tent: an orange tent hid the orange shirt.

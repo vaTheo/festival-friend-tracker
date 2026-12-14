@@ -3,7 +3,7 @@
 // posed once and never moves; `mergeStatic` folds the plain opaque meshes into two draws. Flowers
 // and animals live in flowers.ts and animals.ts.
 import * as THREE from 'three'
-import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, STAGE_SKIES, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
+import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
 import { bakeParts, CHARACTER_SCALE, G, mesh, toon, toonVertexColors } from './characters'
 import { bush, festoon, flagBanner, flat, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'
@@ -28,8 +28,6 @@ export const QUIET = {
 } as const
 /** Quiet tent / flag / bunting colours. */
 export const QUIET_CLOTH = [TERRACOTTA, OLIVE, MUTED, BERRY, TERRACOTTA_DEEP, SAND] as const
-// Treeline hills: the 003 river and dancefloor hill tones next to the deep olive.
-const HILLS = [OLIVE_DEEP, STAGE_SKIES.river.hill, STAGE_SKIES.dancefloor.hill] as const
 
 /** A mesh inside its own group, so `place` can scale the group without losing the mesh's own size. */
 function wrapped(m: THREE.Mesh): THREE.Group {
@@ -339,10 +337,11 @@ function treelineTree(rng: Rng): THREE.Group {
 /**
  * A quick dense treeline: hills at the horizon, then trees and pines from `z0` back to `z1` across
  * x0..x1 (about one every `every` world units). The cheapest way to fill the back of a stage.
+ * `hills` is the scene's hill mix (its sky's `hills`, 014), `null` for none.
  */
-export function treeline(parent: THREE.Object3D, rng: Rng, x0: number, x1: number, z0 = -1.5, z1 = -2.2, every = 0.6, hills = true): void {
+export function treeline(parent: THREE.Object3D, rng: Rng, x0: number, x1: number, z0 = -1.5, z1 = -2.2, every = 0.6, hills: readonly string[] | null = null): void {
   if (hills) {
-    for (let x = x0 - 1; x < x1 + 1; x += range(rng, 1.6, 2.6)) parent.add(place(hill(range(rng, 2, 3.2), range(rng, 0.45, 0.8), pick(rng, HILLS)), x, -2.3))
+    for (let x = x0 - 1; x < x1 + 1; x += range(rng, 1.6, 2.6)) parent.add(place(hill(range(rng, 2, 3.2), range(rng, 0.45, 0.8), pick(rng, hills)), x, -2.3))
   }
   scatter(parent, rng, Math.max(2, Math.round((x1 - x0) / every)), x0, x1, z1, z0, treelineTree)
 }

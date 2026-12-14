@@ -15,6 +15,7 @@ Automatique picks it second: "lac", "riviere", "plage" or "baignade" in the name
 
 Drawn once, never moves, the same whoever comes.
 
+- **Sky (014):** summer midday, its own sky token `SCENE_SKIES.swim`: lagoon-blue top `#5FBFE0`, pale aqua `#B4E8EE`, cream `#FFF2CC` on the horizon, teal hills `#4F9A88`, a light sand ground `#F0D59C`. A plain bright sun (`#FFFBE6`) on the left (x 0.26, lift 0.1, starting place; the plain disc is drawn from 014 T2); the lake's glint follows the sun's x. The tree line's hills are olive and the teal hill tone.
 - A still lake over the whole front of the stage, with the far bank as its edge.
 - Hills and a dense line of trees and pines along the horizon.
 - A grey cliff of stacked boulders behind the waterfall, a little to the right of where the friends play (on a week width too, so they can reach it; on one day it stands at the right edge). Moss on its ledges and on top, small hanging flowers (pink, violet, white, yellow) on the ledges, a few flowers on top. A pine and two rocks on each side.

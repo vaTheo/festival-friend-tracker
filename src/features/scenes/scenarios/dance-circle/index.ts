@@ -3,7 +3,7 @@
 // of the group size (acts.ts), wrapped by the people-change walk and the click solo (reactions.ts),
 // posed on the characters (pose.ts); leavers wave and walk off with the kit's `goodbye`.
 import * as THREE from 'three'
-import { INK, SUN } from '@/domain/golden-hour'
+import { INK, SCENE_SKIES, SUN } from '@/domain/golden-hour'
 import { TAU, type TimedClick } from '@/domain/motion'
 import type { PeopleChange } from '@/domain/scene-people'
 import { goodbye, GOODBYE_WAVE_S, swarm, type Swarm } from '@/features/scenes/engine/kit'
@@ -147,7 +147,7 @@ function marksAndSparks(state: DanceState, now: readonly Actor[], time: number) 
 
 export const danceCircle: Scenario = {
   key: 'dance-circle',
-  background: { kind: 'dancefloor' },
+  background: { kind: 'dancefloor', sky: SCENE_SKIES['dance-circle'] },
   backdrop,
   accents,
   build,

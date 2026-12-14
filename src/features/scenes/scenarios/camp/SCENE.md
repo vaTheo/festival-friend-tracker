@@ -15,6 +15,7 @@ Automatique picks it fifth: camping is on, the festival is shorter than four day
 
 Drawn once, never moves, the same whoever comes. From back to front:
 
+- **Sky (014):** a blue-night evening, its own sky token `SCENE_SKIES.camp`: navy top `#15123A`, violet middle `#3E3478`, a peach glow `#E0907A` low on the horizon, hills `#2A2250`, a warm brown ground `#7A6248`. A cream crescent moon (`#FFF1C4`) and small stars, the moon at the right (x 0.78, lift 0.1, starting place; the moon and stars are drawn from 014 T2). The tree line's hills are olive and the navy hill tone.
 - Hills and a dense line of trees and pines along the horizon.
 - A row of small tents (tipis, domes, ridge tents) in front of the trees. None stands right behind
   the hammock or right behind the fire, so neither gets lost against a tent.

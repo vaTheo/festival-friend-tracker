@@ -18,6 +18,7 @@ Drawn once, never moves, the same whoever comes. The village stays compact in th
 seven-day festival. A one-day festival squeezes the spots into two places: the speakers and the lawn
 on the left, the fire and the chai stall on the right.
 
+- **Sky (014):** pastel peach pink, its own sky token `SCENE_SKIES['living-festival']`: plum top `#7A3A6A`, pink `#F28CA0`, peach `#FFD6A8` on the horizon, hills `#9A4A78`, a warm sand ground `#D9A27A`. Retro sun (`#FFF0B8` halo) right of the middle (x 0.68, lift 0.06, starting place). The tree line keeps the warm mix (olive and 003's two dusk hills).
 - **Back:** low hills and a dense line of round trees and pines over the whole width.
 - **The cliff:** a pile of rounded rocks in two quiet grey-violet tones, with a lower rock on each
   side. At its foot, a small blue pool, a few stones, and a flower patch on each side of the pool.

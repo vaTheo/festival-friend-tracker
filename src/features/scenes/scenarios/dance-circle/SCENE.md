@@ -15,6 +15,7 @@ Automatique picks it sixth: a psytrance, trance, techno or electro style, and it
 
 Drawn once, never moves, the same whoever comes. From the back to the front:
 
+- **Sky (014):** today's magenta sunset, unchanged pixel for pixel (`SCENE_SKIES['dance-circle']`, 003's dancefloor colours): retro sun in the middle (x 0.5, lift 0.08), no stars.
 - Far hills in dusk colours, with small tents on their slopes.
 - A stretch-tent canopy along the back: pointed cloth peaks on wooden poles, in ink, berry and dark terracotta.
 - A string of round lanterns under the canopy, across the whole width.

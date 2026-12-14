@@ -3,7 +3,7 @@
 // with its sun, the ground cut to the stage's rounded window, the river's water and the dancefloor's
 // dust. Shared by the 003 builder and the 006 stages; no renderer here.
 import * as THREE from 'three'
-import { SAND, SUN_GLOW, type Sky } from '@/domain/golden-hour'
+import { SAND, SUN_GLOW, type SceneSky } from '@/domain/golden-hour'
 import { range, type Rng } from '@/domain/seed'
 import { CHARACTER_SCALE, CHIBI_HEIGHT, toon } from './characters'
 import { skyMesh, skyUniforms, waterMaterial, type SkyUniforms, type WaterUniforms } from './shaders'
@@ -36,7 +36,6 @@ export const HORIZON_Z = -2.3
 // Ground origin ends up ~0.36 of the free height from the bottom through this per-kind look height.
 // River 0.2 → 0.3 (T052): at our 40–70 px free heights the mock-up's framing left a 6 px lagoon.
 const LOOK_OFFSET: Record<BackgroundKind, number> = { dancefloor: 0.12, circus: 0.13, river: 0.3 }
-const SUN_LIFT: Record<BackgroundKind, number> = { dancefloor: 0.08, circus: 0.06, river: 0.06 }
 // Mock-up draws 0.17–0.21 from its stream; the spec has no such draw, so the middle is used.
 const SUN_RADIUS = 0.19
 /** A zoomed stage puts the middle of a standing character at this fraction of the free height from the bottom (a little low: hats need the room above, 007 R22). */
@@ -84,9 +83,10 @@ export function duneSeed(sunX: number): number {
 
 /**
  * Fits the camera to the stage and puts the horizon, the sun's size and height in the sky. `zoom`
- * draws the world that many times larger, a standing character's middle at ZOOM_ANCHOR_AT.
+ * draws the world that many times larger, a standing character's middle at ZOOM_ANCHOR_AT; `lift`
+ * is the sun's height above the horizon in stage-height fractions (the scene's sky).
  */
-export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, kind: BackgroundKind, size: StageSize, zoom = 1) {
+export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, kind: BackgroundKind, size: StageSize, zoom = 1, lift: number) {
   const height = Math.max(size.height, 1)
   const free = Math.min(height, Math.max(size.freeHeight, height * MIN_FREE_RATIO))
   const upp = UNITS_H / free
@@ -115,7 +115,7 @@ export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, ki
   sky.uAspect.value = size.width / height
   sky.uHorizon.value = horizon
   sky.uSunR.value = (SUN_RADIUS * free) / height
-  sky.uSun.value.y = horizon + SUN_LIFT[kind]
+  sky.uSun.value.y = horizon + lift
   sky.uSize.value.set(size.width, height)
 }
 
@@ -126,17 +126,16 @@ export interface Background {
   ground: THREE.Mesh<THREE.BufferGeometry, THREE.Material>
   /** Fits camera and sky to `size` (`zoom`: see fitCamera) and re-cuts the ground to the window; the frame for the props. */
   fit(size: StageSize, zoom?: number): StageFrame
-  /** Sun x in [0, 1] of the stage width. */
-  setSunX(x: number): void
   update(time: number): void
   /** Frees the sky material and the ground shape (the toon material is shared). */
   dispose(): void
 }
 
-/** Sky quad then ground, added to `root` in that order (draw order of equal-depth ties). */
-export function createBackground(root: THREE.Object3D, kind: BackgroundKind, colors: Sky, sunX: number): Background {
+/** Sky quad then ground, added to `root` in that order (draw order of equal-depth ties); the scene's sky places the sun. */
+export function createBackground(root: THREE.Object3D, kind: BackgroundKind, colors: SceneSky): Background {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
-  const sky = skyUniforms(colors, duneSeed(sunX))
+  const sky = skyUniforms(colors, duneSeed(colors.sunX))
+  sky.uSun.value.x = colors.sunX
   const quad = skyMesh(sky)
   root.add(quad)
   // Owned by this stage (its shape follows the stage size): rebuilt on fit, freed on dispose.
@@ -149,14 +148,11 @@ export function createBackground(root: THREE.Object3D, kind: BackgroundKind, col
     quad,
     ground,
     fit(size, zoom) {
-      fitCamera(camera, sky, kind, size, zoom)
+      fitCamera(camera, sky, kind, size, zoom, colors.sunLift)
       const frame = stageFrame(camera, kind, (camera.right - camera.left) / Math.max(size.width, 1), sky)
       ground.geometry.dispose()
       ground.geometry = frame.ground(HORIZON_Z)
       return frame
-    },
-    setSunX(x) {
-      sky.uSun.value.x = x
     },
     update(time) {
       sky.uTime.value = time

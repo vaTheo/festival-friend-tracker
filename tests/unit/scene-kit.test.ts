@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import { FAREWELL_S, peopleChange } from '@/domain/scene-people'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -15,7 +15,7 @@ import { mark, markMaterial } from '@/features/scenes/engine/marks'
 const member = (personId: string) => ({ personId, colour: '#2563EB', name: personId, look: '#2563EB|none' })
 
 function boundsFor(size: StageSize) {
-  const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)
+  const background = createBackground(new THREE.Group(), 'dancefloor', SCENE_SKIES['dance-circle'])
   return makeBounds(background.camera, background.fit(size).near, size)
 }
 

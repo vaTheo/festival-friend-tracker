@@ -3,7 +3,7 @@
 // and drums, a teapot, a lantern on a hook, rocks and reeds on the bank, bright flower patches at the
 // sides, along the bank and by the tents. Moving: the river, flame and smoke, a paddling duck.
 import * as THREE from 'three'
-import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SMOKE, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP, WATER_A } from '@/domain/golden-hour'
+import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SCENE_SKIES, SMOKE, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP, WATER_A } from '@/domain/golden-hour'
 import { lerp, mixSpot, TAU } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import { animalAccent, flame, riverStrip, smoke } from '@/features/scenes/engine/accents'
@@ -246,7 +246,7 @@ export function backdrop(ctx: BackdropContext) {
   mud.scale.set(bounds.width + 2, 0.012, 0.14)
   root.add(water, mud)
   // Back: hills and a dense treeline, then a row of tents and a festoon.
-  treeline(root, rng, -half - 0.2, half + 0.2, -1.95, -2.3, 0.42)
+  treeline(root, rng, -half - 0.2, half + 0.2, -1.95, -2.3, 0.42, SCENE_SKIES.camp.hills)
   // No back tent right behind the hammock (a striped tipi there swallowed it) or the fire (it ate the flame).
   const backTents = new THREE.Group()
   scatter(backTents, rng, Math.max(3, Math.round(bounds.width / 1.0)), -half + 0.2, half - 0.2, -1.95, -1.7, backTent, [0.9, 1.15])

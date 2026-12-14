@@ -13,8 +13,9 @@ Automatique picks it first: "parade", "carnaval", "fanfare" or "arts de rue" in 
 
 ## Still decor
 
-Drawn once, never moves, the same whoever comes. A warm circus sky with sun rays.
+Drawn once, never moves, the same whoever comes. A sky on fire with sun rays.
 
+- **Sky (014):** a red-orange sky on fire, its own sky token `SCENE_SKIES.parade`: deep red top `#4A0F18`, flame `#E25A3A`, amber `#FFB347` on the horizon, hills `#6A1A30` (the hill row now mixes this tone with the olive), an ochre ground `#D9925A`. Retro sun (`#FFE066` halo) at the right, away from the dragon (x 0.84, lift 0.05, starting place).
 - Low hills on the horizon.
 - A village of tents behind the stalls, over the whole width: domes, ridge tents and tipis. The stalls hide most of it; tipi poles and tent tops peek over the awnings.
 - Flag lines on little poles strung between the tents, mostly hidden behind the awnings.

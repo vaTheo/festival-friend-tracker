@@ -4,7 +4,7 @@
 // still frog on a lily pad, the jetty with its ladder. Accents (3): the waterfall, slow ripples at
 // the front, a paddling duck.
 import * as THREE from 'three'
-import { BERRY, CORAL, FLOWER_COLOURS, LAGOON, MANGO, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, STONES, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_A, WATER_B, WHITE, WOOD } from '@/domain/golden-hour'
+import { BERRY, CORAL, FLOWER_COLOURS, LAGOON, MANGO, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_SKIES, STONES, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_A, WATER_B, WHITE, WOOD } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
 import { animalAccent, riverStrip, waterfall } from '@/features/scenes/engine/accents'
 import { animal } from '@/features/scenes/engine/animals'
@@ -162,7 +162,7 @@ const nearFall = (L: Layout, x: number, pad: number) => Math.abs(x - L.fall.x) <
 function farBank(ctx: BackdropContext, L: Layout, rng: Rng) {
   const { root } = ctx
   const half = ctx.bounds.width / 2
-  treeline(root, rng, -half + 0.2, half - 0.2, -1.75, -2.25, 0.45)
+  treeline(root, rng, -half + 0.2, half - 0.2, -1.75, -2.25, 0.45, SCENE_SKIES.swim.hills)
   root.add(place(cliff(ctx, rng, L.fall.width + 1.0, CLIFF_H), L.fall.x, -0.7))
   for (const s of [-1, 1]) {
     root.add(place(rock(rng, 0.32), L.fall.x + s * (L.fall.width / 2 + 0.45), -0.42))

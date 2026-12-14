@@ -5,7 +5,7 @@
 // Click a carrier: it trips and the dragon breaks. Every pose is a pure function of (time, cast,
 // change, clicks): group.ts places people, band-pose.ts and dragon-pose.ts pose them.
 import * as THREE from 'three'
-import { CORAL, SUN, WHITE } from '@/domain/golden-hour'
+import { CORAL, SCENE_SKIES, SUN, WHITE } from '@/domain/golden-hour'
 import { clamp, lerp, lerpAngle, smoothstep, type Spot, type TimedClick } from '@/domain/motion'
 import { changeProgress, FAREWELL_S } from '@/domain/scene-people'
 import { club, frisbee } from '@/features/scenes/engine/hand-props'
@@ -274,7 +274,7 @@ function overlays(state: ParadeState, time: number) {
 
 export const parade: Scenario = {
   key: 'parade',
-  background: { kind: 'circus' },
+  background: { kind: 'circus', sky: SCENE_SKIES.parade },
   backdrop,
   accents,
   build,

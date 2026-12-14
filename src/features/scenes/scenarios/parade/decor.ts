@@ -5,7 +5,7 @@
 // ONE pure function of bounds (`landmarks`).
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { ALLEY, BERRY, CORAL, DUSK, FLOWER_COLOURS, INK, LAGOON, MANGO, MUTED, OLIVE, OLIVE_DEEP, SAND, STAGE_SKIES, SUN, TANGERINE, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
+import { ALLEY, BERRY, CORAL, DUSK, FLOWER_COLOURS, INK, LAGOON, MANGO, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN, TANGERINE, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { clamp } from '@/domain/motion'
 import { range, type Rng } from '@/domain/seed'
 import { swayingBunting } from '@/features/scenes/engine/accents'
@@ -124,7 +124,7 @@ export function backdrop(ctx: BackdropContext): void {
   const half = L.half
   const rng = ctx.rng('alley')
   // Horizon: low hills only (the band behind the dragon stays calm).
-  for (let x = -half - 1; x < half + 1; x += range(rng, 1.6, 2.4)) root.add(place(hill(range(rng, 2.2, 3.2), range(rng, 0.3, 0.5), rng() < 0.5 ? STAGE_SKIES.circus.hill : OLIVE_DEEP), x, -2.3))
+  for (let x = -half - 1; x < half + 1; x += range(rng, 1.6, 2.4)) root.add(place(hill(range(rng, 2.2, 3.2), range(rng, 0.3, 0.5), rng() < 0.5 ? SCENE_SKIES.parade.hill : OLIVE_DEEP), x, -2.3))
   // Tents of the village behind the stalls, dense over the whole width.
   scatter(root, rng, Math.round(b.width / 0.55), -half + 0.2, half - 0.2, -2.2, -1.85, (r, i) => (i % 4 === 0 ? tipiTent(r) : i % 4 === 1 ? ridgeTent(r) : domeTent(r)), [0.75, 1.0])
   // Flag lines strung over the tents.
