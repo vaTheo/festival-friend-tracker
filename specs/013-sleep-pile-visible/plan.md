@@ -31,7 +31,7 @@
 
 ---
 
-### Task 1: Head-to-toe pile with a screen-space visibility check
+### Task 1: Head-to-toe pile with a screen-space visibility check — done (revised: layers + sitters, see design.md "Revision")
 
 **Files:**
 - Create: `tests/unit/scenes/sleep-visibility.ts`
@@ -43,9 +43,9 @@
 - Produces: `interface PileSlot extends Spot { lift: number; dir: -1 | 1 }` (replaces `layer`); `pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4): PileSlot[]` (same signature).
 - Produces (tests): `hiddenParts(characters: readonly Character[], camera: THREE.Camera, tag: string): string[]` in `tests/unit/scenes/sleep-visibility.ts`, returning one message per head or torso more than `MAX_COVERED = 0.25` covered.
 
-- [ ] **Step 1: Write `hiddenParts`.** For each visible character A and each of its two parts (`A.head`, the mesh named `'torso'` under `A.body`): take the part's world `Box3`, project its 8 corners to NDC with `camera`, sample a 7×7 grid over the projected rect; for each point `raycaster.setFromCamera(ndc, camera)` and `intersectObjects(all character roots, true)`; skip points that hit nothing or hit only invisible meshes; the point is covered when the first visible hit's owning character (walk `.parent` up to a root) is not A. Covered fraction = covered / hit points. Report `${tag} #${i} head 0.41 covered` style messages when fraction > 0.25 (AABB grid corners outside the silhouette are why 0 is not the bar).
+- [x] **Step 1: Write `hiddenParts`.** For each visible character A and each of its two parts (`A.head`, the mesh named `'torso'` under `A.body`): take the part's world `Box3`, project its 8 corners to NDC with `camera`, sample a 7×7 grid over the projected rect; for each point `raycaster.setFromCamera(ndc, camera)` and `intersectObjects(all character roots, true)`; skip points that hit nothing or hit only invisible meshes; the point is covered when the first visible hit's owning character (walk `.parent` up to a root) is not A. Covered fraction = covered / hit points. Report `${tag} #${i} head 0.41 covered` style messages when fraction > 0.25 (AABB grid corners outside the silhouette are why 0 is not the bar).
 
-- [ ] **Step 2: Write the failing tests** in the `after: the sleep pile` describe of `ambiances.test.ts`; add `camera: THREE.Camera` to `Direct` (the `background.camera`, `updateMatrixWorld()` after `fit`).
+- [x] **Step 2: Write the failing tests** in the `after: the sleep pile` describe of `ambiances.test.ts`; add `camera: THREE.Camera` to `Direct` (the `background.camera`, `updateMatrixWorld()` after `fit`).
 
 ```ts
 // Regression (backlog 9): five friends asleep in every scene, nobody's head or shirt covered
@@ -70,15 +70,15 @@ test.each(KEYS)('%s: 1 to 12 sleepers at every size, every head and shirt visibl
 
 Also: a settled-after-change case (`joining(6, 3)` and `leaving(6, 0, 3)` on `tiny` and `medium`, posed at `3 + 4`, `hiddenParts` empty), and an outfits case (5 sleepers wearing hats and backpacks, built with the outfit cast helper used by `ambiance-outfits.test.ts`). Replace `pile slots: one per person, a heap` with `pile slots: one per person, on the ground, heads alternate` asserting `slots.length === n`, every `lift <= 0.12`, and neighbours in a row having opposite `dir`, for `n` in `[1, 2, 3, 4, 6, 10, 12, 15]`.
 
-- [ ] **Step 3: Run and see red.** `npx vitest run tests/unit/scenes/ambiances.test.ts` → the five-sleeper and 1-to-12 tests FAIL with "head … covered" messages; the slots test fails on `lift`.
+- [x] **Step 3: Run and see red.** `npx vitest run tests/unit/scenes/ambiances.test.ts` → the five-sleeper and 1-to-12 tests FAIL with "head … covered" messages; the slots test fails on `lift`.
 
-- [ ] **Step 4: Rewrite `pileSlots`.** Drop `LAYER_Y`, `MAX_ROWS` and layers. Per row, bodies lie along x at a pitch below `body` (head-to-toe lets them overlap at the legs); slots per row = what fits the ground width; rows = `ceil(n / perRow)`, spaced in depth over the whole ground depth (`ground.back..ground.front`) as far apart as it allows; odd rows shifted by half a pitch so a head sits over the gap of the row in front; `dir` alternates along a row and flips between rows; the pile stays centred on `pile` clamped to the ground. `lift` is a small height (≤ 0.12) only where the layout puts a head on a neighbour's legs. `sleeperPose` uses `y: slot.lift`. Tune pitch and spacing until the tests of Step 2 pass; keep the existing on-stage, under-the-bars and 60 Hz tests green.
+- [x] **Step 4: Rewrite `pileSlots`.** Drop `LAYER_Y`, `MAX_ROWS` and layers. Per row, bodies lie along x at a pitch below `body` (head-to-toe lets them overlap at the legs); slots per row = what fits the ground width; rows = `ceil(n / perRow)`, spaced in depth over the whole ground depth (`ground.back..ground.front`) as far apart as it allows; odd rows shifted by half a pitch so a head sits over the gap of the row in front; `dir` alternates along a row and flips between rows; the pile stays centred on `pile` clamped to the ground. `lift` is a small height (≤ 0.12) only where the layout puts a head on a neighbour's legs. `sleeperPose` uses `y: slot.lift`. Tune pitch and spacing until the tests of Step 2 pass; keep the existing on-stage, under-the-bars and 60 Hz tests green.
 
-- [ ] **Step 5: Run and see green.** `npx vitest run tests/unit/scenes` → all PASS. `npm run typecheck` → no errors.
+- [x] **Step 5: Run and see green.** `npx vitest run tests/unit/scenes` → all PASS. `npm run typecheck` → no errors.
 
-- [ ] **Step 6: Scene notes in the same commit.** In `specs/006-living-scenes/scenes.md` (lines ~92-96, ~126) and each of the seven `src/features/scenes/scenarios/<scene>/SCENE.md`: the "after" description becomes "asleep in a cuddly head-to-toe pile, every head and shirt visible", plus a journal line `2026-12-14 (013): sleep pile head-to-toe, every head and shirt visible`.
+- [x] **Step 6: Scene notes in the same commit.** In `specs/006-living-scenes/scenes.md` (lines ~92-96, ~126) and each of the seven `src/features/scenes/scenarios/<scene>/SCENE.md`: the "after" description becomes "asleep in a cuddly head-to-toe pile, every head and shirt visible", plus a journal line `2026-12-14 (013): sleep pile head-to-toe, every head and shirt visible`.
 
-- [ ] **Step 7: Commit** (tick Task 1 here): `git add` the four files above, `scenes.md`, the seven `SCENE.md` and this plan, `git commit -m "013 T1: head-to-toe sleep pile, every head and shirt visible"`. Task 2 adds its own `SCENE.md` journal line if it changes what a viewer sees.
+- [x] **Step 7: Commit** (tick Task 1 here): `git add` the four files above, `scenes.md`, the seven `SCENE.md` and this plan, `git commit -m "013 T1: head-to-toe sleep pile, every head and shirt visible"`. Task 2 adds its own `SCENE.md` journal line if it changes what a viewer sees.
 
 ### Task 2: Seeded pose variety in the pile
 

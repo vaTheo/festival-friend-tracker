@@ -48,10 +48,25 @@ const TENT_SCALE = 0.95
 const TENT_GAP = 1.7
 const PAIR_DX = 0.55
 const PERSON_DZ = 0.2
-// The pile: rows ROW_Z apart in depth, layers LAYER_Y apart in height, at most MAX_ROWS rows.
-const ROW_Z = 0.3
-const LAYER_Y = 0.24
-const MAX_ROWS = 5
+// The pile (013): head-to-toe pairs. The camera barely tilts, so depth alone hides a head: the back
+// sleeper of a pair lies PAIR_SHIFT bodies aside, its head and shirt past the front one's feet. Sizes
+// are in bodies (character heights); a layer lifts a sleeper clear of the one under it on screen.
+const PAIR_DZ = 0.35
+const PAIR_SHIFT = 0.72
+const PAIR_PITCH = 1.87
+const LAYER_LIFT = 0.39
+const LYING_TOP = 0.37
+/** Odd layers lie this far aside: a head above is not straight over the head below. */
+const LAYER_STAGGER = 0.1
+/** Head centre from a lying sleeper's feet. */
+const HEAD_REACH = 0.74
+/** A sitter dozing at the pile's end or on top: seat width, top of its head, gap to the pile. */
+const SIT_W = 0.5
+const SIT_TOP = 0.9
+const SIT_GAP = 0.05
+/** Headroom kept for the tallest worn items (007) by a sleeper sitting up in a yawn. */
+const ITEM_ROOM = 0.25
+const END_OFFSET = 0.61 + 0.22 + SIT_GAP + SIT_W / 2
 /** Hip height of a chibi in its own units: a sleeper sits up around it. */
 const HIP = 0.2
 const Z_MARKS = 3
@@ -59,10 +74,11 @@ const Z_PERIOD = 2.4
 
 type Ground = AmbianceSpots['ground']
 
-/** A sleeper's place in the pile: body middle (x, z), layer from the ground, head side (-1 left). */
-interface PileSlot extends Spot {
-  layer: number
+/** A sleeper's place in the pile: body middle (x, z), lift above the ground, head side (-1 left); a sitter leans towards `dir`. */
+export interface PileSlot extends Spot {
+  lift: number
   dir: -1 | 1
+  sit: boolean
 }
 
 /** Tent spots on `ground`, two campers each: up to three staggered rows, at most TENT_GAP apart. */
@@ -86,31 +102,86 @@ export function tentSpots(ground: Ground, count: number): Spot[] {
   })
 }
 
-/** The sleep pile of `n` around `pile`: a heap of rows and layers, bodies of `body` length kept on `ground`. */
-export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4): PileSlot[] {
-  let rows = 1
-  while ((rows * (rows + 1)) / 2 < n && rows < MAX_ROWS) rows++
-  const cols = Math.max(1, Math.ceil(n / ((rows * (rows + 1)) / 2)))
-  const width = ground.x1 - ground.x0
-  const gap = cols > 1 ? Math.max(0, Math.min(body * 0.85, (width - body) / (cols - 1))) : 0
-  const rowZ = rows > 1 ? Math.min(ROW_Z, (ground.front - ground.back) / (rows - 1)) : 0
-  const half = ((cols - 1) * gap + body) / 2
-  const cx = half * 2 <= width ? clamp(pile.x, ground.x0 + half, ground.x1 - half) : (ground.x0 + ground.x1) / 2
-  const cz = clamp(pile.z, ground.back + ((rows - 1) * rowZ) / 2, ground.front - ((rows - 1) * rowZ) / 2)
-  const slots: PileSlot[] = []
-  for (let layer = 0; layer < rows && slots.length < n; layer++) {
-    const inLayer = rows - layer
-    const order = Array.from({ length: inLayer }, (_, r) => r).sort((a, b) => Math.abs(a - (inLayer - 1) / 2) - Math.abs(b - (inLayer - 1) / 2) || a - b)
-    for (let c = 0; c < cols; c++) {
-      for (const r of order) {
-        // Upper layers lie a little aside: a heap, not a stack.
-        const aside = cx + (c - (cols - 1) / 2) * gap + (layer % 2 === 1 ? 0.15 : 0)
-        const x = width >= body ? clamp(aside, ground.x0 + body / 2, ground.x1 - body / 2) : aside
-        slots.push({ x, z: cz + (r - (inLayer - 1) / 2) * rowZ, layer, dir: (r + layer + c) % 2 === 0 ? -1 : 1 })
+/**
+ * The sleep pile of `n` around `pile` on `ground`, under `room` (height free above the ground): lying
+ * head-to-toe pairs side by side, then layered on top while the room allows; from three people one or
+ * two friends doze sitting at the ends, leaning in, or on top of the pile when the ends are full.
+ */
+export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, room = Infinity, half = Infinity): PileSlot[] {
+  const dz = Math.min(PAIR_DZ, ground.front - ground.back)
+  const front = clamp(pile.z + dz / 2, ground.back + dz, ground.front)
+  const lift = LAYER_LIFT * body
+  const maxLayers = Math.max(1, Math.floor((room - LYING_TOP * body) / lift) + 1)
+  const wanted = n >= 6 ? 2 : n >= 3 ? 1 : 0
+  // Sitters: the wanted one or two first, more if lying cannot keep everyone seen, fewer as a last resort.
+  const sitterCounts = [...Array.from({ length: n - wanted + 1 }, (_, k) => wanted + k), ...Array.from({ length: wanted }, (_, k) => wanted - 1 - k)]
+  for (const sitters of sitterCounts) {
+    const lying = n - sitters
+    for (let pairs = Math.max(1, Math.ceil(lying / 2)); pairs >= 1; pairs--) {
+      const layers = Math.ceil(lying / (2 * pairs))
+      if (layers > maxLayers) continue
+      for (let ends = Math.min(4, sitters); ends >= 0; ends--) {
+        const shape = pileShape(n, lying, pairs, ends, layers, body, front, dz)
+        const span = feasible(shape, ground, half, body)
+        const onTop = sitters - ends
+        const topRoom = onTop === 0 || (onTop <= pairs + 1 && layers * lift + SIT_TOP * body <= room)
+        if (topRoom && span.lo <= span.hi) return placed(shape, clamp(pile.x, span.lo, span.hi))
       }
     }
   }
-  return slots.slice(0, n)
+  // Nothing keeps everyone seen (a one-day stage): one column of pairs on stage, the layers past the
+  // room lying on the top one (they overlap there).
+  const shape = pileShape(n, n, 1, 0, Math.ceil(n / 2), body, front, dz, maxLayers - 1)
+  const span = feasible(shape, ground, half, body)
+  return placed(shape, span.lo <= span.hi ? clamp(pile.x, span.lo, span.hi) : (span.lo + span.hi) / 2)
+}
+
+interface Interval {
+  lo: number
+  hi: number
+}
+
+const placed = (slots: PileSlot[], cx: number) => slots.map((s) => ({ ...s, x: s.x + cx }))
+
+/** Slots around x = 0: `lying` in `pairs` side by side and `layers` high, `ends` sitters at the sides, the rest on top. */
+function pileShape(n: number, lying: number, pairs: number, ends: number, layers: number, body: number, front: number, dz: number, top = Infinity): PileSlot[] {
+  const shift = PAIR_SHIFT * body
+  const pitch = PAIR_PITCH * body
+  const slots: PileSlot[] = []
+  for (let k = 0; k < lying; k++) {
+    const layer = Math.floor(k / (2 * pairs))
+    const j = k % (2 * pairs)
+    const mid = (Math.floor(j / 2) - (pairs - 1) / 2) * pitch + (layer % 2 === 1 ? LAYER_STAGGER * body : 0)
+    const back = j % 2 === 1
+    slots.push({ x: mid + (back ? shift / 2 : -shift / 2), z: back ? front - dz : front, lift: Math.min(layer, top) * LAYER_LIFT * body, dir: back ? 1 : -1, sit: false })
+  }
+  // End sitters alternate left and right, leaning in; the others sit on top of the pile.
+  const outer = ((pairs - 1) / 2) * pitch + END_OFFSET * body
+  const onTop = n - lying - ends
+  for (let k = 0; k < n - lying; k++) {
+    if (k < ends) {
+      const side = k % 2 === 0 ? -1 : 1
+      slots.push({ x: side * (outer + Math.floor(k / 2) * (SIT_W + SIT_GAP) * body), z: front - dz / 2, lift: 0, dir: side === -1 ? 1 : -1, sit: true })
+    } else {
+      const i = k - ends
+      const x = (i - (onTop - 1) / 2) * (SIT_W + SIT_GAP) * body
+      slots.push({ x, z: front - dz / 2, lift: layers * LAYER_LIFT * body, dir: x > 0 ? -1 : 1, sit: true })
+    }
+  }
+  return slots
+}
+
+/** The pile middles that keep every foot on `ground` and every head within `half` of the stage middle. */
+function feasible(slots: readonly PileSlot[], ground: Ground, half: number, body: number): Interval {
+  let lo = -Infinity
+  let hi = Infinity
+  for (const s of slots) {
+    const feet = s.sit ? s.x : s.x - (s.dir * body) / 2
+    const head = s.sit ? s.x : feet + s.dir * HEAD_REACH * body
+    lo = Math.max(lo, ground.x0 - feet, -half - head)
+    hi = Math.min(hi, ground.x1 - feet, half - head)
+  }
+  return { lo, hi }
 }
 
 /** Everything a pose sets; numbers blend across a cast change, flags come from the newer pose. */
@@ -246,9 +317,10 @@ function camperPose(c: Camper, time: number): Pose {
   return { ...STILL, x: c.exit.x, z: c.exit.z, visible: false, worn: true }
 }
 
-/** One sleeper of the "after" act in one layout: feet at (x, z), lying towards `dir`. */
+/** One sleeper of the "after" act in one layout: lying feet at (x, z) towards `dir`, or sitting turned towards `dir`. */
 function sleeperPose(slot: PileSlot, body: number): Pose {
-  return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, y: slot.layer * LAYER_Y, yaw: (-slot.dir * Math.PI) / 2, lie: 1 }
+  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, y: slot.lift, yaw: slot.dir * 0.5, sit: 1 }
+  return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, y: slot.lift, yaw: (-slot.dir * Math.PI) / 2, lie: 1 }
 }
 
 /** Legs, root height and pitch for sitting, crouching, lying and a lift. */
@@ -311,8 +383,8 @@ function topple(c: Character, p: Pose, clicks: readonly TimedClick[], time: numb
 }
 
 /** A click wakes a sleeper: it sits up around its hips, stretches its arms in a yawn and flops back. */
-function yawn(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, S: number): Pose {
-  const k = reaction(clicks, c.id, time, YAWN_S, sitUpCurve) * p.lie
+function yawn(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, S: number, most = 1): Pose {
+  const k = reaction(clicks, c.id, time, YAWN_S, sitUpCurve) * p.lie * most
   if (k === 0) return p
   const head = { x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) }
   return { ...p, x: p.x + head.x * HIP * S * k, z: p.z + head.z * HIP * S * k, lie: p.lie - k, sit: p.sit + k, yaw: p.yaw * (1 - 0.35 * k) }
@@ -359,7 +431,10 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
   const ids = ctx.cast.map((m) => m.personId)
   const previous = ctx.change?.previous ?? ids
   const camps = before ? { now: camp(ids, ground, b, from, ctx.rng), was: camp(previous, ground, b, from, ctx.rng) } : null
-  const piles = { now: pileSlots(ground, spots.pile, ids.length, body), was: pileSlots(ground, spots.pile, previous.length, body) }
+  // Room above the pile: its top lying head or sitter stays under the festival bars.
+  const room = b.ceiling(spots.pile.z) - 0.05
+  const half = b.width / 2 - 0.15
+  const piles = { now: pileSlots(ground, spots.pile, ids.length, body, room, half), was: pileSlots(ground, spots.pile, previous.length, body, room, half) }
   const act: Act = {
     pose(id, time, was) {
       if (camps) {
@@ -447,27 +522,38 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     characters.forEach((c) => {
       const phase = phases.get(c.id) ?? 0
       let p = stagePose(act, ctx.change, c.id, time, b, from)
-      if (!before) p = yawn(c, p, clicks, time, S)
+      const sitter = p.sit > 0.9
+      // A sleeper high on the pile sits up only as far as the bars allow (013).
+      if (!before) p = yawn(c, p, clicks, time, S, clamp((room - ITEM_ROOM * body - p.y - LYING_TOP * body) / ((SIT_TOP - LYING_TOP) * body)))
       apply(c, p, time, phase, S)
       if (before) {
         const toppled = p.visible && topple(c, p, clicks, time)
         packsFor(c, p, toppled)
         // The chat by the tents is a quiet moment: a chai cup is sipped (FR-010); a topple flails instead.
         if (!toppled && p.chat > 0.5) c.itemMoment('quiet', time)
-      } else sleep(c, p, clicks, time, phase)
+      } else sleep(c, p, clicks, time, phase, sitter)
     })
     for (const c of leavers) farewell(c, time)
     poseTents(time)
     poseZs(time)
   }
 
-  /** A sleeper breathes; some sleep with an arm over the head, and a leg kicks in a dream now and then. */
-  function sleep(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, phase: number) {
+  /** A sleeper breathes; some sleep with an arm over the head, and a leg kicks in a dream now and then; a sitter dozes on the pile. */
+  function sleep(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, phase: number, sitter: boolean) {
     const stretch = reaction(clicks, c.id, time, YAWN_S, yawnCurve)
     if (stretch > 0) {
-      c.armsUp(0.95 * stretch)
-      c.head.rotation.x = -0.35 * stretch
+      // Up on the pile or sitting, arms stretch out, not up: raised arms would reach the bars.
+      if (sitter || p.y > 0.05) c.armsOut(0.9 * stretch)
+      else c.armsUp(0.95 * stretch)
+      if (!sitter) c.head.rotation.x = -0.35 * stretch
       c.squash(-0.08 * stretch)
+      return
+    }
+    if (sitter) {
+      // A sitter dozes leaning on the pile: head dropped and tilted towards it (013).
+      c.squash(0.03 * Math.sin(time * 1.7 + phase))
+      c.head.rotation.x += 0.3
+      c.head.rotation.z = -Math.sign(p.yaw) * 0.35
       return
     }
     if (p.lie < 0.9) return

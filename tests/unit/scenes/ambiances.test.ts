@@ -22,6 +22,7 @@ import { parade } from '@/features/scenes/scenarios/parade'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
 import { overBars } from './outfit-checks'
+import { hiddenParts } from './sleep-visibility'
 
 // 006 T123: the shared "before" (arrive with backpacks, pitch small tents, wave) and "after" (sleep
 // pile with floating z) acts, placed in each of the seven scenes through its spot list. Checked on
@@ -32,10 +33,12 @@ const SCENES: Record<SceneKey, Scenario> = { 'dance-circle': danceCircle, camp, 
 const KEYS = Object.keys(SCENES) as SceneKey[]
 
 const HEIGHT = { height: 150, freeHeight: 95 }
-/** The app's cast stages: a phone one-day cell (90 px, the cast minimum), one, three and seven days, the phone card. */
-const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
+/** The app's cast stages: a phone one-day cell (90 px, the cast minimum), one, two (phone, desktop), three and seven days, the phone card. */
+const SIZES: Record<'tiny' | 'narrow' | 'twoPhone' | 'twoDesk' | 'medium' | 'wide' | 'card', StageSize> = {
   tiny: { width: 90, ...HEIGHT },
   narrow: { width: 170, ...HEIGHT },
+  twoPhone: { width: 180, ...HEIGHT },
+  twoDesk: { width: 340, ...HEIGHT },
   medium: { width: 510, ...HEIGHT },
   wide: { width: 1190, ...HEIGHT },
   card: { width: 343, height: 220, freeHeight: 160 },
@@ -47,6 +50,7 @@ function castOf(n: number): CastMember[] {
 
 interface Direct {
   bounds: Bounds
+  camera: THREE.Camera
   root: THREE.Group
   characters: readonly Character[]
   leavers: Character[]
@@ -59,6 +63,7 @@ function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], 
   const kind = scenario.background.kind
   const background = createBackground(new THREE.Group(), kind, STAGE_SKIES[kind], 0.5)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
+  background.camera.updateMatrixWorld()
   const root = new THREE.Group()
   const made: Character[] = []
   const leavers: Character[] = []
@@ -92,6 +97,7 @@ function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], 
   const stage = ambianceStage(ctx, scenario.ambianceSpots(bounds))
   return {
     bounds,
+    camera: background.camera,
     root,
     characters: stage.characters,
     leavers,
@@ -164,17 +170,18 @@ function problems(d: Direct, time: number, tag: string, feet: boolean): string[]
 }
 
 describe('layout of the acts', () => {
-  // Given a ground strip and 1 to 20 people
+  // Given a ground strip and 1 to 15 people
   // When the sleep pile is laid out
-  // Then there is one slot per person, the first layer on the ground, upper layers never more than the one below
-  test('pile slots: one per person, a heap', () => {
+  // Then there is one slot per person; lying ones come in head-to-toe pairs (heads opposite), from three people someone sits
+  test('pile slots: one per person, head-to-toe pairs, sitters from three', () => {
     const ground = { x0: -3, x1: 3, back: -0.8, front: 0.6 }
-    for (const n of [1, 2, 3, 4, 6, 10, 15, 20]) {
-      const slots = pileSlots(ground, { x: 0, z: -0.1 }, n)
+    for (const n of [1, 2, 3, 4, 6, 10, 12, 15]) {
+      const slots = pileSlots(ground, { x: 0, z: -0.1 }, n, 1.4, 2.3)
       expect(slots).toHaveLength(n)
-      const layers = slots.map((s) => s.layer)
-      expect(layers[0]).toBe(0)
-      for (let k = 1; k < 6; k++) expect(layers.filter((l) => l === k).length).toBeLessThanOrEqual(layers.filter((l) => l === k - 1).length)
+      const lying = slots.filter((s) => !s.sit)
+      for (let k = 0; k + 1 < lying.length; k += 2) expect(lying[k + 1].dir).toBe(-lying[k].dir)
+      expect(slots.some((s) => s.sit)).toBe(n >= 3)
+      for (const s of slots) expect(s.lift).toBeGreaterThanOrEqual(0)
     }
   })
 
@@ -338,12 +345,14 @@ describe('before: arrive, pitch, wave', () => {
 describe('after: the sleep pile', () => {
   // Given five friends after the festival
   // When posed
-  // Then everyone lies down (face to the sky) and at least one "z" floats over the pile, under the bars
+  // Then four lie down (face to the sky), one dozes sitting (013), and at least one "z" floats over the pile, under the bars
   test('everyone asleep, z floating', () => {
     const d = direct('parade', 'after', castOf(5), SIZES.medium)
     for (const t of [1, 4.2, 7.7]) {
       d.pose(t)
-      for (const c of d.characters) expect(c.root.rotation.x).toBeCloseTo(-Math.PI / 2, 1)
+      const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+      expect(lying).toHaveLength(4)
+      for (const c of d.characters) if (!lying.includes(c)) expect(Math.abs(c.root.rotation.x)).toBeLessThan(0.05)
       const zs: THREE.Object3D[] = []
       d.root.traverse((o) => {
         if (o.name === 'mark-z' && o.visible) zs.push(o)
@@ -351,6 +360,55 @@ describe('after: the sleep pile', () => {
       expect(zs.length).toBeGreaterThan(0)
       for (const z of zs) expect(z.position.y + z.scale.y).toBeLessThan(d.bounds.ceiling(z.position.z))
     }
+  })
+
+  // Regression (013, backlog 9): five friends asleep in every scene
+  // When posed at a few moments of the breathing and the dream kicks
+  // Then nobody's head or shirt is hidden by another character
+  test.each(KEYS)('%s: five sleepers, every head and shirt visible', (key) => {
+    const d = direct(key, 'after', castOf(5), SIZES.medium)
+    const found: string[] = []
+    for (const t of [1, 4.2, 7.7]) {
+      d.pose(t)
+      found.push(...hiddenParts(d.characters, d.camera, `t=${t}`))
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Robustness (013): 1 to 12 sleepers from two days wide (phone and desktop) to seven days and the card;
+  // 1 to 6 on a one-day stage (a two-day festival split over two weeks: owner, "12 ne rentre pas sur un jour")
+  // When posed
+  // Then every head and shirt stays visible
+  const sizeNames = Object.keys(SIZES) as (keyof typeof SIZES)[]
+  test.each(KEYS.flatMap((key) => sizeNames.map((name) => [key, name] as const)))('%s %s: 1 to 12 sleepers, every head and shirt visible', (key, name) => {
+    const found: string[] = []
+    const most = name === 'tiny' || name === 'narrow' ? 6 : 12
+    for (let n = 1; n <= most; n++) {
+      const d = direct(key, 'after', castOf(n), SIZES[name])
+      for (const t of [1, 7.7]) {
+        d.pose(t)
+        found.push(...hiddenParts(d.characters, d.camera, `n=${n} t=${t}`))
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Given six sleepers, then one joins or one leaves, on the phone cell and three days wide
+  // When the change has settled
+  // Then every head and shirt of the new pile is visible
+  test.each(KEYS)('%s: after a join or a goodbye, every head and shirt visible', (key) => {
+    const found: string[] = []
+    for (const name of ['tiny', 'medium'] as const) {
+      for (const [tag, c] of [
+        ['join', joining(6, 3)],
+        ['leave', leaving(6, 0, 3)],
+      ] as const) {
+        const d = direct(key, 'after', c.cast, SIZES[name], c.change, c.previous)
+        d.pose(3 + 4)
+        found.push(...hiddenParts(d.characters, d.camera, `${name} ${tag}`))
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
   })
 
   // Given five sleepers and a click on the third
@@ -375,7 +433,7 @@ describe('after: the sleep pile', () => {
 describe('living stage', () => {
   // Given a living stage of Le cercle with three people
   // When its ambiance goes from during to before to after
-  // Then the scene's own act gives way to the tents, then to the sleep pile, with the same cast
+  // Then the scene's own act gives way to the tents, then to the sleep pile (lying and sitting), with the same cast
   test('the ambiance picks the act', () => {
     const tents = (root: THREE.Object3D) => {
       let n = 0
@@ -395,7 +453,8 @@ describe('living stage', () => {
     living.setAmbiance('after')
     living.pose(SETTLED.from + 1)
     expect(tents(living.live)).toBe(0)
-    for (const c of living.characters) expect(c.root.rotation.x).toBeCloseTo(-Math.PI / 2, 1)
+    // Three friends: two lie in a head-to-toe pair, one dozes sitting by them (013).
+    expect(living.characters.map((c) => (Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05 ? 'lie' : Math.abs(c.root.rotation.x) < 0.05 ? 'sit' : 'other'))).toEqual(['lie', 'lie', 'sit'])
     expect(living.click('p1', SETTLED.from + 2)).toBe(true)
     living.dispose()
   })

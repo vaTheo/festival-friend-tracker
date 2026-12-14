@@ -97,7 +97,7 @@ Three. Frozen when nobody comes.
 
 ## Before and after the festival
 
-**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand on the dance floor in front of the booth, the pile in its middle. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand on the dance floor in front of the booth, the pile in its middle. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a cuddly pile where every head and shirt stays visible (013): head-to-toe pairs side by side, more pairs lying on top when the ground is full (never into the festival bars), and from three friends one or two doze sitting at the pile's ends, leaning in, or on top of it; floating "z" rise from the lying ones. A click makes a lying sleeper sit up (only as far as the bars allow), yawn and flop back; a sitter stretches its arms out. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -191,6 +191,7 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
   - Name bubbles overlap when heads are close (the overlay draws them, not the scene).
   - The still picture now has about 55 thousand triangles on three days (about 103 thousand on seven days) and takes 120 to 170 ms to draw once on the test machine, depending on its load (it was 31 thousand and 126 ms); nothing more per frame.
 - **Cost:** 31 draw calls per frame at eight people (picture 1, characters 27, moving parts 3); 14 alone; 39 to 40 at twelve on seven days.
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 
 ## Change log
 

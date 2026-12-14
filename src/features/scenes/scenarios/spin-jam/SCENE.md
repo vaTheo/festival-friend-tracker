@@ -96,7 +96,7 @@ The act loops. Times below are from the start of the act.
 
 ## Before and after the festival
 
-**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand in the middle ground, clear of the slackline and the caravan. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand in the middle ground, clear of the slackline and the caravan. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a cuddly pile where every head and shirt stays visible (013): head-to-toe pairs side by side, more pairs lying on top when the ground is full (never into the festival bars), and from three friends one or two doze sitting at the pile's ends, leaning in, or on top of it; floating "z" rise from the lying ones. A click makes a lying sleeper sit up (only as far as the bars allow), yawn and flop back; a sitter stretches its arms out. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -244,6 +244,7 @@ Items join the act too:
     glide, their height does not).
   - A second click on the same friend restarts its reaction from where its act has it, which can jump.
 - **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 
 ## Change log
 

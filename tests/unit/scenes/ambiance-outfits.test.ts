@@ -24,6 +24,7 @@ import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
 import sceneBook from '../../../specs/006-living-scenes/scenes.md?raw'
 import { overBars } from './outfit-checks'
+import { hiddenParts } from './sleep-visibility'
 
 // 007 T155 (plan.md "Hand rule per scene", research R12, R13, R16): the shared "before" and "after"
 // acts wear the outfits. Hammering the tent pegs uses one hand, so a one-hand item moves to the other
@@ -37,9 +38,10 @@ const SHIRT = '#16A34A'
 const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
 
 const HEIGHT = { height: 150, freeHeight: 95 }
-const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
+const SIZES: Record<'tiny' | 'narrow' | 'twoPhone' | 'medium' | 'wide' | 'card', StageSize> = {
   tiny: { width: 90, ...HEIGHT },
   narrow: { width: 170, ...HEIGHT },
+  twoPhone: { width: 180, ...HEIGHT },
   medium: { width: 510, ...HEIGHT },
   wide: { width: 1190, ...HEIGHT },
   card: { width: 343, height: 220, freeHeight: 160 },
@@ -54,6 +56,7 @@ function castOf(n: number): CastMember[] {
 
 interface Direct {
   bounds: Bounds
+  camera: THREE.Camera
   characters: readonly Character[]
   pose(time: number, clicks?: readonly TimedClick[]): void
 }
@@ -64,6 +67,7 @@ function direct(key: SceneKey, ambiance: Ambiance, n: number, size: StageSize, o
   const kind = scenario.background.kind
   const background = createBackground(new THREE.Group(), kind, STAGE_SKIES[kind], 0.5)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
+  background.camera.updateMatrixWorld()
   const cast = castOf(n)
   const root = new THREE.Group()
   const made: Character[] = []
@@ -94,6 +98,7 @@ function direct(key: SceneKey, ambiance: Ambiance, n: number, size: StageSize, o
   const stage = ambianceStage(ctx, scenario.ambianceSpots(bounds))
   return {
     bounds,
+    camera: background.camera,
     characters: stage.characters,
     pose(time, clicks = []) {
       for (const c of made) c.rest()
@@ -249,6 +254,30 @@ describe('topple and sleep pile: the posture rule', () => {
     expect(roles(unicorn)).toEqual([])
     expect(wings.wear!.copies[0].node.scale.x).toBeCloseTo(0.35)
     expect(held(chai)).toHaveLength(1)
+  })
+})
+
+describe('sleep pile: outfits never hide a face', () => {
+  // Given sleepers wearing the tallest items in turn (hats, antennae, wings, totem), in every scene:
+  // 5 on the phone's one-day cell, 5 and 8 on a two-day phone stage and three days wide
+  // When posed
+  // Then no item or body of a neighbour hides a sleeper's head or shirt (013)
+  test.each(KEYS)('%s', (key) => {
+    const found: string[] = []
+    for (const [name, counts] of [
+      ['tiny', [5]],
+      ['twoPhone', [5, 8]],
+      ['medium', [5, 8]],
+    ] as const) {
+      for (const n of counts) {
+        const d = direct(key, 'after', n, SIZES[name], inTurn)
+        for (const t of [1, 4.2]) {
+          d.pose(t)
+          found.push(...hiddenParts(d.characters, d.camera, `${name} n=${n} t=${t}`))
+        }
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
   })
 })
 

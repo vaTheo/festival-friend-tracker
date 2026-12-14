@@ -89,12 +89,17 @@ together. The scenes are also too small and cost too much power.
 **The scene follows the calendar**
 - Before the festival: the characters arrive with backpacks and pitch tents.
 - During the festival: they play (the acts described in each scene file).
-- After the festival: they sleep in a pile.
+- After the festival: they sleep in a cuddly pile where everyone is seen (013).
 - "Before" and "after" are the same for every scene, drawn in its own decor (spec 006):
   - Before: the characters walk in with backpacks, drop them, pitch small tents, then
     wave. Click: the backpack's weight topples that character, who gets back up.
-  - After: the characters sleep in a pile with floating "z". Click: that sleeper sits up,
-    yawns and flops back.
+  - After: the characters sleep in a cuddly pile where every head and shirt stays visible
+    (013): head-to-toe pairs side by side, more pairs lying on top when the ground is full,
+    never into the festival bars; from three friends one or two doze sitting at the pile's
+    ends, leaning in, or on top of it; floating "z" rise from the lying ones. Click: a lying
+    sleeper sits up (only as far as the bars allow), yawns and flops back; a sitter stretches
+    its arms out. From two days wide everyone is seen up to 12; a one-day stage (a festival
+    split over two weeks) shows as many as fit, at least 6.
 - Anyone can switch a festival's ambiance in its card (Avant / Pendant / Après); the
   switch lasts until reload and is never shared. The switch cross-fades in about 0.3 s.
 

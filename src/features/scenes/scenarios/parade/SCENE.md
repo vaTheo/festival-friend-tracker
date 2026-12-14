@@ -86,7 +86,7 @@ The latest click wins, and a second click never breaks the scene.
 
 ## Before and after the festival
 
-**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand in the alley, in front of the tent row. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a pile with floating "z"; a click makes that sleeper sit up, yawn and flop back. Shared code: `engine/ambiances.ts`.
+**Ambiances** (spot list `ambianceSpots` in `layout.ts`): the tents and the pile stand in the alley, in front of the tent row. Before, the friends walk in from the nearest side with backpacks, drop them, pitch small tents in pairs, wave, then sit and chat; at the end of the 30-second loop they take the tents down and walk off by the other side, to arrive again. A click topples that friend onto its backpack, legs kicking, and it gets back up (walking, it only staggers). After, they sleep in a cuddly pile where every head and shirt stays visible (013): head-to-toe pairs side by side, more pairs lying on top when the ground is full (never into the festival bars), and from three friends one or two doze sitting at the pile's ends, leaning in, or on top of it; floating "z" rise from the lying ones. A click makes a lying sleeper sit up (only as far as the bars allow), yawn and flop back; a sitter stretches its arms out. Shared code: `engine/ambiances.ts`.
 
 ## What the characters hold or play with
 
@@ -196,6 +196,7 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - **Scores (1 to 5, verification of 2026-12-11):** characters play together 4, funny 3,
   readable at real size 3, background dense and alive 4, flowers 4, simple and in style 4, empty when nobody comes 5,
   description true to the code 4 (5 after this check).
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 
 ## Change log
 

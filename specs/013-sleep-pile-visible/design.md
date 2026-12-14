@@ -16,7 +16,16 @@ festival, as during it. A hidden sleeper can't be clicked either (the yawn react
   Friends stay close and touch, nobody is covered.
 - **Visibility rule:** every sleeper's **head and shirt (torso)** stay visible at all times; arms and
   legs may pass over or under someone else. Characters are not shrunk to make room.
-- **Approach: head-to-toe rows** (option 1 of three, below).
+- ~~Approach: head-to-toe rows without layers~~ (option 1, first pick). Superseded the same day, see below.
+- **Revision (owner, 2026-12-14, after measuring):** the stage camera tilts only 0.25 rad, so a sleeper
+  behind another barely rises on screen and stays hidden; without layers a one-day stage shows 2 sleepers
+  visibly, three days 4 to 8. Owner: "J'aime bien le fait qu'il y ait des gens assis aussi, c'est pas
+  grave si 12 ne rentre pas sur un jour, l'important c'est qu'on voit bien tout le monde et qu'on voit
+  qu'ils se font des câlins. Les festivals d'un jour n'existent pas, il y aura toujours minimum deux jours."
+  So: a pile that may rise (sleepers lying on top of others, high enough that heads below stay seen),
+  with some friends **asleep sitting**, leaning on the pile, and cuddles that read (an arm over a
+  friend, a head leaning on the pile). Everyone visible from two days wide and on the card, up to 12;
+  a one-day stage (a two-day festival split over two weeks) shows as many as fit.
 
 ## Approaches considered
 
@@ -29,12 +38,17 @@ festival, as during it. A hidden sleeper can't be clicked either (the yawn react
 3. **Hand-made compositions per group size (1 to 12).** Prettiest, but twelve compositions to tune in
    seven decors plus a fallback above 12.
 
-## Design
+## Design (revised)
 
-- `pileSlots` becomes a head-to-toe layout: no stacking layer (all sleepers on the ground, a small lift
-  only where a head rests on legs), rows in depth, alternating `dir`, rows shifted by half a slot so
-  heads and torsos never sit in front of or behind another's head and torso as seen by the camera.
-  More rows in depth when the stage is narrow; characters keep their size.
+- `pileSlots` lays out head-to-toe **pairs**: a front sleeper and a back one lying the other way,
+  shifted aside so the back one's head and shirt are past the front one's feet (legs overlap legs).
+  Pairs sit side by side; when the width is full, the next pairs lie on top (a layer lift high enough
+  that the heads below stay seen), as many layers as fit under the festival bars.
+- **Sitters** (my call on the split): one or two friends doze sitting at the ends of the pile, leaning
+  in, head tilted onto it; from 3 people up there is at least one sitter when the width allows.
+- **Cuddles** (my call on the moves): a lying sleeper's arm over its pair partner, a top-layer sleeper's
+  arm around the one below, a sitter's head and arm leaning on the pile.
+- Characters keep their size.
 - **Variety** (my call): per-sleeper touches drawn from the seeded rng so poses stay a pure function of
   (time, cast, change, clicks, bounds) (FR-014): an arm over the neighbour, a bent leg, a head tilted.
   Breathing, dream kick and arm-over-head stay as today.
@@ -47,16 +61,16 @@ festival, as during it. A hidden sleeper can't be clicked either (the yawn react
   in `specs/006-living-scenes/scenes.md` are updated in the same commit.
 - 006 FR-024 wording changes from "asleep in a pile" to "asleep in a cuddly pile where each sleeper's
   head and shirt stay visible"; book page `050-scene-overlay.md` if it describes the pile.
-- Group sizes 1 to 12 tested (D72: larger shown, untested); stages one, three and seven days wide, on
-  desktop and phone; no character in the festival-bar band or off stage (006 US acceptance 4).
+- Group sizes 1 to 12 tested from two days wide (phone 180 px, desktop 340 px), three and seven days
+  and the card; one-day stages tested up to what fits (6); D72: larger groups shown, untested; no character in the festival-bar band or off stage (006 US acceptance 4).
 - ADR-0009/0010: no lower resolution, no new draw cost.
 
 ## Tests (bugfix rule: two at least, red before green)
 
 - **Regression:** for each scene, group size 5, the screen-space boxes of each sleeper's head and torso
   (projected through the stage camera) are not covered by any nearer sleeper. Fails on today's pile.
-- **Robustness:** same check for group sizes 1 to 12 at one, three and seven days wide, desktop and
-  phone 375 px (the hardest: 12 people on a one-day phone stage).
+- **Robustness:** same check for group sizes 1 to 12 at two, three and seven days wide and the card,
+  1 to 6 on one-day stages (phone 90 px and desktop 170 px).
 - Existing `pileSlots` unit tests follow the new layout; `npm run scenes` and `npm run screenshots`
   captures of the after ambiance are opened and checked by eye.
 
