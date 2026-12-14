@@ -190,20 +190,29 @@ const WINGS = merged([
   piece(BALL, C.sun, [0, 0, -0.02], [0.03, 0.03, 0.03]),
 ])
 
-// The unicorn's head peeks over the right shoulder, facing forward.
-const UNICORN_HEAD: Vec = [0.22, 0.13, -0.06]
-const uni = (x: number, y: number, z: number): Vec => [UNICORN_HEAD[0] + x, UNICORN_HEAD[1] + y, UNICORN_HEAD[2] + z]
+// 011: a tall bag on the back whose flap bulges over the right shoulder; the unicorn's head sits on the
+// flap beside the character's head (clear of its silhouette, and of the hair, radius 0.212), facing forward.
 const UNICORN_BACKPACK = merged([
-  piece(new THREE.BoxGeometry(0.16, 0.2, 0.1), C.white, [0, -0.1, -0.05]),
-  piece(new THREE.BoxGeometry(0.12, 0.06, 0.03), C.flamingo, [0, -0.16, -0.11]),
-  // Straps over the shirt: the only part seen from the front.
+  piece(new THREE.BoxGeometry(0.22, 0.3, 0.1), C.white, [0.07, -0.02, -0.06]),
+  piece(new THREE.BoxGeometry(0.13, 0.07, 0.03), C.flamingo, [0.07, -0.07, -0.115]),
+  piece(BALL, C.white, [0.25, 0.12, 0.06], [0.075, 0.075, 0.09]),
+  piece(BALL, C.white, [0.17, 0.09, -0.02], [0.06, 0.05, 0.06]),
+  // Straps over the shirt.
   ...[-1, 1].map((s) => piece(new THREE.BoxGeometry(0.03, 0.26, 0.015), C.violet, [s * 0.07, -0.06, 0.235], [1, 1, 1], [-0.25, 0, 0])),
-  piece(BALL, C.white, UNICORN_HEAD, [0.055, 0.055, 0.055]),
-  piece(BALL, C.white, uni(0, -0.015, 0.05), [0.035, 0.03, 0.035]),
-  piece(CONE, C.sun, uni(0, 0.085, 0.01), [0.014, 0.07, 0.014], [0.3, 0, 0]),
-  piece(BALL, C.flamingo, uni(0, 0.04, -0.04), [0.028, 0.028, 0.028]),
-  piece(BALL, C.violet, uni(0, 0, -0.055), [0.026, 0.026, 0.026]),
-  ...[-1, 1].map((s) => piece(BALL, C.ink, uni(s * 0.028, 0.012, 0.045), [0.01, 0.01, 0.01])),
+])
+/** Where the head stands on the flap, in the back anchor frame: its pivot when it sways (dress.ts). */
+const UNICORN_NECK: Vec = [0.28, 0.15, 0.09]
+// About a third of the character's head (radius 0.2).
+const UNICORN_R = 0.07
+const uni = (x: number, y: number, z: number): Vec => [x, UNICORN_R + y, z]
+const UNICORN_HEAD = merged([
+  piece(BALL, C.white, uni(0, 0, 0), [UNICORN_R, UNICORN_R, UNICORN_R]),
+  piece(BALL, C.white, uni(0, -0.02, 0.064), [0.044, 0.038, 0.044]),
+  piece(CONE, C.sun, uni(0, 0.105, 0.013), [0.018, 0.085, 0.018], [0.3, 0, 0]),
+  piece(BALL, C.flamingo, uni(0, 0.05, -0.05), [0.036, 0.036, 0.036]),
+  piece(BALL, C.violet, uni(0, 0, -0.07), [0.033, 0.033, 0.033]),
+  piece(BALL, C.violet, uni(0, -0.05, -0.055), [0.03, 0.03, 0.03]),
+  ...[-1, 1].map((s) => piece(BALL, C.ink, uni(s * 0.036, 0.015, 0.057), [0.013, 0.013, 0.013])),
 ])
 
 const FLAMINGO_RING = merged([
@@ -294,7 +303,7 @@ const ART: Record<ItemKey, readonly CopySpec[]> = {
     { role: 'play', ...playedDidgeridoo(), parts: [part('didgeridoo', DIDGERIDOO)] },
   ],
   wings: worn(BACK_ANCHOR, part('wings', WINGS)),
-  'unicorn-backpack': worn(BACK_ANCHOR, part('pack', UNICORN_BACKPACK)),
+  'unicorn-backpack': worn(BACK_ANCHOR, part('pack', UNICORN_BACKPACK), part('head', UNICORN_HEAD, undefined, UNICORN_NECK)),
   'flamingo-ring': worn(WAIST_ANCHOR, part('ring', FLAMINGO_RING)),
   'glow-bracelets': [
     { role: 'worn', mount: 'armL', at: [0, -0.155, 0], parts: [part('bracelets', BRACELET_L, 'after')] },

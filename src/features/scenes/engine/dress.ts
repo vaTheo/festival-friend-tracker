@@ -303,11 +303,14 @@ function dressBack(c: Character, worn: WornItem, ctx: DressContext, amp: number)
     return
   }
   const faceUp = bodyAxes(c).back < FACE_UP
+  const phase = phaseOf(c)
   if (worn.key === 'unicorn-backpack') {
     copy.node.visible = !faceUp
+    // The head rocks on its flap (011 FR-005): side to side, nodding a little; upright in still mode.
+    const t = 2.4 * ctx.time + phase
+    copy.node.children[0].rotation.set(amp * 0.08 * Math.sin(1.3 * t), 0, amp * 0.14 * Math.sin(t))
     return
   }
-  const phase = phaseOf(c)
   if (faceUp) copy.node.scale.x = 0.35
   else if (c.root.position.y > IN_AIR) copy.node.scale.x = 1 + amp * (0.1 + 0.12 * Math.cos(10 * ctx.time + phase))
   else copy.node.scale.x = 1 + amp * (-0.25 + 0.25 * Math.cos(6 * ctx.time + phase))

@@ -121,6 +121,9 @@ together. The scenes are also too small and cost too much power.
 - Posture: lying, toppled or bent far over, a long item (totem, didgeridoo) goes off the
   hands; face up it is hidden under the body. A cup stays in the hand. The unicorn backpack
   hides when lying face up and the wings fold flat; a scene's own backpack hides the back item.
+- The unicorn backpack reads from the front (feature 011): a tall bag whose flap bulges over the
+  right shoulder, the unicorn's head (about a third of the friend's head) sitting on it beside the
+  friend's head, rocking a little with the motion, still under reduced motion.
 - Moments: a scene may give an item its own move: the didgeridoo is played in a drum circle,
   the poi spun and the totem swung in a solo, the totem raised by a leader, the chai sipped in
   quiet moments. LED ears and glow-stick bracelets glow in the "after" ambiance. Reduced motion

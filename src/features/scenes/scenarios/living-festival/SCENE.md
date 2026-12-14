@@ -175,8 +175,10 @@ checks this line against it):
   it slowly now and then. The late one of the ola sips its own chai instead of a stall cup.
 - Lying down (the nap by the fire, the photo dive, the flyer's fall) a totem or a didgeridoo goes on
   the back by itself; a cup stays in the hand.
-- Hats, glasses, wings, the flamingo ring and bracelets just follow the body. The first arrival's
-  backpack hides wings and the unicorn backpack while it is worn.
+- Hats, glasses, wings, the flamingo ring and bracelets just follow the body. The unicorn backpack
+  shows from the front: the unicorn's head sits on the bag's flap above the right shoulder, beside
+  the head, and rocks a little (still under reduced motion). The first arrival's backpack hides wings
+  and the unicorn backpack while it is worn.
 
 ## Staging notes
 
@@ -289,3 +291,4 @@ checks this line against it):
   instead of a drum; a chai wearer uses its own cup at the stall, in the ola and in the photo (no
   stall cup) and sips it. On the 90 px phone day the photo's late one lands a little to the side so
   its head and hat stay on the stage.
+- 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.
