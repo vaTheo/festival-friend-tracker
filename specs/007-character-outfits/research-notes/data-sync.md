@@ -28,7 +28,7 @@ through the 004 sync. Paths are relative to the worktree root. Line numbers are 
     `resolveOutfit(person)` (shirt colour or null for bare, unknown keys mapped to `'none'`).
   - Item keys: `elf-hat`, `mushroom-hat`, `bucket-hat`, `flower-crown`, `led-cat-ears`,
     `alien-antennae`, `top-hat`, `bandana`, `kaleido-glasses`, `totem`, `poi`, `chai`,
-    `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`.
+    `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`, `star-beanie`.
   - Shirt colour stored as the palette hex (same form as `Person.color`, `src/domain/palette.ts:5-18`),
     so `isPaletteColor` (`palette.ts:38`) can check it.
   - When present, all seven known keys are written. Writers never store an explicit

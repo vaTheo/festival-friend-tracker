@@ -54,6 +54,7 @@ knows the body place its anchor hangs on.
 | `unicorn-backpack` | back | Sac licorne | none; hidden when face up or under a scene backpack |
 | `flamingo-ring` | waist | Bouée flamant rose | head bob; kept level; floats on water |
 | `glow-bracelets` | wrists | Bracelets fluo | glow in "after" |
+| `star-beanie` | head | Bonnet étoile | three star points sway, lagging the head (015) |
 
 Shirt choices, in arrow order (009): the 20 `COLOR_NAMES` (Rouge … Noir) in palette order,
 "Torse nu".

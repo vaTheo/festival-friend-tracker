@@ -20,7 +20,7 @@ research note assumes one item per place or a surprise look, the decision here w
   and `item` (an item key or `'none'`). When present, both known keys are written. The body place is a
   property of the item in the catalogue, not a data key. Item keys: `elf-hat`, `mushroom-hat`, `bucket-hat`, `flower-crown`,
   `led-cat-ears`, `alien-antennae`, `top-hat`, `bandana`, `kaleido-glasses`, `totem`, `poi`, `chai`,
-  `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`. New pure module
+  `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`, `star-beanie`. New pure module
   `src/domain/outfit.ts` holds the catalogue, places, keys, schema and helpers.
 - **Rationale**: the spec makes the outfit part of the person, absent until first save (Key Entities,
   US4-2); an optional key gives exactly that and rewrites nothing. Keys survive a reworded label. The

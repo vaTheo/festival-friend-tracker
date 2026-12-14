@@ -23,7 +23,7 @@ Every FR and SC maps to at least one check below.
 
 | Covers | Check | Expected |
 |---|---|---|
-| US1-1, US1-2, FR-003, FR-004 | `tests/e2e/f7-picker.spec.ts`: Théo without outfit, open "Personnage", press "Accessoire : suivant" 3 times; then go to "Bracelets fluo" and press once more; then "Accessoire : précédent" | `data-value="bucket-hat"`, choice "Bob à motifs"; next from "Bracelets fluo" → "Rien"; previous from "Rien" → "Bracelets fluo". "Haut" cycles the 14 shirt choices and wraps the same way |
+| US1-1, US1-2, FR-003, FR-004 | `tests/e2e/f7-picker.spec.ts`: Théo without outfit, open "Personnage", press "Accessoire : suivant" 3 times; then go to "Bonnet étoile" and press once more; then "Accessoire : précédent" | `data-value="bucket-hat"`, choice "Bob à motifs"; next from "Bonnet étoile" → "Rien"; previous from "Rien" → "Bonnet étoile". "Haut" cycles the 14 shirt choices and wraps the same way |
 | US1-3, US1-4, FR-006 | same spec: change rows, then "Annuler", Escape, "Fermer", a click outside; then change and "Enregistrer" | `fft:data` unchanged after each cancel path; after "Enregistrer" Théo's `outfit` is `{ shirt, item }` with the new values, the dialog is closed |
 | US1-5, FR-006 | press "Au hasard" (Math.random stubbed in the component test) | both rows change, live region says "Tenue au hasard : …", `fft:data` unchanged |
 | FR-005 | `f7-picker` WebGL test, clock installed | preview `data-outfit` follows a press within 100 ms of page time; at most 2 WebGL contexts |

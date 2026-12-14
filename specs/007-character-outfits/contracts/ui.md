@@ -60,7 +60,7 @@ labelled by its visible label:
 | `data-place` | Label | Choices, in arrow order |
 |---|---|---|
 | `shirt` | Haut | (009: "Ma couleur" removed; 20 colours then "Torse nu") "Rouge", "Orange", "Moutarde", "Vert pomme", "Vert", "Turquoise", "Cyan", "Bleu", "Violet", "Rose", "Marron", "Ardoise", "Torse nu" |
-| `item` | Accessoire | "Rien", "Bonnet de lutin", "Chapeau champignon", "Bob à motifs", "Couronne de fleurs", "Oreilles de chat lumineuses", "Antennes d'alien", "Haut-de-forme", "Bandana", "Lunettes kaléidoscope", "Totem", "Poi lumineux", "Tasse de chaï", "Didgeridoo", "Ailes de fée", "Sac licorne", "Bouée flamant rose", "Bracelets fluo" |
+| `item` | Accessoire | "Rien", "Bonnet de lutin", "Chapeau champignon", "Bob à motifs", "Couronne de fleurs", "Oreilles de chat lumineuses", "Antennes d'alien", "Haut-de-forme", "Bandana", "Lunettes kaléidoscope", "Totem", "Poi lumineux", "Tasse de chaï", "Didgeridoo", "Ailes de fée", "Sac licorne", "Bouée flamant rose", "Bracelets fluo", "Bonnet étoile" |
 
 - The colour names are the `COLOR_NAMES` of `src/domain/palette.ts`, in palette order (the contract
   lists them as of 006; the code list wins if it is reworded).
@@ -70,8 +70,8 @@ labelled by its visible label:
   (`data-testid="outfit-choice"`), `button` "<Label> : suivant" (right chevron). Names:
   "Haut : précédent", "Haut : suivant", "Accessoire : précédent", "Accessoire : suivant".
 - Arrows wrap: next from the last choice → first; previous from the first → last. From "Rien", three
-  presses of "Accessoire : suivant" show "Bob à motifs" (US1-1); "Accessoire : suivant" on "Bracelets
-  fluo" shows "Rien" and "Accessoire : précédent" on "Rien" shows "Bracelets fluo" (US1-2).
+  presses of "Accessoire : suivant" show "Bob à motifs" (US1-1); "Accessoire : suivant" on "Bonnet
+  étoile" shows "Rien" and "Accessoire : précédent" on "Rien" shows "Bonnet étoile" (US1-2).
 - An unknown stored item shows "Rien" (009: an unknown shirt shows the person's colour); next goes to the first
   item, previous to the last. A row never touched keeps its stored value on save.
 - (009) The "Haut" row shows an `outfit-dot` for every choice, white with an ink border for "Torse nu".
