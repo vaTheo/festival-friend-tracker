@@ -45,7 +45,24 @@
 
 ### Task 3: Proof and docs
 
-- [ ] Run the Task 1 e2e (green), `tests/e2e/f7-pixels.spec.ts` (bar band, all scenes), `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run screenshots`, `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`.
-- [ ] Before/after captures at 2x (picker, one card scene, one calendar row) in `/tmp/ratatouille/bootstrap-fft-t/unicorn/`, opened and checked.
-- [ ] Update `SCENE.md` lines that describe the unicorn backpack (parade, living-festival, any other match of `grep -rl unicorn src/features/scenes/scenarios`) and `specs/007-character-outfits` item description if it states the head position.
-- [ ] Commit `011: captures, SCENE.md and spec notes`.
+- [x] Run the Task 1 e2e (green), `tests/e2e/f7-pixels.spec.ts` (bar band, all scenes), `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run screenshots`, `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`.
+- [x] Before/after captures at 2x (picker, one card scene, one calendar row) in `/tmp/ratatouille/bootstrap-fft-t/unicorn/`, opened and checked.
+- [x] Update `SCENE.md` lines that describe the unicorn backpack (parade, living-festival, any other match of `grep -rl unicorn src/features/scenes/scenarios`) and `specs/007-character-outfits` item description if it states the head position.
+- [x] Commit `011: captures, SCENE.md and spec notes`.
+
+## As built
+
+- Geometry (`outfits.ts`): bag 0.22 × 0.3 × 0.1 shifted to the right on the back, a white flap
+  bulging over the right shoulder (plus a small bridge to the bag top); the head (radius 0.07) is the
+  copy's second mesh `outfit-unicorn-backpack-head`, its origin on the flap (body frame about
+  (0.28, 0.37, -0.03)), clear of the head and hair. Two meshes, within the R19 budget.
+- Sway (`dress.ts`, `dressBack`): the head rotates on its pivot, ±0.14 rad side to side and ±0.08
+  nodding, per-person phase, zero in still mode. Hide rules unchanged.
+- Pixel test `tests/e2e/f11-unicorn.spec.ts` (@scenes, desktop, 2x, reduced motion): changed pixels in
+  unicorn white or horn yellow, pack on against pack off. On main: picker 8, card 49, row 24; after:
+  681, 180, 82 (bars 200, 100, 50). The scene is `dance-circle`: in `living-festival` Léa sits in profile
+  with her right side away from the camera, so the head is hidden there (as any back item is in profile).
+- Reduced motion has no back turn, so the picker test reads the still three-quarter view, the pose the
+  turn ends in.
+- Before/after captures (2x): `/tmp/ratatouille/bootstrap-fft-t/unicorn/` (`before-*`, `after-*`,
+  `zoom-*`, `after-turn-sheet.png` for the back turn).
