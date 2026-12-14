@@ -57,7 +57,7 @@ test.describe('@scenes outfit pixels', () => {
     test.skip(testInfo.project.name !== 'desktop', 'desktop only')
   })
 
-  // Given a scene with a cast wearing the 9 head and face items, or the 9 others, at 2x
+  // Given a scene with a cast wearing the first 9 items, or the other 9 (the star beanie among them), at 2x
   // When it is captured again with every item taken off (shirts unchanged)
   // Then the items changed pixels on the stage and none in the bar band (minus the msaa edge)
   // One test per scene and cast: each costs two software-GL loads.

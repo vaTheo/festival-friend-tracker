@@ -150,7 +150,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
 
 ## Outfit items
 
-Each friend wears the item it chose (007). Hats, glasses, wings, the backpack, the ring and the
+Each friend wears the item it chose (007). Hats (the Bonnet étoile's star points sway a little), glasses, wings, the backpack, the ring and the
 bracelets simply follow the body; the engine squashes a tall hat under the bars and folds the wings
 when a friend flops on its back. A hand item (totem, chai cup: one hand; poi, didgeridoo: both
 hands) moves to the free hand while a hand is busy, and to its place on the body (the totem and the
@@ -326,3 +326,4 @@ outline).
 - 2026-12-12: outfit items in the games (007 T151, FR-009, FR-011, FR-020): the frisbee, the limbo
   pole ends, the ribbon and the counting caller's hands are declared busy, so a hand item moves to the
   free hand or to the body; "Outfit items" above.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

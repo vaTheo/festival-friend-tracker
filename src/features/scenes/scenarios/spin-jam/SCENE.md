@@ -135,6 +135,7 @@ Items join the act too:
   cyan, never magenta (see "Dropped").
 - The poi and hoop solos are solo moments: poi spin round the hands, a totem is swung high.
 - The waist hoop takes the waist: a flamingo ring hides while the hoop is on.
+- Head items, the Bonnet étoile among them (its three star points sway a little), just follow the body.
 - Lying in the acro lift, the pile or a cartwheel, long items (totem, didgeridoo) stay slung on the
   back; on the back face up they hide (engine rule).
 
@@ -256,3 +257,4 @@ Items join the act too:
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).
 - 2026-12-12: outfit items (007 T149, FR-009 to FR-011, FR-020): the "Outfit items" section. Hands holding balls or clubs, structures, the hoop chain, laughing, the head rub, the fumble and the cartwheel set a hand item aside; the poi and hoop solos are solo moments; a poi wearer spins its own poi with the trails; the waist hoop hides the flamingo ring.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

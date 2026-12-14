@@ -106,7 +106,7 @@ What each friend chose to wear in the picker (feature 007) is worn in every act;
 - **The baton thrower** keeps its right hand for the baton for the whole act, even with the baton in the air: a totem or a cup is in its left hand, poi and didgeridoo set aside.
 - **Dragon carriers** hold their pole in one hand (the left one for the first, third, fifth carrier, the right one for the others): a totem or a cup is in the other, half-raised hand; poi and didgeridoo set aside. A carrier who lets go of its pole to leave takes its item back in hand.
 - **The belly drum** takes the waist: a flamingo ring hides while the drum is on the belly and shows again while the drum rolls away after a click.
-- Hats, glasses, wings, the unicorn backpack and the glow bracelets are simply worn. The unicorn's head sits on the bag's flap above the right shoulder, beside the head, so it shows from the front and rocks a little as the marcher moves (still under reduced motion). Nothing worn rises into the festival bars or out of the stage.
+- Hats (the Bonnet étoile among them, its three star points swaying a little, still under reduced motion), glasses, wings, the unicorn backpack and the glow bracelets are simply worn. The unicorn's head sits on the bag's flap above the right shoulder, beside the head, so it shows from the front and rocks a little as the marcher moves (still under reduced motion). Nothing worn rises into the festival bars or out of the stage.
 - No item has a moment of its own in this scene.
 
 Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymbals)`, `baton thrower: right hand (baton)`, `dragon carrier: pole hand`.
@@ -208,3 +208,4 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (T153): hand rules for the band, the baton thrower and the dragon carriers, the belly drum hides the flamingo ring, the duo marches nearly in place on the smallest phone cell.
 - 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

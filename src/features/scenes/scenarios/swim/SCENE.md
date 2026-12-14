@@ -110,6 +110,7 @@ moves it, and the scene only says when both hands are used.
 - No item moment here (no music, solo, lead or quiet act).
 - The flamingo ring stays level and floats on the lake around a swimmer; on the jetty and the bank
   it is round the waist.
+- The Bonnet étoile's three star points sway a little (still under reduced motion), like any worn hat.
 - Hats on a friend lying in the floating ring can pass the side edge of a narrow stage as far as
   the head does (see "Known weak points").
 
@@ -222,3 +223,4 @@ moves it, and the scene only says when both hands are used.
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (007 T154): both hands busy in the water, in the air and in the listed two-hand acts, so a hand item is set aside; a totem stays down in the queue's cheer; the flamingo ring floats; checked by `swim-outfits.test.ts` (hand items, the ring, the tallest items on every stage size, this list against the code).
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

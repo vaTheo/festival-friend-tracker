@@ -135,7 +135,8 @@ Three. Frozen when nobody comes.
 ## Outfit items
 
 Each friend wears the item it chose (007); the engine hangs it on the body and fits it under the
-bars. What this scene adds for the items held in the hands (totem, poi, chai cup, didgeridoo):
+bars. Head items, the Bonnet étoile among them (its three star points sway a little), just follow the body.
+What this scene adds for the items held in the hands (totem, poi, chai cup, didgeridoo):
 
 - When an act needs both hands, the item is set aside: the totem and the didgeridoo slung on the
   back, the poi and the cup clipped at the hip. In the drum circle and while laughing seated at the
@@ -285,3 +286,4 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   in the drum circle), the didgeridoo played in the drum circle, the chai sipped in the chat and at
   the fire, a friend's own chai cup instead of the camp's, the totem in the stage-side hand near a
   side of the stage. "Outfit items" paragraph added.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

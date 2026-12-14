@@ -342,21 +342,30 @@ describe('star beanie (015 FR-002, FR-005)', () => {
     expect(middle.apex.y).toBeGreaterThan(Math.max(left.apex.y, right.apex.y))
   })
 
-  // When the beanie's vertex colours are read from the brim up
-  // Then it is white at the brim and turns yellow towards the top (bands of the palette, no new colour)
-  test('white at the brim, yellow at the top', () => {
+  // When the dome's triangles are read from its bottom edge up (the brim ring left out)
+  // Then they start white, never get darker going up (white, sand, glow, sun) and end in the item yellow
+  test('the dome turns from white to yellow going up, never darker', () => {
     const { worn } = dressed('star-beanie')
     const g = worn!.copies[0].node.geometry
     const position = g.getAttribute('position')
     const colour = g.getAttribute('color')
-    let low = 0
-    let high = 0
-    for (let i = 1; i < position.count; i++) {
-      if (position.getY(i) < position.getY(low)) low = i
-      if (position.getY(i) > position.getY(high)) high = i
+    const steps = [OUTFIT_ITEM_COLOURS.white, OUTFIT_ITEM_COLOURS.sand, OUTFIT_ITEM_COLOURS.glow, OUTFIT_ITEM_COLOURS.sun].map((hex) => new THREE.Color(hex).getHexString())
+    // The dome is the half ellipsoid centred 0.05 under the anchor, 0.218 wide and 0.17 high; the ring is off it.
+    const onDome = (i: number) => {
+      const y = position.getY(i) + 0.05
+      return y >= -1e-6 && Math.abs((position.getX(i) / 0.218) ** 2 + (y / 0.17) ** 2 + (position.getZ(i) / 0.218) ** 2 - 1) < 1e-3
     }
-    const hex = (i: number) => new THREE.Color(colour.getX(i), colour.getY(i), colour.getZ(i)).getHexString()
-    expect(hex(low)).toBe(new THREE.Color(OUTFIT_ITEM_COLOURS.white).getHexString())
-    expect(hex(high)).toBe(new THREE.Color(OUTFIT_ITEM_COLOURS.sun).getHexString())
+    const dome: { y: number; step: number }[] = []
+    for (let t = 0; t < position.count; t += 3) {
+      if (![t, t + 1, t + 2].every(onDome)) continue
+      const hex = new THREE.Color(colour.getX(t), colour.getY(t), colour.getZ(t)).getHexString()
+      dome.push({ y: position.getY(t) + position.getY(t + 1) + position.getY(t + 2), step: steps.indexOf(hex) })
+    }
+    expect(dome.length).toBeGreaterThan(100)
+    dome.sort((a, b) => a.y - b.y)
+    expect(dome.every(({ step }) => step >= 0)).toBe(true)
+    expect(dome[0].step).toBe(0)
+    expect(dome.at(-1)!.step).toBe(steps.length - 1)
+    for (let k = 1; k < dome.length; k++) expect(dome[k].step).toBeGreaterThanOrEqual(dome[k - 1].step)
   })
 })
