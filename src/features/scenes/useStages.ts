@@ -32,6 +32,8 @@ export interface StagesLayout {
   stages: SceneStage[]
   /** Bottom of the sticky weekday header, in scroller coordinates: nothing is drawn above it. */
   viewTop: number
+  /** Scroller height, in scroller coordinates: with `viewTop` it bounds the fully visible band (010 R3). */
+  viewBottom: number
 }
 
 // Calendar → stages signals on the scroller element, so FullCalendar callbacks reach the hook
@@ -102,10 +104,10 @@ const near = (a: number, b: number) => Math.abs(a - b) <= 0.5
 
 /**
  * Same stages (keys in order, casts by identity, scene, flags, boxes and free height within 0.5 px)
- * under the same header: a re-measure after a hover or an unrelated mutation must not re-render nor redraw.
+ * under the same header and scroller height: a re-measure after a hover or an unrelated mutation must not re-render nor redraw.
  */
 export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
-  if (a.viewTop !== b.viewTop || a.stages.length !== b.stages.length) return false
+  if (a.viewTop !== b.viewTop || !near(a.viewBottom, b.viewBottom) || a.stages.length !== b.stages.length) return false
   return a.stages.every((s, i) => {
     const t = b.stages[i]
     const x = s.box
@@ -129,7 +131,7 @@ export function sameLayout(a: StagesLayout, b: StagesLayout): boolean {
 }
 
 function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derived, shown: Map<string, readonly CastMember[]>): StagesLayout {
-  const { cells, segments, barBottoms, viewTop } = measureGrid(scroller)
+  const { cells, segments, barBottoms, viewTop, viewBottom } = measureGrid(scroller)
   const { byId, startDates } = derived
   // Read per pass, not per data change, from the card's source: both turn at the same midnight.
   const today = currentDay()
@@ -151,7 +153,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
       ambiance: ambianceOf(festival, today),
     }
   })
-  return { stages, viewTop }
+  return { stages, viewTop, viewBottom }
 }
 
 /** Null until the first measure; afterwards the stages of the visible rows, at every width (006 T129). */

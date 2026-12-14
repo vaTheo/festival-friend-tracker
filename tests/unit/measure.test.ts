@@ -252,6 +252,13 @@ describe('measureGrid', () => {
     expect(viewTop).toBe(visibleTop(scroller) - SCROLLER.top)
   })
 
+  // Given the 7-row grid in a 600 px scroller
+  // When the scenes measure it
+  // Then the pass reports the scroller height as viewBottom (FR-001, R3)
+  test('reports the scroller height as viewBottom', () => {
+    expect(measureGrid(buildGrid(BARS)).viewBottom).toBe(SCROLLER.height)
+  })
+
   // Given the same grid
   // When the scenes measure it once
   // Then the day cells and the bars are each queried once, and the scroller box read once

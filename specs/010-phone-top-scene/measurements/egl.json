@@ -1,0 +1,928 @@
+{
+ "meta": {
+  "started": "2026-12-13T01:09:55.443Z",
+  "mode": "egl",
+  "dpr": 2,
+  "windowMs": 25000,
+  "settleMs": 5000,
+  "reps": 2,
+  "cores": 20,
+  "lockWaitMs": 7,
+  "finished": "2026-12-13T01:18:06.603Z",
+  "loadAfter": [
+   0.66,
+   1.8,
+   4
+  ]
+ },
+ "results": [
+  {
+   "rep": 1,
+   "cellNo": 1,
+   "engine": "old",
+   "name": "phone",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    2.93,
+    6.41,
+    6.34
+   ],
+   "seconds": 25.04,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 9,
+   "frames": 302,
+   "framesPerSec": 12.1,
+   "callsPerFrame": 96.2,
+   "mainBusyPct": 10.55,
+   "scriptPct": 6.21,
+   "cpu": {
+    "renderer": 21,
+    "gpu": 9.5,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1505,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 34.1,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-old-phone.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "cellNo": 2,
+   "engine": "new",
+   "name": "phone",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.73,
+    5.73,
+    6.11
+   ],
+   "seconds": 25.05,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 9,
+   "frames": 754,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 53.4,
+   "mainBusyPct": 13.67,
+   "scriptPct": 8.73,
+   "cpu": {
+    "renderer": 27.5,
+    "gpu": 15.6,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1506,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 33.5,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [
+     "f0"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [
+     "f0"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-phone.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "cellNo": 3,
+   "engine": "new",
+   "name": "laptop away",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.25,
+    5.16,
+    5.9
+   ],
+   "seconds": 25.06,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 302,
+   "framesPerSec": 12.1,
+   "callsPerFrame": 122.9,
+   "mainBusyPct": 14.91,
+   "scriptPct": 7.09,
+   "cpu": {
+    "renderer": 27,
+    "gpu": 17.2,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1506,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 40.4,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 800,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-laptop-away.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "cellNo": 4,
+   "engine": "new",
+   "name": "laptop hovered",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.91,
+    4.64,
+    5.7
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 754,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 62.3,
+   "mainBusyPct": 20.4,
+   "scriptPct": 10.66,
+   "cpu": {
+    "renderer": 34.7,
+    "gpu": 24.3,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1505,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 41.4,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [
+     "f7"
+    ],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [
+     "f7"
+    ],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "hovered": "f7",
+   "hoveredCharacters": 8,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 800,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-laptop-hovered.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "cellNo": 5,
+   "engine": "new",
+   "name": "phone one festival",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.93,
+    4.22,
+    5.52
+   ],
+   "seconds": 25.04,
+   "stagesInView": 1,
+   "stagesWithPeopleInView": 1,
+   "frames": 753,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 7,
+   "mainBusyPct": 7.92,
+   "scriptPct": 3.68,
+   "cpu": {
+    "renderer": 16.2,
+    "gpu": 10.7,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1504,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 35,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f3"
+    ],
+    "smooth": [
+     "f3"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f3"
+    ],
+    "smooth": [
+     "f3"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-phone-one-festival.png",
+   "storedVersion": 1,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "cellNo": 6,
+   "engine": "old",
+   "name": "phone one festival",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.59,
+    3.77,
+    5.32
+   ],
+   "seconds": 25.05,
+   "stagesInView": 1,
+   "stagesWithPeopleInView": 1,
+   "frames": 301,
+   "framesPerSec": 12,
+   "callsPerFrame": 7,
+   "mainBusyPct": 6.18,
+   "scriptPct": 1.97,
+   "cpu": {
+    "renderer": 13,
+    "gpu": 5.7,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1505,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 22.3,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-old-phone-one-festival.png",
+   "storedVersion": 1,
+   "errors": []
+  },
+  {
+   "rep": 1,
+   "cellNo": 7,
+   "engine": "old",
+   "name": "laptop hovered",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.83,
+    3.48,
+    5.16
+   ],
+   "seconds": 25.03,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 753,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 62.3,
+   "mainBusyPct": 20.7,
+   "scriptPct": 10.8,
+   "cpu": {
+    "renderer": 35,
+    "gpu": 24.4,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1504,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 41.5,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "hovered": "f7",
+   "hoveredCharacters": 8,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 800,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-old-laptop-hovered.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 7,
+   "engine": "old",
+   "name": "laptop hovered",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.05,
+    3.25,
+    5.02
+   ],
+   "seconds": 25.05,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 753,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 62.3,
+   "mainBusyPct": 20.8,
+   "scriptPct": 10.89,
+   "cpu": {
+    "renderer": 35,
+    "gpu": 24.7,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1505,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 42.4,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "hovered": "f7",
+   "hoveredCharacters": 8,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 800,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-old-laptop-hovered.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 6,
+   "engine": "old",
+   "name": "phone one festival",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    1.07,
+    3,
+    4.87
+   ],
+   "seconds": 25.05,
+   "stagesInView": 1,
+   "stagesWithPeopleInView": 1,
+   "frames": 301,
+   "framesPerSec": 12,
+   "callsPerFrame": 7,
+   "mainBusyPct": 6.07,
+   "scriptPct": 1.91,
+   "cpu": {
+    "renderer": 13.4,
+    "gpu": 5.6,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1505,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 22.9,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-old-phone-one-festival.png",
+   "storedVersion": 1,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 5,
+   "engine": "new",
+   "name": "phone one festival",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.73,
+    2.7,
+    4.7
+   ],
+   "seconds": 25.06,
+   "stagesInView": 1,
+   "stagesWithPeopleInView": 1,
+   "frames": 754,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 7,
+   "mainBusyPct": 8.39,
+   "scriptPct": 3.76,
+   "cpu": {
+    "renderer": 18.3,
+    "gpu": 10.5,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1506,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "heapMB": 23.1,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f3"
+    ],
+    "smooth": [
+     "f3"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f3"
+    ],
+    "smooth": [
+     "f3"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-phone-one-festival.png",
+   "storedVersion": 1,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 4,
+   "engine": "new",
+   "name": "laptop hovered",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.62,
+    2.45,
+    4.54
+   ],
+   "seconds": 25.04,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 754,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 62.3,
+   "mainBusyPct": 20.43,
+   "scriptPct": 10.55,
+   "cpu": {
+    "renderer": 34.7,
+    "gpu": 24.2,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1505,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 41.6,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [
+     "f7"
+    ],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [
+     "f7"
+    ],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "hovered": "f7",
+   "hoveredCharacters": 8,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 800,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-laptop-hovered.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 3,
+   "engine": "new",
+   "name": "laptop away",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.82,
+    2.3,
+    4.41
+   ],
+   "seconds": 25.12,
+   "stagesInView": 16,
+   "stagesWithPeopleInView": 16,
+   "frames": 302,
+   "framesPerSec": 12,
+   "callsPerFrame": 122.9,
+   "mainBusyPct": 14.79,
+   "scriptPct": 7.12,
+   "cpu": {
+    "renderer": 26.8,
+    "gpu": 17.5,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1510,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 16.8
+   },
+   "heapMB": 41,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": "mouse",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 800,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-laptop-away.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 2,
+   "engine": "new",
+   "name": "phone",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.85,
+    2.14,
+    4.28
+   ],
+   "seconds": 25.12,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 9,
+   "frames": 755,
+   "framesPerSec": 30.1,
+   "callsPerFrame": 53.4,
+   "mainBusyPct": 13.76,
+   "scriptPct": 8.79,
+   "cpu": {
+    "renderer": 27.3,
+    "gpu": 15.7,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1509,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 16.8
+   },
+   "heapMB": 34.3,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [
+     "f0"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [
+     "f0"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-new-phone.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "rep": 2,
+   "cellNo": 1,
+   "engine": "old",
+   "name": "phone",
+   "renderer": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-P), OpenGL ES 3.2)",
+   "load": [
+    0.59,
+    1.93,
+    4.13
+   ],
+   "seconds": 25.12,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 9,
+   "frames": 303,
+   "framesPerSec": 12.1,
+   "callsPerFrame": 96.2,
+   "mainBusyPct": 10.75,
+   "scriptPct": 6.35,
+   "cpu": {
+    "renderer": 21.2,
+    "gpu": 9.9,
+    "browser": 0,
+    "other": 0
+   },
+   "long": {
+    "rafFrames": 1509,
+    "over33": 0,
+    "over50": 0,
+    "p50": 16.7,
+    "p95": 16.7,
+    "max": 33.2
+   },
+   "heapMB": 34.7,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [],
+    "smooth": [],
+    "mode": null,
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/egl-old-phone.png",
+   "storedVersion": 16,
+   "errors": []
+  }
+ ]
+}

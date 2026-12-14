@@ -1,0 +1,194 @@
+{
+ "meta": {
+  "started": "2026-12-13T01:18:26.830Z",
+  "mode": "idle",
+  "dpr": 2,
+  "windowMs": 25000,
+  "settleMs": 5000,
+  "reps": 2,
+  "cores": 20,
+  "finished": "2026-12-13T01:20:16.120Z",
+  "loadAfter": [
+   6.41,
+   2.85,
+   4.05
+  ]
+ },
+ "results": [
+  {
+   "engine": "new",
+   "name": "no attendees",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "load": [
+    0.47,
+    1.68,
+    3.92
+   ],
+   "seconds": 25.04,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 0,
+   "frames": 0,
+   "framesPerSec": 0,
+   "callsPerFrame": null,
+   "mainBusyPct": 0.26,
+   "scriptPct": 0,
+   "cpu": {
+    "renderer": 1.4,
+    "gpu": 0,
+    "browser": 0,
+    "other": 0
+   },
+   "long": null,
+   "heapMB": 29.7,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "still",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/sw-new-no-attendees.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "engine": "new",
+   "name": "reduced motion",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "load": [
+    0.57,
+    1.58,
+    3.8
+   ],
+   "seconds": 25.02,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 9,
+   "frames": 0,
+   "framesPerSec": 0,
+   "callsPerFrame": null,
+   "mainBusyPct": 0.24,
+   "scriptPct": 0,
+   "cpu": {
+    "renderer": 1.5,
+    "gpu": 0,
+    "browser": 0,
+    "other": 0
+   },
+   "long": null,
+   "heapMB": 32.3,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "still",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/sw-new-reduced-motion.png",
+   "storedVersion": 16,
+   "errors": []
+  },
+  {
+   "engine": "new",
+   "name": "control: ambient with attendees",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "load": [
+    0.41,
+    1.44,
+    3.67
+   ],
+   "seconds": 25.06,
+   "stagesInView": 12,
+   "stagesWithPeopleInView": 9,
+   "frames": 405,
+   "framesPerSec": 16.2,
+   "callsPerFrame": 55.5,
+   "mainBusyPct": 99.84,
+   "scriptPct": 3.25,
+   "cpu": {
+    "renderer": 13.9,
+    "gpu": 1125.8,
+    "browser": 0,
+    "other": 0
+   },
+   "long": null,
+   "heapMB": 34.1,
+   "contexts": 1,
+   "contextsLost": 0,
+   "marksStart": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [
+     "f0"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "marksEnd": {
+    "boosted": [
+     "f0"
+    ],
+    "smooth": [
+     "f0"
+    ],
+    "mode": "touch",
+    "detail": "0"
+   },
+   "hovered": null,
+   "hoveredCharacters": null,
+   "overlay": {
+    "testid": "scene-canvas",
+    "sceneDetail": "0",
+    "sceneState": "running",
+    "scenesReady": "true",
+    "engine": "three.js r187"
+   },
+   "viewport": 812,
+   "shot": "/tmp/ratatouille/bootstrap-fft-t/010/phone/sw-new-control-ambient-with-attendees.png",
+   "storedVersion": 16,
+   "errors": []
+  }
+ ]
+}

@@ -30,6 +30,8 @@ const fake = vi.hoisted(() => ({
   compiled: 0,
   detail: null as Detail | null,
   visible: true,
+  // Festival ids whose stage lies outside the canvas (010 "off canvas").
+  offCanvas: new Set<string>(),
   options: [] as StageRendererOptions[],
 }))
 
@@ -49,7 +51,7 @@ vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
         return null
       },
       visibleCount: (items) => (fake.visible ? items.length : 0),
-      visible: () => fake.visible,
+      visible: (box) => fake.visible && !fake.offCanvas.has(box.festivalId),
       width: 1280,
       height: 800,
       multiDraw: false,
@@ -118,6 +120,7 @@ beforeEach(() => {
   fake.compiled = 0
   fake.detail = null
   fake.visible = true
+  fake.offCanvas = new Set()
   fake.options = []
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
@@ -517,6 +520,171 @@ describe('frame scheduling (R8)', () => {
     e.setStages([stage({ top: 2000 })], 40)
     expect(states.at(-1)).toBe('paused:true')
     expect(frames).toHaveLength(0)
+    e.dispose()
+  })
+})
+
+/** The last `count` draws put stage `fast` on the 30 beat and stage `slow` on the 12 one, canvas at 30. */
+const oneSmooth = (fast: number, slow: number, count = 3) =>
+  fake.draws.slice(-count).every((draw) => draw.periodMs === HOVER_MS && onBeat(draw.times[fast], 30) && onBeat(draw.times[slow], 12))
+
+/** Smooth marks of the latest report, by stage key (absent: false). */
+const smoothMarks = (statuses: StageStatuses[]) => Object.fromEntries([...(statuses.at(-1) ?? new Map())].map(([key, marks]) => [key, marks.smooth === true]))
+
+describe('touch focus (010)', () => {
+  // Given two moving stages on the ambient beat
+  // When one becomes the focus
+  // Then it wakes to the 30 beat within 0.3 s, the other stays on 12, and only the focus is marked smooth
+  test('the focus wakes to 30 within 0.3 s, the other stays on the 12 beat', () => {
+    const { engine: e, statuses } = twoStages()
+    e.hover(HADRA)
+    // 0.3 s of easing, plus the tick it ends on and the one after it.
+    runTo(1600 + 300 + 2 * HOVER_MS)
+    expect(oneSmooth(0, 1, 2)).toBe(true)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: true, [OTHER]: false })
+    e.dispose()
+  })
+
+  // Given the focus awake on A
+  // When it moves to B
+  // Then B wakes within 0.3 s, A eases down within 0.5 s, then only B is on the 30 beat
+  test('focus A to B: A eases down within 0.5 s, B up within 0.3 s', () => {
+    const { engine: e, statuses } = twoStages()
+    e.hover(HADRA)
+    runTo(2200)
+    e.hover(OTHER)
+    runTo(2200 + 300 + 2 * HOVER_MS)
+    expect(fake.draws.slice(-2).every((draw) => onBeat(draw.times[1], 30))).toBe(true)
+    runTo(2200 + 500 + 2 * HOVER_MS)
+    expect(oneSmooth(1, 0)).toBe(true)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: true })
+    e.dispose()
+  })
+
+  // Given the focus set on a stage not laid out yet (gap A)
+  // When setStages brings it, with friends
+  // Then it wakes to 30
+  test('a focus set before its stage exists wakes when the stage comes', () => {
+    const { engine: e } = engine('running')
+    e.setStages([stage({ left: 800, festivalId: 'other' })], 40)
+    runTo(1600)
+    e.hover(HADRA)
+    e.setStages([stage(), stage({ left: 800, festivalId: 'other' })], 40)
+    runTo(2200)
+    expect(oneSmooth(0, 1)).toBe(true)
+    e.dispose()
+  })
+
+  // Given a focused empty stage, frozen (gap A)
+  // When a friend comes
+  // Then it wakes to 30 while the friend walks in
+  test('a focused empty stage that gains a friend wakes', () => {
+    const { engine: e } = engine('running')
+    e.setStages([stage({ cast: [] }), stage({ left: 800, festivalId: 'other' })], 40)
+    runTo(1600)
+    e.hover(HADRA)
+    runTo(1800)
+    expect(fake.draws.at(-1)?.periodMs).toBe(AMBIENT_MS)
+    e.setStages([stage(), stage({ left: 800, festivalId: 'other' })], 40)
+    runTo(2400)
+    expect(oneSmooth(0, 1)).toBe(true)
+    e.dispose()
+  })
+
+  // Given the focus awake
+  // When reduced motion starts, then ends
+  // Then everything freezes with no frame asked, and the focus wakes again afterwards (gap A)
+  test('reduced motion clears the focus, which wakes again when it ends', () => {
+    const { engine: e, states, statuses } = twoStages()
+    e.hover(HADRA)
+    runTo(2200)
+    e.setMode('still')
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: false })
+    e.setMode('running')
+    runTo(2800)
+    expect(oneSmooth(0, 1)).toBe(true)
+    e.dispose()
+  })
+
+  // Given the focus awake on a stage whose last friend leaves (gap B)
+  // When the farewell ends
+  // Then the focus eases down and the canvas goes back to the 12 beat, the other stage still moving
+  test('the focus farewell ends and the canvas goes back to 12', () => {
+    const { engine: e, states, statuses } = twoStages()
+    e.hover(HADRA)
+    runTo(2200)
+    e.setStages([stage({ cast: [] }), stage({ left: 800, festivalId: 'other' })], 40)
+    runTo(2200 + FAREWELL_S * 1000 + 500 + 2 * AMBIENT_MS)
+    expect(states.at(-1)).toBe('running:true')
+    const last = fake.draws.at(-1)
+    expect(last?.periodMs).toBe(AMBIENT_MS)
+    expect(last?.times[0]).toBeNull()
+    expect(onBeat(last?.times[1] ?? null, 12)).toBe(true)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: false })
+    e.dispose()
+  })
+
+  // Given moving stages and governor still mode (level 2)
+  // When a stage becomes the focus
+  // Then no frame is asked and nothing is marked smooth
+  test('governor still mode: the focus gets no frame', () => {
+    const { engine: e, states, statuses } = engine('running')
+    e.setStages([stage(), stage({ left: 800, festivalId: 'other' })], 40)
+    fake.detail = detailOf(2)
+    fake.options[0].onDetail?.(2)
+    e.hover(HADRA)
+    runTo(2000)
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: false })
+    e.dispose()
+  })
+
+  // Given moving stages on a hidden page
+  // When a stage becomes the focus
+  // Then the engine stays paused: no frame, nothing drawn, nothing smooth
+  test('hidden page: the focus gets no frame', () => {
+    const { engine: e, states, statuses } = twoStages()
+    visibility = 'hidden'
+    document.dispatchEvent(new Event('visibilitychange'))
+    const drawn = fake.draws.length
+    e.hover(HADRA)
+    runTo(2600)
+    expect(states.at(-1)).toBe('paused:true')
+    expect(frames).toHaveLength(0)
+    expect(fake.draws).toHaveLength(drawn)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: false })
+    e.dispose()
+  })
+
+  // Given a focus with friends whose box lies outside the canvas, and an empty stage in view ("off canvas")
+  // When it is the focus
+  // Then nothing runs: no frame is asked, nothing is drawn live, nothing smooth
+  test('a focus off the canvas is never drawn', () => {
+    const { engine: e, states, statuses } = engine('running')
+    fake.offCanvas.add('hadra')
+    e.setStages([stage({ top: 2000 }), stage({ left: 800, festivalId: 'other', cast: [] })], 40)
+    e.hover(HADRA)
+    runTo(2000)
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    expect(fake.draws.every((draw) => draw.times.every((time) => time === null))).toBe(true)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: false })
+    e.dispose()
+  })
+
+  // Given a focused empty stage next to a moving one
+  // When the loop runs
+  // Then the empty focus is not marked smooth and the canvas stays on the 12 beat
+  test('an empty focus is not smooth', () => {
+    const { engine: e, statuses } = engine('running')
+    e.setStages([stage({ cast: [] }), stage({ left: 800, festivalId: 'other' })], 40)
+    e.hover(HADRA)
+    runTo(2000)
+    expect(fake.draws.at(-1)?.periodMs).toBe(AMBIENT_MS)
+    expect(smoothMarks(statuses)).toEqual({ [HADRA]: false, [OTHER]: false })
     e.dispose()
   })
 })

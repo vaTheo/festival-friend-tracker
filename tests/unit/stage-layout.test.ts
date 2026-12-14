@@ -2,8 +2,8 @@
 // tested on plain rects: a fake grid of 7-cell week rows and bar segments stacked in lanes.
 import { describe, expect, test } from 'vitest'
 import { addDays } from '@/domain/dates'
-import { castSegmentOf, coveredDays, MIN_CAST_WIDTH, MIN_DECOR_WIDTH, stageSpans, weekIndex, widthClass } from '@/domain/stage-layout'
-import type { CellBox, SegmentBox, StageBox } from '@/domain/stage-layout'
+import { castSegmentOf, coveredDays, ENTER_SLACK, MIN_CAST_WIDTH, MIN_DECOR_WIDTH, pickBoostedStage, stageSpans, weekIndex, widthClass } from '@/domain/stage-layout'
+import type { Box, CellBox, SegmentBox, StageBox, ViewBand } from '@/domain/stage-layout'
 import type { Festival, IsoDate } from '@/domain/types'
 
 const created = '2027-05-01T10:00:00.000Z'
@@ -453,5 +453,95 @@ describe('castSegmentOf', () => {
     expect(castSegmentOf({ startDate: '2027-06-13', endDate: '2027-06-16' }, MIN_CAST_WIDTH, '2027-06-13')).toBe(0)
     expect(castSegmentOf({ startDate: '2027-06-13', endDate: '2027-06-16' }, MIN_CAST_WIDTH - 1, '2027-06-13')).toBe(1)
     expect(castSegmentOf({ startDate: '2027-06-08', endDate: '2027-06-16' }, DESKTOP, '2027-06-13')).toBe(0)
+  })
+})
+
+// Feature 010 (FR-001, FR-002, FR-009, research R3/R4): the stage a touch screen runs at the smooth rate.
+describe('pickBoostedStage', () => {
+  const stage = (festivalId: string, left: number, top: number, right: number, bottom: number, segment = 0): StageBox => ({
+    festivalId,
+    segment,
+    days: 3,
+    firstDate: MONDAY,
+    left,
+    top,
+    right,
+    bottom,
+  })
+  // A phone scroller: header bottom at 40 px, scroller 700 px tall.
+  const view: ViewBand = { top: 40, bottom: 700 }
+
+  test('three whole stages: the topmost wins, whatever the list order', () => {
+    const a = stage('a', 0, 400, 200, 520)
+    const b = stage('b', 0, 60, 200, 180)
+    const c = stage('c', 0, 230, 200, 350)
+    expect(pickBoostedStage([a, b, c], view, null)).toBe(b)
+  })
+
+  test('same top: the leftmost wins', () => {
+    const right = stage('right', 200, 100, 375, 220)
+    const left = stage('left', 0, 100, 180, 220)
+    expect(pickBoostedStage([right, left], view, null)).toBe(left)
+  })
+
+  test('a top stage 2 px under the header is not whole: the next one wins', () => {
+    const cut = stage('cut', 0, view.top - 2, 375, 160)
+    const next = stage('next', 0, 160, 375, 280)
+    expect(pickBoostedStage([cut, next], view, null)).toBe(next)
+  })
+
+  test('0.5 px over an edge still counts, 2 px does not', () => {
+    expect(ENTER_SLACK).toBe(1)
+    const topHalf = stage('top-half', 0, view.top - 0.5, 375, 160)
+    expect(pickBoostedStage([topHalf], view, null)).toBe(topHalf)
+    const bottomHalf = stage('bottom-half', 0, 580, 375, view.bottom + 0.5)
+    expect(pickBoostedStage([bottomHalf], view, null)).toBe(bottomHalf)
+    expect(pickBoostedStage([stage('top-2', 0, view.top - 2, 375, 160)], view, null)).toBeNull()
+    expect(pickBoostedStage([stage('bottom-2', 0, 580, 375, view.bottom + 2)], view, null)).toBeNull()
+  })
+
+  test('a stage cut by the bottom of the scroller is not a candidate', () => {
+    expect(pickBoostedStage([stage('cut', 0, 620, 375, 760)], view, null)).toBeNull()
+  })
+
+  test('a stage taller than the band never wins', () => {
+    const tall = stage('tall', 0, 20, 375, 760)
+    expect(pickBoostedStage([tall], view, null)).toBeNull()
+  })
+
+  test('covered by a bottom sheet: the stage under it loses, the one above wins', () => {
+    const sheet: Box = { left: 0, top: 300, right: 375, bottom: 700 }
+    const above = stage('above', 0, 120, 375, 240)
+    const under = stage('under', 0, 60, 375, 360)
+    expect(pickBoostedStage([under, above], view, sheet)).toBe(above)
+    expect(pickBoostedStage([under], view, sheet)).toBeNull()
+  })
+
+  test('covered by a right sheet: the left stage wins over a higher one under the sheet', () => {
+    const sheet: Box = { left: 640, top: 0, right: 1024, bottom: 700 }
+    const covered = stage('covered', 600, 60, 900, 180)
+    const free = stage('free', 0, 200, 400, 320)
+    expect(pickBoostedStage([covered, free], view, sheet)).toBe(free)
+  })
+
+  test('a stage that only touches the covered box still counts', () => {
+    const bottomSheet: Box = { left: 0, top: 300, right: 375, bottom: 700 }
+    const touchingBottom = stage('touch-bottom', 0, 180, 375, 300)
+    expect(pickBoostedStage([touchingBottom], view, bottomSheet)).toBe(touchingBottom)
+    const rightSheet: Box = { left: 640, top: 0, right: 1024, bottom: 700 }
+    const touchingRight = stage('touch-right', 400, 60, 640, 180)
+    expect(pickBoostedStage([touchingRight], view, rightSheet)).toBe(touchingRight)
+  })
+
+  test('two segments of one festival: only the whole one wins', () => {
+    const cutRow = stage('fest', 0, 0, 375, 120, 0)
+    const wholeRow = stage('fest', 0, 120, 375, 240, 1)
+    expect(pickBoostedStage([cutRow, wholeRow], view, null)).toBe(wholeRow)
+  })
+
+  test('an empty list and a list with no candidate give null', () => {
+    expect(pickBoostedStage([], view, null)).toBeNull()
+    const sheet: Box = { left: 0, top: 0, right: 375, bottom: 700 }
+    expect(pickBoostedStage([stage('a', 0, 60, 375, 180), stage('b', 0, 200, 375, 320)], view, sheet)).toBeNull()
   })
 })

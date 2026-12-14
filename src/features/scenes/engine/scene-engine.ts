@@ -33,6 +33,9 @@ export interface StageMarks extends StageStatus {
   active: boolean
   /** A scene or ambiance cross-fade in flight (FR-026a): `data-fading`. */
   fading: boolean
+  /** The focus, moving, engine running (010 R9): `data-smooth`. Absent rather than false, like the attribute:
+   *  `reportMarks` writes `|| undefined` so JSON drops the key and the marks signature stays the same for non-focus stages. */
+  smooth?: true
 }
 
 /** Stage key (`festivalId:segment`) → its marks, for every stage of the current layout. */
@@ -87,7 +90,7 @@ export interface SceneEngine {
 
 /** What the calendar overlay drives on top of `SceneEngine` (T090). */
 export interface HoverEngine extends SceneEngine {
-  /** Key of the stage under the pointer, null when none. */
+  /** Key of the stage at the smooth rate (mouse hover or touch focus), null when none. */
   hover(key: string | null): void
 }
 
@@ -264,7 +267,8 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     for (const item of items) {
       const view = stages.get(item.key)?.view
       if (!view) continue
-      marks.set(item.key, { active: now === 'running' && moving(item, at), fading: item.fade !== undefined, ...view.status(at / 1000) })
+      const active = now === 'running' && moving(item, at)
+      marks.set(item.key, { active, fading: item.fade !== undefined, smooth: (active && item.key === hovered) || undefined, ...view.status(at / 1000) })
     }
     const signature = JSON.stringify([...marks])
     if (signature === lastMarks) return
@@ -285,9 +289,15 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   const step = (nowMs: number) => {
     const dt = lastTick === null ? 0 : Math.min(MAX_STEP_S, (nowMs - lastTick) / 1000)
     lastTick = nowMs
+    // Armed while it moves, dropped when it stops (010 R2): a lasting focus must wake on a late stage,
+    // new friends or the end of reduced motion, and free the canvas when its farewell ends.
+    const focus = items.find((item) => item.key === hovered)
+    const up = focus !== undefined && moving(focus, performance.now())
+    if (up && !mixes.has(focus.key)) mixes.set(focus.key, 0)
     for (const [key, mix] of mixes) {
-      const next = key === hovered ? Math.min(1, mix + dt / WAKE_S) : Math.max(0, mix - dt / SETTLE_S)
-      if (next === 0 && key !== hovered) mixes.delete(key)
+      const rising = up && key === hovered
+      const next = rising ? Math.min(1, mix + dt / WAKE_S) : Math.max(0, mix - dt / SETTLE_S)
+      if (next === 0 && !rising) mixes.delete(key)
       else mixes.set(key, next)
     }
   }

@@ -1,6 +1,6 @@
 # ADR-0009 — Scene Quality Floor and Power Settings
 
-Status: Accepted (feature 006 "living scenes" built it; measured in the app by T132, see `performance.md` "In the app")
+Status: Accepted, amended by feature 010 (30 fps also on a touch screen, for the topmost fully visible stage: see `050-scene-overlay.md` "Touch focus" and `specs/010-phone-top-scene/performance.md`) (feature 006 "living scenes" built it; measured in the app by T132, see `performance.md` "In the app")
 
 ## Context
 
@@ -47,3 +47,7 @@ hovering costs 21.8 % main thread and 25.2 % graphics process (16 festivals, one
 29.1 % and 33.0 % when every stage is redrawn at 30. Nothing moving, or reduced motion, draws no
 picture. The main thread is about 14 % above the prototype baseline and the graphics process 35 %
 below it: about the same processor, much less graphics.
+
+## Amended by 010
+
+The 30 fps stage is no longer only the mouse-hovered one: on a touch screen the topmost fully visible stage gets it too (at most one stage fast, same ease, same governor and reduced-motion priority). No new mechanism and no lower resolution. Cost and verdicts: `specs/010-phone-top-scene/performance.md`.

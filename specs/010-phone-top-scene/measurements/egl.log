@@ -1,0 +1,15 @@
+rep1 cell1 old phone: fps=12.1 calls/f=96.2 main=10.55% gpu=9.5% rend=21% p95=16.7 over33=0 inView=12/9 hovered=null(null) mode=null boosted=> smooth=> detail=0 load=2.93 errors=0
+rep1 cell2 new phone: fps=30.1 calls/f=53.4 main=13.67% gpu=15.6% rend=27.5% p95=16.7 over33=0 inView=12/9 hovered=null(null) mode=touch boosted=f0>f0 smooth=f0>f0 detail=0 load=1.73 errors=0
+rep1 cell3 new laptop away: fps=12.1 calls/f=122.9 main=14.91% gpu=17.2% rend=27% p95=16.7 over33=0 inView=16/16 hovered=null(null) mode=mouse boosted=> smooth=> detail=0 load=1.25 errors=0
+rep1 cell4 new laptop hovered: fps=30.1 calls/f=62.3 main=20.4% gpu=24.3% rend=34.7% p95=16.7 over33=0 inView=16/16 hovered=f7(8) mode=mouse boosted=> smooth=f7>f7 detail=0 load=0.91 errors=0
+rep1 cell5 new phone one festival: fps=30.1 calls/f=7 main=7.92% gpu=10.7% rend=16.2% p95=16.7 over33=0 inView=1/1 hovered=null(null) mode=touch boosted=f3>f3 smooth=f3>f3 detail=0 load=0.93 errors=0
+rep1 cell6 old phone one festival: fps=12 calls/f=7 main=6.18% gpu=5.7% rend=13% p95=16.7 over33=0 inView=1/1 hovered=null(null) mode=null boosted=> smooth=> detail=0 load=0.59 errors=0
+rep1 cell7 old laptop hovered: fps=30.1 calls/f=62.3 main=20.7% gpu=24.4% rend=35% p95=16.7 over33=0 inView=16/16 hovered=f7(8) mode=null boosted=> smooth=> detail=0 load=0.83 errors=0
+rep2 cell7 old laptop hovered: fps=30.1 calls/f=62.3 main=20.8% gpu=24.7% rend=35% p95=16.7 over33=0 inView=16/16 hovered=f7(8) mode=null boosted=> smooth=> detail=0 load=1.05 errors=0
+rep2 cell6 old phone one festival: fps=12 calls/f=7 main=6.07% gpu=5.6% rend=13.4% p95=16.7 over33=0 inView=1/1 hovered=null(null) mode=null boosted=> smooth=> detail=0 load=1.07 errors=0
+rep2 cell5 new phone one festival: fps=30.1 calls/f=7 main=8.39% gpu=10.5% rend=18.3% p95=16.8 over33=0 inView=1/1 hovered=null(null) mode=touch boosted=f3>f3 smooth=f3>f3 detail=0 load=0.73 errors=0
+rep2 cell4 new laptop hovered: fps=30.1 calls/f=62.3 main=20.43% gpu=24.2% rend=34.7% p95=16.7 over33=0 inView=16/16 hovered=f7(8) mode=mouse boosted=> smooth=f7>f7 detail=0 load=0.62 errors=0
+rep2 cell3 new laptop away: fps=12 calls/f=122.9 main=14.79% gpu=17.5% rend=26.8% p95=16.8 over33=0 inView=16/16 hovered=null(null) mode=mouse boosted=> smooth=> detail=0 load=0.82 errors=0
+rep2 cell2 new phone: fps=30.1 calls/f=53.4 main=13.76% gpu=15.7% rend=27.3% p95=16.7 over33=0 inView=12/9 hovered=null(null) mode=touch boosted=f0>f0 smooth=f0>f0 detail=0 load=0.85 errors=0
+rep2 cell1 old phone: fps=12.1 calls/f=96.2 main=10.75% gpu=9.9% rend=21.2% p95=16.7 over33=0 inView=12/9 hovered=null(null) mode=null boosted=> smooth=> detail=0 load=0.59 errors=0
+wrote /tmp/ratatouille/bootstrap-fft-t/010/phone/egl.json

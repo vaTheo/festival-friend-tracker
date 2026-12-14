@@ -5,9 +5,10 @@
 // pointer events (T090), and a press on a character is claimed there before the calendar sees it (R10).
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { outfitsMarker } from '@/domain/scene-people'
+import { pickBoostedStage, type Box } from '@/domain/stage-layout'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import { markScenesReady } from '@/features/shell/page-ready'
-import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
+import { ANY_COARSE_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
 import { createLossHistory, type DetailLevel, type LossStep } from './governor'
 import type { EngineState, HoverEngine, StageMarks, StageStatuses } from './engine/scene-engine'
@@ -16,6 +17,8 @@ import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './use
 
 type EngineModule = typeof import('./engine/scene-engine')
 type SceneState = 'loading' | 'unsupported' | EngineState
+/** `touch`: the topmost fully visible stage gets the smooth rate when no mouse hovers one (010 R8). */
+type BoostMode = 'touch' | 'mouse'
 
 interface SceneOverlayProps {
   scrollerRef: RefObject<HTMLElement | null>
@@ -41,6 +44,27 @@ const OWN_PRESS = '[data-testid="festival-bar"], button, a, [role="button"]'
 // What the calendar listens to after a press: FullCalendar (mousedown, touchstart, click) and React.
 const CLAIMED_EVENTS = ['mousedown', 'touchstart', 'click'] as const
 const CAPTURE = { capture: true, passive: true } as const
+// The boost moves only once the page has stood still this long: a fling never re-picks (010 FR-004, R5).
+const BOOST_SETTLE_MS = 300
+
+function modeAtStart(): BoostMode {
+  return typeof window.matchMedia === 'function' && window.matchMedia(ANY_COARSE_QUERY).matches ? 'touch' : 'mouse'
+}
+
+/** Box bounding every open `[role=dialog]`, in scroller coordinates; null when none shows (010 R7). */
+function coveredBox(scroller: HTMLElement): Box | null {
+  let cover: Box | null = null
+  for (const el of document.querySelectorAll('[role="dialog"]')) {
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0) continue
+    cover = cover
+      ? { left: Math.min(cover.left, r.left), top: Math.min(cover.top, r.top), right: Math.max(cover.right, r.right), bottom: Math.max(cover.bottom, r.bottom) }
+      : { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+  }
+  if (!cover) return null
+  const o = scroller.getBoundingClientRect()
+  return { left: cover.left - o.left, top: cover.top - o.top, right: cover.right - o.left, bottom: cover.bottom - o.top }
+}
 
 /** Key of the stage whose day cells contain the scroller point (x, y), below the weekday header. */
 function stageAt(layout: StagesLayout | null, x: number, y: number): string | null {
@@ -49,7 +73,7 @@ function stageAt(layout: StagesLayout | null, x: number, y: number): string | nu
   return hit ? stageKeyOf(hit.box) : null
 }
 
-type MarkerProps = SceneStage & { marks: StageMarks | undefined }
+type MarkerProps = SceneStage & { marks: StageMarks | undefined; boosted: boolean }
 
 function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
   const x = a.marks
@@ -59,6 +83,8 @@ function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
     a.scene === b.scene &&
     a.castHere === b.castHere &&
     a.ambiance === b.ambiance &&
+    a.boosted === b.boosted &&
+    x?.smooth === y?.smooth &&
     x?.active === y?.active &&
     x?.fading === y?.fading &&
     x?.leavers === y?.leavers &&
@@ -74,7 +100,7 @@ function sameMarker(a: MarkerProps, b: MarkerProps): boolean {
 }
 
 // Test and a11y mirror only: memoised so a walk, a reaction or one moved stage re-renders one marker.
-const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambiance, marks }: MarkerProps) {
+const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambiance, marks, boosted }: MarkerProps) {
   const attendees = castHere ? cast.length : 0
   return (
     <div
@@ -91,6 +117,8 @@ const StageMarker = memo(function StageMarker({ box, scene, cast, castHere, ambi
       data-reaction={marks?.reaction ?? undefined}
       data-stage-active={marks?.active || undefined}
       data-fading={marks?.fading || undefined}
+      data-boosted={boosted || undefined}
+      data-smooth={marks?.smooth || undefined}
       className="invisible absolute"
       style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}
     />
@@ -121,7 +149,22 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   const pointer = useRef<{ x: number; y: number } | null>(null)
   // Scroller box origin, read once per pointer entry or window resize: never during a scroll.
   const origin = useRef<DOMRect | null>(null)
+  // Stage under a mouse pointer (touch never sets it).
   const hovered = useRef<string | null>(null)
+  // Touch boost (010): the input mode never goes back to mouse; the boosted key changes only in pick().
+  const [boostMode, setBoostMode] = useState<BoostMode>(modeAtStart)
+  const mode = useRef(boostMode)
+  const boosted = useRef<string | null>(null)
+  const [boostedKey, setBoostedKey] = useState<string | null>(null)
+  const pickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The one focus key the engine got (010 R1): the mouse key wins, else the boost in touch mode.
+  const focus = useRef<string | null>(null)
+  const applyRate = useCallback(() => {
+    const key = hovered.current ?? (mode.current === 'touch' ? boosted.current : null)
+    if (key === focus.current) return
+    focus.current = key
+    engine.current?.hover(key)
+  }, [])
   // Bubble of the character under a fine pointer, and of the last one clicked or tapped (R11).
   const [hoverBubble, setHoverBubble] = useState<BubbleTarget | null>(null)
   const [clickBubble, setClickBubble] = useState<BubbleTarget | null>(null)
@@ -139,8 +182,8 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     const key = at && box ? stageAt(latest.current, at.x - box.left, at.y - box.top) : null
     if (key === hovered.current) return
     hovered.current = key
-    engine.current?.hover(key)
-  }, [])
+    applyRate()
+  }, [applyRate])
   /** Character under the last pointer position, bars and controls excluded by the caller; null when none. */
   const characterAtPointer = useCallback((): BubbleTarget | null => {
     const at = pointer.current
@@ -148,6 +191,33 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     const hit = at && box ? engine.current?.pick(at.x - box.left, at.y - box.top) : null
     return hit ? { key: hit.key, personId: hit.personId } : null
   }, [])
+  /** Topmost fully visible stage of the settled page becomes the boost (010 FR-001, FR-009). */
+  const pick = useCallback(() => {
+    pickTimer.current = undefined
+    const at = latest.current
+    const scroller = scrollerRef.current
+    if (!at || !scroller) return
+    const chosen = pickBoostedStage(at.stages.map((s) => s.box), { top: at.viewTop, bottom: at.viewBottom }, coveredBox(scroller))
+    const key = chosen ? stageKeyOf(chosen) : null
+    if (key !== boosted.current) {
+      boosted.current = key
+      setBoostedKey(key)
+    }
+    applyRate()
+  }, [scrollerRef, applyRate])
+  // Every change restarts the wait, so no pick (and no dialog read) ever runs in a scroll frame. A mouse
+  // device returns here: no timer, nothing new per layout (FR-005).
+  const schedulePick = useCallback(() => {
+    if (mode.current !== 'touch') return
+    clearTimeout(pickTimer.current)
+    pickTimer.current = setTimeout(pick, BOOST_SETTLE_MS)
+  }, [pick])
+  const enterTouch = useCallback(() => {
+    if (mode.current === 'touch') return
+    mode.current = 'touch'
+    setBoostMode('touch')
+    schedulePick()
+  }, [schedulePick])
   const onLayout = useCallback(
     (next: StagesLayout) => {
       latest.current = next
@@ -155,8 +225,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       // A scroll moves the stages under a still pointer.
       resolveHover()
       if (hoverRef.current) setHover(characterAtPointer())
+      schedulePick()
     },
-    [resolveHover, setHover, characterAtPointer],
+    [resolveHover, setHover, characterAtPointer, schedulePick],
   )
   const layout = useStages(scrollerRef, { festivals, people, attendance, onLayout })
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -202,7 +273,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       setStatus(UNSUPPORTED)
       return
     }
-    engine.current.hover(hovered.current)
+    // A new engine starts with no focus: send it the current one.
+    focus.current = null
+    applyRate()
     // Later layouts arrive through onLayout; the one measured before the engine existed, here.
     if (latest.current) engine.current.setStages(latest.current.stages, latest.current.viewTop)
     return () => {
@@ -214,7 +287,18 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       setStatus(LOADING)
       setDetail(0)
     }
-  }, [engineModule, measured, antialias, gaveUp, onLoss])
+  }, [engineModule, measured, antialias, gaveUp, onLoss, applyRate])
+
+  // A card or sheet mounts or leaves as a child of the body (Radix portal): the covered box changes (R7).
+  useEffect(() => {
+    if (boostMode !== 'touch') return
+    const watcher = new MutationObserver(schedulePick)
+    watcher.observe(document.body, { childList: true })
+    return () => {
+      watcher.disconnect()
+      clearTimeout(pickTimer.current)
+    }
+  }, [boostMode, schedulePick])
 
   useLayoutEffect(() => {
     stillRef.current = still
@@ -268,6 +352,8 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     }
     const onDown = (event: PointerEvent) => {
       claimed = false
+      // A finger or a pen on the calendar: the device has touch even if the media query hid it (R8).
+      if (event.pointerType === 'touch' || event.pointerType === 'pen') enterTouch()
       if (!event.isPrimary) return
       const live = engine.current
       const box = scroller.getBoundingClientRect()
@@ -298,7 +384,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
       for (const type of CLAIMED_EVENTS) scroller.removeEventListener(type, swallow, CAPTURE)
       clearTimeout(timer)
     }
-  }, [scrollerRef])
+  }, [scrollerRef, enterTouch])
 
   const shown: Status = gaveUp ? UNSUPPORTED : status
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
@@ -315,6 +401,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
         data-testid="scene-overlay"
         aria-hidden="true"
         {...mirror}
+        data-boost-mode={boostMode}
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         {withCanvas && (
@@ -337,7 +424,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
             .filter(({ box }) => box.top >= layout.viewTop - 1)
             .map((stage) => {
               const key = stageKeyOf(stage.box)
-              return <StageMarker key={key} {...stage} marks={statuses.get(key)} />
+              return <StageMarker key={key} {...stage} marks={statuses.get(key)} boosted={key === boostedKey} />
             })}
       </div>
       <NameBubbles target={hoverBubble ?? clickBubble} people={people} headOf={headOf} />
