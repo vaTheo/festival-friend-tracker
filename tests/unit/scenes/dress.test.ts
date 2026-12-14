@@ -28,7 +28,7 @@ function boundsOf(size: StageSize = WIDE): Bounds {
 const BOUNDS = boundsOf()
 
 function wearer(item: ItemKey, id = `w-${item}`, glow = false): Character {
-  return createCharacter(member(id), 0, { outfit: { shirt: '#16A34A', item } }, glow).place(0, 0)
+  return createCharacter(member(id), 0, { outfit: { shirt: '#16A34A', item, skin: null } }, glow).place(0, 0)
 }
 
 /** One frame as the living stage runs it: rest, the scene's pose, world matrices, then `dress`. */

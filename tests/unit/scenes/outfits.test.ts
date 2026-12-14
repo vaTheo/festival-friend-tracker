@@ -203,7 +203,7 @@ describe('shirt (FR-002, research R11)', () => {
   // When the character is made
   // Then torso and sleeves wear that colour, the item is on
   test('a chosen shirt colour and item', () => {
-    const c = createCharacter(member('p1', '#DC2626'), 0, { outfit: { shirt: '#16A34A', item: 'elf-hat' } })
+    const c = createCharacter(member('p1', '#DC2626'), 0, { outfit: { shirt: '#16A34A', item: 'elf-hat', skin: null } })
     expect([colourOf(torsoOf(c)), colourOf(sleeveOf(c.armL)), colourOf(sleeveOf(c.armR))]).toEqual(['#16A34A', '#16A34A', '#16A34A'])
     expect(c.head.getObjectByName('outfit-elf-hat')).toBeDefined()
   })
@@ -212,11 +212,11 @@ describe('shirt (FR-002, research R11)', () => {
   // When the character is made
   // Then torso and sleeves are in the character's skin tone, nothing else is added
   test('topless torso in the skin tone', () => {
-    const c = createCharacter(member('p2'), 0, { outfit: { shirt: null, item: 'none' } })
+    const c = createCharacter(member('p2'), 0, { outfit: { shirt: null, item: 'none', skin: null } })
     const skin = colourOf(c.head.children[0])
     expect(SCENE_SKIN).toContain(skin)
     expect([colourOf(torsoOf(c)), colourOf(sleeveOf(c.armL)), colourOf(sleeveOf(c.armR))]).toEqual([skin, skin, skin])
-    const shirted = createCharacter(member('p2'), 0, { outfit: { shirt: '#2563EB', item: 'none' } })
+    const shirted = createCharacter(member('p2'), 0, { outfit: { shirt: '#2563EB', item: 'none', skin: null } })
     expect(meshesOf(c.root).length).toBe(meshesOf(shirted.root).length)
   })
 
@@ -225,7 +225,7 @@ describe('shirt (FR-002, research R11)', () => {
   // Then it is the plain character plus its item: nothing seeded on top of it (FR-012)
   test('a forced outfit adds only its item', () => {
     for (let i = 0; i < 12; i++) {
-      const c = createCharacter(member(`p-${i}`), 0, { outfit: { shirt: '#2563EB', item: 'none' } })
+      const c = createCharacter(member(`p-${i}`), 0, { outfit: { shirt: '#2563EB', item: 'none', skin: null } })
       expect(meshesOf(c.root).length).toBe(meshesOf(createCharacter(member(`p-${i}`), 0).root).length)
     }
   })

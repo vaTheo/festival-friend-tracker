@@ -48,16 +48,16 @@
 
 Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests below stay): `OLIVE = '#C9A26B'`, `DEEP = '#4A2E20'`, `DEEPEST = '#2E1C14'`.
 
-- [ ] **Step 1: Write the failing tests** in `tests/unit/skin.test.ts` (a local `labOf(hex): { L: number; hue: number }`, CIE L*a*b*, D65, as in the design's check):
+- [x] **Step 1: Write the failing tests** in `tests/unit/skin.test.ts` (a local `labOf(hex): { L: number; hue: number }`, CIE L*a*b*, D65, as in the design's check):
   - `SCENE_SKIN` has 8 distinct tones, sorted by L* descending except the olive, which may sit within 3 L* of its neighbour.
   - Coverage: max L* ≥ 85; min L* ≤ 18; one tone with 18 ≤ L* ≤ 28 (Monk 9); one tone with hue ≥ 75° and 55 ≤ L* ≤ 75 (olive); no gap of more than 18 L* between consecutive tones.
   - `SCENE_SKIN_DRAW` ⊂ `SCENE_SKIN`, length 6.
   - `defaultSkin(id)` for 300 ids `p0..p299` equals the old draw (`['#F7D7B8','#EDBB91','#D39A6A','#A86B45','#7A4A2E','#F2C7A5']` picked from `looksRng(id)`) with `#F2C7A5` replaced by `#EDBB91`.
   - In `outfit.test.ts`: `resolveOutfit(person({ shirt: 'own', item: 'none' })).skin` is null; with `skin: '#7a4a2e'` it is `'#7A4A2E'`; with `skin: '#F2C7A5'` or `'pink'` it is null. `lookKey({ shirt: '#16A34A', item: 'elf-hat', skin: null })` is `'#16A34A|elf-hat'`; with `skin: '#2E1C14'` (or the final DEEPEST) it is `'#16A34A|elf-hat|#2E1C14'`. `outfitOfLook` round-trips every shirt × item × (null or each tone). Update the existing `toEqual` expectations to carry `skin: null`.
-- [ ] **Step 2: Run** `npx vitest run tests/unit/skin.test.ts tests/unit/outfit.test.ts` — expected FAIL (missing exports).
-- [ ] **Step 3: Implement** the interfaces above. Keep `SCENE_SKIN_DRAW` beside `SCENE_SKIN` with a one-line comment (the old order keeps every unchosen face).
-- [ ] **Step 4: Run** the same command, then `npm run typecheck` — expected PASS (fix callers' types only; behaviour comes in T2).
-- [ ] **Step 5: Commit** `012 T1: eight skin tones and the chosen-skin reading`.
+- [x] **Step 2: Run** `npx vitest run tests/unit/skin.test.ts tests/unit/outfit.test.ts` — expected FAIL (missing exports).
+- [x] **Step 3: Implement** the interfaces above. Keep `SCENE_SKIN_DRAW` beside `SCENE_SKIN` with a one-line comment (the old order keeps every unchosen face).
+- [x] **Step 4: Run** the same command, then `npm run typecheck` — expected PASS (fix callers' types only; behaviour comes in T2).
+- [x] **Step 5: Commit** `012 T1: eight skin tones and the chosen-skin reading`.
 
 ### Task 2: Characters wear the chosen skin; faces stay readable
 

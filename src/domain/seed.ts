@@ -25,6 +25,9 @@ export function mulberry32(seed: number): Rng {
   }
 }
 
+/** The stream of a person's looks (skin, hair, pants): same person, same face on every platform. */
+export const looksRng = (personId: string): Rng => mulberry32(fnv1a(`person:${personId}:looks`))
+
 /** One item, consuming exactly one draw. */
 export function pick<T>(rng: Rng, items: readonly T[]): T {
   return items[Math.floor(rng() * items.length)]

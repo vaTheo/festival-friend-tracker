@@ -12,7 +12,7 @@ import {
   MUTED,
   SCENE_HAIR,
   SCENE_PANTS,
-  SCENE_SKIN,
+  SCENE_SKIN_DRAW,
   SUN_GLOW,
   WHITE,
 } from '@/domain/golden-hour'
@@ -262,7 +262,7 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
  * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order.
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
-  const skin = pick(rng, SCENE_SKIN)
+  const skin = pick(rng, SCENE_SKIN_DRAW)
   const hair = pick(rng, SCENE_HAIR)
   const pants = pick(rng, SCENE_PANTS)
   const shirt = looks.shirt ?? skin
