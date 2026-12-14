@@ -24,7 +24,7 @@ import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
 import sceneBook from '../../../specs/006-living-scenes/scenes.md?raw'
 import { overBars } from './outfit-checks'
-import { hiddenParts } from './sleep-visibility'
+import { hiddenParts, MAX_COVERED_ITEMS } from './sleep-visibility'
 
 // 007 T155 (plan.md "Hand rule per scene", research R12, R13, R16): the shared "before" and "after"
 // acts wear the outfits. Hammering the tent pegs uses one hand, so a one-hand item moves to the other
@@ -241,12 +241,13 @@ describe('topple and sleep pile: the posture rule', () => {
     expect(held(c).length).toBeGreaterThan(0)
   })
 
-  // Given five sleepers after the festival wearing each item in turn
+  // Given six friends after the festival wearing each item in turn: the first four lie (spoons and one
+  // on the legs), the last two doze sitting (013)
   // When posed
   // Then long items are neither held nor slung (face up), the unicorn backpack hides, wings fold flat
-  // under the sleeper, a cup stays in a hand
+  // under the sleeper, a sitter's cup stays in a hand
   test('sleep pile', () => {
-    const items: ItemKey[] = ['totem', 'didgeridoo', 'unicorn-backpack', 'wings', 'chai']
+    const items: ItemKey[] = ['totem', 'didgeridoo', 'unicorn-backpack', 'wings', 'chai', 'chai']
     const d = direct('parade', 'after', items.length, SIZES.medium, (id) => ({ shirt: SHIRT, item: items[Number(id.slice(1))] }))
     d.pose(4.2)
     const [totem, didge, unicorn, wings, chai] = d.characters
@@ -261,7 +262,7 @@ describe('sleep pile: outfits never hide a face', () => {
   // Given sleepers wearing the tallest items in turn (hats, antennae, wings, totem), in every scene:
   // 5 on the phone's one-day cell, 5 and 8 on a two-day phone stage and three days wide
   // When posed
-  // Then no item or body of a neighbour hides a sleeper's head or shirt (013)
+  // Then no item or body of a neighbour hides a sleeper's face (013)
   test.each(KEYS)('%s', (key) => {
     const found: string[] = []
     for (const [name, counts] of [
@@ -269,11 +270,12 @@ describe('sleep pile: outfits never hide a face', () => {
       ['twoPhone', [5, 8]],
       ['medium', [5, 8]],
     ] as const) {
-      for (const n of counts) {
+      // The lagoon's short bank holds 6 on a two-day phone stage (owner: past that, faces may overlap).
+      for (const n of counts.filter((k) => !(key === 'swim' && name === 'twoPhone' && k > 6))) {
         const d = direct(key, 'after', n, SIZES[name], inTurn)
         for (const t of [1, 4.2]) {
           d.pose(t)
-          found.push(...hiddenParts(d.characters, d.camera, `${name} n=${n} t=${t}`))
+          found.push(...hiddenParts(d.characters, d.camera, `${name} n=${n} t=${t}`, MAX_COVERED_ITEMS))
         }
       }
     }

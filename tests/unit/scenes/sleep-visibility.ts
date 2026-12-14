@@ -1,12 +1,14 @@
-// 013 (backlog 9): is each sleeper's head and shirt seen, or hidden by another character? Rays are
-// cast from the stage camera through a grid over each part; a ray that reaches the part but first
-// meets someone else's mesh (body, limb or outfit item) is covered.
+// 013 (backlog 9): is each sleeper's face seen, or hidden by another character? (Owner: the face is
+// enough, the shirt may be hidden.) Rays are cast from the stage camera through a grid over the head;
+// a ray that reaches it but first meets someone else's mesh (body, limb or outfit item) is covered.
 import * as THREE from 'three'
 import { G } from '@/features/scenes/engine/characters'
 import type { Character } from '@/features/scenes/engine/scenario'
 
-/** Share of a part that may be hidden: arms and legs may brush a head's edge, never cover it. */
+/** Share of a head that may be hidden: an arm or a neighbour may brush its edge, never cover it. */
 export const MAX_COVERED = 0.25
+/** With wide worn items (a mushroom hat's brim on the next face) the face still reads up to this share. */
+export const MAX_COVERED_ITEMS = 0.35
 const GRID = 5
 
 function drawn(node: THREE.Object3D): boolean {
@@ -14,15 +16,11 @@ function drawn(node: THREE.Object3D): boolean {
   return true
 }
 
-/** The head sphere and the shirt (torso) of `c`. */
+/** The head sphere of `c`. */
 function parts(c: Character): [string, THREE.Object3D][] {
   const head = c.head.children.find((o) => o instanceof THREE.Mesh && o.geometry === G.head)
-  const torso = c.body.getObjectByName('torso')
-  if (!head || !torso) throw new Error(`${c.id}: head or torso not found`)
-  return [
-    ['head', head],
-    ['shirt', torso],
-  ]
+  if (!head) throw new Error(`${c.id}: head not found`)
+  return [['head', head]]
 }
 
 /** Screen rectangle (NDC) of `o`'s world box. */
@@ -40,8 +38,8 @@ function rect(o: THREE.Object3D, camera: THREE.Camera) {
   return r
 }
 
-/** One message per visible character's head or shirt hidden more than MAX_COVERED by someone else. */
-export function hiddenParts(characters: readonly Character[], camera: THREE.Camera, tag: string): string[] {
+/** One message per visible character's head hidden more than `most` by someone else. */
+export function hiddenParts(characters: readonly Character[], camera: THREE.Camera, tag: string, most = MAX_COVERED): string[] {
   const shown = characters.filter((c) => c.root.visible)
   const roots = new Map<THREE.Object3D, Character>(shown.map((c) => [c.root, c]))
   const owner = (o: THREE.Object3D) => {
@@ -71,7 +69,7 @@ export function hiddenParts(characters: readonly Character[], camera: THREE.Came
           }
         }
       }
-      if (reached > 0 && covered / reached > MAX_COVERED) found.push(`${tag} #${i} ${c.id} ${name} ${(covered / reached).toFixed(2)} covered by ${[...by].join(' ')}`)
+      if (reached > 0 && covered / reached > most) found.push(`${tag} #${i} ${c.id} ${name} ${(covered / reached).toFixed(2)} covered by ${[...by].join(' ')}`)
     }
   })
   return found

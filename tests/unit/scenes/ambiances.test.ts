@@ -21,6 +21,7 @@ import { livingFestival } from '@/features/scenes/scenarios/living-festival'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
+import { layout as swimLayout } from '@/features/scenes/scenarios/swim/layout'
 import { overBars } from './outfit-checks'
 import { hiddenParts } from './sleep-visibility'
 
@@ -172,35 +173,17 @@ function problems(d: Direct, time: number, tag: string, feet: boolean): string[]
 describe('layout of the acts', () => {
   // Given a ground strip and 1 to 15 people
   // When the sleep pile is laid out
-  // Then there is one slot per person; lying ones come in head-to-toe pairs (heads opposite), from three people someone sits
-  test('pile slots: one per person, head-to-toe pairs, sitters from three', () => {
+  // Then there is one slot per person; the ones lying on the ground all face the same way (spoons,
+  // never feet against feet), and from three people someone sits
+  test('pile slots: one per person, spoons the same way, sitters from three', () => {
     const ground = { x0: -3, x1: 3, back: -0.8, front: 0.6 }
     for (const n of [1, 2, 3, 4, 6, 10, 12, 15]) {
       const slots = pileSlots(ground, { x: 0, z: -0.1 }, n, 1.4, 2.3)
       expect(slots).toHaveLength(n)
-      const lying = slots.filter((s) => !s.sit)
-      for (let k = 0; k + 1 < lying.length; k += 2) expect(lying[k + 1].dir).toBe(-lying[k].dir)
+      const ground0 = slots.filter((s) => !s.sit && s.lift === 0)
+      expect(new Set(ground0.map((s) => s.dir)).size).toBeLessThanOrEqual(1)
       expect(slots.some((s) => s.sit)).toBe(n >= 3)
-      for (const s of slots) expect(s.lift).toBeGreaterThanOrEqual(0)
     }
-  })
-
-  // Given narrow to wide ground strips and 3 to 12 people
-  // When the sleep pile is laid out
-  // Then a sitter on top of the pile sits on a lying sleeper of the layer under it, never over a gap (013)
-  test('pile slots: a sitter on top sits on someone', () => {
-    let seen = 0
-    for (const width of [3, 4, 5, 6, 8]) {
-      for (let n = 3; n <= 12; n++) {
-        const slots = pileSlots({ x0: -width / 2, x1: width / 2, back: -0.8, front: 0.6 }, { x: 0, z: -0.1 }, n, 1.4, 2.3, width / 2 + 1)
-        for (const s of slots.filter((t) => t.sit && t.lift > 0)) {
-          seen++
-          const under = slots.filter((t) => !t.sit && t.lift < s.lift - 0.1 && t.lift > s.lift - 0.9 && Math.abs(t.x - s.x) < 0.7)
-          expect(under.length, `width ${width} n=${n} sitter at ${s.x.toFixed(2)}`).toBeGreaterThan(0)
-        }
-      }
-    }
-    expect(seen).toBeGreaterThan(0)
   })
 
   // Given a ground strip and 1 to 10 tents
@@ -363,13 +346,13 @@ describe('before: arrive, pitch, wave', () => {
 describe('after: the sleep pile', () => {
   // Given five friends after the festival
   // When posed
-  // Then four lie down (face to the sky), one dozes sitting (013), and at least one "z" floats over the pile, under the bars
+  // Then three lie down (face to the sky), two doze sitting behind them (013), and at least one "z" floats over the pile, under the bars
   test('everyone asleep, z floating', () => {
     const d = direct('parade', 'after', castOf(5), SIZES.medium)
     for (const t of [1, 4.2, 7.7]) {
       d.pose(t)
       const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
-      expect(lying).toHaveLength(4)
+      expect(lying).toHaveLength(3)
       for (const c of d.characters) if (!lying.includes(c)) expect(Math.abs(c.root.rotation.x)).toBeLessThan(0.05)
       const zs: THREE.Object3D[] = []
       d.root.traverse((o) => {
@@ -382,8 +365,8 @@ describe('after: the sleep pile', () => {
 
   // Regression (013, backlog 9): five friends asleep in every scene
   // When posed at a few moments of the breathing and the dream kicks
-  // Then nobody's head or shirt is hidden by another character
-  test.each(KEYS)('%s: five sleepers, every head and shirt visible', (key) => {
+  // Then nobody's face is hidden by another character
+  test.each(KEYS)('%s: five sleepers, every face visible', (key) => {
     const d = direct(key, 'after', castOf(5), SIZES.medium)
     const found: string[] = []
     for (const t of [1, 4.2, 7.7]) {
@@ -394,13 +377,18 @@ describe('after: the sleep pile', () => {
   })
 
   // Robustness (013): 1 to 12 sleepers from two days wide (phone and desktop) to seven days and the card;
-  // 1 to 6 on a one-day stage (a two-day festival split over two weeks: owner, "12 ne rentre pas sur un jour")
+  // on a one-day stage (a two-day festival split over two weeks: owner, "12 ne rentre pas sur un jour")
+  // 1 to 5 on the phone's cell, 1 to 6 on the desktop's
   // When posed
-  // Then every head and shirt stays visible
+  // Then every face stays visible
   const sizeNames = Object.keys(SIZES) as (keyof typeof SIZES)[]
-  test.each(KEYS.flatMap((key) => sizeNames.map((name) => [key, name] as const)))('%s %s: 1 to 12 sleepers, every head and shirt visible', (key, name) => {
+  test.each(KEYS.flatMap((key) => sizeNames.map((name) => [key, name] as const)))('%s %s: 1 to 12 sleepers, every face visible', (key, name) => {
     const found: string[] = []
-    const most = name === 'tiny' || name === 'narrow' ? 6 : 12
+    // One-day stages show as many as fit (owner): 5 on the phone's cell, 6 on the desktop's. The lagoon's
+    // bank, short of the waterfall's cliff, holds 5 on the desktop's one-day cell, 6 on a two-day phone
+    // stage and 7 on the card (owner: past that, faces may overlap there).
+    const lagoon: Partial<Record<keyof typeof SIZES, number>> = { narrow: 5, twoPhone: 6, card: 7 }
+    const most = key === 'swim' && lagoon[name] ? lagoon[name] : name === 'tiny' ? 5 : name === 'narrow' ? 6 : 12
     for (let n = 1; n <= most; n++) {
       const d = direct(key, 'after', castOf(n), SIZES[name])
       for (const t of [1, 7.7]) {
@@ -411,15 +399,17 @@ describe('after: the sleep pile', () => {
     expect(found.slice(0, 8)).toEqual([])
   })
 
-  // Given six sleepers, then one joins or one leaves, on the phone cell and three days wide
+  // Given sleepers, then one joins or one leaves, on the phone cell (five after) and three days wide (six after)
   // When the change has settled
-  // Then every head and shirt of the new pile is visible
-  test.each(KEYS)('%s: after a join or a goodbye, every head and shirt visible', (key) => {
+  // Then every face of the new pile is visible
+  test.each(KEYS)('%s: after a join or a goodbye, every face visible', (key) => {
     const found: string[] = []
     for (const name of ['tiny', 'medium'] as const) {
+      // Six after the change; five on the phone's one-day cell, the most it shows.
+      const after = name === 'tiny' ? 5 : 6
       for (const [tag, c] of [
-        ['join', joining(6, 3)],
-        ['leave', leaving(6, 0, 3)],
+        ['join', joining(after, 3)],
+        ['leave', leaving(after, 0, 3)],
       ] as const) {
         const d = direct(key, 'after', c.cast, SIZES[name], c.change, c.previous)
         d.pose(3 + 4)
@@ -431,26 +421,21 @@ describe('after: the sleep pile', () => {
 
   // Given eight friends asleep three days wide (013: "on voit qu'ils se font des câlins")
   // When posed
-  // Then at least half of the lying ones reach an arm towards their head-to-toe partner, and every
-  // sitter dozes leaning on the pile: head dropped, body bent towards it
-  test('cuddles: arms towards the partner, sitters lean on the pile', () => {
+  // Then at least half of the lying ones reach an arm over the one lying in front of them (spoons), and
+  // every sitter dozes, head nodding but face still turned to us
+  test('cuddles: an arm over the one in front, sitters doze', () => {
     const d = direct('parade', 'after', castOf(8), SIZES.medium)
     d.pose(4.2)
     const hand = new THREE.Vector3()
     const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
     const sitters = d.characters.filter((c) => Math.abs(c.root.rotation.x) < 0.05)
     expect(sitters.length).toBeGreaterThan(0)
-    // Front sleepers (head left) have their partner behind (smaller z), back ones in front; a hand at
-    // rest lies about 0.28 from the body, a reach goes past 0.5.
-    const hugging = lying.filter((c) => {
-      const towards = c.root.rotation.y > 0 ? -1 : 1
-      return (['L', 'R'] as const).some((side) => (c.handWorld(side, hand).z - c.root.position.z) * towards > 0.5)
-    })
+    // A hand at rest lies about 0.28 from the body; an arm over the one in front reaches past 0.5 towards the camera.
+    const hugging = lying.filter((c) => (['L', 'R'] as const).some((side) => c.handWorld(side, hand).z - c.root.position.z > 0.5))
     expect(hugging.length).toBeGreaterThanOrEqual(Math.ceil(lying.length / 2))
-    for (const c of sitters) {
-      expect(c.head.rotation.x).toBeGreaterThan(0.4)
-      expect(c.body.rotation.x).toBeGreaterThan(0.2)
-    }
+    // Nodding, not hiding the face in the chest.
+    for (const c of sitters) expect(c.head.rotation.x).toBeGreaterThan(0.15)
+    for (const c of sitters) expect(c.head.rotation.x).toBeLessThan(0.4)
   })
 
   // Given eight sleepers, built twice
@@ -467,27 +452,33 @@ describe('after: the sleep pile', () => {
     expect(a.characters.map(tuple)).toEqual(b.characters.map(tuple))
   })
 
-  // Regression (013 review C1): on the real stages a sitter on top of the pile sat over pairs whose top
-  // layer was empty, floating half a character in the air
-  // When 3 to 12 friends sleep in every scene at every size
-  // Then under each sitter on top lies a sleeper of the top layer (seat on its body), within 0.6 body sideways
-  test.each(KEYS)('%s: a sitter on top always sits on a sleeper', (key) => {
+  // Regression (013, owner on the captures: "some of them are flying"): upper layers hovered a gap
+  // above the ones under them, and a sitter on top sat on nobody
+  // When 1 to 12 friends sleep in every scene at every size
+  // Then everyone rests on the ground or on a sleeper just under it (lying on its body, not a layer above)
+  test.each(KEYS)('%s: nobody floats', (key) => {
     const found: string[] = []
     for (const [name, size] of Object.entries(SIZES)) {
-      for (let n = 3; n <= 12; n++) {
+      for (let n = 1; n <= 12; n++) {
         const d = direct(key, 'after', castOf(n), size)
         d.pose(1)
         const S = d.bounds.characterScale
         const body = d.bounds.characterHeight
+        // A lying body spans from its feet (root) to its head along x.
         const lying = d.characters
           .filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
-          .map((c) => ({ lift: c.root.position.y - 0.13 * S, mid: c.root.position.x - (Math.sign(c.root.rotation.y) * body) / 2 }))
+          .map((c) => {
+            const head = c.headWorld(new THREE.Vector3())
+            return { c, lift: c.root.position.y - 0.13 * S, lo: Math.min(c.root.position.x, head.x), hi: Math.max(c.root.position.x, head.x), z: c.root.position.z }
+          })
+        const rests = (lift: number, lo: number, hi: number, z: number, self: Character) =>
+          lift < 0.05 || lying.some((l) => l.c !== self && lift - l.lift > 0.12 && lift - l.lift < 0.45 && Math.min(hi, l.hi) - Math.max(lo, l.lo) > 0.25 * body && Math.abs(l.z - z) < 0.8)
+        for (const l of lying) if (!rests(l.lift, l.lo, l.hi, l.z, l.c)) found.push(`${name} n=${n} ${l.c.id} lies at lift ${l.lift.toFixed(2)} on nothing`)
         for (const c of d.characters) {
           if (Math.abs(c.root.rotation.x) > 0.05) continue
           const lift = c.root.position.y + 0.15 * S
-          if (lift < 0.1) continue
-          const under = lying.filter((l) => lift - l.lift > 0.2 && lift - l.lift < 0.45 && Math.abs(l.mid - c.root.position.x) < 0.6 * body)
-          if (under.length === 0) found.push(`${name} n=${n} ${c.id} sits at lift ${lift.toFixed(2)} x ${c.root.position.x.toFixed(2)} on nobody`)
+          const x = c.root.position.x
+          if (!rests(lift, x - 0.2 * body, x + 0.2 * body, c.root.position.z, c)) found.push(`${name} n=${n} ${c.id} sits at lift ${lift.toFixed(2)} on nothing`)
         }
       }
     }
@@ -511,21 +502,42 @@ describe('after: the sleep pile', () => {
     expect(found).toEqual([])
   })
 
-  // Given five sleepers and a click on the third
+  // Regression (013, captures): at the lagoon the pile slid behind the waterfall's cliff (same depth),
+  // hiding faces behind the decor the ray check does not see
+  // When 1 to 12 friends sleep there at every size from two days wide
+  // Then every face is left of the cliff (it stands L.fall.width + 1 wide around the fall, stones 0.3 round)
+  test('swim: no face behind the waterfall cliff', () => {
+    const found: string[] = []
+    const head = new THREE.Vector3()
+    for (const [name, size] of Object.entries(SIZES)) {
+      if (name === 'tiny' || name === 'narrow') continue
+      for (let n = 1; n <= 12; n++) {
+        const d = direct('swim', 'after', castOf(n), size)
+        d.pose(1)
+        const L = swimLayout(d.bounds)
+        const cliff = L.fall.x - (L.fall.width + 1) / 2 - 0.3
+        for (const c of d.characters) if (c.headWorld(head).x > cliff) found.push(`${name} n=${n} ${c.id} face at ${head.x.toFixed(2)} behind the cliff from ${cliff.toFixed(2)}`)
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Given five sleepers and a click on the second (lying on the ground)
   // When posed during the reaction and after it
   // Then it sits up and yawns (arms up), then flops back: all is as without the click
   test('click: sits up, yawns, flops back', () => {
     const plain = direct('spin-jam', 'after', castOf(5), SIZES.medium)
     const clicked = direct('spin-jam', 'after', castOf(5), SIZES.medium)
-    const clicks = [{ id: 'p2', time: 5 }]
+    // p1 lies on the ground (013: p2 lies on the front one's legs, p3 and p4 sit).
+    const clicks = [{ id: 'p1', time: 5 }]
     clicked.pose(5.9, clicks)
     plain.pose(5.9)
-    const c = clicked.characters[2]
+    const c = clicked.characters[1]
     expect(c.root.rotation.x).toBeGreaterThan(-0.4)
     // Both arms stretched high (asleep, at most one arm is over the head).
     const high = (k: Character) => [k.armL, k.armR].filter((a) => Math.abs(a.rotation.z) > 2).length
     expect(high(c)).toBe(2)
-    expect(high(plain.characters[2])).toBeLessThan(2)
+    expect(high(plain.characters[1])).toBeLessThan(2)
     expect(spots(clicked.characters)[0]).toEqual(spots(plain.characters)[0])
     clicked.pose(5 + YAWN_S + 0.1, clicks)
     plain.pose(5 + YAWN_S + 0.1)

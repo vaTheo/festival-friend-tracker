@@ -74,9 +74,18 @@ export function layout(b: Bounds): Layout {
   return { one, k, squeeze, length, dir, normal, root, tip, ladderDeck, ladderWater, land, fall, shower: { x: fall.x, z: fall.z + 0.4 }, ring, duck }
 }
 
-/** Before / after (engine/ambiances.ts): tents and the pile on the bank behind the lagoon, right of the jetty's foot. */
+/**
+ * Before / after (engine/ambiances.ts): tents and the pile on the bank behind the lagoon, right of the
+ * jetty's foot and left of the waterfall's cliff (same depth: it would hide faces, 013).
+ */
 export function ambianceSpots(b: Bounds): AmbianceSpots {
   const L = layout(b)
   const x0 = Math.min(L.root.x + (L.one ? 0.6 : 1), b.right - 1.5)
-  return onStage(b, { x0, x1: Math.min(x0 + 9, b.right), back: -1, front: -0.5 }, { x: x0 + 2, z: -0.75 })
+  // The cliff stands fall.width + 1 wide around the fall, stones 0.3 round; a face may pass the strip by 0.45.
+  const cliff = L.fall.x - (L.fall.width + 1) / 2 - 0.3 - CLIFF_ROOM
+  const x1 = Math.max(x0 + 1.5, Math.min(x0 + 9, b.right, cliff))
+  return onStage(b, { x0, x1, back: -1, front: -0.5 }, { x: Math.min(x0 + 2, (x0 + x1) / 2), z: -0.75 })
 }
+
+/** Clear ground kept between the ambiance strip and the waterfall's cliff. */
+const CLIFF_ROOM = 0.45

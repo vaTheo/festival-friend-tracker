@@ -27,6 +27,26 @@ festival, as during it. A hidden sleeper can't be clicked either (the yawn react
   friend, a head leaning on the pile). Everyone visible from two days wide and on the card, up to 12;
   a one-day stage (a two-day festival split over two weeks) shows as many as fit.
 
+## Revision 2 (owner, 2026-12-14, after the captures)
+
+Owner on the 12-friend captures: "some of them are flying" (upper layers hovered: a lift high enough to
+keep faces seen is more than a body's thickness). Then: "Ppl can sleep more close of each other. On peut
+aussi imaginer des gens qui ont la tête entre les jambes des autres couchés. C'est pas grave si on voit
+pas tout leur corps non plus. J'aime pas trop qu'ils soient couchés pied contre pied, ça fait pas très
+câlins." Asked face only or face + shirt: "face is fine to see, shirt is not mandatory." Then: "Sitters
+could also sit behind the rest of the people."
+
+- **Rule:** every sleeper's **face** stays visible (head at most a quarter hidden); the shirt may be hidden.
+- **Nobody floats:** each friend rests on the ground or on someone (new test).
+- **Spoons** replace the head-to-toe pairs: lying side by side in the same direction, pressed together,
+  each one a little behind and aside so the heads make a staircase; an arm over the one in front. The
+  pile's direction is drawn once per festival (seeded).
+- **Heads on the others:** when the ground is full, friends lie across the spoons with their head on the
+  others' legs, resting on them.
+- **Sitters behind** the lying ones (taller, so their faces show above the pile), dozing, heads dropped;
+  some lean on a neighbour.
+- Dropped for now (my call): a head on a sitter's lap.
+
 ## Approaches considered
 
 1. **Head-to-toe rows (picked).** Keep the computed layout, drop the layers: sleepers lie in rows,

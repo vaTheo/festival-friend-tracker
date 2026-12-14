@@ -120,3 +120,18 @@ Also: a settled-after-change case (`joining(6, 3)` and `leaving(6, 0, 3)` on `ti
 - [ ] **Step 2:** Run gates in the worktree: `npm run typecheck`, `npm run test`, `FFT_DEV_PORT=5371 FFT_PREVIEW_PORT=6371 npm run e2e -- --workers=2`, `npm run screenshots`, `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`. Known flakes: `f2-participants.spec.ts:46`, `f6-cast.spec.ts:88`, `:106`; rerun any other failure alone and on plain main.
 - [ ] **Step 3:** Open `40-ambiance-*-after-*` and `41-sleep-pile-twelve-*` captures (desktop and phone); every face and shirt colour readable, the pile looks like a cuddle, not a parade. Fix and repeat until clean.
 - [ ] **Step 4: Commit** (tick Task 4): `git commit -m "013 T4: twelve-friend sleep pile captures"`, then the push/PR/merge flow of the session brief.
+
+### Task 5: Revision 2 — spoons, nobody floats (owner, after the captures) — done
+
+Owner on the 12-friend captures: layers floated; then spoons the same way, a head on the others' legs,
+sitters behind, face only (design.md "Revision 2"). Owner calls on the way: hats may cover a little more
+("kind of fun"); the lagoon's short bank holds 6 to 7 on its smallest stages, past that faces may overlap
+(option B; the jetty seats tried in between were removed: a seated friend there hid the pile's faces).
+
+- [x] Tests first: "nobody floats" (red on the layers), "spoons the same way", "an arm over the one in
+  front", face-only ray check (costumes up to 35 %), "swim: no face behind the waterfall cliff" (red).
+- [x] `pileSlots`: spoons in a face staircase, at most one on the front one's legs (a second lay past the
+  feet, on nothing), sitters behind the bodies with an adaptive step, faces kept near the clear strip,
+  a squeezed fallback that never puts two friends on one spot.
+- [x] Swim `ambianceSpots` stops before the waterfall's cliff.
+- [x] scenes.md, the seven SCENE.md, spec 006 FR-024 follow.

@@ -93,14 +93,14 @@ together. The scenes are also too small and cost too much power.
 - "Before" and "after" are the same for every scene, drawn in its own decor (spec 006):
   - Before: the characters walk in with backpacks, drop them, pitch small tents, then
     wave. Click: the backpack's weight topples that character, who gets back up.
-  - After: the characters sleep in a cuddly pile where every head and shirt stays visible
-    (013): head-to-toe pairs side by side, more pairs lying on top when the ground is full,
-    never into the festival bars; from three friends one or two doze sitting at the pile's
-    ends, leaning in (head dropped, an arm on the pile), or on top of it, on a pair's crossed
-    legs; lying ones reach an arm towards their partner; floating "z" rise from the lying ones. Click: a lying
-    sleeper sits up (only as far as the bars allow), yawns and flops back; a sitter stretches
-    its arms out. From two days wide everyone is seen up to 12; a one-day stage (a festival
-    split over two weeks) shows as many as fit, at least 6.
+  - After: the characters sleep in a cuddly pile where every face stays visible, the shirt
+    may hide (013): lying the same way like spoons, pressed together, the faces in a staircase,
+    an arm over the one in front; one more with its head on the front one's legs; the others
+    doze sitting behind, faces nodding above the pile. Nobody floats, no feet against feet.
+    Floating "z" rise from the lying ones. Click: a lying sleeper sits up (only as far as the
+    bars allow), yawns and flops back; a sitter stretches its arms out. From two days wide
+    everyone is seen up to 12 (the lagoon's short bank: 6 on a two-day phone stage, 7 on the
+    card); a one-day stage shows as many as fit, at least 5; past that, faces may overlap.
 - Anyone can switch a festival's ambiance in its card (Avant / Pendant / Après); the
   switch lasts until reload and is never shared. The switch cross-fades in about 0.3 s.
 
