@@ -52,7 +52,7 @@ Sélecteur de tenue, nouvelle ligne « Peau » en premier, avant « Haut » et �
 
 - Seulement les 8 pastilles : pas de flèches, pas de texte. La pastille choisie est entourée ; l'aperçu change en direct.
 - Libellé caché pour les lecteurs d'écran : « Teinte N sur 8 » ; groupe nommé par le libellé visible « Peau ».
-- Le bouton de tirage au sort ne touche pas la peau.
+- Peau tirée au sort à la création de la personne (la teinte par défaut ci-dessous), puis choisie à la main. Aucun bouton de tirage au sort pour la peau ; le bouton « Au hasard » existant (haut et accessoire, 007 R25) reste tel quel et ne touche pas la peau.
 - Torse nu : le torse prend la peau choisie (comme aujourd'hui avec la peau tirée).
 
 ## Approches considérées
