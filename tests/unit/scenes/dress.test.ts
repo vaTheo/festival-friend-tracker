@@ -442,6 +442,22 @@ describe('motion (FR-010, research R16)', () => {
     expect(itemPose(c)).toEqual(first)
   })
 
+  // Given a unicorn backpack wearer dancing (bouncing)
+  // When dressed at two times, then at the same two times in still mode (reduced motion)
+  // Then the unicorn head sways on the bag, and stands still and straight in still mode (011 FR-005)
+  test('unicorn head sways while dancing and is still under reduced motion', () => {
+    const c = wearer('unicorn-backpack')
+    const head = () => part(c, 'outfit-unicorn-backpack-head').quaternion.clone()
+    frame(c, 1, (k) => k.bounce(1))
+    const a = head()
+    frame(c, 1.37, (k) => k.bounce(1.37))
+    expect(head().angleTo(a)).toBeGreaterThan(0.02)
+    frame(c, 1, (k) => k.bounce(1), { still: true })
+    expect(head().angleTo(new THREE.Quaternion())).toBe(0)
+    frame(c, 1.37, (k) => k.bounce(1.37), { still: true })
+    expect(head().angleTo(new THREE.Quaternion())).toBe(0)
+  })
+
   // Given two wearers of the same item
   // When dressed at the same time
   // Then their pieces are out of phase (a per-person phase)

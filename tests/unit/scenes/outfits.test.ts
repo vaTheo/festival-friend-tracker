@@ -241,3 +241,61 @@ describe('shirt (FR-002, research R11)', () => {
     }
   })
 })
+
+describe('unicorn backpack seen from the front (011 FR-001..FR-003, FR-007)', () => {
+  /** The world box of `node`'s own mesh, read in the body frame (head centre at (0, 0.47, 0), radius 0.2). */
+  function inBody(c: Character, node: THREE.Object3D): THREE.Box3 {
+    const mesh = node as THREE.Mesh
+    mesh.geometry.computeBoundingBox()
+    const toBody = c.body.matrixWorld.clone().invert().multiply(mesh.matrixWorld)
+    return mesh.geometry.boundingBox!.clone().applyMatrix4(toBody)
+  }
+
+  function gap(a: THREE.Box3, b: THREE.Box3): number {
+    const axis = (k: 'x' | 'y' | 'z') => Math.max(0, a.min[k] - b.max[k], b.min[k] - a.max[k])
+    return Math.hypot(axis('x'), axis('y'), axis('z'))
+  }
+
+  function unicorn() {
+    const { c, worn } = dressed('unicorn-backpack')
+    c.root.updateMatrixWorld(true)
+    const bag = worn!.copies[0].node
+    const head = c.root.getObjectByName('outfit-unicorn-backpack-head')
+    if (!head) throw new Error('no unicorn head part')
+    return { c, bag: inBody(c, bag), head: inBody(c, head) }
+  }
+
+  // Given a character wearing the unicorn backpack, at rest
+  // When the unicorn head's box is read in the body frame
+  // Then it sits beside the character's head above the right shoulder, not behind it, clear of the face and shirt
+  test('the unicorn head shows beside the head, above the right shoulder', () => {
+    const { c, head } = unicorn()
+    const centre = head.getCenter(new THREE.Vector3())
+    const headCentre = c.head.position
+    expect(centre.z).toBeGreaterThanOrEqual(headCentre.z - 0.05)
+    expect(centre.x).toBeGreaterThan(0.15)
+    expect(centre.y).toBeGreaterThan(c.armR.position.y)
+    expect(centre.y).toBeLessThan(headCentre.y + 0.2)
+    // The face and the shirt front lie within |x| <= 0.15: the unicorn hides neither (FR-007).
+    expect(head.min.x).toBeGreaterThanOrEqual(0.15)
+  })
+
+  // Given the same character
+  // When the unicorn head is measured against the character's head (radius 0.2)
+  // Then its radius is about a third of it, 0.065 to 0.075
+  test('the unicorn head is about a third of the head', () => {
+    const { head } = unicorn()
+    const radius = (head.max.x - head.min.x) / 2
+    expect(radius).toBeGreaterThanOrEqual(0.065)
+    expect(radius).toBeLessThanOrEqual(0.075)
+  })
+
+  // Given the same character
+  // When the unicorn head and the bag are compared
+  // Then the head touches the bag (no gap) and sits on its top, not under it
+  test('the unicorn head is attached on top of the bag', () => {
+    const { bag, head } = unicorn()
+    expect(gap(head, bag)).toBeLessThanOrEqual(0.005)
+    expect(head.max.y).toBeGreaterThan(bag.max.y)
+  })
+})
