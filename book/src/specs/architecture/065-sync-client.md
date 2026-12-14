@@ -324,6 +324,12 @@ reload, and an open card of a festival deleted elsewhere closes as for a deletio
   reveal waits on a timer, which never fires under the e2e paused clock. `scripts/check-bundle.mjs`
   fails if `CalendarApp.tsx` re-enters the entry's static graph; `f4-code-screen` asserts that no
   calendar script is fetched before the right code.
+  Feature 016 note (owner decision B, 2026-12-14): the production offline worker downloads the calendar
+  and scene chunks in the background on the first visit, even at the code screen, so the app opens
+  offline ([Offline Launch and Install](070-offline-install.md)). The import split and the
+  `f4-code-screen` assertion still hold on the dev server, which has no worker. What the rule protects
+  is group data: no pull or push before the code, tested by `@pwa` ("keeping the files starts no sync
+  before the code").
 - **Submit**: `useSync.submit` clears the previous error, sets `pending` and awaits
   `engine.submitCode`. The code screen maps the `CodeResult` to the texts of
   `contracts/ui.md`, including `storage` (the 001 "Impossible d'enregistrer" text, since the app's

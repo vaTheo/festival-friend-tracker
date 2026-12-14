@@ -16,3 +16,4 @@ and in `SUMMARY.md` in the same change.
 | [ADR-0009](ADR-0009-scene-quality-and-power.md) | Scene quality floor (full density, smooth edges, never lower resolution) and power from drawing less often | Accepted |
 | [ADR-0010](ADR-0010-outfit-items-in-scene-engine.md) | Outfit items in the scene engine: one optional outfit per person, engine-owned items on body anchors, busy hands and sockets, seeded accessories removed | Accepted |
 | [ADR-0011](ADR-0011-shirt-colour-is-dot-colour.md) | The shirt colour is the dot colour: one `Person.color` (20 colours, 21 with Chartreuse added after 009), "Torse nu" gives a white dot, legacy hex shirts read as the person colour | Accepted |
+| [ADR-0012](ADR-0012-service-worker-precache.md) | Precache-only service worker (vite-plugin-pwa, no runtime route, quiet updates, files kept on the first visit) for install and offline launch | Accepted |

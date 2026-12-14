@@ -1,5 +1,31 @@
 <!--
 Sync Impact Report
+- Version change: 3.2.0 -> 3.3.0
+  - 3.3.0 (MINOR): principle I materially expanded: the app MAY keep its own built
+    files on the device through a service worker so it installs and opens offline
+    (feature 016-pwa-offline-install, research R8, owner decision B of 2026-12-14)
+- Modified principles:
+  - I. Static Frontend, Browser Storage, One Sync Endpoint (a service worker that
+    serves only the app's own same-origin files is allowed; it never touches the
+    Supabase project)
+- Rationale: an installable app that opens with no network needs its files kept on
+  the device. The worker adds no endpoint and no data: it precaches the build, has no
+  runtime route, and a Supabase call behaves exactly as with no worker, so "one sync
+  endpoint" and "no call without configuration" stay true. Nothing is removed, hence
+  MINOR.
+- Added sections:
+  - None
+- Removed sections:
+  - None
+- Templates requiring updates:
+  - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
+  - ✅ `.specify/templates/spec-template.md` (no change needed)
+  - ✅ `.specify/templates/tasks-template.md` (no change needed)
+  - ✅ `AGENTS.md` (CLAUDE.md symlink): no principle text copied there; no change needed
+- Follow-up TODOs:
+  - None. Architecture page `070-offline-install.md` and ADR-0012 record the how.
+
+Previous report (3.2.0, feature 009-shirt-dot-colour):
 - Version change: 3.1.0 -> 3.2.0
   - 3.2.0 (MINOR): first rule of principle V rewritten: a person colour MAY appear
     only on something that stands for that person or on the swatches that choose it;
@@ -82,7 +108,10 @@ database functions, and only in a build configured with `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_KEY`; without that configuration the app MUST make no network call
 at all. No analytics, telemetry, CDN or any other call. Only the publishable key
 is built in; the group code and any secret key MUST NEVER enter the repository or
-the bundle. The app MUST stay fully usable offline. Every change to the stored
+the bundle. The app MUST stay fully usable offline. The app MAY keep its own built files on
+the device through a service worker, so that it installs and launches offline; the
+worker MUST only serve those same-origin files and MUST NOT cache, answer, delay or
+replay any request to the Supabase project. This adds no endpoint. Every change to the stored
 format MUST bump `version` and keep older documents readable; unreadable data
 MUST be backed up, never overwritten.
 
@@ -192,4 +221,4 @@ Amendment policy:
   - PATCH: clarifications and wording.
 - Compliance is checked in the plan's "Constitution Check" gate and in PR review.
 
-**Version**: 3.2.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-12
+**Version**: 3.3.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-14
