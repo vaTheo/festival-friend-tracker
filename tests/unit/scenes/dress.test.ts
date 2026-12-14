@@ -359,6 +359,47 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
     expect(itemScreenTop(c, BOUNDS)).toBeGreaterThanOrEqual(BOUNDS.barsPx - 1e-6)
   })
 
+  // Given the star beanie with its head a little under the bars
+  // When dressed
+  // Then the points flatten and the beanie keeps its shape (it still covers the hair); at rest with room, nothing flattens
+  test('the star beanie flattens its points first, not the beanie', () => {
+    const c = wearer('star-beanie')
+    // Room for the beanie (0.35 head units over the head centre) but not for the points (0.75).
+    const lift = headAtCeiling(c) - 0.2 * c.root.scale.y
+    frame(c, 1, (k) => (k.root.position.y = lift), { still: true })
+    expect(copy(c, 'worn').visible).toBe(true)
+    expect(copy(c, 'worn').scale.y).toBe(1)
+    expect(part(c, 'outfit-star-beanie-points').scale.y).toBeLessThan(0.9)
+    expect(itemTop(c)).toBeLessThanOrEqual(BOUNDS.ceiling(c.root.position.z) + 0.02)
+  })
+
+  // Given the star beanie (taller than the other head items, 015 owner) on the smallest phone stage, the
+  // head right under the bars, upright or leaning back, its points swaying at any time
+  // When dressed
+  // Then no corner of the beanie or its points rises into the bars on screen (FR-005)
+  test('the star beanie stays under the bars on a tiny stage, swaying, leaning back', () => {
+    const tiny = boundsOf({ width: 90, height: 150, freeHeight: 95 })
+    const c = wearer('star-beanie')
+    frame(c, 1, () => {}, { bounds: tiny })
+    const head = c.headWorld(new THREE.Vector3())
+    const lift = tiny.ceiling(head.z) - (head.y + 0.33) - 0.01
+    for (const lean of [0, -0.35]) {
+      for (let t = 0; t < 2; t += 0.17) {
+        frame(
+          c,
+          t,
+          (k) => {
+            k.root.position.y = lift
+            k.lean(lean)
+            k.bounce(t)
+          },
+          { bounds: tiny },
+        )
+        expect(itemScreenTop(c, tiny), `lean ${lean}, t ${t}`).toBeGreaterThanOrEqual(tiny.barsPx - 1e-6)
+      }
+    }
+  })
+
   // Given a totem held high by a wearer at the side margin of the stage, the head just under the bars (T167, SC-005)
   // When the frame is dressed and the totem must tilt under the ceiling
   // Then it never tilts past the stage side: it leans the other way or goes to its socket

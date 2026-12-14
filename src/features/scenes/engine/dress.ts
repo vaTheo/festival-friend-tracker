@@ -280,22 +280,37 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
     node.quaternion.multiply(q.setFromAxisAngle(v.set(0, 0, 1), amp * 0.08 * Math.sin(4.5 * time + phase)))
   } else if (worn.key === 'star-beanie') {
     // The star points rock a little on the beanie top, lagging the head's tilt (015 FR-004).
+    node.children[0].scale.setScalar(1)
     node.children[0].rotation.set(amp * 0.05 * Math.sin(2.3 * time + phase), 0, amp * (0.12 * Math.sin(3.4 * time + phase) - 0.4 * c.head.rotation.z))
   }
   const bounds = ctx.bounds
   if (!bounds) return
-  const full = overCeiling(node, bounds)
-  if (full <= 0) return
-  // R15: squash in y. The overshoot is a max of lines in the scale (convex), so the chord from flat to
-  // full height gives a scale that fits; with no room even flat, the item hides.
-  const height = node.scale.y
-  node.scale.y = 1e-3
-  const flat = overCeiling(node, bounds)
-  if (flat >= 0) {
-    node.visible = false
-    return
+  let over = overCeiling(node, bounds)
+  if (over <= 0) return
+  // 015: the long star points shrink first (all axes: still a star, not a flat fan), so the beanie keeps
+  // its shape; then the whole item, as below.
+  if (worn.key === 'star-beanie') {
+    const left = squash(node.children[0], node, bounds, over, true)
+    if (left === null) return
+    over = left
   }
-  node.scale.y = height * Math.min(1, -flat / (full - flat))
+  // R15: squash in y; with no room even flat, the item hides.
+  if (squash(node, node, bounds, over) !== null) node.visible = false
+}
+
+/**
+ * Scales `target` in y (or on all axes) so `whole` fits under the ceiling, given its overshoot `full` at
+ * its current scale. The overshoot is a max of lines in the scale (convex), so the chord from flat to full size gives
+ * a scale that fits. Returns null when it fits; else the overshoot left with `target` flat.
+ */
+function squash(target: THREE.Object3D, whole: THREE.Object3D, bounds: Bounds, full: number, uniform = false): number | null {
+  const size = target.scale.y
+  const set = (k: number) => (uniform ? target.scale.setScalar(k) : (target.scale.y = k))
+  set(1e-3)
+  const flat = overCeiling(whole, bounds)
+  if (flat >= 0) return flat
+  set(size * Math.min(1, -flat / (full - flat)))
+  return null
 }
 
 function dressBack(c: Character, worn: WornItem, ctx: DressContext, amp: number) {

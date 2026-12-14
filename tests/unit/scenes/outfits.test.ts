@@ -118,7 +118,8 @@ describe('outfit items (FR-003, FR-009)', () => {
       for (const { node } of worn!.copies) box.expandByObject(node, true)
       // At rest the head is unrotated and unscaled inside the root: world height / scale = head units.
       const top = (box.max.y - c.head.getWorldPosition(new THREE.Vector3()).y) / c.root.scale.y
-      expect(top, key).toBeLessThanOrEqual(0.36 + 1e-6)
+      // 015 owner: longer star points; the R15 squash keeps it out of the bar band.
+      expect(top, key).toBeLessThanOrEqual((key === 'star-beanie' ? 0.8 : 0.36) + 1e-6)
     }
   })
 
@@ -344,15 +345,15 @@ describe('star beanie (015 FR-002, FR-005)', () => {
     const [left, middle, right] = cones
     for (const cone of cones) expect(cone.apex.y).toBeGreaterThan(beanie.max.y)
     expect(Math.abs(middle.lean)).toBeLessThan(0.05)
-    // Owner feedback: wide apart (about ±0.95 rad), long and thick enough to read as a star in a calendar row.
+    // Owner feedback: 4× the first lengths (0.11, 0.13), wide apart (about ±0.95 rad), thick enough to read as a star in a calendar row.
     expect(left.lean).toBeLessThan(-0.85)
     expect(left.lean).toBeGreaterThan(-1.05)
     expect(right.lean).toBeGreaterThan(0.85)
     expect(right.lean).toBeLessThan(1.05)
     expect(right.apex.x - left.apex.x).toBeGreaterThan(0.4)
-    for (const side of [left, right]) expect(side.length).toBeGreaterThanOrEqual(0.16)
-    expect(middle.length).toBeGreaterThanOrEqual(0.14)
-    for (const cone of cones) expect(cone.radius).toBeGreaterThanOrEqual(0.055)
+    for (const side of [left, right]) expect(side.length).toBeGreaterThanOrEqual(0.43)
+    expect(middle.length).toBeGreaterThanOrEqual(0.51)
+    for (const cone of cones) expect(cone.radius).toBeGreaterThanOrEqual(0.085)
     expect(left.apex.x).toBeLessThan(middle.apex.x)
     expect(right.apex.x).toBeGreaterThan(middle.apex.x)
     expect(middle.apex.y).toBeGreaterThan(Math.max(left.apex.y, right.apex.y))
