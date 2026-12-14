@@ -191,8 +191,6 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
   - Name bubbles overlap when heads are close (the overlay draws them, not the scene).
   - The still picture now has about 55 thousand triangles on three days (about 103 thousand on seven days) and takes 120 to 170 ms to draw once on the test machine, depending on its load (it was 31 thousand and 126 ms); nothing more per frame.
 - **Cost:** 31 draw calls per frame at eight people (picture 1, characters 27, moving parts 3); 14 alone; 39 to 40 at twelve on seven days.
-- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
-- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 
 ## Change log
 
@@ -205,3 +203,5 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (007, T148). The acts that use the hands say so (circle, arm wave, conga, claps, high five, hand over the brow), so a hand item moves to the free hand or is set aside; solos play the poi or swing the totem, the conga leader raises the totem. On the smallest phone stage the back-to-back bump leans less at the stage edge, so the bumped one's head and hat stay on the stage. Checked by the scene's unit test: the tallest items worn in turn, each hand item worn by everyone, the acts' hands, the two lists above.
 - 2026-12-12: final review (007 T167): a held totem that leans under the bars at the left end of the one-day photo rows now leans inwards (or goes on the back) instead of leaving the stage at the drop jump; the engine does it (`engine/dress.ts`), the scene's known-failure test is a plain test.
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
+- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.

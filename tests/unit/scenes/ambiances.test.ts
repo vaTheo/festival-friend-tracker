@@ -251,14 +251,14 @@ describe.each(['before', 'after'] as const)('%s', (ambiance) => {
     }
   })
 
-  // Given 1, 2, 5, 8 and 15 people in every scene at every stage size
+  // Given 1, 2, 5, 8, 12 and 15 people in every scene at every stage size
   // When posed every half second over a whole loop
   // Then once settled every foot, head and tent is on stage, and no head ever reaches the festival bars
   test.each(KEYS)('%s: inside the stage, under the bars', (key) => {
     const found: string[] = []
     const end = ambiance === 'before' ? BEFORE_LOOP : 12
     for (const [name, size] of Object.entries(SIZES)) {
-      for (const n of [1, 2, 5, 8, 15]) {
+      for (const n of [1, 2, 5, 8, 12, 15]) {
         const d = direct(key, ambiance, castOf(n), size)
         for (let t = 0; t < end; t += 0.5) {
           d.pose(t)
@@ -465,6 +465,50 @@ describe('after: the sleep pile', () => {
     b.pose(4.2)
     expect(new Set(a.characters.map(tuple)).size).toBeGreaterThanOrEqual(3)
     expect(a.characters.map(tuple)).toEqual(b.characters.map(tuple))
+  })
+
+  // Regression (013 review C1): on the real stages a sitter on top of the pile sat over pairs whose top
+  // layer was empty, floating half a character in the air
+  // When 3 to 12 friends sleep in every scene at every size
+  // Then under each sitter on top lies a sleeper exactly one layer lower, within 0.6 body sideways
+  test.each(KEYS)('%s: a sitter on top always sits on a sleeper', (key) => {
+    const found: string[] = []
+    for (const [name, size] of Object.entries(SIZES)) {
+      for (let n = 3; n <= 12; n++) {
+        const d = direct(key, 'after', castOf(n), size)
+        d.pose(1)
+        const S = d.bounds.characterScale
+        const body = d.bounds.characterHeight
+        const lying = d.characters
+          .filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+          .map((c) => ({ lift: c.root.position.y - 0.13 * S, mid: c.root.position.x - (Math.sign(c.root.rotation.y) * body) / 2 }))
+        for (const c of d.characters) {
+          if (Math.abs(c.root.rotation.x) > 0.05) continue
+          const lift = c.root.position.y + 0.15 * S
+          if (lift < 0.1) continue
+          const under = lying.filter((l) => lift - l.lift > 0.4 && lift - l.lift < 0.7 && Math.abs(l.mid - c.root.position.x) < 0.6 * body)
+          if (under.length === 0) found.push(`${name} n=${n} ${c.id} sits at lift ${lift.toFixed(2)} x ${c.root.position.x.toFixed(2)} on nobody`)
+        }
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Regression (013 review I1): when nothing fits, layers past the room were clamped to one lift, so two
+  // friends shared one spot (one vanished, the meshes flickered)
+  // When 1 to 20 friends sleep on the one-day stages of every scene
+  // Then no two of them stand at the same place
+  test.each(KEYS)('%s: one-day stages, never two sleepers at one spot', (key) => {
+    const found: string[] = []
+    for (const name of ['tiny', 'narrow'] as const) {
+      for (let n = 1; n <= 20; n++) {
+        const d = direct(key, 'after', castOf(n), SIZES[name])
+        d.pose(1)
+        const at = d.characters.map((c) => `${c.root.position.x.toFixed(2)}:${c.root.position.y.toFixed(2)}:${c.root.position.z.toFixed(2)}`)
+        if (new Set(at).size < at.length) found.push(`${name} n=${n}: ${at.length - new Set(at).size} shared spots`)
+      }
+    }
+    expect(found).toEqual([])
   })
 
   // Given five sleepers and a click on the third

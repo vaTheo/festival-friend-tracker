@@ -292,8 +292,6 @@ a narrow one).
 **Cost** (measured on the prototype; to measure again once the scene is on the calendar). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
 characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
 outline).
-- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
-- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 
 ## Change log
 
@@ -328,3 +326,5 @@ outline).
 - 2026-12-12: outfit items in the games (007 T151, FR-009, FR-011, FR-020): the frisbee, the limbo
   pole ends, the ribbon and the counting caller's hands are declared busy, so a hand item moves to the
   free hand or to the body; "Outfit items" above.
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
+- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.

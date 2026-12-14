@@ -58,6 +58,8 @@ const LAYER_LIFT = 0.41
 const LYING_TOP = 0.37
 /** Odd layers lie this far aside: a head above is not straight over the head below. */
 const LAYER_STAGGER = 0.1
+/** Past the room (fallback), each extra layer lies this far aside from the one under it. */
+const FALLBACK_STEP = 0.08
 /** Head centre from a lying sleeper's feet. */
 const HEAD_REACH = 0.74
 /** A sitter dozing at the pile's end or on top: seat width, top of its head, gap to the pile. */
@@ -127,13 +129,13 @@ export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, roo
         const shape = pileShape(n, lying, pairs, ends, layers, body, front, dz)
         const span = feasible(shape, ground, half, body)
         const onTop = sitters - ends
-        const topRoom = onTop === 0 || (onTop <= pairs && layers * lift + SIT_TOP * body <= room)
+        const topRoom = onTop === 0 || (onTop <= topPairs(lying, pairs, layers) && layers * lift + SIT_TOP * body <= room)
         if (topRoom && span.lo <= span.hi) return placed(shape, clamp(pile.x, span.lo, span.hi))
       }
     }
   }
-  // Nothing keeps everyone seen (a one-day stage): one column of pairs on stage, the layers past the
-  // room lying on the top one (they overlap there).
+  // Nothing keeps everyone seen (a one-day or narrow stage): one column of pairs on stage; the layers
+  // past the room lie on the top one, each stepped aside so they overlap but never share a spot.
   const shape = pileShape(n, n, 1, 0, Math.ceil(n / 2), body, front, dz, maxLayers - 1)
   const span = feasible(shape, ground, half, body)
   return placed(shape, span.lo <= span.hi ? clamp(pile.x, span.lo, span.hi) : (span.lo + span.hi) / 2)
@@ -146,17 +148,30 @@ interface Interval {
 
 const placed = (slots: PileSlot[], cx: number) => slots.map((s) => ({ ...s, x: s.x + cx }))
 
+/** Pairs holding someone in the top layer: a sitter on top sits only on them. */
+function topPairs(lying: number, pairs: number, layers: number): number {
+  return layers === 0 ? pairs : Math.ceil((lying - (layers - 1) * 2 * pairs) / 2)
+}
+
 /** Slots around x = 0: `lying` in `pairs` side by side and `layers` high, `ends` sitters at the sides, the rest on top. */
 function pileShape(n: number, lying: number, pairs: number, ends: number, layers: number, body: number, front: number, dz: number, top = Infinity): PileSlot[] {
   const shift = PAIR_SHIFT * body
   const pitch = PAIR_PITCH * body
   const slots: PileSlot[] = []
+  const filled = topPairs(lying, pairs, layers)
+  // A part-filled top layer sits in the middle of the pile, not on its left end.
+  const topFrom = Math.floor((pairs - filled) / 2)
   for (let k = 0; k < lying; k++) {
     const layer = Math.floor(k / (2 * pairs))
     const j = k % (2 * pairs)
-    const mid = (Math.floor(j / 2) - (pairs - 1) / 2) * pitch + (layer % 2 === 1 ? LAYER_STAGGER * body : 0)
+    const pair = Math.floor(j / 2) + (layer === layers - 1 ? topFrom : 0)
+    // Past the room, a layer lies on the top one, stepped aside and in depth (never on the same spot).
+    const extra = Math.max(0, layer - top)
+    const step = extra === 0 ? 0 : (extra % 2 === 1 ? 1 : -1) * Math.ceil(extra / 2) * FALLBACK_STEP * body
+    const mid = (pair - (pairs - 1) / 2) * pitch + (layer % 2 === 1 ? LAYER_STAGGER * body : 0) + step
     const back = j % 2 === 1
-    slots.push({ x: mid + (back ? shift / 2 : -shift / 2), z: back ? front - dz : front, lift: Math.min(layer, top) * LAYER_LIFT * body, dir: back ? 1 : -1, sit: false })
+    const z = (back ? front - dz : front) - (extra % 2 === 1 ? dz / 2 : 0)
+    slots.push({ x: mid + (back ? shift / 2 : -shift / 2), z, lift: Math.min(layer, top) * LAYER_LIFT * body, dir: back ? 1 : -1, sit: false })
   }
   // End sitters alternate left and right, leaning in; the others sit on top of the pile.
   // Odd layers lie LAYER_STAGGER aside: an end sitter keeps its distance from them too.
@@ -167,8 +182,8 @@ function pileShape(n: number, lying: number, pairs: number, ends: number, layers
       const side = k % 2 === 0 ? -1 : 1
       slots.push({ x: side * (outer + Math.floor(k / 2) * (SIT_W + SIT_GAP) * body), z: front - dz / 2, lift: 0, dir: side === -1 ? 1 : -1, sit: true })
     } else {
-      // On the crossed legs in a pair's middle, never over a gap between pairs.
-      const j = k - ends + Math.floor((pairs - onTop) / 2)
+      // On the crossed legs in the middle of a pair that has someone in the top layer.
+      const j = k - ends + topFrom + Math.floor((filled - onTop) / 2)
       const x = (j - (pairs - 1) / 2) * pitch + ((layers - 1) % 2 === 1 ? LAYER_STAGGER * body : 0)
       slots.push({ x, z: front - dz / 2, lift: layers * LAYER_LIFT * body, dir: x > 0 ? -1 : 1, sit: true })
     }

@@ -265,8 +265,6 @@ checks this line against it):
     about half of them flowers), painted once per build.
 - **Cost per frame** (prototype): 34 draw calls at 8 people, 19 at one person, 42 at twelve on seven
   days; nobody: 1 (the still picture).
-- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
-- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 
 ## Change log
 
@@ -292,3 +290,5 @@ checks this line against it):
   stall cup) and sips it. On the 90 px phone day the photo's late one lands a little to the side so
   its head and hat stay on the stage.
 - 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
+- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.

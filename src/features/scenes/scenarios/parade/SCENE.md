@@ -196,8 +196,6 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - **Scores (1 to 5, verification of 2026-12-11):** characters play together 4, funny 3,
   readable at real size 3, background dense and alive 4, flowers 4, simple and in style 4, empty when nobody comes 5,
   description true to the code 4 (5 after this check).
-- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
-- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 
 ## Change log
 
@@ -210,3 +208,5 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (T153): hand rules for the band, the baton thrower and the dragon carriers, the belly drum hides the flamingo ring, the duo marches nearly in place on the smallest phone cell.
 - 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.
+- 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
+- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
