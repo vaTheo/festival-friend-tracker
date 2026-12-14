@@ -93,11 +93,11 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
   - `ShownLook.skin: string` (always a hex: chosen, else `defaultSkin(person.id)`).
 - UI (contracts/ui.md, new « Peau » subsection): first row, above « Haut »; a wrapper `data-testid="skin-row"` with the visible label `Peau` (same small uppercase style as the other row labels) and the 8 swatches; no arrows, no text, no announcement (the radio speaks). Draft: `skin` untouched → not written (an existing stored value is kept by the outfit spread); touched → `outfit.skin = <hex>`.
 
-- [ ] **Step 1: Write the failing tests** in `outfit-picker.test.tsx`: the « Peau » group comes before « Haut » in DOM order, has 8 radios named `Teinte 1 sur 8` … `Teinte 8 sur 8` and no visible text besides `Peau`; unchosen person → the radio of `defaultSkin(id)` is checked; picking `Teinte 8 sur 8` then « Enregistrer » calls `onSave` with `skin: SCENE_SKIN[7]`; « Au hasard » after picking keeps `skin`; « Annuler » after picking saves nothing; untouched row saves no `skin` key; a stored `skin: 'pink'` is saved back unchanged when untouched and checks the default radio. In `store-v4.test.ts`: `setOutfit` with only the skin changed writes once; the same skin again returns the same `data`. In `sync-outfit.test.ts`: device A sets `skin`, device B (stores the payload through `mergePulled`) then saves its own item change; A pulls back and still has `skin`.
-- [ ] **Step 2: Run** `npx vitest run tests/unit/outfit-picker.test.tsx tests/unit/store-v4.test.ts tests/unit/sync-outfit.test.ts` — expected FAIL.
-- [ ] **Step 3: Implement** the extraction (shirt tests must stay green untouched), `SkinSwatches`, the row, the draft and the preview's `skin`.
-- [ ] **Step 4: Run** `npm run typecheck && npm run test` — expected PASS.
-- [ ] **Step 5: Update** both 007 contracts. **Commit** `012 T3: skin row in the outfit picker`.
+- [x] **Step 1: Write the failing tests** in `outfit-picker.test.tsx`: the « Peau » group comes before « Haut » in DOM order, has 8 radios named `Teinte 1 sur 8` … `Teinte 8 sur 8` and no visible text besides `Peau`; unchosen person → the radio of `defaultSkin(id)` is checked; picking `Teinte 8 sur 8` then « Enregistrer » calls `onSave` with `skin: SCENE_SKIN[7]`; « Au hasard » after picking keeps `skin`; « Annuler » after picking saves nothing; untouched row saves no `skin` key; a stored `skin: 'pink'` is saved back unchanged when untouched and checks the default radio. In `store-v4.test.ts`: `setOutfit` with only the skin changed writes once; the same skin again returns the same `data`. In `sync-outfit.test.ts`: device A sets `skin`, device B (stores the payload through `mergePulled`) then saves its own item change; A pulls back and still has `skin`.
+- [x] **Step 2: Run** `npx vitest run tests/unit/outfit-picker.test.tsx tests/unit/store-v4.test.ts tests/unit/sync-outfit.test.ts` — expected FAIL.
+- [x] **Step 3: Implement** the extraction (shirt tests must stay green untouched), `SkinSwatches`, the row, the draft and the preview's `skin`.
+- [x] **Step 4: Run** `npm run typecheck && npm run test` — expected PASS.
+- [x] **Step 5: Update** both 007 contracts. **Commit** `012 T3: skin row in the outfit picker`.
 
 ### Task 4: End to end, screenshots and the owner's look check
 

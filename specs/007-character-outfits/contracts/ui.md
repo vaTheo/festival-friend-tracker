@@ -52,6 +52,25 @@ right); full screen below 640 px (preview at the top, rows, footer pinned).
   an item one short plain description (e.g. "Bonnet de lutin : un bonnet pointu multicolore avec un
   grelot.").
 
+### Peau (added by 012)
+
+Added by feature 012 (`specs/012-skin-tone/design.md`). The first row of the picker, above "Haut":
+
+- A wrapper `<div data-testid="skin-row">` with the visible label "Peau" (same small uppercase style as
+  the other row labels) and, under it, 8 swatches: `<div role="radiogroup" data-testid="skin-swatches">`
+  named by that label, radios `data-testid="skin-swatch"`, `data-value="<hex>"` (the tones of
+  `SCENE_SKIN`, lightest first), `aria-label="Teinte N sur 8"` (N from 1), each a `PersonDot` in the tone.
+- No arrows, no visible text besides "Peau", no tone name anywhere (not even hidden), no announcement
+  (the radio says its own name and state). Keyboard as the "Haut" swatches: one tab stop (the checked
+  radio), arrows move and select with wrap-around, Home and End.
+- Checked: the chosen tone (`outfit.skin` read case-insensitively), else the person's seeded tone
+  (`defaultSkin`); a stored value outside the 8 checks the seeded tone.
+- Draft: an untouched row writes nothing (a stored `skin`, even one outside the 8, is saved back as is);
+  a picked swatch saves `outfit.skin = <hex>`. "Au hasard" never changes the skin; "Annuler" drops it.
+- The preview wears the shown tone; `data-outfit` is unchanged (`shirt|item`).
+- One line of 8 × 44 px: the row borrows 12 px of the padding on each side so it fits the desktop column
+  and a 375 px phone.
+
 ### Rows
 
 Two rows in this order, each `<div role="group" data-testid="outfit-row" data-place="…" data-value="…">`
@@ -95,8 +114,9 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
 ### Keyboard and touch
 
 - Focus on open: "Haut : précédent". Tab order: "Haut : précédent", "Haut : suivant",
-  "Accessoire : précédent", "Accessoire : suivant", "Au hasard", "Annuler", "Enregistrer", "Fermer"
-  (trapped inside the dialog). Enter and Space press the focused button. Escape cancels.
+  (009) the checked "Haut" swatch, "Accessoire : précédent", "Accessoire : suivant", "Au hasard",
+  "Annuler", "Enregistrer", "Fermer", then (012) the checked "Peau" swatch, first in the DOM, before
+  "Haut : précédent" again (trapped inside the dialog). Enter and Space press the focused button. Escape cancels.
 - Focus on close: back to the control that opened it ("Personnage", "Habille ton personnage"), or to
   the identity button when opened from "Mon personnage" or when the opener is gone.
 - Every picker control (arrows, footer buttons, "Fermer") is at least 44 × 44 px. No horizontal scroll at

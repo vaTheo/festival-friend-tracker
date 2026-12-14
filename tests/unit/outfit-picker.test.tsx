@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { SHIRT_CHOICES } from '@/domain/outfit'
+import { SCENE_SKIN } from '@/domain/golden-hour'
+import { defaultSkin, SHIRT_CHOICES } from '@/domain/outfit'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import type { Outfit, Person } from '@/domain/types'
 import { OutfitPicker } from '@/features/people/OutfitPicker'
@@ -403,5 +404,85 @@ describe('OutfitPicker swatches (009 FR-015)', () => {
     view.unmount()
     open({ ...lea, color: '#16a34a' })
     expect(checked()).toEqual([swatch('Vert')])
+  })
+})
+
+describe('OutfitPicker « Peau » row (012)', () => {
+  const skinGroup = () => within(dialog()).getByRole('radiogroup', { name: 'Peau' })
+  const tones = () => within(skinGroup()).getAllByRole('radio')
+  const tone = (n: number) => within(skinGroup()).getByRole('radio', { name: `Teinte ${n} sur 8` })
+  const checkedTones = () => tones().filter((s) => s.getAttribute('aria-checked') === 'true')
+  const savedOutfit = (onSave: ReturnType<typeof vi.fn>) => onSave.mock.calls[0][1] as Outfit
+
+  test('first row, before "Haut": 8 radios "Teinte N sur 8", lightest first, no visible text but "Peau"', () => {
+    open()
+    const row = within(dialog()).getByTestId('skin-row')
+    expect(row).toHaveTextContent(/^Peau$/)
+    expect(skinGroup()).toHaveAttribute('data-testid', 'skin-swatches')
+    expect(skinGroup().compareDocumentPosition(rowOf('Haut')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tones().map((s) => s.getAttribute('aria-label'))).toEqual(SCENE_SKIN.map((_, i) => `Teinte ${i + 1} sur 8`))
+    expect(tones().map((s) => s.dataset.value)).toEqual(SCENE_SKIN)
+    expect(tones().every((s) => s.dataset.testid === 'skin-swatch')).toBe(true)
+    const dotIn = (s: HTMLElement) => s.querySelector<HTMLElement>('span[aria-hidden="true"]')!
+    expect(dotIn(tone(8)).style.backgroundColor).toBe('rgb(46, 28, 20)')
+    // Focus on open is unchanged (contracts/ui.md).
+    expect(arrow('Haut : précédent')).toHaveFocus()
+  })
+
+  test('an unchosen person shows their seeded tone checked; an untouched row saves no skin key', async () => {
+    const { user, onSave } = open()
+    expect(checkedTones()).toEqual([within(skinGroup()).getByRole('radio', { name: `Teinte ${SCENE_SKIN.indexOf(defaultSkin(lea.id)) + 1} sur 8` })])
+    await user.click(arrow('Enregistrer'))
+    expect('skin' in savedOutfit(onSave)).toBe(false)
+  })
+
+  test('picking "Teinte 8 sur 8" checks it, announces nothing, and "Enregistrer" saves it', async () => {
+    const { user, onSave } = open()
+    await user.click(tone(8))
+    expect(checkedTones()).toEqual([tone(8)])
+    expect(announce()).toHaveTextContent('')
+    expect(onSave).not.toHaveBeenCalled()
+    await user.click(arrow('Enregistrer'))
+    expect(onSave).toHaveBeenCalledWith('p-lea', { shirt: 'own', item: 'none', skin: SCENE_SKIN[7] })
+  })
+
+  test('keyboard: arrows, Home and End move and select within the 8 tones', async () => {
+    const { user } = open()
+    await user.click(tone(1))
+    await user.keyboard('{ArrowLeft}')
+    expect(tone(8)).toHaveFocus()
+    expect(checkedTones()).toEqual([tone(8)])
+    await user.keyboard('{Home}{ArrowRight}')
+    expect(tone(2)).toHaveFocus()
+    expect(tones().filter((s) => s.tabIndex === 0)).toEqual([tone(2)])
+  })
+
+  test('"Au hasard" after a pick keeps the skin; "Annuler" after a pick saves nothing', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const { user, onSave, view } = open()
+    await user.click(tone(3))
+    await user.click(arrow('Au hasard'))
+    expect(checkedTones()).toEqual([tone(3)])
+    await user.click(arrow('Enregistrer'))
+    expect(savedOutfit(onSave).skin).toBe(SCENE_SKIN[2])
+    view.unmount()
+    const again = open()
+    await again.user.click(tone(5))
+    await again.user.click(arrow('Annuler'))
+    expect(again.onSave).not.toHaveBeenCalled()
+  })
+
+  test('a stored skin outside the 8 checks the seeded tone and is saved back unchanged when untouched', async () => {
+    const outfit: Outfit = { shirt: 'own', item: 'none', skin: 'pink' }
+    const { user, onSave } = open({ ...lea, outfit })
+    expect(checkedTones()).toEqual([tone(SCENE_SKIN.indexOf(defaultSkin(lea.id)) + 1)])
+    await user.click(arrow('Accessoire : suivant'))
+    await user.click(arrow('Enregistrer'))
+    expect(onSave).toHaveBeenCalledWith('p-lea', { ...outfit, item: 'elf-hat' })
+  })
+
+  test('a stored tone in lower case checks its swatch', () => {
+    open({ ...lea, outfit: { shirt: 'own', item: 'none', skin: SCENE_SKIN[6].toLowerCase() } })
+    expect(checkedTones()).toEqual([tone(7)])
   })
 })
