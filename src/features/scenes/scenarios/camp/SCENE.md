@@ -15,6 +15,7 @@ Automatique picks it fifth: camping is on, the festival is shorter than four day
 
 Drawn once, never moves, the same whoever comes. From back to front:
 
+- **Sky (014):** a blue-night evening, its own sky token `SCENE_SKIES.camp`: navy top `#15123A`, violet middle `#3E3478`, a peach glow `#E0907A` low on the horizon, hills `#2A2250`, a warm brown ground `#7A6248`. A cream crescent moon (`#FFF1C4`, bitten up right, half glow, no rays) and small still stars high in the sky (none near the moon), the moon right of the middle, over the fire side of the camp (x 0.6, lift 0.104 (014 T3, approved by the owner 2026-12-14)). No tree-line tree and no back tent stands in front of it (`sunGap`), so it shows in a clearing on every festival; the low hills and the lantern festoon may cross its lower half. The tree line's hills are olive and the navy hill tone.
 - Hills and a dense line of trees and pines along the horizon.
 - A row of small tents (tipis, domes, ridge tents) in front of the trees. None stands right behind
   the hammock or right behind the fire, so neither gets lost against a tent.
@@ -260,6 +261,7 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   a small drop.
 - If the sleeper is clicked out of the hammock, the sitter on its feet still flies off on cue.
 - The cat and the duck are small at real size (a few pixels); they read, but only on a second look.
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(bounds, SCENE_SKIES.camp)` to `treeline` and drops the back tents inside it. The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.
 
 ## Change log
 
@@ -285,3 +287,7 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   in the drum circle), the didgeridoo played in the drum circle, the chai sipped in the chat and at
   the fire, a friend's own chai cup instead of the camp's, the totem in the stage-side hand near a
   side of the stage. "Outfit items" paragraph added.
+- 2026-12-14: crescent moon and stars drawn by the sky shader (014 T2): `disc: 'moon'`, `stars: true`; still at `STILL_TIME`. The moon at x 0.78 sits behind the tree line (its place is reviewed in 014 T3).
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
+- 2026-12-14: sun or moon place approved by the owner (014 T3), as proposed above.
+- 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.

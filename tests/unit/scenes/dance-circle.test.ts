@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -53,7 +53,7 @@ interface Direct {
 
 /** The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz sampling). */
 function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
-  const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)
+  const background = createBackground(new THREE.Group(), 'dancefloor', SCENE_SKIES['dance-circle'])
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
   const made: Character[] = []

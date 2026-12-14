@@ -33,7 +33,7 @@ shape how the look is stored:
   token → constant). `tests/unit/tokens.test.ts` reads `@/index.css?raw` and fails when the
   two drift or a `.dark` block comes back.
 - **Canvas-only palettes are named constants**, without a CSS token: scene skies
-  (`STAGE_SKIES` since feature 006, the former `SKY_DANCEFLOOR`, `SKY_CIRCUS`, `SKY_RIVER`), water, sun disc, outfits, skin, hair and pants
+  (`SCENE_SKIES` per scene since feature 014, `STAGE_SKIES` per kind in feature 006, the former `SKY_DANCEFLOOR`, `SKY_CIRCUS`, `SKY_RIVER`), water, sun disc, outfits, skin, hair and pants
   all live in `src/domain/golden-hour.ts`.
 - **No colour literal in UI code.** `tests/unit/no-color-literals.test.ts` scans
   `src/features/**` and `src/App.tsx` and fails on any `#rgb`, `#rrggbb(aa)`, `rgb(`, `rgba(`

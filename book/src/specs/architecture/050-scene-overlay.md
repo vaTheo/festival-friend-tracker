@@ -175,7 +175,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, frame scheduling (beats, hover rate easing), context loss with its retry cap and visibility listeners |
 | `renderer.ts` | the one `WebGLRenderer` (antialias, pixel ratio ≤ 2), per-stage viewport and scissor, the `StageView` model (still part painted once and blitted, live part posed over it), the aligned frame loop (`createFrameLoop`, `beatTime`) and the governor fed by its draws |
-| `background.ts` | a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground` (sky quad then ground, `fit(size)`, `setSunX`), `riverWater` and the dancefloor `dust` |
+| `background.ts` | a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground(root, kind, sky)` (sky quad then ground, `fit(size)`; sun x and lift from the scene's `SceneSky`, feature 014), `riverWater` and the dancefloor `dust` |
 | `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost") |
 | `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item): shared geometry table, cached toon materials, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt and the item come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
 | `outfits.ts`, `dress.ts` | feature 007 (ADR-0010): the 17 outfit items as merged vertex-colour geometries on body anchors, and the per-frame `dress` pass (see "Outfits") |
@@ -192,7 +192,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `accents.ts` | moving accents, one draw each and pure in time: `riverStrip`, `waterfall`, `flag`, `swayingBunting`, `smoke`, `flame`, `lightBeam`, `swayingFlower`, `animalAccent` |
 | `../scenarios/<key>/` | the 006 scenes (a `Scenario` each, next to its `SCENE.md`), split in `index.ts` (scenario and stage), `layout.ts`, `acts.ts`, `reactions.ts`, `pose.ts` and `decor.ts`; every pose a pure function of time, cast (by person id), cast change and clicks, laid out by width class. Ported: `dance-circle` (T107; layouts: ring and conga from medium up, two-row group photo on narrow stages from 7 people or when the ring has no room; packed tighter beyond 12; the walk back after a click scales with its distance); the six others are `spin-jam`, `camp`, `games`, `living-festival`, `swim` and `parade` (see "Scenes") |
 | `props.ts` | the `Piece` interface and the 003 background props the scenery reuses (`lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `festoon`, `campfire`, `tipi`, `bush`, `starGeometry`), `flat(color, glow)` and the `WOOD`, `PINK`, `VIOLET`, `LIME`, `GOLD` aliases |
-| `shaders.ts` | the sky shader: gradient, retro sun, dunes, rounded window |
+| `shaders.ts` | the sky shader: gradient, the scene's disc (`uDisc`: 0 the retro sun with rays and cuts, unchanged for le cercle and the portrait; 1 a plain disc with its glow; 2 a crescent moon, a same-size disc offset up right bites it, half glow, both inside `uSunR`), optional stars (`uStars`: at most one per 14 CSS px cell, hashed, high in the sky and clear of the moon, twinkle fixed at `STILL_TIME`), dunes, rounded window; one quad, no texture or extra draw (014) |
 
 - One `WebGLRenderer` (`alpha`, `antialias: true`, pixel ratio ≤ `MAX_PIXEL_RATIO` 2, transparent
   clear colour, `autoClear` off; 006 R6, FR-034: no switch lowers the resolution). The ratio follows
@@ -406,8 +406,14 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   only tilts about x, the plane projects to an axis-aligned rectangle; it is a per-size
   `ShapeGeometry` whose bottom corners are ellipses (rz = r / sin(tilt)) landing exactly on the sky
   window's rounded corners, inset and radius read from the sky uniforms.
-- **Skies.** `STAGE_SKIES` (`golden-hour.ts`) holds the approved 003 sky and ground colours keyed
-  by background kind (`dancefloor`, `circus`, `river`); a scenario picks its kind.
+- **Skies.** `SCENE_SKIES` (`golden-hour.ts`, feature 014) holds one sky per scene: gradient, sun or
+  moon colour, hill and ground, disc style (`retro` / `plain` / `moon`), stars, sun place (`sunX`,
+  `sunLift`) and the tree line's hill mix. A scenario declares it in `background.sky` next to its
+  framing `kind` (`dancefloor`, `circus`, `river`, which only places the camera); the picker's
+  portrait uses `PORTRAIT_SKY` (003's circus sky). Le cercle keeps 003's dancefloor sky. A scene's
+  tall back decor (tree line, back tents, extra camp) keeps out of `sunGap(bounds, sky)`
+  (`scenery.ts`), the world x range in front of the disc, so the sun or moon shows on every
+  festival seed (014 T3); the clearing is capped at 40 % of the stage width (`SUN_GAP_MAX_SHARE`).
 
 ## Outfits
 

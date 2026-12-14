@@ -4,6 +4,7 @@
 // cast, change, clicks): the game of the group size, wrapped by the people-change walk and the click
 // (reactions.ts, clicks.ts), posed on the characters with its props (props.ts); leavers wave and
 // walk off with the kit's `goodbye`.
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import { clamp, easeInOut, lerp, type TimedClick } from '@/domain/motion'
 import { goodbye } from '@/features/scenes/engine/kit'
 import type { Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
@@ -65,7 +66,7 @@ function update(state: GamesState, time: number, clicks: readonly TimedClick[]) 
 
 export const games: Scenario = {
   key: 'games',
-  background: { kind: 'river' },
+  background: { kind: 'river', sky: SCENE_SKIES.games },
   backdrop,
   accents,
   build,

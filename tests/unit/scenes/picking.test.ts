@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { CastMember } from '@/domain/scene-people'
 import { createBackground } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -18,7 +18,7 @@ const ANNA: CastMember = { personId: 'p-anna', colour: '#DC2626', name: 'Anna', 
 const BEN: CastMember = { personId: 'p-ben', colour: '#2563EB', name: 'Ben', look: '#2563EB|none' }
 
 function boundsOf() {
-  const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)
+  const background = createBackground(new THREE.Group(), 'dancefloor', SCENE_SKIES['dance-circle'])
   const frame = background.fit(SIZE)
   return makeBounds(background.camera, frame.near, SIZE)
 }
