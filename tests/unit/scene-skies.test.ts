@@ -38,11 +38,11 @@ function distance(a: string, b: string): number {
 
 const APPROVED: [SceneKey, string, string, string, string, string, string][] = [
   ['camp', '#15123A', '#3E3478', '#E0907A', '#FFF1C4', '#2A2250', '#7A6248'],
-  ['games', '#9ED2E6', '#FBE7B0', '#FFCF8F', '#FFF4C8', '#8FA05A', '#D6C483'],
+  ['games', '#9ED2E6', '#FBE7B0', '#FFCF8F', '#FFE070', '#8FA05A', '#D6C483'],
   ['living-festival', '#7A3A6A', '#F28CA0', '#FFD6A8', '#FFF0B8', '#9A4A78', '#D9A27A'],
   ['parade', '#4A0F18', '#E25A3A', '#FFB347', '#FFE066', '#6A1A30', '#D9925A'],
   ['spin-jam', '#1A0F3A', '#4A2A86', '#C0559A', '#FFB0DA', '#2E1A5A', '#6E3E70'],
-  ['swim', '#5FBFE0', '#B4E8EE', '#FFF2CC', '#FFFBE6', '#4F9A88', '#F0D59C'],
+  ['swim', '#5FBFE0', '#B4E8EE', '#FFF2CC', '#FFE58A', '#4F9A88', '#F0D59C'],
 ]
 
 const NIGHT: SceneKey[] = ['camp', 'spin-jam']
