@@ -98,8 +98,8 @@ const DANCEFLOOR_HILL = '#5B1E4E'
 /**
  * Sky, hills and ground of each living scene (014, owner's table 2026-12-14), keyed by scene: the
  * background kind only frames the camera. Le cercle keeps 003's dancefloor sunset pixel for pixel.
- * Sun places other than le cercle's are starting guesses, tuned with the owner (014 T3). On the
- * river framing a whole moon or plain sun fits between dunes and bars only for a lift of 0.094–0.105.
+ * Sun places other than le cercle's are starting guesses, tuned with the owner (014 T3). A whole
+ * disc fits between dunes and bars for a lift of 0.094–0.105 (river), 0.094–0.16 (circus, dancefloor).
  */
 export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
   camp: {
@@ -151,7 +151,7 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     disc: 'retro',
     stars: false,
     sunX: 0.68,
-    sunLift: 0.06,
+    sunLift: 0.1,
     hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
   },
   parade: {
@@ -164,7 +164,7 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     disc: 'retro',
     stars: false,
     sunX: 0.84,
-    sunLift: 0.05,
+    sunLift: 0.1,
     hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
   },
   'spin-jam': {

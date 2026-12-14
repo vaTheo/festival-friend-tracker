@@ -78,7 +78,9 @@ below, and says so in the scene's `SCENE.md`.
   scene's new hill colour, so each scene's horizon matches its sky.
 - **Sun/moon place per scene.** Chosen by looking at each scene's decor (dragon, big top, tents,
   lagoon…) so it never hides behind a large element; proposed with screenshots and approved by the
-  owner during the build.
+  owner during the build. The whole sun or moon stays above the dunes and under the bars at 375 and
+  1920 px (`tests/unit/scene-skies.test.ts`); le cercle alone is exempt from the dunes rule, because
+  its lift (0.08) is pixel-locked and today's sun already sinks into the dunes on wide stages.
 - **Readability.** The 60-RGB rule of `tests/unit/scene-colors.test.ts` covers decor objects, not
   sky or ground, and today's approved grounds are already closer than 60 to some person colours.
   Rule for this feature: ground and hill colours keep a reasonable margin from the 21 person

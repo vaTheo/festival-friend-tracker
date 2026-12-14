@@ -94,8 +94,8 @@ describe('scene skies (014)', () => {
 
   // Given each scene with its own framing and zoom, at the smallest phone stage and a very wide one
   // When le fond est ajusté
-  // Then the whole sun or moon sits inside the window and under the festival bars; a moon or plain sun
-  // also stays above the dunes (a retro sunset sun sinks into them, as le cercle's always has)
+  // Then the whole sun or moon sits inside the window, above the dunes and under the festival bars
+  // (le cercle excepted from the dunes: its lift is pixel-locked and today's sun already sinks into them)
   test.each(SCENE_KEYS)('%s: sun place stays in the free sky', (key) => {
     const scenario = SCENARIOS[key]
     const sizes = [
@@ -112,7 +112,7 @@ describe('scene skies (014)', () => {
       expect(uSun.value.x - rx).toBeGreaterThanOrEqual(edge)
       expect(uSun.value.x + rx).toBeLessThanOrEqual(1 - edge)
       expect(uSun.value.y + uSunR.value).toBeLessThanOrEqual(freeTop)
-      if (scenario.background.sky.disc !== 'retro') expect(uSun.value.y - uSunR.value).toBeGreaterThanOrEqual(uHorizon.value - 0.02)
+      if (key !== 'dance-circle') expect(uSun.value.y - uSunR.value).toBeGreaterThanOrEqual(uHorizon.value - 0.02)
       background.dispose()
     }
   })
