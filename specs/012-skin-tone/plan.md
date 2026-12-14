@@ -46,7 +46,7 @@
   - `ResolvedOutfit.skin: string | null`; `resolveOutfit` fills it with `skinOf(outfit.skin)`.
   - `lookKey` → `shirt|item` when `skin` is null, `shirt|item|<hex>` otherwise. `outfitOfLook` reads the optional third segment through `skinOf`.
 
-Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests below stay): `OLIVE = '#C9A26B'`, `DEEP = '#4A2E20'`, `DEEPEST = '#2E1C14'`.
+Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests below stay): `OLIVE = '#C9A26B'`, `DEEP = '#4A2E20'`, `DEEPEST = '#2E1C14'`. T4 retune: `DEEP` → `'#5A3524'` (L* 22.0 → 26.3; in the scene it read almost as dark as `DEEPEST`).
 
 - [x] **Step 1: Write the failing tests** in `tests/unit/skin.test.ts` (a local `labOf(hex): { L: number; hue: number }`, CIE L*a*b*, D65, as in the design's check):
   - `SCENE_SKIN` has 8 distinct tones, sorted by L* descending except the olive, which may sit within 3 L* of its neighbour.
@@ -106,11 +106,11 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
 - Modify: `tests/e2e/screenshots.spec.ts` (new states), possibly the 3 new hex in `golden-hour.ts`
 - Read first: `tests/AGENTS.md`, `.agents/skills/e2e-test-execution/SKILL.md`, `tests/e2e/f7-picker.spec.ts` (picker helpers)
 
-- [ ] **Step 1: Write the failing e2e** (desktop and phone projects): open « Mon personnage », pick `Teinte 7 sur 8`, save; the calendar stage's `data-outfits` contains `|<SCENE_SKIN[6]>`; reload keeps it; on phone 375×812 « Enregistrer » is in the viewport without scrolling and the preview box is at least 192 px high.
-- [ ] **Step 2: Run** `FFT_DEV_PORT=5361 FFT_PREVIEW_PORT=6361 npx playwright test tests/e2e/f12-skin.spec.ts` — expected FAIL before T3 is merged in the branch, PASS after; confirm PASS.
-- [ ] **Step 3: Add screenshot states:** the picker with the « Peau » row (desktop 1280×800, phone 375×812); one scene with 8 people, one per tone, in the `during` and the `after` ambiances. Run `npm run screenshots`, open every capture at 2x: deep tones warm (not grey), faces readable, olive distinct from its neighbours. Tune the 3 new hex if needed (T1 tests must stay green).
+- [x] **Step 1: Write the failing e2e** (desktop and phone projects): open « Mon personnage », pick `Teinte 7 sur 8`, save; the calendar stage's `data-outfits` contains `|<SCENE_SKIN[6]>`; reload keeps it; on phone 375×812 « Enregistrer » is in the viewport without scrolling and the preview box is at least 192 px high.
+- [x] **Step 2: Run** `FFT_DEV_PORT=5361 FFT_PREVIEW_PORT=6361 npx playwright test tests/e2e/f12-skin.spec.ts` — expected FAIL before T3 is merged in the branch, PASS after; confirm PASS.
+- [x] **Step 3: Add screenshot states:** the picker with the « Peau » row (desktop 1280×800, phone 375×812); one scene with 8 people, one per tone, in the `during` and the `after` ambiances. Run `npm run screenshots`, open every capture at 2x: deep tones warm (not grey), faces readable, olive distinct from its neighbours. Tune the 3 new hex if needed (T1 tests must stay green).
 - [ ] **Step 4: Owner checkpoint:** send the 8-tone captures (day and night) to the owner and wait for their OK on the tones before going on.
-- [ ] **Step 5: Commit** `012 T4: skin e2e and screenshots`.
+- [x] **Step 5: Commit** `012 T4: skin e2e and screenshots`.
 
 ### Task 5: Gates, docs and delivery
 

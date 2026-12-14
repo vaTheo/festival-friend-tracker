@@ -69,7 +69,8 @@ Added by feature 012 (`specs/012-skin-tone/design.md`). The first row of the pic
   a picked swatch saves `outfit.skin = <hex>`. "Au hasard" never changes the skin; "Annuler" drops it.
 - The preview wears the shown tone; `data-outfit` is unchanged (`shirt|item`).
 - One line of 8 × 44 px: the row borrows 12 px of the padding on each side so it fits the desktop column
-  and a 375 px phone.
+  and a 375 px phone. Where the dialog column is narrower (viewports of about 640 to 720 px wide), the
+  8 swatches wrap onto two lines; nothing scrolls sideways.
 
 ### Rows
 
@@ -113,10 +114,18 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
 
 ### Keyboard and touch
 
-- Focus on open: "Haut : précédent". Tab order: "Haut : précédent", "Haut : suivant",
-  (009) the checked "Haut" swatch, "Accessoire : précédent", "Accessoire : suivant", "Au hasard",
-  "Annuler", "Enregistrer", "Fermer", then (012) the checked "Peau" swatch, first in the DOM, before
-  "Haut : précédent" again (trapped inside the dialog). Enter and Space press the focused button. Escape cancels.
+- Focus on open: "Haut : précédent". Tab order, trapped inside the dialog (after the last, back to the first):
+  1. "Haut : précédent"
+  2. "Haut : suivant"
+  3. (009) the checked "Haut" swatch
+  4. "Accessoire : précédent"
+  5. "Accessoire : suivant"
+  6. "Au hasard"
+  7. "Annuler"
+  8. "Enregistrer"
+  9. "Fermer"
+  10. (012) the checked "Peau" swatch (first in the DOM, but focus opens on "Haut : précédent")
+- Enter and Space press the focused button. Escape cancels.
 - Focus on close: back to the control that opened it ("Personnage", "Habille ton personnage"), or to
   the identity button when opened from "Mon personnage" or when the opener is gone.
 - Every picker control (arrows, footer buttons, "Fermer") is at least 44 × 44 px. No horizontal scroll at

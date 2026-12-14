@@ -424,7 +424,8 @@ describe('OutfitPicker « Peau » row (012)', () => {
     expect(tones().map((s) => s.dataset.value)).toEqual(SCENE_SKIN)
     expect(tones().every((s) => s.dataset.testid === 'skin-swatch')).toBe(true)
     const dotIn = (s: HTMLElement) => s.querySelector<HTMLElement>('span[aria-hidden="true"]')!
-    expect(dotIn(tone(8)).style.backgroundColor).toBe('rgb(46, 28, 20)')
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(SCENE_SKIN[7].slice(i, i + 2), 16))
+    expect(dotIn(tone(8)).style.backgroundColor).toBe(`rgb(${r}, ${g}, ${b})`)
     // Focus on open is unchanged (contracts/ui.md).
     expect(arrow('Haut : précédent')).toHaveFocus()
   })
