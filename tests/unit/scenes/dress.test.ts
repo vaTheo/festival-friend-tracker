@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { ItemKey } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { createBackground, WATER_Y, type StageSize } from '@/features/scenes/engine/background'
@@ -21,7 +21,7 @@ const member = (personId: string): CastMember => ({ personId, colour: '#2563EB',
 const WIDE: StageSize = { width: 1190, height: 150, freeHeight: 95 }
 
 function boundsOf(size: StageSize = WIDE): Bounds {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.camp)
   return makeBounds(background.camera, background.fit(size).near, size)
 }
 

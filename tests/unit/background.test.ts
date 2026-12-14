@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { PORTRAIT_SKY, SCENE_SKIES, type SceneSky } from '@/domain/golden-hour'
 import { mulberry32 } from '@/domain/seed'
 import {
   createBackground,
@@ -21,13 +21,16 @@ import { skyUniforms } from '@/features/scenes/engine/shaders'
 // 006 T102: the stage background moved out of build-scene and the 003 activities (camera fit, sky
 // and sun, ground window, river water, dancefloor dust), so the 006 stages reuse it as is.
 
+// A sky of the same framing kind: le cercle (dancefloor), the portrait (circus), le camp (river).
+const SKY_OF: Record<BackgroundKind, SceneSky> = { dancefloor: SCENE_SKIES['dance-circle'], circus: PORTRAIT_SKY, river: SCENE_SKIES.camp }
+
 const SIZE = { width: 180, height: 130, freeHeight: 70 }
 const KINDS: BackgroundKind[] = ['dancefloor', 'circus', 'river']
 
 function fitted(kind: BackgroundKind, size = SIZE) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
-  const sky = skyUniforms(STAGE_SKIES[kind], 0)
-  fitCamera(camera, sky, kind, size)
+  const sky = skyUniforms(SKY_OF[kind], 0)
+  fitCamera(camera, sky, kind, size, 1, SKY_OF[kind].sunLift)
   return { camera, sky }
 }
 
@@ -69,8 +72,8 @@ describe('fitCamera', () => {
   test.each(KINDS)('%s: a zoom enlarges the world and frames a standing character', (kind) => {
     const plain = fitted(kind)
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
-    const sky = skyUniforms(STAGE_SKIES[kind], 0)
-    fitCamera(camera, sky, kind, SIZE, 1.6)
+    const sky = skyUniforms(SKY_OF[kind], 0)
+    fitCamera(camera, sky, kind, SIZE, 1.6, SKY_OF[kind].sunLift)
     expect(camera.right - camera.left).toBeCloseTo((plain.camera.right - plain.camera.left) / 1.6)
     expect(camera.top - camera.bottom).toBeCloseTo((plain.camera.top - plain.camera.bottom) / 1.6)
     const anchor = new THREE.Vector3(0, (CHIBI_HEIGHT * CHARACTER_SCALE) / 2, 0)
@@ -116,13 +119,13 @@ describe('stageFrame', () => {
 describe('createBackground', () => {
   test('adds the sky quad then the ground to the root, in that order', () => {
     const root = new THREE.Group()
-    const background = createBackground(root, 'circus', STAGE_SKIES.circus, 0.4)
+    const background = createBackground(root, 'circus', PORTRAIT_SKY)
     expect(root.children).toEqual([background.quad, background.ground])
     expect(background.ground.rotation.x).toBeCloseTo(-Math.PI / 2)
   })
 
   test('fit frames the camera, cuts the ground to the window and frees the old shape', () => {
-    const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)
+    const background = createBackground(new THREE.Group(), 'dancefloor', SCENE_SKIES['dance-circle'])
     const first = background.fit(SIZE)
     const old = background.ground.geometry
     let freed = false
@@ -136,17 +139,19 @@ describe('createBackground', () => {
     expect(background.camera.right - background.camera.left).toBeCloseTo((520 * UNITS_H) / 70)
   })
 
-  test('sun x, time and dune phase reach the sky', () => {
-    const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.3)
-    background.setSunX(0.7)
+  test("the scene's sun place, time and dune phase reach the sky", () => {
+    const sky = SCENE_SKIES.camp
+    const background = createBackground(new THREE.Group(), 'river', sky)
+    background.fit(SIZE)
     background.update(4.5)
-    expect(background.sky.uSun.value.x).toBe(0.7)
+    expect(background.sky.uSun.value.x).toBe(sky.sunX)
+    expect(background.sky.uSun.value.y).toBeCloseTo(background.sky.uHorizon.value + sky.sunLift)
     expect(background.sky.uTime.value).toBe(4.5)
-    expect(background.sky.uSeed.value).toBe(duneSeed(0.3))
+    expect(background.sky.uSeed.value).toBe(duneSeed(sky.sunX))
   })
 
   test('dispose frees the sky material and the ground shape only', () => {
-    const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.3)
+    const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.camp)
     background.fit(SIZE)
     const freed: string[] = []
     background.quad.material.addEventListener('dispose', () => freed.push('sky'))
@@ -154,6 +159,26 @@ describe('createBackground', () => {
     background.ground.material.addEventListener('dispose', () => freed.push('toon'))
     background.dispose()
     expect(freed.sort()).toEqual(['ground', 'sky'])
+  })
+})
+
+describe('skyUniforms', () => {
+  // 014: the disc mode (0 retro, 1 plain, 2 moon) and the stars switch are read from the scene's sky.
+  test.each([
+    ['camp', 2, 1],
+    ['spin-jam', 2, 1],
+    ['swim', 1, 0],
+    ['games', 1, 0],
+    ['dance-circle', 0, 0],
+  ] as const)('disc mode and stars come from the scene sky: %s', (scene, disc, stars) => {
+    const sky = skyUniforms(SCENE_SKIES[scene], 0)
+    expect(sky.uDisc.value).toBe(disc)
+    expect(sky.uStars.value).toBe(stars)
+  })
+
+  test('the portrait keeps the retro disc without stars', () => {
+    const sky = skyUniforms(PORTRAIT_SKY, 0)
+    expect([sky.uDisc.value, sky.uStars.value]).toEqual([0, 0])
   })
 })
 

@@ -19,7 +19,8 @@ wide about seven days or more. The layout reads the class, never a number of day
 
 Drawn once, never moves, the same whoever comes. From the back to the front:
 
-- A golden sky, hills, and a dense row of trees and pines along the horizon.
+- **Sky (014):** a golden afternoon, its own sky token `SCENE_SKIES.games`: clear blue top `#9ED2E6`, cream `#FBE7B0` then apricot `#FFCF8F` towards the horizon, meadow hills `#8FA05A`, a light meadow ground `#D6C483`. A plain golden sun (`#FFE070`, more golden than the mock-up's `#FFF4C8` so it reads on the cream sky: a flat disc with a soft edge and its glow, no rays or cuts) left of the middle, away from the counting tree (x 0.3, lift 0.104 (014 T3, approved by the owner 2026-12-14)), shown in a clearing of the tree line (`sunGap`); the meadow hill hides its lower part. Its glow is at 0.4 so the disc reads on the cream sky. The tree line's hills are olive and the meadow hill tone.
+- Hills and a dense row of trees and pines along the horizon.
 - Olive grass patches behind the play area.
 - A row of tents in quiet colours (grey-mauve, olive, sand, dark terracotta), domes and ridge
   tents. No bright tent: an orange tent hid the orange shirt.
@@ -265,6 +266,7 @@ a narrow one).
 | Last goodbye | 0 | leave 0 at 4; t 4.3, 5.0, 5.8; still again at 7 |
 
 **Known weak points.**
+- On day cells of about 90 px and narrower (small phones) the off-centre sun or moon disc can touch the window edge: it is not clamped, to stay on its clearing and the owner-approved place (014 R7).
 - Limbo: the pass under the pole is a move in depth of only about 12 px; the lean-back pose
   and the white pole carry the idea.
 - Twelve people on a narrow stage make a wall of people, though every head shows.
@@ -292,6 +294,7 @@ a narrow one).
 **Cost** (measured on the prototype; to measure again once the scene is on the calendar). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
 characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
 outline).
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES.games)` to `treeline`. On the phone card (220 px, 170 free) the disc sits low, on the horizon (its lift is a share of the stage height, 014 T3: left as is by the owner's ruling): a group of five or more often stands in front of it. The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.
 
 ## Change log
 
@@ -326,3 +329,7 @@ outline).
 - 2026-12-12: outfit items in the games (007 T151, FR-009, FR-011, FR-020): the frisbee, the limbo
   pole ends, the ribbon and the counting caller's hands are declared busy, so a hand item moves to the
   free hand or to the body; "Outfit items" above.
+- 2026-12-14: plain sun drawn by the sky shader (014 T2): `disc: 'plain'`, a flat disc with its glow, no rays or cuts.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
+- 2026-12-14: sun place approved by the owner (014 T3); the sun more golden (`#FFF4C8` → `#FFE070`) after the capture review, so it reads on the cream sky.
+- 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.

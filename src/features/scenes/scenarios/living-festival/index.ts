@@ -4,7 +4,7 @@
 // characters with their props and marks (pose.ts `Fx`); leavers get up, wave and leave by a stage
 // side (the kit's goodbye) or through the village and behind the cliff.
 import * as THREE from 'three'
-import { CORAL, MANGO, SAND, SUN, TERRACOTTA, WHITE } from '@/domain/golden-hour'
+import { CORAL, MANGO, SAND, SCENE_SKIES, SUN, TERRACOTTA, WHITE } from '@/domain/golden-hour'
 import { arc, lerp, seg, TAU, type Spot, type TimedClick } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import { backpack, club, cup, drum, handProp } from '@/features/scenes/engine/hand-props'
@@ -324,7 +324,7 @@ function clubPass(state: LivingState, time: number) {
 
 export const livingFestival: Scenario = {
   key: 'living-festival',
-  background: { kind: 'dancefloor' },
+  background: { kind: 'dancefloor', sky: SCENE_SKIES['living-festival'] },
   backdrop,
   accents,
   build,

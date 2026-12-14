@@ -4,7 +4,7 @@
 // posed on the characters (pose.ts); leavers wave and walk off with the kit's `goodbye`.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { CORAL, SAND, SUN_GLOW, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
+import { CORAL, SAND, SCENE_SKIES, SUN_GLOW, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { easeInOut, lerp, mixSpot } from '@/domain/motion'
 import { stretch } from '@/features/scenes/engine/characters'
 import { cup } from '@/features/scenes/engine/hand-props'
@@ -214,7 +214,7 @@ function showStream(state: CampState, states: readonly St[]) {
 
 export const camp: Scenario = {
   key: 'camp',
-  background: { kind: 'river' },
+  background: { kind: 'river', sky: SCENE_SKIES.camp },
   backdrop,
   accents,
   build,

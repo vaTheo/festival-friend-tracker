@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { SAND, TERRACOTTA } from '@/domain/golden-hour'
+import { SAND, SCENE_SKIES, TERRACOTTA } from '@/domain/golden-hour'
 import type { ResolvedOutfit } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { FAREWELL_S } from '@/domain/scene-people'
@@ -53,7 +53,7 @@ function fakeScenario(options: FakeOptions = {}) {
   const log: Log = { backdrops: [], accents: [], builds: [], updates: [], accentTimes: [], leavers: [], made: [] }
   const scenario: Scenario = {
     key: 'dance-circle',
-    background: { kind: options.kind ?? 'dancefloor', water: options.water },
+    background: { kind: options.kind ?? 'dancefloor', water: options.water, sky: SCENE_SKIES['dance-circle'] },
     backdrop(ctx) {
       log.backdrops.push(ctx)
       // Two plain toon parts: merged into one draw by the stage.

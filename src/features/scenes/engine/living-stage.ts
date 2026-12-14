@@ -6,7 +6,6 @@
 // farewell build of their own (FR-008, farewells.ts); clicks are kept by person id. No renderer here.
 import * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
-import { STAGE_SKIES } from '@/domain/golden-hour'
 import { farewellRunning, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, dust, riverWater, type Background, type Dust, type RiverWater, type StageSize } from './background'
@@ -39,8 +38,6 @@ import { blitCamera, blitScene } from './still-picture'
 export const CLICK_KEEP_S = 9
 /** A parallel compile that never reports (lost context) must not hold the first picture (as 003). */
 export const COMPILE_CAP_MS = 3000
-// The spike framed every background with the sun in the middle (approved look).
-const SUN_X = 0.5
 // Bank of the lagoon (003 river): the water runs from here to the window bottom.
 const WATER_FAR = -0.3
 
@@ -204,9 +201,8 @@ class Living implements LivingStage {
     this.castHere = input.castHere
     this.multiDraw = input.multiDraw === true
     this.cast = input.cast.slice()
-    const { kind, water } = input.scenario.background
-    this.background = createBackground(this.backgroundRoot, kind, STAGE_SKIES[kind], SUN_X)
-    this.background.setSunX(SUN_X)
+    const { kind, water, sky } = input.scenario.background
+    this.background = createBackground(this.backgroundRoot, kind, sky)
     this.camera = this.background.camera
     this.water = water ? riverWater() : null
     if (this.water) {
@@ -231,7 +227,7 @@ class Living implements LivingStage {
     // The change is kept: a resize mid walk-in or farewell replays the same instant (FR-014).
     const frame = this.background.fit(size, this.scenario.zoom)
     const width = this.camera.right - this.camera.left
-    this.water?.layout(frame, WATER_FAR, (SUN_X - 0.5) * width)
+    this.water?.layout(frame, WATER_FAR, (this.scenario.background.sky.sunX - 0.5) * width)
     this.air?.seed(this.rng('dust'), width)
     this.background.update(STILL_TIME)
     this.water?.update(STILL_TIME)

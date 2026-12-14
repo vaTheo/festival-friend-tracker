@@ -3,6 +3,7 @@
  * (constitution V v2.0.1, data-model.md "Golden hour palette"). Bars and scenes cannot read CSS
  * variables, so every colour they use is a named constant here; uppercase hex only.
  */
+import type { SceneKey } from './scene-pick'
 
 export const SAND = '#FFF1DC'
 export const INK = '#2B0F2E'
@@ -75,36 +76,140 @@ export interface Sky {
   ground: string
 }
 
+/** How the sky draws its disc: today's retro sunset sun, a plain day sun, or a crescent moon. */
+export type SunDisc = 'retro' | 'plain' | 'moon'
+
 /**
- * Sky and ground of the three stage backgrounds (engine/background.ts), the approved 003 colours
- * keyed by background kind: every scenario picks one of them.
+ * A scene's sky: colours, disc style, stars, sun place (x in [0,1] of the width, lift above the
+ * horizon in stage-height fractions) and the treeline hill mix.
  */
-export const STAGE_SKIES = {
-  dancefloor: {
+export interface SceneSky extends Sky {
+  disc: SunDisc
+  stars: boolean
+  sunX: number
+  sunLift: number
+  hills: readonly [string, string, string]
+}
+
+// 003's river and dancefloor hills: the warm treeline mix of the sunset scenes.
+const RIVER_HILL = '#6E2B55'
+const DANCEFLOOR_HILL = '#5B1E4E'
+
+/**
+ * Sky, hills and ground of each living scene (014, owner's table 2026-12-14), keyed by scene: the
+ * background kind only frames the camera. Le cercle keeps 003's dancefloor sunset pixel for pixel.
+ * Sun places other than le cercle's are chosen against each scene's decor (014 T3, owner 2026-12-14);
+ * the decor leaves a clearing in front of the disc (`sunGap`). A whole disc fits between dunes and
+ * bars for a lift of 0.094–0.105 (river), 0.094–0.16 (circus, dancefloor).
+ */
+export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
+  camp: {
+    top: '#15123A',
+    mid: '#3E3478',
+    low: '#E0907A',
+    sun: '#FFF1C4',
+    hill: '#2A2250',
+    ground: '#7A6248',
+    disc: 'moon',
+    stars: true,
+    sunX: 0.6,
+    sunLift: 0.104,
+    hills: [OLIVE_DEEP, '#2A2250', '#2A2250'],
+  },
+  'dance-circle': {
     top: '#3D1A3A',
     mid: '#B5179E',
     low: '#FF8A4C',
     sun: '#FFC93C',
-    hill: '#5B1E4E',
+    hill: DANCEFLOOR_HILL,
     ground: '#A84A3E',
+    disc: 'retro',
+    stars: false,
+    sunX: 0.5,
+    sunLift: 0.08,
+    hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
   },
-  circus: {
-    top: '#4A1A45',
-    mid: '#E0457B',
-    low: '#FFB25B',
-    sun: '#FFD166',
-    hill: '#7A2E52',
-    ground: '#D2924A',
+  games: {
+    top: '#9ED2E6',
+    mid: '#FBE7B0',
+    low: '#FFCF8F',
+    sun: '#FFE070',
+    hill: '#8FA05A',
+    ground: '#D6C483',
+    disc: 'plain',
+    stars: false,
+    sunX: 0.3,
+    sunLift: 0.104,
+    hills: [OLIVE_DEEP, '#8FA05A', '#8FA05A'],
   },
-  river: {
-    top: '#3D1A3A',
-    mid: '#D9487A',
-    low: '#FFB36B',
-    sun: '#FFE08A',
-    hill: '#6E2B55',
-    ground: '#EBC07F',
+  'living-festival': {
+    top: '#7A3A6A',
+    mid: '#F28CA0',
+    low: '#FFD6A8',
+    sun: '#FFF0B8',
+    hill: '#9A4A78',
+    ground: '#D9A27A',
+    disc: 'retro',
+    stars: false,
+    sunX: 0.56,
+    sunLift: 0.155,
+    hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
   },
-} as const satisfies Record<string, Sky>
+  parade: {
+    top: '#4A0F18',
+    mid: '#E25A3A',
+    low: '#FFB347',
+    sun: '#FFE066',
+    hill: '#6A1A30',
+    ground: '#D9925A',
+    disc: 'retro',
+    stars: false,
+    sunX: 0.78,
+    sunLift: 0.155,
+    hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
+  },
+  'spin-jam': {
+    top: '#1A0F3A',
+    mid: '#4A2A86',
+    low: '#C0559A',
+    sun: '#FFB0DA',
+    hill: '#2E1A5A',
+    ground: '#6E3E70',
+    disc: 'moon',
+    stars: true,
+    sunX: 0.5,
+    sunLift: 0.155,
+    hills: [OLIVE_DEEP, '#2E1A5A', '#2E1A5A'],
+  },
+  swim: {
+    top: '#5FBFE0',
+    mid: '#B4E8EE',
+    low: '#FFF2CC',
+    sun: '#FFE58A',
+    hill: '#4F9A88',
+    ground: '#F0D59C',
+    disc: 'plain',
+    stars: false,
+    sunX: 0.18,
+    sunLift: 0.104,
+    hills: [OLIVE_DEEP, '#4F9A88', '#4F9A88'],
+  },
+}
+
+/** The outfit picker's portrait (engine/portrait.ts): 003's circus sky, unchanged. */
+export const PORTRAIT_SKY: SceneSky = {
+  top: '#4A1A45',
+  mid: '#E0457B',
+  low: '#FFB25B',
+  sun: '#FFD166',
+  hill: '#7A2E52',
+  ground: '#D2924A',
+  disc: 'retro',
+  stars: false,
+  sunX: 0.5,
+  sunLift: 0.06,
+  hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
+}
 
 export const WATER_A = '#14A39A'
 export const WATER_B = '#5ED6C6'
