@@ -185,6 +185,24 @@ describe('layout of the acts', () => {
     }
   })
 
+  // Given narrow to wide ground strips and 3 to 12 people
+  // When the sleep pile is laid out
+  // Then a sitter on top of the pile sits on a lying sleeper of the layer under it, never over a gap (013)
+  test('pile slots: a sitter on top sits on someone', () => {
+    let seen = 0
+    for (const width of [3, 4, 5, 6, 8]) {
+      for (let n = 3; n <= 12; n++) {
+        const slots = pileSlots({ x0: -width / 2, x1: width / 2, back: -0.8, front: 0.6 }, { x: 0, z: -0.1 }, n, 1.4, 2.3, width / 2 + 1)
+        for (const s of slots.filter((t) => t.sit && t.lift > 0)) {
+          seen++
+          const under = slots.filter((t) => !t.sit && t.lift < s.lift - 0.1 && t.lift > s.lift - 0.9 && Math.abs(t.x - s.x) < 0.7)
+          expect(under.length, `width ${width} n=${n} sitter at ${s.x.toFixed(2)}`).toBeGreaterThan(0)
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
   // Given a ground strip and 1 to 10 tents
   // When the tents are laid out
   // Then each stands on the ground, two people per tent, never two at one spot
@@ -411,6 +429,44 @@ describe('after: the sleep pile', () => {
     expect(found.slice(0, 8)).toEqual([])
   })
 
+  // Given eight friends asleep three days wide (013: "on voit qu'ils se font des câlins")
+  // When posed
+  // Then at least half of the lying ones reach an arm towards their head-to-toe partner, and every
+  // sitter dozes leaning on the pile: head dropped, body bent towards it
+  test('cuddles: arms towards the partner, sitters lean on the pile', () => {
+    const d = direct('parade', 'after', castOf(8), SIZES.medium)
+    d.pose(4.2)
+    const hand = new THREE.Vector3()
+    const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+    const sitters = d.characters.filter((c) => Math.abs(c.root.rotation.x) < 0.05)
+    expect(sitters.length).toBeGreaterThan(0)
+    // Front sleepers (head left) have their partner behind (smaller z), back ones in front; a hand at
+    // rest lies about 0.28 from the body, a reach goes past 0.5.
+    const hugging = lying.filter((c) => {
+      const towards = c.root.rotation.y > 0 ? -1 : 1
+      return (['L', 'R'] as const).some((side) => (c.handWorld(side, hand).z - c.root.position.z) * towards > 0.5)
+    })
+    expect(hugging.length).toBeGreaterThanOrEqual(Math.ceil(lying.length / 2))
+    for (const c of sitters) {
+      expect(c.head.rotation.x).toBeGreaterThan(0.4)
+      expect(c.body.rotation.x).toBeGreaterThan(0.2)
+    }
+  })
+
+  // Given eight sleepers, built twice
+  // When posed at the same time
+  // Then they do not all lie the same way (arms, legs, head differ between at least three of them), and
+  // the same inputs give the same poses
+  test('sleepers do not all lie the same way', () => {
+    const tuple = (c: Character) => [c.armL.rotation.z, c.armR.rotation.z, c.armL.rotation.x, c.armR.rotation.x, c.legR.rotation.x, c.head.rotation.z].map((v) => v.toFixed(2)).join(',')
+    const a = direct('camp', 'after', castOf(8), SIZES.medium)
+    const b = direct('camp', 'after', castOf(8), SIZES.medium)
+    a.pose(4.2)
+    b.pose(4.2)
+    expect(new Set(a.characters.map(tuple)).size).toBeGreaterThanOrEqual(3)
+    expect(a.characters.map(tuple)).toEqual(b.characters.map(tuple))
+  })
+
   // Given five sleepers and a click on the third
   // When posed during the reaction and after it
   // Then it sits up and yawns (arms up), then flops back: all is as without the click
@@ -422,7 +478,10 @@ describe('after: the sleep pile', () => {
     plain.pose(5.9)
     const c = clicked.characters[2]
     expect(c.root.rotation.x).toBeGreaterThan(-0.4)
-    expect(Math.abs(c.armL.rotation.z) + Math.abs(c.armR.rotation.z)).toBeGreaterThan(Math.abs(plain.characters[2].armL.rotation.z) + Math.abs(plain.characters[2].armR.rotation.z) + 1)
+    // Both arms stretched high (asleep, at most one arm is over the head).
+    const high = (k: Character) => [k.armL, k.armR].filter((a) => Math.abs(a.rotation.z) > 2).length
+    expect(high(c)).toBe(2)
+    expect(high(plain.characters[2])).toBeLessThan(2)
     expect(spots(clicked.characters)[0]).toEqual(spots(plain.characters)[0])
     clicked.pose(5 + YAWN_S + 0.1, clicks)
     plain.pose(5 + YAWN_S + 0.1)

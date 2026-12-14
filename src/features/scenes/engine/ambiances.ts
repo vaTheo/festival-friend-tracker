@@ -52,9 +52,9 @@ const PERSON_DZ = 0.2
 // sleeper of a pair lies PAIR_SHIFT bodies aside, its head and shirt past the front one's feet. Sizes
 // are in bodies (character heights); a layer lifts a sleeper clear of the one under it on screen.
 const PAIR_DZ = 0.35
-const PAIR_SHIFT = 0.72
+const PAIR_SHIFT = 0.78
 const PAIR_PITCH = 1.87
-const LAYER_LIFT = 0.39
+const LAYER_LIFT = 0.41
 const LYING_TOP = 0.37
 /** Odd layers lie this far aside: a head above is not straight over the head below. */
 const LAYER_STAGGER = 0.1
@@ -64,9 +64,12 @@ const HEAD_REACH = 0.74
 const SIT_W = 0.5
 const SIT_TOP = 0.9
 const SIT_GAP = 0.05
+/** A sitter turns this far towards the pile it leans on (radians). */
+const SIT_TURN = 0.8
 /** Headroom kept for the tallest worn items (007) by a sleeper sitting up in a yawn. */
 const ITEM_ROOM = 0.25
-const END_OFFSET = 0.61 + 0.22 + SIT_GAP + SIT_W / 2
+/** An end sitter's middle from the outer pair's middle: past that pair's head (radius 0.22 bodies). */
+const END_OFFSET = PAIR_SHIFT / 2 + HEAD_REACH - 0.5 + 0.22 + SIT_GAP + SIT_W / 2
 /** Hip height of a chibi in its own units: a sleeper sits up around it. */
 const HIP = 0.2
 const Z_MARKS = 3
@@ -124,7 +127,7 @@ export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, roo
         const shape = pileShape(n, lying, pairs, ends, layers, body, front, dz)
         const span = feasible(shape, ground, half, body)
         const onTop = sitters - ends
-        const topRoom = onTop === 0 || (onTop <= pairs + 1 && layers * lift + SIT_TOP * body <= room)
+        const topRoom = onTop === 0 || (onTop <= pairs && layers * lift + SIT_TOP * body <= room)
         if (topRoom && span.lo <= span.hi) return placed(shape, clamp(pile.x, span.lo, span.hi))
       }
     }
@@ -156,15 +159,17 @@ function pileShape(n: number, lying: number, pairs: number, ends: number, layers
     slots.push({ x: mid + (back ? shift / 2 : -shift / 2), z: back ? front - dz : front, lift: Math.min(layer, top) * LAYER_LIFT * body, dir: back ? 1 : -1, sit: false })
   }
   // End sitters alternate left and right, leaning in; the others sit on top of the pile.
-  const outer = ((pairs - 1) / 2) * pitch + END_OFFSET * body
+  // Odd layers lie LAYER_STAGGER aside: an end sitter keeps its distance from them too.
+  const outer = ((pairs - 1) / 2) * pitch + (END_OFFSET + (layers > 1 ? LAYER_STAGGER : 0)) * body
   const onTop = n - lying - ends
   for (let k = 0; k < n - lying; k++) {
     if (k < ends) {
       const side = k % 2 === 0 ? -1 : 1
       slots.push({ x: side * (outer + Math.floor(k / 2) * (SIT_W + SIT_GAP) * body), z: front - dz / 2, lift: 0, dir: side === -1 ? 1 : -1, sit: true })
     } else {
-      const i = k - ends
-      const x = (i - (onTop - 1) / 2) * (SIT_W + SIT_GAP) * body
+      // On the crossed legs in a pair's middle, never over a gap between pairs.
+      const j = k - ends + Math.floor((pairs - onTop) / 2)
+      const x = (j - (pairs - 1) / 2) * pitch + ((layers - 1) % 2 === 1 ? LAYER_STAGGER * body : 0)
       slots.push({ x, z: front - dz / 2, lift: layers * LAYER_LIFT * body, dir: x > 0 ? -1 : 1, sit: true })
     }
   }
@@ -319,7 +324,7 @@ function camperPose(c: Camper, time: number): Pose {
 
 /** One sleeper of the "after" act in one layout: lying feet at (x, z) towards `dir`, or sitting turned towards `dir`. */
 function sleeperPose(slot: PileSlot, body: number): Pose {
-  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, y: slot.lift, yaw: slot.dir * 0.5, sit: 1 }
+  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, y: slot.lift, yaw: slot.dir * SIT_TURN, sit: 1 }
   return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, y: slot.lift, yaw: (-slot.dir * Math.PI) / 2, lie: 1 }
 }
 
@@ -446,6 +451,8 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     },
   }
   const phases = new Map([...ctx.cast, ...ctx.leavers].map((m) => [m.personId, ctx.rng(`phase:${m.personId}`)() * 6]))
+  // Each sleeper's own cuddle (013), drawn once: which touches it adds to the shared sleep.
+  const touches = new Map(ctx.cast.map((m) => [m.personId, ctx.rng(`sleep:${m.personId}`)()]))
   const characters = ctx.cast.map((m) => ctx.makeCharacter(m))
   const leavers = ctx.leavers.map((m) => ctx.makeCharacter(m, { leaver: true }))
   const packs = new Map<string, { worn: THREE.Mesh; dropped: THREE.Mesh }>()
@@ -538,7 +545,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     poseZs(time)
   }
 
-  /** A sleeper breathes; some sleep with an arm over the head, and a leg kicks in a dream now and then; a sitter dozes on the pile. */
+  /** A sleeper breathes and cuddles its partner (an arm towards it, an arm over the head, a bent leg); a leg kicks in a dream; a sitter dozes on the pile. */
   function sleep(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, phase: number, sitter: boolean) {
     const stretch = reaction(clicks, c.id, time, YAWN_S, yawnCurve)
     if (stretch > 0) {
@@ -549,16 +556,30 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       c.squash(-0.08 * stretch)
       return
     }
+    const touch = touches.get(c.id) ?? 0
     if (sitter) {
-      // A sitter dozes leaning on the pile: head dropped and tilted towards it (013).
+      // A sitter dozes leaning on the pile: bent towards it, head dropped, an arm resting on it (013).
+      // On top of the pile it only nods: leaning there, it would drop over the faces below.
       c.squash(0.03 * Math.sin(time * 1.7 + phase))
-      c.head.rotation.x += 0.3
-      c.head.rotation.z = -Math.sign(p.yaw) * 0.35
+      c.head.rotation.x += 0.55
+      if (p.y > 0.05) return
+      c.lean(0.3)
+      c.tilt(-Math.sign(p.yaw) * 0.3)
+      ;(touch < 0.5 ? c.armL : c.armR).rotation.x = -0.9
       return
     }
     if (p.lie < 0.9) return
     c.squash(0.04 * Math.sin(time * 1.7 + phase))
-    if (phase > 3) c.armsUp(0.85, phase > 4.5 ? 'L' : 'R')
+    // The right arm points to the head-to-toe partner: front sleepers always reach it (backwards), back
+    // ones on the ground most of the time; up on the pile their arm would hang over a face below.
+    const front = p.yaw > 0
+    const ground = p.y < 0.05
+    const hug = front || (touch < 0.6 && ground)
+    if (hug) c.armR.rotation.z = 1.35
+    // An arm over the head or a bent leg only on the ground: up on the pile they would hang over a face.
+    if (ground && (!hug || phase > 4)) c.armsUp(0.85, 'L')
+    if (ground && touch > 0.4) c.legR.rotation.x -= 0.6
+    if (ground && touch > 0.2 && touch < 0.7) c.tilt((front ? 1 : -1) * 0.25)
     const dream = bump(0, 0.6, wrap(time + phase * 2, 9))
     c.legL.rotation.x -= 0.5 * dream
   }

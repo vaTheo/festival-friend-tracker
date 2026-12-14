@@ -96,7 +96,8 @@ together. The scenes are also too small and cost too much power.
   - After: the characters sleep in a cuddly pile where every head and shirt stays visible
     (013): head-to-toe pairs side by side, more pairs lying on top when the ground is full,
     never into the festival bars; from three friends one or two doze sitting at the pile's
-    ends, leaning in, or on top of it; floating "z" rise from the lying ones. Click: a lying
+    ends, leaning in (head dropped, an arm on the pile), or on top of it, on a pair's crossed
+    legs; lying ones reach an arm towards their partner; floating "z" rise from the lying ones. Click: a lying
     sleeper sits up (only as far as the bars allow), yawns and flops back; a sitter stretches
     its arms out. From two days wide everyone is seen up to 12; a one-day stage (a festival
     split over two weeks) shows as many as fit, at least 6.

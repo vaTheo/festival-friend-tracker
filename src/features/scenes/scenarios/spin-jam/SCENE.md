@@ -245,6 +245,7 @@ Items join the act too:
   - A second click on the same friend restarts its reaction from where its act has it, which can jump.
 - **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
+- 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 
 ## Change log
 

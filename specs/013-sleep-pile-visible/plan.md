@@ -80,7 +80,7 @@ Also: a settled-after-change case (`joining(6, 3)` and `leaving(6, 0, 3)` on `ti
 
 - [x] **Step 7: Commit** (tick Task 1 here): `git add` the four files above, `scenes.md`, the seven `SCENE.md` and this plan, `git commit -m "013 T1: head-to-toe sleep pile, every head and shirt visible"`. Task 2 adds its own `SCENE.md` journal line if it changes what a viewer sees.
 
-### Task 2: Seeded pose variety in the pile
+### Task 2: Seeded pose variety in the pile — done (cuddles: arms to the partner, sitters lean)
 
 **Files:**
 - Modify: `src/features/scenes/engine/ambiances.ts` (`sleep()` and the per-sleeper seed next to `phases`)
@@ -90,15 +90,15 @@ Also: a settled-after-change case (`joining(6, 3)` and `leaving(6, 0, 3)` on `ti
 - Consumes: `PileSlot` from Task 1 (`dir` tells which side the neighbour is on).
 - Produces: nothing used elsewhere.
 
-- [ ] **Step 1: Write the failing test** `after: sleepers do not all lie the same way`: 8 sleepers on `medium`, posed at t=4.2; collect per sleeper the rounded tuple (`armL.rotation.z`, `armR.rotation.z`, `legR.rotation.x`, `head.rotation.z`); expect at least 3 distinct tuples. Built twice → identical (the existing "same inputs, same picture" covers positions; this test also compares the tuples).
+- [x] **Step 1: Write the failing test** `after: sleepers do not all lie the same way`: 8 sleepers on `medium`, posed at t=4.2; collect per sleeper the rounded tuple (`armL.rotation.z`, `armR.rotation.z`, `legR.rotation.x`, `head.rotation.z`); expect at least 3 distinct tuples. Built twice → identical (the existing "same inputs, same picture" covers positions; this test also compares the tuples).
 
-- [ ] **Step 2: Run and see red** (today only arm-over-head varies): `npx vitest run tests/unit/scenes/ambiances.test.ts -t "do not all lie"` → FAIL.
+- [x] **Step 2: Run and see red** (today only arm-over-head varies): `npx vitest run tests/unit/scenes/ambiances.test.ts -t "do not all lie"` → FAIL.
 
-- [ ] **Step 3: Implement** in `sleep()`: from `ctx.rng(\`sleep:${id}\`)` pick per sleeper one touch among: an arm reaching towards the neighbour's side (`dir`) lying over its legs, the top leg bent, the head tilted towards the neighbour; keep breathing, dream kick and arm-over-head. Amplitudes small enough that Task 1's visibility tests stay green.
+- [x] **Step 3: Implement** in `sleep()`: from `ctx.rng(\`sleep:${id}\`)` pick per sleeper one touch among: an arm reaching towards the neighbour's side (`dir`) lying over its legs, the top leg bent, the head tilted towards the neighbour; keep breathing, dream kick and arm-over-head. Amplitudes small enough that Task 1's visibility tests stay green.
 
-- [ ] **Step 4: Run and see green.** `npx vitest run tests/unit/scenes` → all PASS (visibility included).
+- [x] **Step 4: Run and see green.** `npx vitest run tests/unit/scenes` → all PASS (visibility included).
 
-- [ ] **Step 5: Commit** (tick Task 2): `git commit -m "013 T2: seeded pose variety in the sleep pile"`.
+- [x] **Step 5: Commit** (tick Task 2): `git commit -m "013 T2: seeded pose variety in the sleep pile"`.
 
 ### Task 3: Spec and book follow the new pile
 
