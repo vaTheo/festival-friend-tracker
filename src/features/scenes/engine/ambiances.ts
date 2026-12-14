@@ -118,9 +118,11 @@ export function tentSpots(ground: Ground, count: number): Spot[] {
 export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, room = Infinity, half = Infinity, head: -1 | 1 = -1): PileSlot[] {
   const found = fittedPile(ground, pile, n, body, room, half, head)
   if (found) return found
-  // Nothing keeps everyone seen (a one-day stage): the spoons squeezed onto the stage, faces overlapping.
+  // Nothing keeps everyone seen (a small stage): a third doze sitting behind (their faces stay above),
+  // the rest as spoons, all squeezed onto the stage; faces overlap (owner: fine there).
   const depth = Math.max(0, ground.front - ground.back)
-  const shape = pileShape(n, 0, 0, body, clamp(pile.z + depth / 4, ground.back, ground.front), depth, head, ground, SIT_STEPS[0])
+  const sitters = n >= 3 && SIT_TOP * body <= room ? Math.ceil(n / 3) : 0
+  const shape = pileShape(n - sitters, 0, sitters, body, clamp(pile.z + depth / 4, ground.back, ground.front), depth, head, ground, SIT_STEPS[SIT_STEPS.length - 1])
   return squeezed(shape, feasible(shape, ground, half, body), ground, half, body, pile.x)
 }
 
