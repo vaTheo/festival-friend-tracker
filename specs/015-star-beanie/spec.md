@@ -25,3 +25,10 @@ Owner: "rajoute un chapeau étoile … il faut imaginer un bonnet avec 3 points 
 - **SC-001** Unit tests red before the change, green after: the list has 18 unique items ending with `star-beanie`; the geometry has three points above the beanie; the points sway while dancing and are still under reduced motion.
 - **SC-002** E2E: « Bonnet étoile » can be chosen in the picker, saved, and shows on the character (beanie pixels from the front in the picker and in a festival scene); the bar-band test passes for every scene with the beanie worn.
 - **SC-003** Captures at 2x reviewed; docs updated where items are listed or counted (007 spec/data model/contracts, UI contract, book, `SCENE.md` outfit sections).
+
+## As built (owner feedback, 2026-12-14)
+
+- **Star points**: side points 0.29 long leaning ±0.95 rad, middle point 0.35 long, upright and the tallest (base radii 0.06 and 0.067); the owner chose these after seeing captures (first version 0.11/0.13, then 4×, then a third less). Colours stay in palette bands (white, sand, glow, sun).
+- **Head-item ceiling**: the star beanie alone tops out at 0.6 local above the head centre (the other items stay at 0.36, `tests/unit/scenes/outfits.test.ts` "head items stay low"). FR-005 still holds through `dress` (`engine/dress.ts`): the points shrink first (on all axes, so they stay a star), then the whole item squashes as R15 did; the beanie keeps its shape.
+- **Stage sides**: the long side points also shrink until the item is back inside the stage sides (SC-005); the scene sweeps' tallest-item lists include the beanie.
+- **Picker framing**: the preview draws the character at ×1.18 instead of ×1.6 while the star beanie is worn (`engine/portrait.ts` `STAR_ZOOM`, through the new optional `Scenario.zoomFor(cast)` in `engine/scenario.ts`; the living stage refits when the zoom a cast needs changes), so the star shows whole at full size. Other items and the festival scenes keep their framing.

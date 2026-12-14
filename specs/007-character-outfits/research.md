@@ -166,7 +166,8 @@ research note assumes one item per place or a surprise look, the decision here w
   `OUTFIT_ITEM_COLOURS` list in `src/domain/golden-hour.ts`, each at least 60 RGB from every person
   colour (same metric as `tests/unit/scene-colors.test.ts`, which gains the list). Today's crown (7 meshes)
   and top hat (3) are merged into one each (`characters.ts:249-269`). Shapes per item: table in
-  research-notes/characters.md Q2. Head items top out at 0.36 local above the head centre. Vertex
+  research-notes/characters.md Q2. Head items top out at 0.36 local above the head centre (the star
+  beanie alone at 0.6, its points shrinking first under the bars: specs/015-star-beanie). Vertex
   colours are built through `THREE.Color` so they are stored linear (`characters.ts:122`). Wings are
   opaque. The bandana gets one fixed colour from `OUTFIT_ITEM_COLOURS` (no more seeded colour), so every
   wearer shares its geometry.
@@ -237,7 +238,7 @@ research note assumes one item per place or a surprise look, the decision here w
 ### R15. Under the bar band (FR-009, SC-005)
 
 - **Decision**: head items top at most 0.36 local above the head centre (below today's top hat at
-  0.43). After world matrices update, `dress` checks the tip of a held totem or didgeridoo against
+  0.43); one exception, the star beanie (0.6), whose points shrink first (specs/015-star-beanie). After world matrices update, `dress` checks the tip of a held totem or didgeridoo against
   `bounds.ceiling(z)` (`engine/scenario.ts:64-65`): it tilts outwards around the grip up to about 70°
   (inwards when outwards would cross a stage side, T167), then goes to the socket if still too high. A head item over the ceiling squashes in y (the elf-hat tip
   flops). Scene tests replace the fixed `HEAD_TOP = 0.33` with the measured world box of all character
@@ -340,7 +341,8 @@ research note assumes one item per place or a surprise look, the decision here w
   (`src/features/festival/card-engine.ts`). It draws one stage (`segment = -1`, `festivalId =
   'outfit-preview'`, cast of one with the draft, ambiance `during`) with a new preview-only scenario
   `portrait` (`engine/portrait.ts`): one character centred, slight three-quarter view, gentle sway,
-  zoom ×1.6 through a new optional `Scenario.zoom`. When the "Accessoire" row lands on a back item
+  zoom ×1.6 through a new optional `Scenario.zoom` (×1.18 with the star beanie, through
+  `Scenario.zoomFor`, specs/015-star-beanie). When the "Accessoire" row lands on a back item
   (wings, unicorn backpack), the character turns to show its back for about 1.2 s; under reduced motion
   it stands still in three-quarter view. `portrait.ts`, `Scenario.zoom` and `StageScene` are engine
   files and ship with the items (plan step 2); the React side only leases the engine. The engine

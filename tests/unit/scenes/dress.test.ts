@@ -400,6 +400,36 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
     }
   })
 
+  // Given a star beanie wearer dressed once near the bars (points shrunk), then once with room
+  // When the second frame is dressed
+  // Then the points are back at full size: a frame near the bars never leaves them small
+  test('the star points grow back once there is room', () => {
+    const c = wearer('star-beanie')
+    const lift = headAtCeiling(c) - 0.2 * c.root.scale.y
+    const points = () => part(c, 'outfit-star-beanie-points').scale
+    frame(c, 1, (k) => (k.root.position.y = lift), { still: true })
+    expect(points().y).toBeLessThan(0.9)
+    frame(c, 1, () => {}, { still: true, bounds: boundsOf({ width: 1190, height: 600, freeHeight: 600 }) })
+    expect(points().toArray()).toEqual([1, 1, 1])
+  })
+
+  // Given a star beanie wearer at the left edge of the smallest phone stage (its side points reach far out)
+  // When dressed
+  // Then the points shrink until the item is back inside the stage sides, the beanie unchanged (SC-005)
+  test('the star points shrink to stay inside the stage sides', () => {
+    const tiny = boundsOf({ width: 90, height: 150, freeHeight: 95 })
+    const c = wearer('star-beanie')
+    const edge = tiny.width / 2
+    // The brim (0.25 head units wide each side) fits there; the side points (about 0.32) do not.
+    const x = -edge + 0.28 * c.root.scale.x
+    frame(c, 1, (k) => k.place(x, 0), { bounds: tiny, still: true })
+    const { min, max } = itemSides(c)
+    expect(min).toBeGreaterThanOrEqual(-edge - 1e-6)
+    expect(max).toBeLessThanOrEqual(edge + 1e-6)
+    expect(part(c, 'outfit-star-beanie-points').scale.x).toBeLessThan(1)
+    expect(copy(c, 'worn').scale.y).toBe(1)
+  })
+
   // Given a totem held high by a wearer at the side margin of the stage, the head just under the bars (T167, SC-005)
   // When the frame is dressed and the totem must tilt under the ceiling
   // Then it never tilts past the stage side: it leans the other way or goes to its socket

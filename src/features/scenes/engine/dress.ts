@@ -283,40 +283,44 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
     node.quaternion.multiply(q.setFromAxisAngle(v.set(0, 0, 1), amp * 0.08 * Math.sin(4.5 * time + phase)))
   } else if (worn.key === 'star-beanie') {
     // The star points rock a little on the beanie top, lagging the head's tilt (015 FR-004).
+    // Back to full size every frame: `squash` below shrinks from the current scale.
     node.children[0].scale.setScalar(1)
     node.children[0].rotation.set(amp * 0.05 * Math.sin(2.3 * time + phase), 0, amp * (0.12 * Math.sin(3.4 * time + phase) - 0.4 * c.head.rotation.z))
   }
   const bounds = ctx.bounds
   if (!bounds) return
-  const ceiling = (n: THREE.Object3D) => overCeiling(n, bounds)
-  let over = ceiling(node)
+  let over = overCeiling(node, bounds)
   if (worn.key === 'star-beanie') {
     // 015: the long star points shrink first (all axes: still a star, not a flat fan), so the beanie keeps
     // its shape: under the bars, then inside the stage sides (they reach far out).
     const tips = node.children[0]
-    if (over > 0) over = squash(tips, node, ceiling, over, true) ?? 0
-    const sides = (n: THREE.Object3D) => overSides(n, bounds)
-    const out = sides(node)
-    if (out > 0) squash(tips, node, sides, out, true)
+    if (over > 0) over = squash(tips, node, bounds, overCeiling, over, true) ?? 0
+    const out = overSides(node, bounds)
+    if (out > 0) squash(tips, node, bounds, overSides, out, true)
   }
   if (over <= 0) return
   // R15: squash in y; with no room even flat, the item hides.
-  if (squash(node, node, ceiling, over) !== null) node.visible = false
+  if (squash(node, node, bounds, overCeiling, over, false) !== null) node.visible = false
 }
 
 /**
  * Scales `target` in y (or on all axes) so `over(whole)` drops to 0, given its value `full` at the current
  * scale. The overshoot is a max of lines in the scale (convex), so the chord from flat to the current size
  * gives a scale that fits. Returns null when it fits; else the overshoot left with `target` flat.
+ * Module functions only, no closure: it runs every frame for each head-item wearer.
  */
-function squash(target: THREE.Object3D, whole: THREE.Object3D, over: (n: THREE.Object3D) => number, full: number, uniform = false): number | null {
+function squash(target: THREE.Object3D, whole: THREE.Object3D, bounds: Bounds, over: (n: THREE.Object3D, b: Bounds) => number, full: number, uniform: boolean): number | null {
   const size = target.scale.y
-  const set = (k: number) => (uniform ? target.scale.setScalar(k) : (target.scale.y = k))
-  set(1e-3)
-  const flat = over(whole)
+  scaleTo(target, 1e-3, uniform)
+  const flat = over(whole, bounds)
   if (flat >= 0) return flat
-  set(size * Math.min(1, -flat / (full - flat)))
+  scaleTo(target, size * Math.min(1, -flat / (full - flat)), uniform)
   return null
+}
+
+function scaleTo(target: THREE.Object3D, k: number, uniform: boolean) {
+  if (uniform) target.scale.setScalar(k)
+  else target.scale.y = k
 }
 
 function dressBack(c: Character, worn: WornItem, ctx: DressContext, amp: number) {

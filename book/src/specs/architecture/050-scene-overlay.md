@@ -426,14 +426,16 @@ shows on every stage within a second. `createCharacter` reads it back with `outf
   left hand, else the right, else its socket; two-hand item only when both hands are free; posture
   rules (lying, face up, scene backpacks); the flamingo ring stays level and floats on water; the
   ceiling fit tilts or sets aside tall items so nothing rises into the festival bars (SC-005), and a
-  tilt or a slung long item never crosses a stage side (it leans or is slung the other way); item
+  tilt or a slung long item never crosses a stage side (it leans or is slung the other way); the star
+  beanie's long points shrink first, under the bars and inside the stage sides (015); item
   motion and glow ("after" only).
 - **What a scene says.** `busyHands(side)` marks a hand busy this frame (reset by `rest()`);
   `itemMoment('music' | 'solo' | 'lead' | 'quiet')` lets an item play its move. Each scene lists its
   busy-hand acts in its `SCENE.md` "Outfit items" paragraph; a unit test compares the exported act
   lists with that text. The shared rule is in `specs/006-living-scenes/scenes.md`.
 - **Preview.** The picker leases the warm card engine as a second owner (`CardOwner.hovered`, 30 fps)
-  with the `portrait` scenario: one character, three-quarter view, zoom 1.6, turning its back for 1.2 s
+  with the `portrait` scenario: one character, three-quarter view, zoom 1.6 (1.18 with the star beanie,
+  `Scenario.zoomFor`, so its points show whole), turning its back for 1.2 s
   when a back item lands. Reduced motion draws one frozen picture.
 
 ## Props
