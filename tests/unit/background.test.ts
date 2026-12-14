@@ -162,6 +162,26 @@ describe('createBackground', () => {
   })
 })
 
+describe('skyUniforms', () => {
+  // 014: the disc mode (0 retro, 1 plain, 2 moon) and the stars switch are read from the scene's sky.
+  test.each([
+    ['camp', 2, 1],
+    ['spin-jam', 2, 1],
+    ['swim', 1, 0],
+    ['games', 1, 0],
+    ['dance-circle', 0, 0],
+  ] as const)('disc mode and stars come from the scene sky: %s', (scene, disc, stars) => {
+    const sky = skyUniforms(SCENE_SKIES[scene], 0)
+    expect(sky.uDisc.value).toBe(disc)
+    expect(sky.uStars.value).toBe(stars)
+  })
+
+  test('the portrait keeps the retro disc without stars', () => {
+    const sky = skyUniforms(PORTRAIT_SKY, 0)
+    expect([sky.uDisc.value, sky.uStars.value]).toEqual([0, 0])
+  })
+})
+
 describe('duneSeed', () => {
   test('is a stable phase in [0, 10) from the sun x', () => {
     for (const x of [0, 0.13, 0.5, 0.999]) {

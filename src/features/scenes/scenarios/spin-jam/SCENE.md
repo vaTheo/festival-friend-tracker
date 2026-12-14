@@ -15,7 +15,7 @@ Automatique picks it third: "cirque", "jonglage", "flow", "acro" or "atelier" in
 
 Drawn once, never moves, the same whoever comes. From back to front:
 
-- **Sky (014):** a violet night with neon, its own sky token `SCENE_SKIES['spin-jam']`: ink-violet top `#1A0F3A`, violet `#4A2A86`, a pink glow `#C0559A` on the horizon, hills `#2E1A5A`, a plum ground `#6E3E70`. A pink crescent moon (`#FFB0DA`) and small stars on the left (x 0.2, lift 0.14, starting place; the moon and stars are drawn from 014 T2). The hill row keeps its own olive and rock tones.
+- **Sky (014):** a violet night with neon, its own sky token `SCENE_SKIES['spin-jam']`: ink-violet top `#1A0F3A`, violet `#4A2A86`, a pink glow `#C0559A` on the horizon, hills `#2E1A5A`, a plum ground `#6E3E70`. A pink crescent moon (`#FFB0DA`, bitten up right, half glow, no rays) and small still stars high in the sky (none near the moon), on the left (x 0.2, lift 0.14, starting place: the hill row's trees can hide it, to be placed against the decor in 014 T3). The hill row keeps its own olive and rock tones.
 - Low hills and a thick line of pines and round trees along the whole horizon.
 - At the back left, a cliff of dark rock blocks with grass on top. A small still pool sits at its foot, with a few rocks round it.
 - At the back right, a windmill: a tower with a red cap and a small door. Its sails are part of the picture and do not turn.
@@ -257,3 +257,4 @@ Items join the act too:
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).
 - 2026-12-12: outfit items (007 T149, FR-009 to FR-011, FR-020): the "Outfit items" section. Hands holding balls or clubs, structures, the hoop chain, laughing, the head rub, the fumble and the cartwheel set a hand item aside; the poi and hoop solos are solo moments; a poi wearer spins its own poi with the trails; the waist hoop hides the flamingo ring.
+- 2026-12-14: crescent moon and stars drawn by the sky shader (014 T2): `disc: 'moon'`, `stars: true`; still at `STILL_TIME`.
