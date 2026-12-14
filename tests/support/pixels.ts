@@ -39,6 +39,27 @@ export function changedPixels(page: Page, one: Png, other: Png, rows: number): P
   )
 }
 
+export interface Rgba {
+  width: number
+  height: number
+  /** RGBA bytes, row by row from the top. */
+  data: Uint8Array
+}
+
+/** Decodes a capture into RGBA bytes (in the page: Node has no PNG decoder here), for suites that read colours. */
+export async function rgba(page: Page, png: Png): Promise<Rgba> {
+  const { width, height, b64 } = await page.evaluate(async (b64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())
+    const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    const bytes = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data
+    let raw = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) raw += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    return { width: bitmap.width, height: bitmap.height, b64: btoa(raw) }
+  }, png.toString('base64'))
+  return { width, height, data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }
+}
+
 /** An inclusive RGB range, each channel 0..255. */
 export interface Tint {
   min: readonly [number, number, number]

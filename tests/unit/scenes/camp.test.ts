@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
@@ -47,7 +47,7 @@ interface Direct {
 }
 
 function boundsOf(size: StageSize): Bounds {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.camp)
   return makeBounds(background.camera, background.fit(size).near, size)
 }
 

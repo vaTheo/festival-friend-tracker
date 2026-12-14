@@ -28,8 +28,9 @@ interface Capture {
 
 /** Waits for the cast stage of the open page and captures it with the bars hidden (they would cover the band under test). */
 async function captureStage(page: Page): Promise<Capture> {
-  await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === FESTIVAL && s.cast).length).toBe(1)
+  // Ready first: under software GL the engine's first load can hold the page longer than a poll's budget.
   await scenesReady(page)
+  await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === FESTIVAL && s.cast).length).toBe(1)
   const stage = (await sceneStages(page)).find((s) => s.festivalId === FESTIVAL && s.cast)!
   const barsBottom = Math.max(...(await bars(page, FESTIVAL).evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().bottom))))
   await page.addStyleTag({ content: '[data-testid="festival-bar"] { visibility: hidden !important }' })

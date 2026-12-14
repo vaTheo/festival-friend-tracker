@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey, ResolvedOutfit } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -62,7 +62,7 @@ interface Direct {
 
 /** The scene as a living stage builds and poses it (no backdrop), each frame ending with the outfit pass. */
 function direct(n: number, size: StageSize, outfitOf: (personId: string) => ResolvedOutfit): Direct {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.camp)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const cast = castOf(n)
   const root = new THREE.Group()

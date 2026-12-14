@@ -4,6 +4,7 @@
 // whole). When the "Accessoire" row lands on an item worn on the back (fairy wings, unicorn backpack)
 // the character turns to show its back for 1.2 s, then comes back. Reduced motion draws the frozen
 // picture: it just stands in its three-quarter view.
+import { PORTRAIT_SKY } from '@/domain/golden-hour'
 import { ITEMS, outfitOfLook, type ItemKey } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { onStage, type Restyle, type Scenario, type ScenarioContext, type Stage } from './scenario'
@@ -66,7 +67,7 @@ export const portrait: Scenario = {
   key: 'portrait',
   zoom: PORTRAIT_ZOOM,
   zoomFor: (cast) => (cast.some((m) => itemOf(m) === 'star-beanie') ? STAR_ZOOM : PORTRAIT_ZOOM),
-  background: { kind: 'circus' },
+  background: { kind: 'circus', sky: PORTRAIT_SKY },
   build,
   ambianceSpots: (b) => onStage(b, { x0: -1, x1: 1, back: -0.6, front: 0.4 }, { x: 0, z: 0 }),
 }

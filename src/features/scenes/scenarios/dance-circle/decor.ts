@@ -4,7 +4,7 @@
 // bright flower patches; moving: slow light beams (one mesh), one waving flag, a dog nodding to the
 // beat. Nothing stands between the viewer and the dance area.
 import * as THREE from 'three'
-import { BERRY, BLUSH, DOG_CREAM, DUSK, FLOWER_COLOURS, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, STAGE_SKIES, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP } from '@/domain/golden-hour'
+import { BERRY, BLUSH, DOG_CREAM, DUSK, FLOWER_COLOURS, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP } from '@/domain/golden-hour'
 import { TAU } from '@/domain/motion'
 import { pick, range, type Rng } from '@/domain/seed'
 import { flag, animalAccent } from '@/features/scenes/engine/accents'
@@ -174,7 +174,7 @@ function hills(root: THREE.Object3D, rng: Rng, half: number) {
   for (let x = -half - 1; x < half + 1.5; x += range(rng, 1.7, 2.6)) {
     const w = range(rng, 2.4, 3.6)
     const h = range(rng, 0.5, 0.85)
-    root.add(place(hill(w, h, pick(rng, [STAGE_SKIES.dancefloor.hill, DUSK, MUTED_INK])), x, -2.45))
+    root.add(place(hill(w, h, pick(rng, [SCENE_SKIES['dance-circle'].hill, DUSK, MUTED_INK])), x, -2.45))
     const tents = rng() < 0.75 ? 1 + Math.floor(rng() * 2) : 0
     for (let k = 0; k < tents; k++) {
       const dx = range(rng, -0.35, 0.35) * w * 0.5

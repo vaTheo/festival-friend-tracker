@@ -1,7 +1,7 @@
 // Harness of the La parade unit test (parade.test.ts): the scenario built as a living stage would
 // build it, without the backdrop, plus the casts, changes and checks the test describes share.
 import * as THREE from 'three'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -49,7 +49,7 @@ export interface Direct {
  * sampling). With `item`, everyone (leavers too) wears it and each pose ends with the stage's `dress` pass.
  */
 export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = [], item: ItemKey | null = null): Direct {
-  const background = createBackground(new THREE.Group(), 'circus', STAGE_SKIES.circus, 0.5)
+  const background = createBackground(new THREE.Group(), 'circus', SCENE_SKIES.parade)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
   const made: Character[] = []
