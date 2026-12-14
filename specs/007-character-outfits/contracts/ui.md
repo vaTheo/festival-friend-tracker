@@ -136,7 +136,9 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
 
 - `<div data-testid="scene-stage">` and `<div data-testid="card-stage">` gain
   `data-outfits` = `<personId>=<look key>` for each drawn character, in cast order, joined by spaces
-  (look key: resolved shirt hex or `bare`, `|`, item key or `none`, e.g. `p1=bare|elf-hat`).
+  (look key: resolved shirt hex or `bare`, `|`, item key or `none`, e.g. `p1=bare|elf-hat`; feature 012 adds
+  a third segment `|<tone hex>` only when one of the 8 `SCENE_SKIN` tones is chosen, e.g.
+  `p1=bare|elf-hat|#3C251A`).
   It changes within one second of a save (FR-008).
 - Characters wear the resolved outfit in every scene, ambiance and stage size. A person without outfit
   shows `<hex>|none` and no item. Name bubbles keep the person's name and colour; attendance dots and

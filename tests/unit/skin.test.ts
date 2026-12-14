@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SCENE_SKIN, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
+import { contrast } from '@/domain/contrast'
+import { INK, SCENE_SKIN, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
 import { defaultSkin } from '@/domain/outfit'
 import { looksRng, pick } from '@/domain/seed'
 
@@ -76,5 +77,10 @@ describe('defaultSkin', () => {
   // Then no seeded skin is one of the new tones
   it('never seeds a new tone', () => {
     for (let i = 0; i < 300; i++) expect(SCENE_SKIN_DRAW).toContain(defaultSkin(`p${i}`))
+  })
+
+  // The owner-approved T4b retune keeps the dark smile visible; a darker deepest tone (#2E1C14, 1.07) loses it.
+  it('keeps the deepest skin readable under the ink face', () => {
+    expect(contrast(INK, SCENE_SKIN[7])).toBeGreaterThanOrEqual(1.2)
   })
 })

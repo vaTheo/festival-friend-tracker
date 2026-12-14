@@ -69,6 +69,6 @@ Sélecteur de tenue, nouvelle ligne « Peau » en premier, avant « Haut » et �
 
 ## Laissé au builder
 
-- Les 4 nouveaux codes hex exacts (olive, Monk 9, Monk 10 ; vérifiés dans les sept scènes de jour et de nuit, en 2x), montrés à la propriétaire en captures avant validation.
-- L'éclaircissement éventuel du trait du visage sur les peaux foncées.
+- Les 3 nouveaux codes hex exacts (olive, Monk 9, Monk 10 ; vérifiés dans les sept scènes de jour et de nuit, en 2x), montrés à la propriétaire en captures avant validation.
+- L'éclaircissement éventuel du trait du visage sur les peaux foncées : réglé par la décision « un seul visage » (T4b) : encre foncée et reflet blanc dans chaque œil pour toutes les peaux.
 - La forme exacte de la clé d'apparence et la mise à jour des contrats (`specs/007-character-outfits/contracts/`, `contracts/ui.md`), des `SCENE.md` touchés et du livre.

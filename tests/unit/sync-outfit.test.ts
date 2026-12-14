@@ -182,7 +182,8 @@ describe('two devices on one server', () => {
     expect(mergePulled(once, pulled, [])).toBe(once)
   })
 
-  // 012 T3 (Review Focus 2): an old device (no 012) keeps `skin` as an unknown outfit key.
+  // 012 T3 (Review Focus 2): B runs the current store; this pins that the outfit extra survives the wire
+  // schema and setOutfit's spread (what an old 007 picker also does, FR-015), not real old-device code.
   // Given A chooses a skin and syncs, B pulls it
   // When B saves its own item change through its picker (which spreads the stored outfit) and syncs
   // Then A pulls B's save back and still has the skin

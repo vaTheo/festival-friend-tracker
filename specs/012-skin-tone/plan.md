@@ -25,7 +25,7 @@
 1. A stored `skin` that is not one of the 8 (lowercase hex, removed tone, junk from a newer app): reads as the seeded tone, is kept as is on save, never crashes or blanks the head. Tests in T1 and T3.
 2. An old device (no 012) saves the person after a 012 device chose a skin: the skin survives the round trip. Test in T3 (sync).
 3. « Au hasard » after choosing a skin, and « Annuler » after choosing one: skin kept / dropped respectively. Tests in T3.
-4. Deep tones at night (`after` ambiance, toon dark band): eyes and smile stay readable, skin not grey. Test (contrast) in T2, eye check in T4.
+4. Deep tones at night (`after` ambiance, toon dark band): eyes and smile stay readable, skin not grey. Test (contrast) in T2 (replaced in T4b: one face for everyone; the deepest tone's ink contrast is guarded in `skin.test.ts`), eye check in T4.
 5. Phone 375×812: the extra « Peau » row must not push « Enregistrer » off screen or squash the preview below its 12 rem minimum. Check in T4 (e2e + screenshot).
 
 ---
@@ -74,9 +74,9 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
   - for 50 ids without a chosen skin, the head colour equals `defaultSkin(id)`.
   - face ink: `faceInkOf(skin: string): string` exported from `characters.ts` returns `INK`, or `SAND` when `contrast(INK, skin) < 2`. Tests: `faceInkOf(t) === INK` for every tone of `SCENE_SKIN_DRAW` (today's faces unchanged; `#7A4A2E` is 2.35 with INK); `contrast(faceInkOf(t), t) >= 2.3` for every tone of `SCENE_SKIN` (starting hex: DEEP 11.1, DEEPEST 14.6 with SAND). Replaced in T4b (owner, 2026-12-14): one face for everyone, `INK` plus a white catchlight per eye; `faceInkOf` and the SAND material are gone.
 - [x] **Step 2: Run** `npx vitest run tests/unit/scene-characters.test.ts tests/unit/scenes/outfits.test.ts` — expected FAIL.
-- [x] **Step 3: Implement.** Two shared ink materials (`INK`, `SAND`) picked per character by `faceInkOf`; check that `batching.ts` still merges the face (ink kind keys on the material colour per instance) — `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
+- [x] **Step 3: Implement** (replaced in T4b: one face for everyone). Two shared ink materials (`INK`, `SAND`) picked per character by `faceInkOf`; check that `batching.ts` still merges the face (ink kind keys on the material colour per instance) — `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
 - [x] **Step 4: Run** the tests, `npm run typecheck`, `npm run test` — expected PASS.
-- [x] **Step 5: Update the book and 007 note** (skin = chosen tone, else seeded `person:<id>:looks`; face ink lightens on deep skin). **Commit** `012 T2: characters wear the chosen skin`.
+- [x] **Step 5: Update the book and 007 note** (replaced in T4b: one face for everyone, no lightening) (skin = chosen tone, else seeded `person:<id>:looks`; face ink lightens on deep skin). **Commit** `012 T2: characters wear the chosen skin`.
 
 ### Task 3: « Peau » row in the picker, save and sync
 
@@ -109,7 +109,7 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
 - [x] **Step 1: Write the failing e2e** (desktop and phone projects): open « Mon personnage », pick `Teinte 7 sur 8`, save; the calendar stage's `data-outfits` contains `|<SCENE_SKIN[6]>`; reload keeps it; on phone 375×812 « Enregistrer » is in the viewport without scrolling and the preview box is at least 192 px high.
 - [x] **Step 2: Run** `FFT_DEV_PORT=5361 FFT_PREVIEW_PORT=6361 npx playwright test tests/e2e/f12-skin.spec.ts` — expected FAIL before T3 is merged in the branch, PASS after; confirm PASS.
 - [x] **Step 3: Add screenshot states:** the picker with the « Peau » row (desktop 1280×800, phone 375×812); one scene with 8 people, one per tone, in the `during` and the `after` ambiances. Run `npm run screenshots`, open every capture at 2x: deep tones warm (not grey), faces readable, olive distinct from its neighbours. Tune the 3 new hex if needed (T1 tests must stay green).
-- [ ] **Step 4: Owner checkpoint:** send the 8-tone captures (day and night) to the owner and wait for their OK on the tones before going on.
+- [x] **Step 4: Owner checkpoint:** send the 8-tone captures (day and night) to the owner and wait for their OK on the tones before going on. (Owner OK on the tones and on the one-face change, 2026-12-14: « c'est chouette comme ça ».)
 - [x] **Step 5: Commit** `012 T4: skin e2e and screenshots`.
 
 ### Task 5: Gates, docs and delivery
