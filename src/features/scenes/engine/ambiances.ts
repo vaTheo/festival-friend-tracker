@@ -68,6 +68,8 @@ const SIT_TOP = 0.9
 const SIT_GAP = 0.05
 /** A sitter turns this far towards the pile it leans on (radians). */
 const SIT_TURN = 0.8
+/** A sitter on top sits on the bodies of the top layer, thinner than a whole layer lift. */
+const SEAT_ON_BODY = 0.26
 /** Headroom kept for the tallest worn items (007) by a sleeper sitting up in a yawn. */
 const ITEM_ROOM = 0.25
 /** An end sitter's middle from the outer pair's middle: past that pair's head (radius 0.22 bodies). */
@@ -129,7 +131,7 @@ export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, roo
         const shape = pileShape(n, lying, pairs, ends, layers, body, front, dz)
         const span = feasible(shape, ground, half, body)
         const onTop = sitters - ends
-        const topRoom = onTop === 0 || (onTop <= topPairs(lying, pairs, layers) && layers * lift + SIT_TOP * body <= room)
+        const topRoom = onTop === 0 || (onTop <= topPairs(lying, pairs, layers) && (Math.max(0, layers - 1) * LAYER_LIFT + SEAT_ON_BODY + SIT_TOP) * body <= room)
         if (topRoom && span.lo <= span.hi) return placed(shape, clamp(pile.x, span.lo, span.hi))
       }
     }
@@ -185,7 +187,7 @@ function pileShape(n: number, lying: number, pairs: number, ends: number, layers
       // On the crossed legs in the middle of a pair that has someone in the top layer.
       const j = k - ends + topFrom + Math.floor((filled - onTop) / 2)
       const x = (j - (pairs - 1) / 2) * pitch + ((layers - 1) % 2 === 1 ? LAYER_STAGGER * body : 0)
-      slots.push({ x, z: front - dz / 2, lift: layers * LAYER_LIFT * body, dir: x > 0 ? -1 : 1, sit: true })
+      slots.push({ x, z: front - dz / 2, lift: (Math.max(0, layers - 1) * LAYER_LIFT + (layers > 0 ? SEAT_ON_BODY : 0)) * body, dir: x > 0 ? -1 : 1, sit: true })
     }
   }
   return slots

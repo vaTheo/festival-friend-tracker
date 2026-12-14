@@ -470,7 +470,7 @@ describe('after: the sleep pile', () => {
   // Regression (013 review C1): on the real stages a sitter on top of the pile sat over pairs whose top
   // layer was empty, floating half a character in the air
   // When 3 to 12 friends sleep in every scene at every size
-  // Then under each sitter on top lies a sleeper exactly one layer lower, within 0.6 body sideways
+  // Then under each sitter on top lies a sleeper of the top layer (seat on its body), within 0.6 body sideways
   test.each(KEYS)('%s: a sitter on top always sits on a sleeper', (key) => {
     const found: string[] = []
     for (const [name, size] of Object.entries(SIZES)) {
@@ -486,7 +486,7 @@ describe('after: the sleep pile', () => {
           if (Math.abs(c.root.rotation.x) > 0.05) continue
           const lift = c.root.position.y + 0.15 * S
           if (lift < 0.1) continue
-          const under = lying.filter((l) => lift - l.lift > 0.4 && lift - l.lift < 0.7 && Math.abs(l.mid - c.root.position.x) < 0.6 * body)
+          const under = lying.filter((l) => lift - l.lift > 0.2 && lift - l.lift < 0.45 && Math.abs(l.mid - c.root.position.x) < 0.6 * body)
           if (under.length === 0) found.push(`${name} n=${n} ${c.id} sits at lift ${lift.toFixed(2)} x ${c.root.position.x.toFixed(2)} on nobody`)
         }
       }
