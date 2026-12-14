@@ -1,7 +1,7 @@
 // Harness of the La récré unit tests (games.test.ts, games-outfits.test.ts): the scenario built as a
 // living stage would build it, without the backdrop, plus the casts and changes both files share.
 import * as THREE from 'three'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -49,7 +49,7 @@ export type Wearing = (index: number) => ItemKey | null
  * sampling). With `wearing`, each pose ends with the stage's `dress` pass (007 R9).
  */
 export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = [], wearing: Wearing | null = null): Direct {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.games)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const root = new THREE.Group()
   const made: Character[] = []
@@ -76,7 +76,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
       const item = wearing?.(Math.max(0, index))
-      const c = createCharacter(person, index, item ? { ...options, outfit: { shirt: person.colour, item } } : options)
+      const c = createCharacter(person, index, item ? { ...options, outfit: { shirt: person.colour, item, skin: null } } : options)
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)

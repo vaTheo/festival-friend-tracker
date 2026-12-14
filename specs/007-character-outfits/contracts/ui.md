@@ -52,6 +52,26 @@ right); full screen below 640 px (preview at the top, rows, footer pinned).
   an item one short plain description (e.g. "Bonnet de lutin : un bonnet pointu multicolore avec un
   grelot.").
 
+### Peau (added by 012)
+
+Added by feature 012 (`specs/012-skin-tone/design.md`). The first row of the picker, above "Haut":
+
+- A wrapper `<div data-testid="skin-row">` with the visible label "Peau" (same small uppercase style as
+  the other row labels) and, under it, 8 swatches: `<div role="radiogroup" data-testid="skin-swatches">`
+  named by that label, radios `data-testid="skin-swatch"`, `data-value="<hex>"` (the tones of
+  `SCENE_SKIN`, lightest first), `aria-label="Teinte N sur 8"` (N from 1), each a `PersonDot` in the tone.
+- No arrows, no visible text besides "Peau", no tone name anywhere (not even hidden), no announcement
+  (the radio says its own name and state). Keyboard as the "Haut" swatches: one tab stop (the checked
+  radio), arrows move and select with wrap-around, Home and End.
+- Checked: the chosen tone (`outfit.skin` read case-insensitively), else the person's seeded tone
+  (`defaultSkin`); a stored value outside the 8 checks the seeded tone.
+- Draft: an untouched row writes nothing (a stored `skin`, even one outside the 8, is saved back as is);
+  a picked swatch saves `outfit.skin = <hex>`. "Au hasard" never changes the skin; "Annuler" drops it.
+- The preview wears the shown tone; `data-outfit` is unchanged (`shirt|item`).
+- One line of 8 × 44 px: the row borrows 12 px of the padding on each side so it fits the desktop column
+  and a 375 px phone. Where the dialog column is narrower (viewports of about 640 to 720 px wide), the
+  8 swatches wrap onto two lines; nothing scrolls sideways.
+
 ### Rows
 
 Two rows in this order, each `<div role="group" data-testid="outfit-row" data-place="…" data-value="…">`
@@ -94,9 +114,18 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
 
 ### Keyboard and touch
 
-- Focus on open: "Haut : précédent". Tab order: "Haut : précédent", "Haut : suivant",
-  "Accessoire : précédent", "Accessoire : suivant", "Au hasard", "Annuler", "Enregistrer", "Fermer"
-  (trapped inside the dialog). Enter and Space press the focused button. Escape cancels.
+- Focus on open: "Haut : précédent". Tab order, trapped inside the dialog (after the last, back to the first):
+  1. "Haut : précédent"
+  2. "Haut : suivant"
+  3. (009) the checked "Haut" swatch
+  4. "Accessoire : précédent"
+  5. "Accessoire : suivant"
+  6. "Au hasard"
+  7. "Annuler"
+  8. "Enregistrer"
+  9. "Fermer"
+  10. (012) the checked "Peau" swatch (first in the DOM, but focus opens on "Haut : précédent")
+- Enter and Space press the focused button. Escape cancels.
 - Focus on close: back to the control that opened it ("Personnage", "Habille ton personnage"), or to
   the identity button when opened from "Mon personnage" or when the opener is gone.
 - Every picker control (arrows, footer buttons, "Fermer") is at least 44 × 44 px. No horizontal scroll at
@@ -107,7 +136,9 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
 
 - `<div data-testid="scene-stage">` and `<div data-testid="card-stage">` gain
   `data-outfits` = `<personId>=<look key>` for each drawn character, in cast order, joined by spaces
-  (look key: resolved shirt hex or `bare`, `|`, item key or `none`, e.g. `p1=bare|elf-hat`).
+  (look key: resolved shirt hex or `bare`, `|`, item key or `none`, e.g. `p1=bare|elf-hat`; feature 012 adds
+  a third segment `|<tone hex>` only when one of the 8 `SCENE_SKIN` tones is chosen, e.g.
+  `p1=bare|elf-hat|#3C251A`).
   It changes within one second of a save (FR-008).
 - Characters wear the resolved outfit in every scene, ambiance and stage size. A person without outfit
   shows `<hex>|none` and no item. Name bubbles keep the person's name and colour; attendance dots and

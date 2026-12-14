@@ -18,12 +18,12 @@ import {
   stepChoice,
   stepShirt,
 } from '@/domain/outfit'
-import { BARE_DOT } from '@/domain/golden-hour'
+import { BARE_DOT, SCENE_SKIN } from '@/domain/golden-hour'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import { personSchema } from '@/domain/schema'
 import type { Outfit } from '@/domain/types'
 
-const person = (outfit?: { shirt: string; item: string }) => ({ color: '#16A34A', outfit })
+const person = (outfit?: { shirt: string; item: string; skin?: string }) => ({ color: '#16A34A', outfit })
 
 describe('item catalogue', () => {
   it('lists the 17 items in the FR-003 order with unique keys', () => {
@@ -136,20 +136,20 @@ describe('choice rows', () => {
 describe('resolveOutfit and lookKey', () => {
   it('no outfit = plain character in the person colour', () => {
     expect(NO_OUTFIT).toEqual({ shirt: 'own', item: 'none' })
-    expect(resolveOutfit(person())).toEqual({ shirt: '#16A34A', item: 'none' })
+    expect(resolveOutfit(person())).toEqual({ shirt: '#16A34A', item: 'none', skin: null })
   })
 
   // A raw, unread shape: a 007 hex shirt still resolves to that hex (resolveOutfit is unchanged, 009 R5).
   it('resolves own, palette hex, bare, unknown', () => {
-    expect(resolveOutfit(person({ shirt: 'own', item: 'totem' }))).toEqual({ shirt: '#16A34A', item: 'totem' })
+    expect(resolveOutfit(person({ shirt: 'own', item: 'totem' }))).toEqual({ shirt: '#16A34A', item: 'totem', skin: null })
     expect(resolveOutfit(person({ shirt: '#DC2626', item: 'none' })).shirt).toBe('#DC2626')
     expect(resolveOutfit(person({ shirt: '#dc2626', item: 'none' })).shirt).toBe('#DC2626')
     expect(resolveOutfit(person({ shirt: 'bare', item: 'none' })).shirt).toBeNull()
-    expect(resolveOutfit(person({ shirt: '#123456', item: 'future' }))).toEqual({ shirt: '#16A34A', item: 'none' })
+    expect(resolveOutfit(person({ shirt: '#123456', item: 'future' }))).toEqual({ shirt: '#16A34A', item: 'none', skin: null })
   })
 
   it('look key joins shirt (hex or bare) and item', () => {
-    expect(lookKey({ shirt: '#16A34A', item: 'elf-hat' })).toBe('#16A34A|elf-hat')
+    expect(lookKey({ shirt: '#16A34A', item: 'elf-hat', skin: null })).toBe('#16A34A|elf-hat')
     expect(lookKey(resolveOutfit(person({ shirt: 'bare', item: 'none' })))).toBe('bare|none')
   })
 
@@ -162,10 +162,11 @@ describe('resolveOutfit and lookKey', () => {
   // T145: the cast carries the look key only; the engine reads the outfit back from it.
   it('a look key reads back as the resolved outfit; anything else as the plain character', () => {
     for (const shirt of [...PERSON_COLORS, null]) {
-      for (const item of [...ITEM_KEYS, 'none' as const]) expect(outfitOfLook(lookKey({ shirt, item }), '#16A34A')).toEqual({ shirt, item })
+      for (const item of [...ITEM_KEYS, 'none' as const]) expect(outfitOfLook(lookKey({ shirt, item, skin: null }), '#16A34A')).toEqual({ shirt, item, skin: null })
     }
-    expect(outfitOfLook('#123456|future', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none' })
-    expect(outfitOfLook('', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none' })
+    for (const skin of SCENE_SKIN) expect(outfitOfLook(lookKey({ shirt: '#16A34A', item: 'elf-hat', skin }), '#16A34A')).toEqual({ shirt: '#16A34A', item: 'elf-hat', skin })
+    expect(outfitOfLook('#123456|future', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none', skin: null })
+    expect(outfitOfLook('', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'none', skin: null })
   })
 })
 
@@ -259,5 +260,35 @@ describe('shirt = dot for every stored shape as read', () => {
         expect(resolveOutfit(read).shirt ?? BARE_DOT, `${color} ${JSON.stringify(outfit)}`).toBe(dotColour(read))
       }
     }
+  })
+})
+
+describe('chosen skin (012)', () => {
+  // Given a stored skin
+  // When the outfit is resolved
+  // Then a tone of the eight reads in canonical case, anything else reads as seeded (null)
+  it('resolves a stored skin to its tone, anything else to null', () => {
+    expect(resolveOutfit(person({ shirt: 'own', item: 'none' })).skin).toBeNull()
+    expect(resolveOutfit(person({ shirt: 'own', item: 'none', skin: '#7a4a2e' })).skin).toBe('#7A4A2E')
+    for (const junk of ['#F2C7A5', 'pink', '', '#7A4A2E ']) {
+      expect(resolveOutfit(person({ shirt: 'own', item: 'none', skin: junk })).skin).toBeNull()
+    }
+  })
+
+  // Given a skin is chosen
+  // When the look key is built
+  // Then it gains a third segment, and stays byte-identical without a skin
+  it('adds a third look-key segment only when a skin is chosen', () => {
+    expect(lookKey({ shirt: '#16A34A', item: 'elf-hat', skin: null })).toBe('#16A34A|elf-hat')
+    expect(lookKey({ shirt: null, item: 'none', skin: null })).toBe('bare|none')
+    const deepest = SCENE_SKIN[SCENE_SKIN.length - 1]
+    expect(lookKey({ shirt: '#16A34A', item: 'elf-hat', skin: deepest })).toBe(`#16A34A|elf-hat|${deepest}`)
+  })
+
+  // Given a look key written by a newer app
+  // When it is read back
+  // Then an unknown third segment reads as no skin
+  it('reads an unknown third look-key segment as no skin', () => {
+    expect(outfitOfLook('#16A34A|elf-hat|#123456', '#16A34A')).toEqual({ shirt: '#16A34A', item: 'elf-hat', skin: null })
   })
 })

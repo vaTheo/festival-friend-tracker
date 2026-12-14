@@ -51,6 +51,10 @@ together. The scenes are also too small and cost too much power.
 - On a phone, a tap is the click.
 
 **Decor**
+- Each scene owns its sky (feature 014): sky gradient, hills, ground and the place of its sun or
+  moon are a token of that scene (`SCENE_SKIES`, `golden-hour.ts`), declared in its scenario next to
+  its framing, and described in its `SCENE.md`. Ground and hills stay at least 40 RGB from every
+  person colour. The background kind only frames the camera.
 - The background is a dense still picture, drawn once: many simple objects, at the back
   and at the edges. The middle stays clear so the characters are easy to see.
 - Simple means: each object is a few plain shapes in flat colours, each act is one idea.

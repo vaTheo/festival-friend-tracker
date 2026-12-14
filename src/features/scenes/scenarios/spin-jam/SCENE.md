@@ -15,6 +15,7 @@ Automatique picks it third: "cirque", "jonglage", "flow", "acro" or "atelier" in
 
 Drawn once, never moves, the same whoever comes. From back to front:
 
+- **Sky (014):** a violet night with neon, its own sky token `SCENE_SKIES['spin-jam']`: ink-violet top `#1A0F3A`, violet `#4A2A86`, a pink glow `#C0559A` on the horizon, hills `#2E1A5A`, a plum ground `#6E3E70`. A pink crescent moon (`#FFB0DA`, bitten up right, half glow, no rays) and small still stars high in the sky (none near the moon), in the middle, between the canopy and the slackline, above the jugglers (x 0.5, lift 0.155 (014 T3, approved by the owner 2026-12-14)). The back row's trees and, on wide stages, the extra caravans and canopies keep out of it (`sunGap`); the bunting crosses it. The hill row keeps its own olive and rock tones.
 - Low hills and a thick line of pines and round trees along the whole horizon.
 - At the back left, a cliff of dark rock blocks with grass on top. A small still pool sits at its foot, with a few rocks round it.
 - At the back right, a windmill: a tower with a red cap and a small door. Its sails are part of the picture and do not turn.
@@ -28,7 +29,7 @@ Drawn once, never moves, the same whoever comes. From back to front:
 - More crates with balls or hoops on them, three lantern posts and a short fence at the back.
 - Bushes and pines at both sides, rocks and tufts of grass at the front corners, and a row of grass tufts along the back of the stage.
 - A pale sawdust stage in the middle, so the shirts stand out.
-- Flowers, bright on purpose, in pink, blue, violet, white and a little yellow (no orange: it would vanish on the orange ground). Drawn half again as big as usual, so each head is a clear dot of colour at real size:
+- Flowers, bright on purpose, in pink, blue, violet, white and a little yellow (no orange: it would vanish on the plum ground (#6E3E70 token)). Drawn half again as big as usual, so each head is a clear dot of colour at real size:
   - a deep bed up each side of the stage, and a second bed in front of it;
   - low beds along the front edge, at the corners and across the front, with the middle left open. They are kept low so they never hide feet;
   - beds at the foot of the caravan, the canopy, both slackline posts, the pool and a lantern post;
@@ -244,6 +245,7 @@ Items join the act too:
     glide, their height does not).
   - A second click on the same friend restarts its reaction from where its act has it, which can jump.
 - **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
+- **Sun clearing (014 T3):** `decor.ts` scatters the back row's trees and the wide stage's extra camp into a group and keeps only those outside `sunGap(L.b, SCENE_SKIES['spin-jam'])` (`addOutside`). The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.
 
 ## Change log
 
@@ -256,6 +258,10 @@ Items join the act too:
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).
 - 2026-12-12: outfit items (007 T149, FR-009 to FR-011, FR-020): the "Outfit items" section. Hands holding balls or clubs, structures, the hoop chain, laughing, the head rub, the fumble and the cartwheel set a hand item aside; the poi and hoop solos are solo moments; a poi wearer spins its own poi with the trails; the waist hoop hides the flamingo ring.
+- 2026-12-14: crescent moon and stars drawn by the sky shader (014 T2): `disc: 'moon'`, `stars: true`; still at `STILL_TIME`.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
+- 2026-12-14: sun or moon place approved by the owner (014 T3), as proposed above.
+- 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.

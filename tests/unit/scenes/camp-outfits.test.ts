@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey, ResolvedOutfit } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -44,8 +44,8 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
 /** Longest act loop (s). */
 const LOOP = 24
 
-const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item })
-const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length] })
+const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item, skin: null })
+const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length], skin: null })
 
 function castOf(n: number): CastMember[] {
   return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
@@ -62,7 +62,7 @@ interface Direct {
 
 /** The scene as a living stage builds and poses it (no backdrop), each frame ending with the outfit pass. */
 function direct(n: number, size: StageSize, outfitOf: (personId: string) => ResolvedOutfit): Direct {
-  const background = createBackground(new THREE.Group(), 'river', STAGE_SKIES.river, 0.5)
+  const background = createBackground(new THREE.Group(), 'river', SCENE_SKIES.camp)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   const cast = castOf(n)
   const root = new THREE.Group()
@@ -331,7 +331,7 @@ describe('item moments', () => {
     const fire = direct(4, SIZES.medium, wearing('chai'))
     fire.pose(17.8)
     for (const c of fire.characters) expect(c.dressing.moment, c.id).toBe('quiet')
-    const plain = direct(8, SIZES.medium, () => ({ shirt: SHIRT, item: 'none' }))
+    const plain = direct(8, SIZES.medium, () => ({ shirt: SHIRT, item: 'none', skin: null }))
     plain.pose(0.5)
     for (const c of plain.characters) expect(c.dressing.moment).toBeNull()
   })

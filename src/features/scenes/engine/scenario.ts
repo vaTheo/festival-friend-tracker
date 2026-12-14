@@ -5,6 +5,7 @@
 // farewell of the last leaver and clicks kept across cast changes are the stage's own behaviour.
 import type * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
+import type { SceneSky } from '@/domain/golden-hour'
 import type { ResolvedOutfit } from '@/domain/outfit'
 import { clamp, type Spot, type TimedClick } from '@/domain/motion'
 import type { CastMember, PeopleChange } from '@/domain/scene-people'
@@ -262,8 +263,8 @@ export interface Scenario {
   key: StageScene
   /** The world drawn this many times larger around a standing character's middle (default 1). */
   zoom?: number
-  /** Engine background frozen in the still picture (camera framing per kind); `water` adds the lagoon. */
-  background: { kind: BackgroundKind; water?: boolean }
+  /** Engine background frozen in the still picture: `kind` frames the camera, `sky` is the scene's own (014); `water` adds the lagoon. */
+  background: { kind: BackgroundKind; water?: boolean; sky: SceneSky }
   /** The scene's own still background, painted once with depth; may return a cleanup. */
   backdrop?(ctx: BackdropContext): void | (() => void)
   /** At most MAX_ACCENTS moving accents, built for every cast size, 0 included. */

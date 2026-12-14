@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import { createLivingStage } from '@/features/scenes/engine/living-stage'
 import { G } from '@/features/scenes/engine/characters'
 import { swim } from '@/features/scenes/scenarios/swim'
@@ -154,7 +155,7 @@ describe('determinism', () => {
   })
 
   test('the lake background with water', () => {
-    expect(swim.background).toEqual({ kind: 'river', water: true })
+    expect(swim.background).toEqual({ kind: 'river', water: true, sky: SCENE_SKIES.swim })
   })
 })
 

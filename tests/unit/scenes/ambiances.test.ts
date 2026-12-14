@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import type { Ambiance } from '@/domain/ambiance'
-import { STAGE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, FAREWELL_S, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
@@ -61,8 +60,7 @@ interface Direct {
 /** The ambiance act of `key` built as a living stage builds it (no backdrop: fast enough for 60 Hz sampling). */
 function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = [], seed = 'fest-1'): Direct {
   const scenario = SCENES[key]
-  const kind = scenario.background.kind
-  const background = createBackground(new THREE.Group(), kind, STAGE_SKIES[kind], 0.5)
+  const background = createBackground(new THREE.Group(), scenario.background.kind, scenario.background.sky)
   const bounds = makeBounds(background.camera, background.fit(size).near, size)
   background.camera.updateMatrixWorld()
   const root = new THREE.Group()

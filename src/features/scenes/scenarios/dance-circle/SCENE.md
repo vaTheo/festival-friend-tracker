@@ -15,6 +15,7 @@ Automatique picks it sixth: a psytrance, trance, techno or electro style, and it
 
 Drawn once, never moves, the same whoever comes. From the back to the front:
 
+- **Sky (014):** today's magenta sunset, unchanged pixel for pixel (`SCENE_SKIES['dance-circle']`, 003's dancefloor colours): retro sun in the middle (x 0.5, lift 0.08), no stars.
 - Far hills in dusk colours, with small tents on their slopes.
 - A stretch-tent canopy along the back: pointed cloth peaks on wooden poles, in ink, berry and dark terracotta.
 - A string of round lanterns under the canopy, across the whole width.
@@ -203,6 +204,7 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (007, T148). The acts that use the hands say so (circle, arm wave, conga, claps, high five, hand over the brow), so a hand item moves to the free hand or is set aside; solos play the poi or swing the totem, the conga leader raises the totem. On the smallest phone stage the back-to-back bump leans less at the stage edge, so the bumped one's head and hat stay on the stage. Checked by the scene's unit test: the tallest items worn in turn, each hand item worn by everyone, the acts' hands, the two lists above.
 - 2026-12-12: final review (007 T167): a held totem that leans under the bars at the left end of the one-day photo rows now leans inwards (or goes on the back) instead of leaving the stage at the drop jump; the engine does it (`engine/dress.ts`), the scene's known-failure test is a plain test.
+- 2026-12-14: sky unchanged, now declared as the scene's own sky token (014).
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.

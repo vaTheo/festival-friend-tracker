@@ -396,7 +396,7 @@ describe('outfit items cost no draw per wearer', () => {
     const characters: Character[] = []
     for (let i = 0; i < n; i++) {
       const colour = PERSON_COLORS[i % PERSON_COLORS.length]
-      const outfit = { shirt: colour, item: item ?? 'none' } as const
+      const outfit = { shirt: colour, item: item ?? 'none', skin: null } as const
       const c = createCharacter({ personId: `p-${i}`, colour, name: `P${i}`, look: `${colour}|${item ?? 'none'}` }, i, { outfit }, glow)
       c.place(i * 0.5 - n * 0.25, -0.05 * i)
       root.add(c.root)
@@ -467,7 +467,8 @@ describe('outfit items cost no draw per wearer', () => {
     const { root } = wearing(3, 'wings')
     const drawer = createCharacterInstances(root)
     drawer.sync()
-    const items = instancedIn(drawer.group).filter((m) => m.geometry.getAttribute('color'))
+    // Lit pieces only: the unlit vertex-coloured face (012 T4b) is checked in scene-instancing.
+    const items = instancedIn(drawer.group).filter((m) => m.geometry.getAttribute('color') && m.material instanceof THREE.MeshToonMaterial)
     expect(items.length).toBeGreaterThan(0)
     for (const mesh of items) {
       const material = mesh.material as THREE.MeshToonMaterial

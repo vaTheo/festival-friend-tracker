@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { STAGE_SKIES } from '@/domain/golden-hour'
+import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey, ResolvedOutfit } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -47,8 +47,8 @@ const SEED = 'fest-1'
 
 const rngOf = (label: string) => mulberry32(fnv1a(`living-festival:${SEED}:${label}`))
 const castOf = (n: number): CastMember[] => Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
-const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item })
-const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length] })
+const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item, skin: null })
+const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length], skin: null })
 
 interface Direct {
   bounds: Bounds
@@ -59,7 +59,7 @@ interface Direct {
 }
 
 function boundsOf(size: StageSize): Bounds {
-  const background = createBackground(new THREE.Group(), 'dancefloor', STAGE_SKIES.dancefloor, 0.5)
+  const background = createBackground(new THREE.Group(), 'dancefloor', SCENE_SKIES['living-festival'])
   return makeBounds(background.camera, background.fit(size).near, size)
 }
 

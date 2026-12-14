@@ -3,7 +3,7 @@
 // a chai stall, a campfire with stones and a log, two totems, flowers at the edges and along the
 // front; moving: the waterfall on the cliff, the fire smoke and a trotting dog. The middle stays clear.
 import * as THREE from 'three'
-import { WATER_A, WATER_B } from '@/domain/golden-hour'
+import { SCENE_SKIES, WATER_A, WATER_B } from '@/domain/golden-hour'
 import { lerp, TAU } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import { animalAccent, smoke, waterfall } from '@/features/scenes/engine/accents'
@@ -32,6 +32,7 @@ import {
   speakerStack,
   stall,
   stillPiece,
+  sunGap,
   tree,
   treeline,
 } from '@/features/scenes/engine/scenery'
@@ -192,7 +193,7 @@ export function backdrop(ctx: BackdropContext) {
   const L = landmarks(ctx.bounds)
   const rng = ctx.rng('backdrop')
   // Back: hills and a dense treeline over the whole width.
-  treeline(ctx.root, rng, -L.half + 0.1, L.half - 0.1, -1.85, -2.3, 0.45)
+  treeline(ctx.root, rng, -L.half + 0.1, L.half - 0.1, -1.85, -2.3, 0.45, SCENE_SKIES['living-festival'].hills, sunGap(ctx.bounds, SCENE_SKIES['living-festival']))
   cliffAndTents(ctx, rng, L)
   village(ctx, rng, L)
   edgesAndFlowers(ctx, rng, L)

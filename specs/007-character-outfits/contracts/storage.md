@@ -21,6 +21,11 @@ Only the differences are listed.
 
   - `shirt`: `"own"` | `"bare"` | a palette hex (legacy: 009 reads it as `Person.color` and never writes it).
   - `item`: an item key of `data-model.md` or `"none"`. One item per person (D81).
+  - `skin` (added by 012, optional): the hex of one of the 8 tones of `SCENE_SKIN`, written only when
+    the person picks a "Peau" swatch. It is an extra key, so `keepOutfitExtras` keeps it: no new
+    document version, no migration, and a device without 012 carries it through its own saves. An
+    absent value, or one outside the 8 (read case-insensitively), shows the seeded tone (`defaultSkin`)
+    and is saved back unchanged while the row is untouched.
   - Writers MUST write both known keys when they write an outfit, MUST carry unknown extra keys read
     from the stored outfit through unchanged, and MUST omit `outfit` when the person has none (no
     `null`, no explicit `undefined`).

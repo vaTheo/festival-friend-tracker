@@ -85,7 +85,7 @@ function layoutOf(root: THREE.Object3D): string {
 function backdrop(seed: number): THREE.Group {
   const rng = mulberry32(seed)
   const root = new THREE.Group()
-  treeline(root, rng, -4, 4)
+  treeline(root, rng, -4, 4, undefined, undefined, undefined, goldenHour.SCENE_SKIES['dance-circle'].hills)
   flowerBorder(root, rng, -3, 3, 0.7)
   root.add(
     place(domeTent(rng), -2, -1),

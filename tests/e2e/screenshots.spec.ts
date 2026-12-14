@@ -7,6 +7,7 @@ import { FakeSupabase } from '../support/fake-supabase'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
 import { ITEM_KEYS } from '../../src/domain/outfit'
 import { PERSON_COLORS } from '../../src/domain/palette'
+import { SCENE_SKIN } from '../../src/domain/golden-hour'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
@@ -595,6 +596,22 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '53c-picker-no-webgl')
   })
 
+  // 012 T4: the picker with its « Peau » row on top, a deep tone picked (the preview wears it); then the
+  // dialog column at 680 px wide, where the 8 swatches wrap onto two lines.
+  test('61 skin row in the picker', async ({ page }) => {
+    await openApp(page)
+    await page.getByRole('banner').getByRole('button', { name: /Je suis : Théo/ }).click()
+    await page.getByRole('button', { name: 'Mon personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    await picker.getByRole('radio', { name: 'Teinte 7 sur 8', exact: true }).click()
+    await expect(picker.getByRole('radio', { name: 'Teinte 7 sur 8', exact: true })).toHaveAttribute('aria-checked', 'true')
+    await shoot(page, '61-picker-skin')
+    if (test.info().project.name !== 'desktop') return
+    await page.setViewportSize({ width: 680, height: 800 })
+    await shoot(page, '61b-picker-skin-680')
+  })
+
   // 007 T158 (FR-021): the invitation in the header beside the identity button, and on "me"'s People line.
   test('54 outfit invitation', async ({ page }) => {
     await openApp(page, { webgl: false })
@@ -902,6 +919,41 @@ test.describe('screenshots @screenshots', () => {
             await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
           }
           const name = `52-outfit-${ambiance}`
+          await shootDriven(page, name, ready, { large: false })
+          await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
+        })
+      }
+    })
+
+    // 012 T4: eight friends, one per skin tone (lightest first), on the card stage at twice the pixels,
+    // by day and at night: deep tones warm, faces readable, olive apart from its neighbours.
+    test.describe('skin tones', () => {
+      test.use({ deviceScaleFactor: 2 })
+
+      for (const [button, ambiance] of AMBIANCE_RADIOS.filter(([, a]) => a !== 'before')) {
+        test(`62 skin tones ${ambiance}`, async ({ page }) => {
+          const people = SCENE_SKIN.map((skin, i) => ({
+            id: `p-s${i}`,
+            name: NAMES[i],
+            color: PALETTE[i],
+            updatedAt: stamp,
+            outfit: { shirt: 'own', item: 'none', skin },
+          }))
+          await seed(page, { webgl: true, clock: 'install', data: castData('dance-circle', people), me: people[0].id, now: UNDER_WAY })
+          await page.goto('/')
+          const id = castFestival('dance-circle').id
+          await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
+          await bars(page, id).first().click()
+          await expect(dialog(page)).toBeVisible()
+          const stage = dialog(page).getByTestId('card-stage')
+          await dialog(page).getByRole('radio', { name: button }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+          await expect(stage).toHaveAttribute('data-outfits', new RegExp(`p-s7=[^ ]+\\|${SCENE_SKIN[7]}`))
+          const ready = async () => {
+            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+            await page.clock.runFor(600)
+          }
+          const name = `62-skin-tones-${ambiance}`
           await shootDriven(page, name, ready, { large: false })
           await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
         })

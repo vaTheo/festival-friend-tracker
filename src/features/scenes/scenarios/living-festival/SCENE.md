@@ -18,6 +18,7 @@ Drawn once, never moves, the same whoever comes. The village stays compact in th
 seven-day festival. A one-day festival squeezes the spots into two places: the speakers and the lawn
 on the left, the fire and the chai stall on the right.
 
+- **Sky (014):** pastel peach pink, its own sky token `SCENE_SKIES['living-festival']`: plum top `#7A3A6A`, pink `#F28CA0`, peach `#FFD6A8` on the horizon, hills `#9A4A78`, a warm sand ground `#D9A27A`. Retro sun (`#FFF0B8` halo) right of the middle, between the waterfall and the chai stall, over the fire (x 0.56, lift 0.155 (014 T3, approved by the owner 2026-12-14)), shown in a clearing of the tree line (`sunGap`). On the narrow phone card the cliff, the smoke and the flag line hide most of the disc; its rays still show. The tree line keeps the warm mix (olive and 003's two dusk hills).
 - **Back:** low hills and a dense line of round trees and pines over the whole width.
 - **The cliff:** a pile of rounded rocks in two quiet grey-violet tones, with a lower rock on each
   side. At its foot, a small blue pool, a few stones, and a flower patch on each side of the pool.
@@ -265,6 +266,7 @@ checks this line against it):
     about half of them flowers), painted once per build.
 - **Cost per frame** (prototype): 34 draw calls at 8 people, 19 at one person, 42 at twelve on seven
   days; nobody: 1 (the still picture).
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES['living-festival'])` to `treeline`. On the phone card (220 px, 170 free) the disc sits low, on the horizon (its lift is a share of the stage height, 014 T3: left as is by the owner's ruling): the cliff, the smoke and the flag line hide most of it, its rays still show. The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.
 
 ## Change log
 
@@ -289,6 +291,9 @@ checks this line against it):
   instead of a drum; a chai wearer uses its own cup at the stall, in the ola and in the photo (no
   stall cup) and sips it. On the 90 px phone day the photo's late one lands a little to the side so
   its head and hat stay on the stage.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
+- 2026-12-14: sun or moon place approved by the owner (014 T3), as proposed above.
+- 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.
 - 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.

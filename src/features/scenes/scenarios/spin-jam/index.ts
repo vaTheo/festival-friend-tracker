@@ -4,7 +4,7 @@
 // reaction (reactions.ts), its props drawn from the frame (gear.ts); leavers wave and walk off with
 // the kit's `goodbye`, coming down first if they were up in the pyramid or a lift.
 import * as THREE from 'three'
-import { CORAL, SUN, WHITE } from '@/domain/golden-hour'
+import { CORAL, SCENE_SKIES, SUN, WHITE } from '@/domain/golden-hour'
 import type { Spot, TimedClick } from '@/domain/motion'
 import type { PeopleChange } from '@/domain/scene-people'
 import { goodbye } from '@/features/scenes/engine/kit'
@@ -126,7 +126,7 @@ function update(state: JamState, time: number, clicks: readonly TimedClick[]): v
 
 export const spinJam: Scenario = {
   key: 'spin-jam',
-  background: { kind: 'circus' },
+  background: { kind: 'circus', sky: SCENE_SKIES['spin-jam'] },
   backdrop,
   accents,
   build,

@@ -4,18 +4,18 @@
 // flower beds and a green parrot on a bunting pole; moving: the waterfall, the swaying bunting and a
 // dog trotting along the back. One day leaves out caravan, canopy, big top, slackline and lanterns.
 import * as THREE from 'three'
-import { BERRY, DUSK, FLOWER_COLOURS, LAGOON, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, PARROT, SAND, SPIN_BLOCK, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_A, WATER_B } from '@/domain/golden-hour'
+import { BERRY, DUSK, FLOWER_COLOURS, LAGOON, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, PARROT, SAND, SCENE_SKIES, SPIN_BLOCK, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_A, WATER_B } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
 import { animalAccent, swayingBunting, waterfall } from '@/features/scenes/engine/accents'
 import { animal } from '@/features/scenes/engine/animals'
 import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { bigTop, fence, grass, hill, lanternPost, patch, pine, place, pole, rock, scatter, shrub, tree } from '@/features/scenes/engine/scenery'
+import { addOutside, bigTop, fence, grass, hill, lanternPost, patch, pine, place, pole, rock, scatter, shrub, sunGap, tree } from '@/features/scenes/engine/scenery'
 import { landmarks, type Landmarks } from './layout'
 
 const [PINK, YELLOW, BLUE, VIOLET, , WHITE_BLOOM] = FLOWER_COLOURS
-/** Bright on the orange ground: pink and blue twice, a little yellow, no orange (it vanished). */
+/** Bright on the plum ground: pink and blue twice, a little yellow, no orange (it vanished). */
 const BLOOMS = [PINK, BLUE, VIOLET, WHITE_BLOOM, YELLOW, PINK, BLUE]
 /** Flower beds drawn half again as big: the kit's 4-5 px heads were lost at real size. */
 const FLOWER_SCALE = 1.5
@@ -200,8 +200,10 @@ function camp(ctx: DecorContext, root: THREE.Object3D, rng: Rng, L: Landmarks): 
   for (const x of [-3.6, 0.2, 5.4]) root.add(place(lanternPost(0.85, SUN), x, -1.45))
   root.add(place(fence(-1.2, 1.2, 0.4, 0.3), 5.9, -1.75))
   if (L.wide) {
-    // More camp along the back between the landmarks.
-    scatter(root, rng, 18, -L.half + 3, L.half - 3, -1.95, -1.45, (r, i) => (i % 4 === 0 ? caravan(ctx) : i % 4 === 1 ? canopy(ctx) : i % 4 === 2 ? crate(ctx, r) : shrub(r)), [0.8, 1])
+    // More camp along the back between the landmarks, none in front of the moon (014 T3).
+    const more = new THREE.Group()
+    scatter(more, rng, 18, -L.half + 3, L.half - 3, -1.95, -1.45, (r, i) => (i % 4 === 0 ? caravan(ctx) : i % 4 === 1 ? canopy(ctx) : i % 4 === 2 ? crate(ctx, r) : shrub(r)), [0.8, 1])
+    addOutside(root, more, sunGap(L.b, SCENE_SKIES['spin-jam']))
     scatter(root, rng, 10, -L.half + 2, L.half - 2, -1.4, -1.2, (r) => crate(ctx, r))
   }
 }
@@ -242,7 +244,10 @@ function flowers(root: THREE.Object3D, rng: Rng, L: Landmarks): void {
 function horizon(root: THREE.Object3D, rng: Rng, L: Landmarks): void {
   const { half } = L
   for (let x = -half - 1; x < half + 1; x += range(rng, 1.5, 2.4)) root.add(place(hill(range(rng, 2.2, 3.4), range(rng, 0.5, 0.85), pick(rng, [OLIVE_DEEP, SPIN_BLOCK])), x, -2.3))
-  scatter(root, rng, Math.round(L.b.width / 0.5), -half + 0.1, half - 0.1, -2.3, -2.0, (r) => (r() < 0.5 ? pine(r, range(r, 1.1, 1.7)) : tree(r, range(r, 1.0, 1.5))))
+  // No tree in front of the moon (014 T3).
+  const trees = new THREE.Group()
+  scatter(trees, rng, Math.round(L.b.width / 0.5), -half + 0.1, half - 0.1, -2.3, -2.0, (r) => (r() < 0.5 ? pine(r, range(r, 1.1, 1.7)) : tree(r, range(r, 1.0, 1.5))))
+  addOutside(root, trees, sunGap(L.b, SCENE_SKIES['spin-jam']))
 }
 
 /** Bushes and pines at the sides, rocks and grass at the front corners, grass along the back. */
