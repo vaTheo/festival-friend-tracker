@@ -1,6 +1,6 @@
 # Unicorn backpack Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** make the "Sac licorne" read as a unicorn backpack from the front, with the head attached on top of a taller bag.
 
@@ -32,16 +32,16 @@
 
 **Files:** Test: `tests/unit/scenes/outfit-geometry.test.ts` (new) or the existing outfit geometry test file if one exists; `tests/e2e/f7-pixels.spec.ts` (add a case) or a new `tests/e2e/f11-unicorn.spec.ts`.
 
-- [ ] Unit: build a character wearing `unicorn-backpack`, update world matrices, and assert (a) the unicorn head's world bounding box centre is in front of or level with the character head's back (z ≥ head centre z − 0.05) and above the right shoulder (x > 0.15, y between shoulder top and head top), (b) its radius is within 0.065–0.075, (c) the head box touches the bag box (gap ≤ 0.005).
-- [ ] E2E (WebGL, desktop, 2x): picker opened on Léa with "Sac licorne", after the 1.2 s back turn has ended, count pixels of the unicorn's white and horn yellow in the preview beside the head: > 0 required. Same in one festival card scene with Léa wearing it.
-- [ ] Run both on the unchanged code: both fail.
+- [x] Unit: build a character wearing `unicorn-backpack`, update world matrices, and assert (a) the unicorn head's world bounding box centre is in front of or level with the character head's back (z ≥ head centre z − 0.05) and above the right shoulder (x > 0.15, y between shoulder top and head top), (b) its radius is within 0.065–0.075, (c) the head box touches the bag box (gap ≤ 0.005).
+- [x] E2E (WebGL, desktop, 2x): picker opened on Léa with "Sac licorne", after the 1.2 s back turn has ended, count pixels of the unicorn's white and horn yellow in the preview beside the head: > 0 required. Same in one festival card scene with Léa wearing it.
+- [x] Run both on the unchanged code: both fail.
 
 ### Task 2: Geometry and sway
 
 **Files:** Modify `src/features/scenes/engine/outfits.ts` (`UNICORN_BACKPACK` → bag part + head part on a pivot at the bag top), `src/features/scenes/engine/dress.ts` (`dressBack`: sway the head pivot with `amp`, zero when reduced motion gives `amp = 0`; keep `faceUp` and `slotTaken` hiding). Test: extend `tests/unit/scenes/dress.test.ts` with "unicorn head sways while dancing and is still under reduced motion".
 
-- [ ] Implement until Task 1 unit tests and the new dress test pass; existing dress, ambiance-outfits and portrait tests stay green.
-- [ ] Commit `011: taller unicorn backpack, head on the bag, visible from the front`.
+- [x] Implement until Task 1 unit tests and the new dress test pass; existing dress, ambiance-outfits and portrait tests stay green.
+- [x] Commit `011: taller unicorn backpack, head on the bag, visible from the front`.
 
 ### Task 3: Proof and docs
 
