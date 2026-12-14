@@ -1,5 +1,5 @@
-// Two casts that between them wear all 17 items once (research R31): a = the 9 head and face items,
-// b = the 8 others. Each cast is a legacy 007 document: shirt "own", a hex shirt of the 12 colours
+// Two casts that between them wear all 18 items once (research R31): a = the 9 head and face items,
+// b = the 9 others. Each cast is a legacy 007 document: shirt "own", a hex shirt of the 12 colours
 // 007 had, or "bare" (009 reads the hex as the person's colour, so the cast stays a document 007 could
 // have written). Shared by the capture matrix, the @scenes pixel suite and the "007 data" test.
 import { ITEM_KEYS } from '../../src/domain/outfit'

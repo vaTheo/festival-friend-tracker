@@ -70,7 +70,7 @@ export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
   'unicorn-backpack': 'un petit sac à dos en forme de licorne.',
   'flamingo-ring': 'une bouée flamant rose autour de la taille.',
   'glow-bracelets': 'des bracelets fluo qui brillent aux poignets.',
-  'star-beanie': 'un bonnet blanc qui jaunit vers le haut, coiffé de trois branches d’étoile.',
+  'star-beanie': 'un bonnet blanc qui jaunit vers le haut, surmonté de trois branches d’étoile.',
 }
 
 export type OutfitRow = 'shirt' | 'item'

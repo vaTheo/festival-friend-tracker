@@ -692,7 +692,7 @@ test.describe('screenshots @screenshots', () => {
   })
 
   // 007 T163 (R31 A, SC-002): per scene two casts that between them wear all 18 items (a: nine head and
-  // face items, b: the eight others; the own colour, a legacy hex shirt read as the colour, and topless mixed), festival under way,
+  // face items, b: the nine others; the own colour, a legacy hex shirt read as the colour, and topless mixed), festival under way,
   // narrow, medium and wide stages through the two projects and the 1920 copy.
   for (const scene of SCENE_KEYS) {
     for (const cast of Object.keys(CAST_KEYS) as CastName[]) {

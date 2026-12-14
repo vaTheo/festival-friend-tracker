@@ -500,7 +500,7 @@ research note assumes one item per place or a surprise look, the decision here w
 
 - **Decision**: through `shoot()` / `shootDriven()`, at most three captures per test:
   A `50-outfit-<scene>-a` and `50-outfit-<scene>-b` (7 scenes; cast a: 9 friends with the 9 head and
-  face items, cast b: 8 friends with the 8 other items; each cast mixes "Ma couleur", a fixed colour
+  face items, cast b: 9 friends with the 9 other items; each cast mixes "Ma couleur", a fixed colour
   and "Torse nu"; both projects + 1920 copy: narrow, medium and wide stages, SC-002); B `51-item-<item>`
   (17 preview cut-outs at 2x, 6 tests); C `52-outfit-<ambiance>` (before, during, after; the shared
   ambiance stages are the same for every scene, so one capture each covers SC-002's three ambiances;
