@@ -288,3 +288,75 @@ describe('unicorn backpack seen from the front (011 FR-001..FR-003, FR-007)', ()
     expect(head.max.y).toBeGreaterThan(bag.max.y)
   })
 })
+
+describe('star beanie (015 FR-002, FR-005)', () => {
+  /** The three points (one geometry, three cones of the same primitive, left, middle, right) in the beanie's frame. */
+  function points() {
+    const { c, worn } = dressed('star-beanie')
+    c.root.updateMatrixWorld(true)
+    const beanie = worn!.copies[0].node
+    const tips = c.root.getObjectByName('outfit-star-beanie-points') as THREE.Mesh | undefined
+    if (!tips) throw new Error('no star points part')
+    beanie.geometry.computeBoundingBox()
+    const position = tips.geometry.getAttribute('position')
+    expect(position.count % 3).toBe(0)
+    const per = position.count / 3
+    const cones = [0, 1, 2].map((k) => {
+      const apex = new THREE.Vector3(0, -Infinity, 0)
+      const centre = new THREE.Vector3()
+      const p = new THREE.Vector3()
+      for (let i = k * per; i < (k + 1) * per; i++) {
+        p.fromBufferAttribute(position, i).applyMatrix4(tips.matrix)
+        centre.add(p)
+        if (p.y > apex.y) apex.copy(p)
+      }
+      centre.divideScalar(per)
+      // The cone's lean from the beanie's up axis, signed: < 0 towards -x, > 0 towards +x.
+      const axis = apex.clone().sub(centre)
+      return { apex, lean: Math.atan2(axis.x, axis.y) }
+    })
+    return { c, beanie: beanie.geometry.boundingBox!, cones }
+  }
+
+  // Given a character wearing the star beanie, at rest
+  // When the beanie's box is read in the head's frame
+  // Then it sits snugly over the hair (radius 0.212): no wider than a beanie, its brim around the head
+  test('the beanie sits snugly on the head', () => {
+    const { beanie } = points()
+    expect(beanie.max.x).toBeGreaterThanOrEqual(0.212)
+    expect(beanie.max.x).toBeLessThanOrEqual(0.26)
+    expect(beanie.min.x).toBeLessThanOrEqual(-0.212)
+  })
+
+  // When the three points are read in the beanie's frame
+  // Then they rise above the beanie top: the middle one upright, the two others leaning outwards on each side
+  test('three points above the beanie: the middle upright, the sides leaning out', () => {
+    const { beanie, cones } = points()
+    const [left, middle, right] = cones
+    for (const cone of cones) expect(cone.apex.y).toBeGreaterThan(beanie.max.y)
+    expect(Math.abs(middle.lean)).toBeLessThan(0.05)
+    expect(left.lean).toBeLessThan(-0.3)
+    expect(right.lean).toBeGreaterThan(0.3)
+    expect(left.apex.x).toBeLessThan(middle.apex.x)
+    expect(right.apex.x).toBeGreaterThan(middle.apex.x)
+    expect(middle.apex.y).toBeGreaterThan(Math.max(left.apex.y, right.apex.y))
+  })
+
+  // When the beanie's vertex colours are read from the brim up
+  // Then it is white at the brim and turns yellow towards the top (bands of the palette, no new colour)
+  test('white at the brim, yellow at the top', () => {
+    const { worn } = dressed('star-beanie')
+    const g = worn!.copies[0].node.geometry
+    const position = g.getAttribute('position')
+    const colour = g.getAttribute('color')
+    let low = 0
+    let high = 0
+    for (let i = 1; i < position.count; i++) {
+      if (position.getY(i) < position.getY(low)) low = i
+      if (position.getY(i) > position.getY(high)) high = i
+    }
+    const hex = (i: number) => new THREE.Color(colour.getX(i), colour.getY(i), colour.getZ(i)).getHexString()
+    expect(hex(low)).toBe(new THREE.Color(OUTFIT_ITEM_COLOURS.white).getHexString())
+    expect(hex(high)).toBe(new THREE.Color(OUTFIT_ITEM_COLOURS.sun).getHexString())
+  })
+})

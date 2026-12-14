@@ -278,6 +278,9 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
   } else if (worn.key === 'alien-antennae') {
     node.scale.y = 1 + amp * 0.08 * Math.sin(9 * time + phase)
     node.quaternion.multiply(q.setFromAxisAngle(v.set(0, 0, 1), amp * 0.08 * Math.sin(4.5 * time + phase)))
+  } else if (worn.key === 'star-beanie') {
+    // The star points rock a little on the beanie top, lagging the head's tilt (015 FR-004).
+    node.children[0].rotation.set(amp * 0.05 * Math.sin(2.3 * time + phase), 0, amp * (0.12 * Math.sin(3.4 * time + phase) - 0.4 * c.head.rotation.z))
   }
   const bounds = ctx.bounds
   if (!bounds) return

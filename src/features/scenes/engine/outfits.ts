@@ -125,6 +125,24 @@ const BANDANA = merged([
   ...[-1, 1].map((side) => piece(CONE, C.cyan, [side * 0.03, -0.1, -0.22], [0.024, 0.08, 0.012], [0.4, 0, side * 0.3 + Math.PI])),
 ])
 
+// 015: a snug beanie, white at the brim turning yellow upwards in bands of the palette (items keep to
+// OUTFIT_ITEM_COLOURS, so no blended colour), three yellow star points rising from its top.
+const STAR_BANDS = [C.white, C.white, C.sand, C.glow, C.sun, C.sun] as const
+const STAR_BEANIE = merged([
+  piece(ring(0.216, 0.032), C.white, [0, -0.05, 0], [1, 1, 1], FLAT),
+  piece(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), (c) => STAR_BANDS[Math.min(5, Math.floor(c.y * 6))], [0, -0.05, 0], [0.218, 0.17, 0.218]),
+])
+// The points hang from a pivot just under the beanie top (their own mesh: they sway, FR-004); bases sunk in it.
+const STAR_PIVOT: Vec = [0, 0.1, 0]
+const STAR_LEAN = 0.6
+const starPoint = (side: number, height: number) => {
+  const base: Vec = [side * 0.06, side ? -0.015 : 0, 0]
+  const lean = side * STAR_LEAN
+  return piece(CONE, C.sun, [base[0] + (height / 2) * Math.sin(lean), base[1] + (height / 2) * Math.cos(lean), 0], [0.04, height, 0.025], [0, 0, -lean])
+}
+// Left, middle, right: one primitive each, in this order (the unit test reads them so).
+const STAR_POINTS = merged([starPoint(-1, 0.11), starPoint(0, 0.13), starPoint(1, 0.11)])
+
 // ---------- face (anchor 0.19 in front of the head centre) ----------
 
 const LENS_COLOURS = [C.sun, C.cyan, C.pink, C.lime, C.violet, C.white] as const
@@ -309,8 +327,7 @@ const ART: Record<ItemKey, readonly CopySpec[]> = {
     { role: 'worn', mount: 'armL', at: [0, -0.155, 0], parts: [part('bracelets', BRACELET_L, 'after')] },
     { role: 'worn', mount: 'armR', at: [0, -0.155, 0], parts: [part('bracelets', BRACELET_R, 'after')] },
   ],
-  // placeholder until 015 Task 2
-  'star-beanie': worn(HEAD_ANCHOR, part('band', BANDANA)),
+  'star-beanie': worn(HEAD_ANCHOR, part('beanie', STAR_BEANIE), part('points', STAR_POINTS, undefined, STAR_PIVOT)),
 }
 
 // ---------- wearing ----------

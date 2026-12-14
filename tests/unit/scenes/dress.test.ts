@@ -288,7 +288,7 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
   // Given each head item, the head just under the bars
   // When the frame is dressed
   // Then the item squashes under the ceiling; with room it keeps its full height
-  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae', 'led-cat-ears'] as const)('%s squashes under the ceiling', (item) => {
+  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae', 'led-cat-ears', 'star-beanie'] as const)('%s squashes under the ceiling', (item) => {
     const c = wearer(item)
     const lift = headAtCeiling(c)
     frame(c, 1, (k) => (k.root.position.y = lift))
@@ -349,7 +349,7 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
   // Given each head item on a head leaning back right under the bars (robustness)
   // When dressed
   // Then no corner of the item rises into the bars on screen
-  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae'] as const)('%s on a head leaning back stays under the bars on screen', (item) => {
+  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae', 'star-beanie'] as const)('%s on a head leaning back stays under the bars on screen', (item) => {
     const c = wearer(item)
     const lift = headAtCeiling(c)
     frame(c, 1, (k) => {
@@ -412,7 +412,7 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
 })
 
 describe('motion (FR-010, research R16)', () => {
-  const MOVING = ['elf-hat', 'alien-antennae', 'wings', 'poi', 'totem', 'flamingo-ring'] as const
+  const MOVING = ['elf-hat', 'alien-antennae', 'wings', 'poi', 'totem', 'flamingo-ring', 'star-beanie'] as const
 
   // Given the items with their own motion
   // When the same character is dressed at two times, then in still mode
@@ -456,6 +456,27 @@ describe('motion (FR-010, research R16)', () => {
     expect(head().angleTo(new THREE.Quaternion())).toBe(0)
     frame(c, 1.37, (k) => k.bounce(1.37), { still: true })
     expect(head().angleTo(new THREE.Quaternion())).toBe(0)
+  })
+
+  // Given a star beanie wearer dancing (bouncing)
+  // When dressed at two times, then at the same two times in still mode (reduced motion)
+  // Then the three points sway on the beanie, and stand still and straight in still mode (015 FR-004)
+  test('star points sway while dancing and are still under reduced motion', () => {
+    const c = wearer('star-beanie')
+    const points = () => part(c, 'outfit-star-beanie-points').quaternion.clone()
+    frame(c, 1, (k) => k.bounce(1))
+    const a = points()
+    frame(c, 1.37, (k) => k.bounce(1.37))
+    expect(points().angleTo(a)).toBeGreaterThan(0.02)
+    // A little: never more than a tilt of about 0.25 rad.
+    for (let t = 0; t < 3; t += 0.13) {
+      frame(c, t, (k) => k.bounce(t))
+      expect(points().angleTo(new THREE.Quaternion())).toBeLessThan(0.25)
+    }
+    frame(c, 1, (k) => k.bounce(1), { still: true })
+    expect(points().angleTo(new THREE.Quaternion())).toBe(0)
+    frame(c, 1.37, (k) => k.bounce(1.37), { still: true })
+    expect(points().angleTo(new THREE.Quaternion())).toBe(0)
   })
 
   // Given two wearers of the same item
