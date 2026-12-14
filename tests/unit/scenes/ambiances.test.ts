@@ -59,7 +59,7 @@ interface Direct {
 }
 
 /** The ambiance act of `key` built as a living stage builds it (no backdrop: fast enough for 60 Hz sampling). */
-function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {
+function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = [], seed = 'fest-1'): Direct {
   const scenario = SCENES[key]
   const kind = scenario.background.kind
   const background = createBackground(new THREE.Group(), kind, STAGE_SKIES[kind], 0.5)
@@ -70,11 +70,11 @@ function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], 
   const leavers: Character[] = []
   const ctx: ScenarioContext = {
     key,
-    seed: 'fest-1',
+    seed,
     bounds,
     ambiance,
     castHere: true,
-    rng: (label) => mulberry32(fnv1a(`${key}:fest-1:${label}`)),
+    rng: (label) => mulberry32(fnv1a(`${key}:${seed}:${label}`)),
     toon,
     flat,
     G,
@@ -112,6 +112,12 @@ function direct(key: SceneKey, ambiance: Ambiance, cast: readonly CastMember[], 
     },
   }
 }
+
+/** A festival seed whose sleep pile points its heads to `side` in scene `key` (the side is drawn per festival). */
+function seedFor(key: SceneKey, side: -1 | 1): string {
+  for (let k = 1; ; k++) if ((mulberry32(fnv1a(`${key}:fest-${k}:pile-heads`))() < 0.5 ? -1 : 1) === side) return `fest-${k}`
+}
+const SIDES = [-1, 1] as const
 
 function joining(n: number, at: number) {
   const cast = castOf(n)
@@ -367,11 +373,13 @@ describe('after: the sleep pile', () => {
   // When posed at a few moments of the breathing and the dream kicks
   // Then nobody's face is hidden by another character
   test.each(KEYS)('%s: five sleepers, every face visible', (key) => {
-    const d = direct(key, 'after', castOf(5), SIZES.medium)
     const found: string[] = []
-    for (const t of [1, 4.2, 7.7]) {
-      d.pose(t)
-      found.push(...hiddenParts(d.characters, d.camera, `t=${t}`))
+    for (const side of SIDES) {
+      const d = direct(key, 'after', castOf(5), SIZES.medium, null, [], seedFor(key, side))
+      for (const t of [1, 4.2, 7.7]) {
+        d.pose(t)
+        found.push(...hiddenParts(d.characters, d.camera, `heads ${side} t=${t}`))
+      }
     }
     expect(found.slice(0, 8)).toEqual([])
   })
@@ -389,11 +397,14 @@ describe('after: the sleep pile', () => {
     // stage and 7 on the card (owner: past that, faces may overlap there).
     const lagoon: Partial<Record<keyof typeof SIZES, number>> = { narrow: 5, twoPhone: 6, card: 7 }
     const most = key === 'swim' && lagoon[name] ? lagoon[name] : name === 'tiny' ? 5 : name === 'narrow' ? 6 : 12
-    for (let n = 1; n <= most; n++) {
-      const d = direct(key, 'after', castOf(n), SIZES[name])
-      for (const t of [1, 7.7]) {
-        d.pose(t)
-        found.push(...hiddenParts(d.characters, d.camera, `n=${n} t=${t}`))
+    // Both heads' sides: the side is drawn per festival, so half of them point each way.
+    for (const side of SIDES) {
+      for (let n = 1; n <= most; n++) {
+        const d = direct(key, 'after', castOf(n), SIZES[name], null, [], seedFor(key, side))
+        for (const t of [1, 7.7]) {
+          d.pose(t)
+          found.push(...hiddenParts(d.characters, d.camera, `heads ${side} n=${n} t=${t}`))
+        }
       }
     }
     expect(found.slice(0, 8)).toEqual([])
@@ -459,8 +470,8 @@ describe('after: the sleep pile', () => {
   test.each(KEYS)('%s: nobody floats', (key) => {
     const found: string[] = []
     for (const [name, size] of Object.entries(SIZES)) {
-      for (let n = 1; n <= 12; n++) {
-        const d = direct(key, 'after', castOf(n), size)
+      for (const [side, n] of SIDES.flatMap((k) => Array.from({ length: 12 }, (_, i) => [k, i + 1] as const))) {
+        const d = direct(key, 'after', castOf(n), size, null, [], seedFor(key, side))
         d.pose(1)
         const S = d.bounds.characterScale
         const body = d.bounds.characterHeight
@@ -511,12 +522,51 @@ describe('after: the sleep pile', () => {
     const head = new THREE.Vector3()
     for (const [name, size] of Object.entries(SIZES)) {
       if (name === 'tiny' || name === 'narrow') continue
-      for (let n = 1; n <= 12; n++) {
-        const d = direct('swim', 'after', castOf(n), size)
+      for (const [side, n] of SIDES.flatMap((k) => Array.from({ length: 12 }, (_, i) => [k, i + 1] as const))) {
+        const d = direct('swim', 'after', castOf(n), size, null, [], seedFor('swim', side))
         d.pose(1)
         const L = swimLayout(d.bounds)
         const cliff = L.fall.x - (L.fall.width + 1) / 2 - 0.3
-        for (const c of d.characters) if (c.headWorld(head).x > cliff) found.push(`${name} n=${n} ${c.id} face at ${head.x.toFixed(2)} behind the cliff from ${cliff.toFixed(2)}`)
+        // A face centre stays a head's radius (0.22 body) short of the stones.
+        for (const c of d.characters) if (c.headWorld(head).x > cliff - 0.22 * d.bounds.characterHeight) found.push(`${name} heads ${side} n=${n} ${c.id} face at ${head.x.toFixed(2)} behind the cliff from ${cliff.toFixed(2)}`)
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Regression (013 review): the lagoon's strip, cut short of the cliff for the pile, also squeezed the
+  // "before" tents into one blob
+  // When five friends camp there on a two-day phone stage and on the card
+  // Then the pitched tents stand at least 0.8 apart (a tent is about 0.86 wide)
+  test('swim: the before tents keep their room', () => {
+    for (const name of ['twoPhone', 'card'] as const) {
+      const d = direct('swim', 'before', castOf(5), SIZES[name])
+      d.pose(SETTLED.from + 1)
+      const xs: number[] = []
+      d.root.traverse((o) => {
+        if (o.name === 'ambiance-tent' && o.visible) xs.push(o.position.x)
+      })
+      xs.sort((a, b) => a - b)
+      for (let k = 1; k < xs.length; k++) expect(xs[k] - xs[k - 1], `${name} tents ${xs.map((x) => x.toFixed(2)).join(' ')}`).toBeGreaterThanOrEqual(0.8)
+    }
+  })
+
+  // Regression (013 review): on shallow ground the sitters' row fell to the last spoon's depth, hips inside a body
+  // When 3 to 12 friends sleep in every scene at every size
+  // Then every sitter sits at least 0.15 body behind every lying friend
+  test.each(KEYS)('%s: sitters sit behind the lying ones', (key) => {
+    const found: string[] = []
+    for (const [name, size] of Object.entries(SIZES)) {
+      for (let n = 3; n <= 12; n++) {
+        const d = direct(key, 'after', castOf(n), size)
+        d.pose(1)
+        const body = d.bounds.characterHeight
+        const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+        for (const c of d.characters) {
+          if (Math.abs(c.root.rotation.x) > 0.05) continue
+          const back = Math.min(...lying.map((l) => l.root.position.z))
+          if (lying.length && c.root.position.z > back - 0.15 * body + 1e-6) found.push(`${name} n=${n} ${c.id} sits at z ${c.root.position.z.toFixed(2)}, last spoon at ${back.toFixed(2)}`)
+        }
       }
     }
     expect(found.slice(0, 8)).toEqual([])
@@ -568,7 +618,7 @@ describe('living stage', () => {
     living.setAmbiance('after')
     living.pose(SETTLED.from + 1)
     expect(tents(living.live)).toBe(0)
-    // Three friends: two lie in a head-to-toe pair, one dozes sitting by them (013).
+    // Three friends: two lie as spoons, one dozes sitting behind them (013).
     expect(living.characters.map((c) => (Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05 ? 'lie' : Math.abs(c.root.rotation.x) < 0.05 ? 'sit' : 'other'))).toEqual(['lie', 'lie', 'sit'])
     expect(living.click('p1', SETTLED.from + 2)).toBe(true)
     living.dispose()

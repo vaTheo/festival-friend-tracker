@@ -7,7 +7,8 @@ import type { Character } from '@/features/scenes/engine/scenario'
 
 /** Share of a head that may be hidden: an arm or a neighbour may brush its edge, never cover it. */
 export const MAX_COVERED = 0.25
-/** With wide worn items (a mushroom hat's brim on the next face) the face still reads up to this share. */
+/** With wide worn items (a mushroom hat's brim on the next face) the face still reads up to this share
+ * (owner: hats covering more is fun); a test using it applies it to every cover, items or bodies. */
 export const MAX_COVERED_ITEMS = 0.35
 const GRID = 5
 

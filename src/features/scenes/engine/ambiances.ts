@@ -71,6 +71,8 @@ const SIT_BACK = 0.25
 /** The sitters' row sits this far from the spoons' middles towards their feet: the feet, not the faces, stay on the ground strip. */
 const SIT_TOWARDS_FEET = 0.25
 const SIT_TOP = 0.9
+/** Sitters turn this far (radians) towards a neighbour, in turn. */
+const SIT_TURN = 0.3
 const LYING_TOP = 0.37
 const FACE_OUT = 0.3
 /** Headroom kept for the tallest worn items (007) by a sleeper sitting up in a yawn. */
@@ -112,7 +114,7 @@ export function tentSpots(ground: Ground, count: number): Spot[] {
 
 /**
  * The sleep pile of `n` around `pile` on `ground`, under `room` (height free above the ground), heads
- * towards `head`: spoons on the ground, one or two lying on the front one's legs, sitters behind.
+ * towards `head`: spoons on the ground, one lying on the front one's legs, sitters behind.
  * Every face stays seen and everyone rests on the ground or on someone (owner, 013).
  */
 export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, room = Infinity, half = Infinity, head: -1 | 1 = -1): PileSlot[] {
@@ -162,7 +164,9 @@ const placed = (slots: PileSlot[], cx: number) => slots.map((s) => ({ ...s, x: s
  */
 function pileShape(spoons: number, onLegs: number, sitters: number, body: number, at: number, depth: number, head: -1 | 1, ground: Ground, sitStep: number): PileSlot[] {
   const slots: PileSlot[] = []
-  const dz = spoons > 1 ? Math.min(SPOON_DZ * body, Math.min(depth, SPOON_DEPTH * body) / (spoons - 1)) : 0
+  // With sitters, the spoons leave SIT_BACK of the ground's depth for their row (never inside a body).
+  const spoonDepth = Math.max(0, Math.min(depth - (sitters > 0 ? SIT_BACK * body : 0), SPOON_DEPTH * body))
+  const dz = spoons > 1 ? Math.min(SPOON_DZ * body, spoonDepth / (spoons - 1)) : 0
   // The whole pile (spoons, then the sitters' row) stays on the ground strip in depth.
   const deep = (spoons - 1) * dz + (sitters > 0 ? SIT_BACK * body : 0)
   const front = clamp(at, Math.min(ground.front, ground.back + deep), ground.front)
@@ -206,7 +210,7 @@ function feasible(slots: readonly PileSlot[], ground: Ground, half: number, body
   return { lo, hi }
 }
 
-/** The fallback: spoons squeezed closer until they fit the stage (their faces overlap), never one spot twice. */
+/** The fallback: the pile squeezed closer until it fits the stage (faces overlap: owner OK there), never one spot twice. */
 function squeezed(slots: PileSlot[], span: Interval, ground: Ground, half: number, body: number, at: number): PileSlot[] {
   if (span.lo <= span.hi) return placed(slots, clamp(at, span.lo, span.hi))
   // Down to 2 % of the spacing: still never one spot twice (each step keeps them apart).
@@ -222,7 +226,7 @@ function squeezed(slots: PileSlot[], span: Interval, ground: Ground, half: numbe
 interface Pose {
   x: number
   z: number
-  /** Lift above the ground (a pile layer, a hop). */
+  /** Lift above the ground (a sleeper on the others' legs, a hop). */
   y: number
   yaw: number
   visible: boolean
@@ -353,7 +357,7 @@ function camperPose(c: Camper, time: number): Pose {
 
 /** One sleeper of the "after" act in one layout: lying feet at (x, z) towards `dir`, or sitting turned towards `dir`. */
 function sleeperPose(slot: PileSlot, body: number): Pose {
-  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, y: slot.lift, yaw: slot.dir * 0.3, sit: 1 }
+  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, y: slot.lift, yaw: slot.dir * SIT_TURN, sit: 1 }
   return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, y: slot.lift, yaw: (-slot.dir * Math.PI) / 2, lie: 1 }
 }
 
@@ -470,7 +474,9 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
   const half = b.width / 2 - 0.15
   // The heads' side is drawn once per festival: piles differ between festivals, not between frames.
   const headSide: -1 | 1 = ctx.rng('pile-heads')() < 0.5 ? -1 : 1
-  const piles = { now: pileSlots(ground, spots.pile, ids.length, body, room, half, headSide), was: pileSlots(ground, spots.pile, previous.length, body, room, half, headSide) }
+  // The pile may have its own, narrower ground (the lagoon's cliff); the tents keep the scene's.
+  const bed = spots.pileGround ? roomy(spots.pileGround, b, body) : ground
+  const piles = { now: pileSlots(bed, spots.pile, ids.length, body, room, half, headSide), was: pileSlots(bed, spots.pile, previous.length, body, room, half, headSide) }
   const act: Act = {
     pose(id, time, was) {
       if (camps) {

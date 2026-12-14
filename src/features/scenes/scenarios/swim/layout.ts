@@ -76,16 +76,22 @@ export function layout(b: Bounds): Layout {
 
 /**
  * Before / after (engine/ambiances.ts): tents and the pile on the bank behind the lagoon, right of the
- * jetty's foot and left of the waterfall's cliff (same depth: it would hide faces, 013).
+ * jetty's foot; the pile stays short of the waterfall's cliff (same depth: it would hide faces, 013).
  */
 export function ambianceSpots(b: Bounds): AmbianceSpots {
   const L = layout(b)
   const x0 = Math.min(L.root.x + (L.one ? 0.6 : 1), b.right - 1.5)
-  // The cliff stands fall.width + 1 wide around the fall, stones 0.3 round; a face may pass the strip by 0.45.
-  const cliff = L.fall.x - (L.fall.width + 1) / 2 - 0.3 - CLIFF_ROOM
-  const x1 = Math.max(x0 + 1.5, Math.min(x0 + 9, b.right, cliff))
-  return onStage(b, { x0, x1, back: -1, front: -0.5 }, { x: Math.min(x0 + 2, (x0 + x1) / 2), z: -0.75 })
+  const spots = onStage(b, { x0, x1: Math.min(x0 + 9, b.right), back: -1, front: -0.5 }, { x: x0 + 2, z: -0.75 })
+  // The cliff stands fall.width + 1 wide around the fall, stones 0.3 round; a face may pass the pile's
+  // strip by 0.3 body (engine FACE_OUT) and is 0.22 body round.
+  const cliff = L.fall.x - (L.fall.width + 1) / 2 - 0.3 - CLIFF_ROOM * b.characterHeight
+  // The pile may start nearer the jetty's foot than the tents (it lies low, the jetty is in front of it).
+  const p0 = Math.max(b.left, Math.min(x0, L.root.x + PILE_FROM_ROOT))
+  const x1 = Math.max(p0 + 1.5, Math.min(spots.ground.x1, cliff))
+  return { ...spots, pile: { ...spots.pile, x: Math.min(spots.pile.x, (p0 + x1) / 2) }, pileGround: { ...spots.ground, x0: p0, x1 } }
 }
 
-/** Clear ground kept between the ambiance strip and the waterfall's cliff. */
-const CLIFF_ROOM = 0.45
+/** Ground (in character heights) kept between the pile's strip and the waterfall's cliff: FACE_OUT plus a head's radius. */
+const CLIFF_ROOM = 0.55
+/** The pile's strip starts this far right of the jetty's foot (the tents' strip starts further). */
+const PILE_FROM_ROOT = 0.3

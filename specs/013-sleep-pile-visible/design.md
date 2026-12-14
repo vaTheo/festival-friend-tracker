@@ -14,7 +14,7 @@ festival, as during it. A hidden sleeper can't be clicked either (the yawn react
 
 - **Look: a cuddly pile that reads** (option A of three: cuddly pile / side by side / each in a corner).
   Friends stay close and touch, nobody is covered.
-- **Visibility rule:** every sleeper's **head and shirt (torso)** stay visible at all times; arms and
+- ~~**Visibility rule:** every sleeper's **head and shirt (torso)** stay visible at all times~~ (superseded by Revision 2: the face only); arms and
   legs may pass over or under someone else. Characters are not shrunk to make room.
 - ~~Approach: head-to-toe rows without layers~~ (option 1, first pick). Superseded the same day, see below.
 - **Revision (owner, 2026-12-14, after measuring):** the stage camera tilts only 0.25 rad, so a sleeper
@@ -41,8 +41,8 @@ could also sit behind the rest of the people."
 - **Spoons** replace the head-to-toe pairs: lying side by side in the same direction, pressed together,
   each one a little behind and aside so the heads make a staircase; an arm over the one in front. The
   pile's direction is drawn once per festival (seeded).
-- **Heads on the others:** when the ground is full, friends lie across the spoons with their head on the
-  others' legs, resting on them.
+- **Heads on the others:** one friend lies the same way with its head on the front one's legs, resting on
+  them (as built: a second one would lie past the feet, on nothing).
 - **Sitters behind** the lying ones (taller, so their faces show above the pile), dozing, heads dropped;
   some lean on a neighbour.
 - Dropped for now (my call): a head on a sitter's lap.

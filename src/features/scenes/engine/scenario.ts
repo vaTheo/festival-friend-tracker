@@ -244,6 +244,8 @@ export interface AmbianceSpots {
   ground: { x0: number; x1: number; back: number; front: number }
   /** Middle of the sleep pile, on that ground. */
   pile: Spot
+  /** A narrower ground for the sleep pile alone (the lagoon: short of its waterfall's cliff, 013); tents keep `ground`. */
+  pileGround?: { x0: number; x1: number; back: number; front: number }
 }
 
 /** A scene's spot list kept on the stage: the ground inside the feet range, the pile on that ground. */
