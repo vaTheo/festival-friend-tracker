@@ -413,7 +413,7 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   portrait uses `PORTRAIT_SKY` (003's circus sky). Le cercle keeps 003's dancefloor sky. A scene's
   tall back decor (tree line, back tents, extra camp) keeps out of `sunGap(bounds, sky)`
   (`scenery.ts`), the world x range in front of the disc, so the sun or moon shows on every
-  festival seed (014 T3).
+  festival seed (014 T3); the clearing is capped at 40 % of the stage width (`SUN_GAP_MAX_SHARE`).
 
 ## Outfits
 

@@ -334,20 +334,31 @@ export function bunting(x0: number, x1: number, y: number, colours: readonly str
 /** Ground x range in front of the sky's sun or moon, widened by `margin` (about a tree's half crown). */
 export type SunGap = readonly [number, number]
 
+/** Widest share of the stage width a sun clearing may take: narrow cells keep most of their back decor (R5). */
+export const SUN_GAP_MAX_SHARE = 0.4
+
 /**
  * Where the scene's sun or moon sits, as a world x range: tall back decor (trees, tents) stays out of
  * it so the disc shows on every festival seed (014 T3). The camera only tilts about x, so screen x maps
- * straight to world x.
+ * straight to world x. Capped at SUN_GAP_MAX_SHARE of the width: on a ~90 px phone day cell the disc
+ * may then sit partly behind trees.
  */
 export function sunGap(bounds: Bounds, sky: SceneSky, margin = 0.5): SunGap {
   const x = (sky.sunX - 0.5) * bounds.width
-  const r = sunRadiusPx(bounds.heightPx, bounds.freeHeightPx) / bounds.pxPerUnit + margin
+  const r = Math.min(sunRadiusPx(bounds.heightPx, bounds.freeHeightPx) / bounds.pxPerUnit + margin, (bounds.width * SUN_GAP_MAX_SHARE) / 2)
   return [x - r, x + r]
 }
 
-/** Moves the children of `group` standing outside `gap` (all of them when `gap` is null) to `parent`. */
+/**
+ * Moves the children of `group` standing outside `gap` (all of them when `gap` is null) to `parent`,
+ * marked `userData.sunClear` so tests can check the clearing.
+ */
 export function addOutside(parent: THREE.Object3D, group: THREE.Object3D, gap: SunGap | null): void {
-  for (const child of [...group.children]) if (!gap || child.position.x < gap[0] || child.position.x > gap[1]) parent.add(child)
+  for (const child of [...group.children]) {
+    if (gap && child.position.x >= gap[0] && child.position.x <= gap[1]) continue
+    child.userData.sunClear = true
+    parent.add(child)
+  }
 }
 
 /** A pine or a round tree, for the treeline. */

@@ -261,7 +261,7 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   a small drop.
 - If the sleeper is clicked out of the hammock, the sitter on its feet still flies off on cue.
 - The cat and the duck are small at real size (a few pixels); they read, but only on a second look.
-- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(bounds, SCENE_SKIES.camp)` to `treeline` and drops the back tents inside it.
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(bounds, SCENE_SKIES.camp)` to `treeline` and drops the back tents inside it. The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.
 
 ## Change log
 
@@ -289,3 +289,5 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
   side of the stage. "Outfit items" paragraph added.
 - 2026-12-14: crescent moon and stars drawn by the sky shader (014 T2): `disc: 'moon'`, `stars: true`; still at `STILL_TIME`. The moon at x 0.78 sits behind the tree line (its place is reviewed in 014 T3).
 - 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
+- 2026-12-14: sun or moon place approved by the owner (014 T3), as proposed above.
+- 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.

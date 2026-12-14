@@ -212,7 +212,7 @@ moves it, and the scene only says when both hands are used.
   prototype at eight people: 25 draw calls (picture 1, characters and props 20, moving parts 4),
   about 37,500 triangles; the still picture about 70,000 triangles (127,000 on a week width), drawn
   once per change.
-- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES.swim)` to `treeline` and keeps the far-bank tents, parasols, trees and bushes outside it (`addOutside`).
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES.swim)` to `treeline` and keeps the far-bank tents, parasols, trees and bushes outside it (`addOutside`). The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.
 
 ## Change log
 
@@ -227,3 +227,4 @@ moves it, and the scene only says when both hands are used.
 - 2026-12-14: plain sun drawn by the sky shader (014 T2): `disc: 'plain'`, a flat disc with its glow, no rays or cuts.
 - 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
 - 2026-12-14: sun place approved by the owner (014 T3); the sun more golden (`#FFFBE6` → `#FFE58A`) after the capture review, so it reads on the cream sky.
+- 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.
