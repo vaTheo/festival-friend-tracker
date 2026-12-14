@@ -152,7 +152,7 @@ units (character about 0.9 tall); world = local × `CHARACTER_SCALE` 1.55.
 | 15 | Sac licorne (back) | `HAND.backpack` boxes (`hand-props.ts:42`) + ball head + cone horn + 2 small mane balls | body `WHITE`, mane `SCENE_OUTFITS[10]` #FF8FAB and `SCENE_OUTFITS[1]`, horn `SUN`, eye dot `INK` | 1 |
 | 16 | Bouée flamant rose (waist) | Fat torus (new `TorusGeometry(1, 0.3, 8, 20)` scaled 0.24) flat around the hips; neck: half torus small; head ball; beak cone | ring and neck `SCENE_OUTFITS[10]` #FF8FAB, beak `MANGO` tip `INK` | 1 |
 | 17 | Bracelets fluo (wrists) | Two thin tori r 0.055 tube 0.012 stacked per wrist | `SCENE_OUTFITS[3]` #A7E22E, `SCENE_OUTFITS[0]` #FF4FB5 (left), `SCENE_OUTFITS[4]` #22C3E6 (right); unlit in "after" | 2 (one per arm) |
-| 18 | Bonnet étoile (head, feature 015) | Beanie dome with a white-to-yellow vertex gradient plus three cone points on a pivot (see `specs/015-star-beanie/`) | palette constants only | 1 |
+| 18 | Bonnet étoile (head, feature 015) | Beanie dome with a white-to-yellow vertex gradient plus three cone points on a pivot (see `specs/015-star-beanie/`) | palette constants only | 2 |
 
 **Topless torso.** "Torse nu" builds the same torso capsule and both sleeves (`G.limb`) in
 `toon(skin)` instead of the shirt colour (`characters.ts:282-289`, `:312`). Nothing is added

@@ -32,21 +32,21 @@
 
 **Files:** `src/domain/outfit.ts`; tests `tests/unit/outfit.test.ts`, `tests/e2e/f7-picker.spec.ts` (wrap and count), plus any test asserting 17.
 
-- [ ] Change the tests to expect 18 items ending with `star-beanie` and the new wrap order; run: they fail.
-- [ ] Add `item('star-beanie', 'head', 'Bonnet étoile')` last and its description; update every "17" count found by `grep -rn "17 items\|\b17\b" src tests specs/007-character-outfits specs/001-festival-calendar-ui book/src`.
-- [ ] Tests pass; commit `015: Bonnet étoile in the item list`.
+- [x] Change the tests to expect 18 items ending with `star-beanie` and the new wrap order; run: they fail.
+- [x] Add `item('star-beanie', 'head', 'Bonnet étoile')` last and its description; update every "17" count found by `grep -rn "17 items\|\b17\b" src tests specs/007-character-outfits specs/001-festival-calendar-ui book/src`.
+- [x] Tests pass; commit `015: Bonnet étoile in the item list`.
 
 ### Task 2: Geometry and sway
 
 **Files:** `src/features/scenes/engine/outfits.ts`, `src/features/scenes/engine/dress.ts`; tests in `tests/unit/scenes/outfits.test.ts` and `tests/unit/scenes/dress.test.ts`; e2e `tests/e2e/f15-star-beanie.spec.ts` (`@scenes`, desktop, 2x: beanie pixels from the front in the picker and one festival scene, pack-on vs pack-off like `tests/e2e/f11-unicorn.spec.ts`).
 
-- [ ] Write the unit tests (three points above the beanie top, the middle one upright and the side ones leaning out; points sway while dancing and are still under reduced motion) and the e2e; run: they fail.
-- [ ] Implement; f7-pixels bar band over every scene stays green.
-- [ ] Commit `015: Bonnet étoile geometry and sway`, with the `SCENE.md` outfit sections that list items.
+- [x] Write the unit tests (three points above the beanie top, the middle one upright and the side ones leaning out; points sway while dancing and are still under reduced motion) and the e2e; run: they fail.
+- [x] Implement; f7-pixels bar band over every scene stays green.
+- [x] Commit `015: Bonnet étoile geometry and sway`, with the `SCENE.md` outfit sections that list items.
 
 ### Task 3: Proof and docs
 
-- [ ] Gates: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2`, `npm run screenshots` (add the item to the outfit capture states if they list items), `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`.
-- [ ] Captures at 2x (picker, one card scene, one calendar row) in `/tmp/ratatouille/bootstrap-fft-t/star-beanie/`, opened and checked.
-- [ ] Docs: 007 spec/data-model/contracts item lists, `specs/001-festival-calendar-ui/contracts/ui.md`, book pages that list items.
-- [ ] Commit `015: captures and docs`.
+- [x] Gates: `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2`, `npm run screenshots` (add the item to the outfit capture states if they list items), `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`.
+- [x] Captures at 2x (picker, one card scene, one calendar row) in `/tmp/ratatouille/bootstrap-fft-t/star-beanie/`, opened and checked.
+- [x] Docs: 007 spec/data-model/contracts item lists, `specs/001-festival-calendar-ui/contracts/ui.md`, book pages that list items.
+- [x] Commit `015: captures and docs`.
