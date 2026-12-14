@@ -15,7 +15,7 @@ Automatique picks it second: "lac", "riviere", "plage" or "baignade" in the name
 
 Drawn once, never moves, the same whoever comes.
 
-- **Sky (014):** summer midday, its own sky token `SCENE_SKIES.swim`: lagoon-blue top `#5FBFE0`, pale aqua `#B4E8EE`, cream `#FFF2CC` on the horizon, teal hills `#4F9A88`, a light sand ground `#F0D59C`. A plain bright sun (`#FFFBE6`: a flat disc with a soft edge and its glow, no rays or cuts) on the left (x 0.26, lift 0.1, starting place: behind the tree line at that x, to be placed against the decor in 014 T3); the lake's glint follows the sun's x. The tree line's hills are olive and the teal hill tone.
+- **Sky (014):** summer midday, its own sky token `SCENE_SKIES.swim`: lagoon-blue top `#5FBFE0`, pale aqua `#B4E8EE`, cream `#FFF2CC` on the horizon, teal hills `#4F9A88`, a light sand ground `#F0D59C`. A plain bright sun (`#FFFBE6`: a flat disc with a soft edge and its glow, no rays or cuts) near the left edge, away from the waterfall and its cliff (x 0.18, lift 0.104 (proposed in 014 T3, waiting for the owner)), shown in a clearing of the tree line and of the far-bank camp (`sunGap`); the teal hill hides its lower part. Its glow is at 0.4 so the pale disc reads on the cream sky; the lake's glint follows the sun's x. The tree line's hills are olive and the teal hill tone.
 - A still lake over the whole front of the stage, with the far bank as its edge.
 - Hills and a dense line of trees and pines along the horizon.
 - A grey cliff of stacked boulders behind the waterfall, a little to the right of where the friends play (on a week width too, so they can reach it; on one day it stands at the right edge). Moss on its ledges and on top, small hanging flowers (pink, violet, white, yellow) on the ledges, a few flowers on top. A pine and two rocks on each side.
@@ -212,6 +212,7 @@ moves it, and the scene only says when both hands are used.
   prototype at eight people: 25 draw calls (picture 1, characters and props 20, moving parts 4),
   about 37,500 triangles; the still picture about 70,000 triangles (127,000 on a week width), drawn
   once per change.
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES.swim)` to `treeline` and keeps the far-bank tents, parasols, trees and bushes outside it (`addOutside`).
 
 ## Change log
 
@@ -224,3 +225,4 @@ moves it, and the scene only says when both hands are used.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (007 T154): both hands busy in the water, in the air and in the listed two-hand acts, so a hand item is set aside; a totem stays down in the queue's cheer; the flamingo ring floats; checked by `swim-outfits.test.ts` (hand items, the ring, the tallest items on every stage size, this list against the code).
 - 2026-12-14: plain sun drawn by the sky shader (014 T2): `disc: 'plain'`, a flat disc with its glow, no rays or cuts.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.

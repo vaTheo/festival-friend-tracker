@@ -12,7 +12,7 @@ import { animal } from '@/features/scenes/engine/animals'
 import { flower, flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { bunting, domeTent, grass, mushroom, patch, place, pole, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, tree, treeline } from '@/features/scenes/engine/scenery'
+import { bunting, domeTent, grass, mushroom, patch, place, pole, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, sunGap, tree, treeline } from '@/features/scenes/engine/scenery'
 import { layout, type Layout } from './layout'
 
 const [PINK, , BLUE, VIOLET, ORANGE, FLOWER_WHITE] = FLOWER_COLOURS
@@ -141,7 +141,7 @@ export function backdrop(ctx: BackdropContext) {
   const half = L.half
   const small = !L.roomy
   // Back: hills and a dense treeline; grass patches behind the play zone.
-  treeline(root, rng, -half + 0.1, half - 0.1, -1.75, -2.25, small ? 0.55 : 0.42, SCENE_SKIES.games.hills)
+  treeline(root, rng, -half + 0.1, half - 0.1, -1.75, -2.25, small ? 0.55 : 0.42, SCENE_SKIES.games.hills, sunGap(ctx.bounds, SCENE_SKIES.games))
   for (let x = -half; x < half + 1; x += 1.9) root.add(place(patch(1.4, 0.32, rng() < 0.5 ? OLIVE : OLIVE_DEEP), x + rng() * 0.6, -1.5))
   // Tents and picnic blankets between the trees and the play zone.
   const tentN = Math.max(2, Math.round(b.width / 2.0))

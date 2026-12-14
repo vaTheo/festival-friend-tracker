@@ -82,11 +82,16 @@ void main() {
   } else {
     // Plain sun (1) or crescent moon (2): a flat disc with a 1 CSS px edge, no rays; the moon's glow
     // is half as strong and a same-size disc up and right bites it (inside uSunR, so it fits as the sun).
+    // Inside the disc the moon's glow fades towards the bite's centre, so the bite reads as sky, not a
+    // lit patch (T3); outside it the glow stays round. The plain sun's glow is .4: at full strength
+    // it washed the pale day sky to the disc's own white.
     bool moon = uDisc > 1.5;
-    col += (cSun * .5 * exp(-d * 3.2) + cGlow * .18 * exp(-d * 9.)) * (moon ? .5 : 1.);
+    float bite = length(p - vec2(.35, .2) * uSunR);
+    float glow = moon ? .5 * mix(1., smoothstep(uSunR * .2, uSunR, bite), 1. - smoothstep(uSunR * .8, uSunR * 1.05, d)) : .4;
+    col += (cSun * .5 * exp(-d * 3.2) + cGlow * .18 * exp(-d * 9.)) * glow;
     float edge = 1. / uSize.y;
     float disc = 1. - smoothstep(uSunR - edge, uSunR, d);
-    if (moon) disc *= smoothstep(uSunR - edge, uSunR, length(p - vec2(.35, .2) * uSunR));
+    if (moon) disc *= smoothstep(uSunR - edge, uSunR, bite);
     col = mix(col, cSun, disc);
   }
   // Dune silhouettes on the horizon.

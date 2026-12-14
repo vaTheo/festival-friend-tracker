@@ -81,6 +81,16 @@ export function duneSeed(sunX: number): number {
   return (sunX * 7919) % 10
 }
 
+/** Height the world is fitted to: the free height under the bars, never under MIN_FREE_RATIO of the stage. */
+function freeHeight(height: number, free: number): number {
+  return Math.min(height, Math.max(free, height * MIN_FREE_RATIO))
+}
+
+/** Radius of the sun or moon disc in CSS px: a share of the fitted free height (decor keeps clear of it, 014). */
+export function sunRadiusPx(height: number, free: number): number {
+  return SUN_RADIUS * freeHeight(Math.max(height, 1), free)
+}
+
 /**
  * Fits the camera to the stage and puts the horizon, the sun's size and height in the sky. `zoom`
  * draws the world that many times larger, a standing character's middle at ZOOM_ANCHOR_AT; `lift`
@@ -88,7 +98,7 @@ export function duneSeed(sunX: number): number {
  */
 export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, kind: BackgroundKind, size: StageSize, zoom = 1, lift: number) {
   const height = Math.max(size.height, 1)
-  const free = Math.min(height, Math.max(size.freeHeight, height * MIN_FREE_RATIO))
+  const free = freeHeight(height, size.freeHeight)
   const upp = UNITS_H / free
   const halfW = (size.width * upp) / 2
   // Bottom fixed at -UNITS_H/2: the space above the free height is sky behind the bars.
@@ -114,7 +124,7 @@ export function fitCamera(camera: THREE.OrthographicCamera, sky: SkyUniforms, ki
   const horizon = (new THREE.Vector3(0, 0, HORIZON_Z).project(camera).y + 1) / 2
   sky.uAspect.value = size.width / height
   sky.uHorizon.value = horizon
-  sky.uSunR.value = (SUN_RADIUS * free) / height
+  sky.uSunR.value = sunRadiusPx(height, size.freeHeight) / height
   sky.uSun.value.y = horizon + lift
   sky.uSize.value.set(size.width, height)
 }

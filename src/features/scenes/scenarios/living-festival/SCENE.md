@@ -18,7 +18,7 @@ Drawn once, never moves, the same whoever comes. The village stays compact in th
 seven-day festival. A one-day festival squeezes the spots into two places: the speakers and the lawn
 on the left, the fire and the chai stall on the right.
 
-- **Sky (014):** pastel peach pink, its own sky token `SCENE_SKIES['living-festival']`: plum top `#7A3A6A`, pink `#F28CA0`, peach `#FFD6A8` on the horizon, hills `#9A4A78`, a warm sand ground `#D9A27A`. Retro sun (`#FFF0B8` halo) right of the middle (x 0.68, lift 0.1, starting place). The tree line keeps the warm mix (olive and 003's two dusk hills).
+- **Sky (014):** pastel peach pink, its own sky token `SCENE_SKIES['living-festival']`: plum top `#7A3A6A`, pink `#F28CA0`, peach `#FFD6A8` on the horizon, hills `#9A4A78`, a warm sand ground `#D9A27A`. Retro sun (`#FFF0B8` halo) right of the middle, between the waterfall and the chai stall, over the fire (x 0.56, lift 0.155 (proposed in 014 T3, waiting for the owner)), shown in a clearing of the tree line (`sunGap`). On the narrow phone card the cliff, the smoke and the flag line hide most of the disc; its rays still show. The tree line keeps the warm mix (olive and 003's two dusk hills).
 - **Back:** low hills and a dense line of round trees and pines over the whole width.
 - **The cliff:** a pile of rounded rocks in two quiet grey-violet tones, with a lower rock on each
   side. At its foot, a small blue pool, a few stones, and a flower patch on each side of the pool.
@@ -264,6 +264,7 @@ checks this line against it):
     about half of them flowers), painted once per build.
 - **Cost per frame** (prototype): 34 draw calls at 8 people, 19 at one person, 42 at twelve on seven
   days; nobody: 1 (the still picture).
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES['living-festival'])` to `treeline`.
 
 ## Change log
 
@@ -288,3 +289,4 @@ checks this line against it):
   instead of a drum; a chai wearer uses its own cup at the stall, in the ola and in the photo (no
   stall cup) and sips it. On the 90 px phone day the photo's late one lands a little to the side so
   its head and hat stay on the stage.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.

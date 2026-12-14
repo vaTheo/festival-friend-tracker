@@ -15,7 +15,7 @@ Automatique picks it third: "cirque", "jonglage", "flow", "acro" or "atelier" in
 
 Drawn once, never moves, the same whoever comes. From back to front:
 
-- **Sky (014):** a violet night with neon, its own sky token `SCENE_SKIES['spin-jam']`: ink-violet top `#1A0F3A`, violet `#4A2A86`, a pink glow `#C0559A` on the horizon, hills `#2E1A5A`, a plum ground `#6E3E70`. A pink crescent moon (`#FFB0DA`, bitten up right, half glow, no rays) and small still stars high in the sky (none near the moon), on the left (x 0.2, lift 0.14, starting place: the hill row's trees can hide it, to be placed against the decor in 014 T3). The hill row keeps its own olive and rock tones.
+- **Sky (014):** a violet night with neon, its own sky token `SCENE_SKIES['spin-jam']`: ink-violet top `#1A0F3A`, violet `#4A2A86`, a pink glow `#C0559A` on the horizon, hills `#2E1A5A`, a plum ground `#6E3E70`. A pink crescent moon (`#FFB0DA`, bitten up right, half glow, no rays) and small still stars high in the sky (none near the moon), in the middle, between the canopy and the slackline, above the jugglers (x 0.5, lift 0.155 (proposed in 014 T3, waiting for the owner)). The back row's trees and, on wide stages, the extra caravans and canopies keep out of it (`sunGap`); the bunting crosses it. The hill row keeps its own olive and rock tones.
 - Low hills and a thick line of pines and round trees along the whole horizon.
 - At the back left, a cliff of dark rock blocks with grass on top. A small still pool sits at its foot, with a few rocks round it.
 - At the back right, a windmill: a tower with a red cap and a small door. Its sails are part of the picture and do not turn.
@@ -245,6 +245,7 @@ Items join the act too:
     glide, their height does not).
   - A second click on the same friend restarts its reaction from where its act has it, which can jump.
 - **Cost** (per frame, measured in the harness): 28 to 30 draw calls at eight people (one for the picture, three for the moving parts, the rest for the characters and their props); 17 at one person, 13 during the last goodbye. The still picture costs 10 draw calls and about 50,000 triangles at three days (about 106,000 at seven, most of them flowers), drawn once each time the group changes.
+- **Sun clearing (014 T3):** `decor.ts` scatters the back row's trees and the wide stage's extra camp into a group and keeps only those outside `sunGap(L.b, SCENE_SKIES['spin-jam'])` (`addOutside`).
 
 ## Change log
 
@@ -258,3 +259,4 @@ Items join the act too:
 - 2026-12-12: seeded accessories removed (007 T145, FR-012): no more bandana or crown drawn from the person id; a person wears the outfit they chose, a person who never chose is plain (own shirt colour, no item).
 - 2026-12-12: outfit items (007 T149, FR-009 to FR-011, FR-020): the "Outfit items" section. Hands holding balls or clubs, structures, the hoop chain, laughing, the head rub, the fumble and the cartwheel set a hand item aside; the poi and hoop solos are solo moments; a poi wearer spins its own poi with the trails; the waist hoop hides the flamingo ring.
 - 2026-12-14: crescent moon and stars drawn by the sky shader (014 T2): `disc: 'moon'`, `stars: true`; still at `STILL_TIME`.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.

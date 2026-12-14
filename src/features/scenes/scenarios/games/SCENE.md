@@ -19,7 +19,7 @@ wide about seven days or more. The layout reads the class, never a number of day
 
 Drawn once, never moves, the same whoever comes. From the back to the front:
 
-- **Sky (014):** a golden afternoon, its own sky token `SCENE_SKIES.games`: clear blue top `#9ED2E6`, cream `#FBE7B0` then apricot `#FFCF8F` towards the horizon, meadow hills `#8FA05A`, a light meadow ground `#D6C483`. A plain bright sun (`#FFF4C8`: a flat disc with a soft edge and its glow, no rays or cuts) on the left (x 0.28, lift 0.1, starting place: behind the tree line at that x, to be placed against the decor in 014 T3). The tree line's hills are olive and the meadow hill tone.
+- **Sky (014):** a golden afternoon, its own sky token `SCENE_SKIES.games`: clear blue top `#9ED2E6`, cream `#FBE7B0` then apricot `#FFCF8F` towards the horizon, meadow hills `#8FA05A`, a light meadow ground `#D6C483`. A plain bright sun (`#FFF4C8`: a flat disc with a soft edge and its glow, no rays or cuts) left of the middle, away from the counting tree (x 0.3, lift 0.104 (proposed in 014 T3, waiting for the owner)), shown in a clearing of the tree line (`sunGap`); the meadow hill hides its lower part. Its glow is at 0.4 so the pale disc reads on the cream sky. The tree line's hills are olive and the meadow hill tone.
 - Hills and a dense row of trees and pines along the horizon.
 - Olive grass patches behind the play area.
 - A row of tents in quiet colours (grey-mauve, olive, sand, dark terracotta), domes and ridge
@@ -293,6 +293,7 @@ a narrow one).
 **Cost** (measured on the prototype; to measure again once the scene is on the calendar). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
 characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
 outline).
+- **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES.games)` to `treeline`.
 
 ## Change log
 
@@ -328,3 +329,4 @@ outline).
   pole ends, the ribbon and the counting caller's hands are declared busy, so a hand item moves to the
   free hand or to the body; "Outfit items" above.
 - 2026-12-14: plain sun drawn by the sky shader (014 T2): `disc: 'plain'`, a flat disc with its glow, no rays or cuts.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.

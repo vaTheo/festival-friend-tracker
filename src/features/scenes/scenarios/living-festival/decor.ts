@@ -32,6 +32,7 @@ import {
   speakerStack,
   stall,
   stillPiece,
+  sunGap,
   tree,
   treeline,
 } from '@/features/scenes/engine/scenery'
@@ -192,7 +193,7 @@ export function backdrop(ctx: BackdropContext) {
   const L = landmarks(ctx.bounds)
   const rng = ctx.rng('backdrop')
   // Back: hills and a dense treeline over the whole width.
-  treeline(ctx.root, rng, -L.half + 0.1, L.half - 0.1, -1.85, -2.3, 0.45, SCENE_SKIES['living-festival'].hills)
+  treeline(ctx.root, rng, -L.half + 0.1, L.half - 0.1, -1.85, -2.3, 0.45, SCENE_SKIES['living-festival'].hills, sunGap(ctx.bounds, SCENE_SKIES['living-festival']))
   cliffAndTents(ctx, rng, L)
   village(ctx, rng, L)
   edgesAndFlowers(ctx, rng, L)

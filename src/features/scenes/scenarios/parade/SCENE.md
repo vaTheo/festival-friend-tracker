@@ -15,7 +15,7 @@ Automatique picks it first: "parade", "carnaval", "fanfare" or "arts de rue" in 
 
 Drawn once, never moves, the same whoever comes. A sky on fire with sun rays.
 
-- **Sky (014):** a red-orange sky on fire, its own sky token `SCENE_SKIES.parade`: deep red top `#4A0F18`, flame `#E25A3A`, amber `#FFB347` on the horizon, hills `#6A1A30` (the hill row now mixes this tone with the olive), an ochre ground `#D9925A`. Retro sun (`#FFE066` halo) at the right, away from the dragon (x 0.84, lift 0.1, starting place).
+- **Sky (014):** a red-orange sky on fire, its own sky token `SCENE_SKIES.parade`: deep red top `#4A0F18`, flame `#E25A3A`, amber `#FFB347` on the horizon, hills `#6A1A30` (the hill row now mixes this tone with the olive), an ochre ground `#D9925A`. Retro sun (`#FFE066` halo) at the right, clear of the right lantern arch (x 0.78, lift 0.155 (proposed in 014 T3, waiting for the owner)); no village tent stands in front of it (`sunGap`), so it sets behind the stall roofs only. The dragon walks the whole alley and passes in front of it.
 - Low hills on the horizon.
 - A village of tents behind the stalls, over the whole width: domes, ridge tents and tipis. The stalls hide most of it; tipi poles and tent tops peek over the awnings.
 - Flag lines on little poles strung between the tents, mostly hidden behind the awnings.
@@ -197,6 +197,7 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - **Scores (1 to 5, verification of 2026-12-11):** characters play together 4, funny 3,
   readable at real size 3, background dense and alive 4, flowers 4, simple and in style 4, empty when nobody comes 5,
   description true to the code 4 (5 after this check).
+- **Sun clearing (014 T3):** `decor.ts` scatters the village tents into a group and keeps only those outside `sunGap(b, SCENE_SKIES.parade, 0.3)` (`addOutside`).
 
 ## Change log
 
@@ -208,3 +209,4 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - 2026-12-11: before and after the festival built (T123): the shared ambiance acts, placed by this scene's spot list.
 - 2026-12-11: docs pass (T133): status and "When the app picks this scene" follow the wired app (T118) and the FR-028 rule of `src/domain/scene-pick.ts`.
 - 2026-12-12: outfit items (T153): hand rules for the band, the baton thrower and the dragon carriers, the belly drum hides the flamingo ring, the duo marches nearly in place on the smallest phone cell.
+- 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.

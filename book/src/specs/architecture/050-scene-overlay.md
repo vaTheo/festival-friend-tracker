@@ -410,7 +410,10 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   moon colour, hill and ground, disc style (`retro` / `plain` / `moon`), stars, sun place (`sunX`,
   `sunLift`) and the tree line's hill mix. A scenario declares it in `background.sky` next to its
   framing `kind` (`dancefloor`, `circus`, `river`, which only places the camera); the picker's
-  portrait uses `PORTRAIT_SKY` (003's circus sky). Le cercle keeps 003's dancefloor sky.
+  portrait uses `PORTRAIT_SKY` (003's circus sky). Le cercle keeps 003's dancefloor sky. A scene's
+  tall back decor (tree line, back tents, extra camp) keeps out of `sunGap(bounds, sky)`
+  (`scenery.ts`), the world x range in front of the disc, so the sun or moon shows on every
+  festival seed (014 T3).
 
 ## Outfits
 

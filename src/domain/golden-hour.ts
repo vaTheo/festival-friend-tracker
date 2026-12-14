@@ -98,8 +98,9 @@ const DANCEFLOOR_HILL = '#5B1E4E'
 /**
  * Sky, hills and ground of each living scene (014, owner's table 2026-12-14), keyed by scene: the
  * background kind only frames the camera. Le cercle keeps 003's dancefloor sunset pixel for pixel.
- * Sun places other than le cercle's are starting guesses, tuned with the owner (014 T3). A whole
- * disc fits between dunes and bars for a lift of 0.094–0.105 (river), 0.094–0.16 (circus, dancefloor).
+ * Sun places other than le cercle's are proposed against each scene's decor (014 T3, owner to approve);
+ * the decor leaves a clearing in front of the disc (`sunGap`). A whole disc fits between dunes and
+ * bars for a lift of 0.094–0.105 (river), 0.094–0.16 (circus, dancefloor).
  */
 export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
   camp: {
@@ -111,8 +112,8 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     ground: '#7A6248',
     disc: 'moon',
     stars: true,
-    sunX: 0.78,
-    sunLift: 0.1,
+    sunX: 0.6,
+    sunLift: 0.104,
     hills: [OLIVE_DEEP, '#2A2250', '#2A2250'],
   },
   'dance-circle': {
@@ -137,8 +138,8 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     ground: '#D6C483',
     disc: 'plain',
     stars: false,
-    sunX: 0.28,
-    sunLift: 0.1,
+    sunX: 0.3,
+    sunLift: 0.104,
     hills: [OLIVE_DEEP, '#8FA05A', '#8FA05A'],
   },
   'living-festival': {
@@ -150,8 +151,8 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     ground: '#D9A27A',
     disc: 'retro',
     stars: false,
-    sunX: 0.68,
-    sunLift: 0.1,
+    sunX: 0.56,
+    sunLift: 0.155,
     hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
   },
   parade: {
@@ -163,8 +164,8 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     ground: '#D9925A',
     disc: 'retro',
     stars: false,
-    sunX: 0.84,
-    sunLift: 0.1,
+    sunX: 0.78,
+    sunLift: 0.155,
     hills: [OLIVE_DEEP, RIVER_HILL, DANCEFLOOR_HILL],
   },
   'spin-jam': {
@@ -176,8 +177,8 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     ground: '#6E3E70',
     disc: 'moon',
     stars: true,
-    sunX: 0.2,
-    sunLift: 0.14,
+    sunX: 0.5,
+    sunLift: 0.155,
     hills: [OLIVE_DEEP, '#2E1A5A', '#2E1A5A'],
   },
   swim: {
@@ -189,8 +190,8 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
     ground: '#F0D59C',
     disc: 'plain',
     stars: false,
-    sunX: 0.26,
-    sunLift: 0.1,
+    sunX: 0.18,
+    sunLift: 0.104,
     hills: [OLIVE_DEEP, '#4F9A88', '#4F9A88'],
   },
 }

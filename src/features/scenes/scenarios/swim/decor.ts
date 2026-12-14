@@ -10,7 +10,7 @@ import { animalAccent, riverStrip, waterfall } from '@/features/scenes/engine/ac
 import { animal } from '@/features/scenes/engine/animals'
 import { flower, flowerPatch } from '@/features/scenes/engine/flowers'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { bunting, domeTent, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, shrub, tree, treeline } from '@/features/scenes/engine/scenery'
+import { addOutside, bunting, domeTent, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, shrub, sunGap, tree, treeline } from '@/features/scenes/engine/scenery'
 import { DECK, LADDER, layout, TURN, type Layout } from './layout'
 
 const PLANK = SCENE_HAIR[2]
@@ -162,23 +162,27 @@ const nearFall = (L: Layout, x: number, pad: number) => Math.abs(x - L.fall.x) <
 function farBank(ctx: BackdropContext, L: Layout, rng: Rng) {
   const { root } = ctx
   const half = ctx.bounds.width / 2
-  treeline(root, rng, -half + 0.2, half - 0.2, -1.75, -2.25, 0.45, SCENE_SKIES.swim.hills)
+  const gap = sunGap(ctx.bounds, SCENE_SKIES.swim)
+  treeline(root, rng, -half + 0.2, half - 0.2, -1.75, -2.25, 0.45, SCENE_SKIES.swim.hills, gap)
   root.add(place(cliff(ctx, rng, L.fall.width + 1.0, CLIFF_H), L.fall.x, -0.7))
   for (const s of [-1, 1]) {
     root.add(place(rock(rng, 0.32), L.fall.x + s * (L.fall.width / 2 + 0.45), -0.42))
     root.add(place(pine(rng, 1.5), L.fall.x + s * (L.fall.width / 2 + 0.75), -0.95))
     root.add(place(rock(rng, 0.16), L.fall.x + s * (L.fall.width / 2 + 0.1), -0.12))
   }
+  // The far-bank camp leaves the sun's clearing open too (014 T3).
+  const camp = new THREE.Group()
   let i = 0
   for (let x = -half + 0.45; x < half - 0.3; x += range(rng, 0.75, 1.15), i++) {
     if (nearFall(L, x, 1.1)) continue
     // Behind the play zone only olive trees and bushes: bright tents there would fight the shirts.
     const kind = x > L.root.x - 0.6 && x < L.ring.x + L.ring.rx * 0.75 ? 3 : i % 4
-    if (kind === 0) root.add(place(domeTent(rng, pick(rng, QUIET_CLOTH)), x, -1.42, 0.95))
-    else if (kind === 1) root.add(place(parasol(ctx, CLOTH[i % CLOTH.length], range(rng, -0.12, 0.12)), x, -1.15))
-    else if (kind === 2) root.add(place(ridgeTent(rng, pick(rng, QUIET_CLOTH)), x, -1.5, 1.1))
-    else root.add(place(i % 8 === 3 ? tree(rng, 1.3) : shrub(rng), x, -1.25))
+    if (kind === 0) camp.add(place(domeTent(rng, pick(rng, QUIET_CLOTH)), x, -1.42, 0.95))
+    else if (kind === 1) camp.add(place(parasol(ctx, CLOTH[i % CLOTH.length], range(rng, -0.12, 0.12)), x, -1.15))
+    else if (kind === 2) camp.add(place(ridgeTent(rng, pick(rng, QUIET_CLOTH)), x, -1.5, 1.1))
+    else camp.add(place(i % 8 === 3 ? tree(rng, 1.3) : shrub(rng), x, -1.25))
   }
+  addOutside(root, camp, gap)
   // Bunting between two poles over the far bank (left part).
   const bx0 = L.root.x - 1.4
   const bx1 = Math.min(L.root.x + 2.6, L.fall.x - L.fall.width - 1)

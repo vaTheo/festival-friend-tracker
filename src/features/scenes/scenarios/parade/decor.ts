@@ -13,7 +13,7 @@ import { animal } from '@/features/scenes/engine/animals'
 import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, Bounds, DecorContext } from '@/features/scenes/engine/scenario'
-import { bunting, domeTent, grass, hill, lanternPost, lanterns, mergeStatic, place, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, tipiTent } from '@/features/scenes/engine/scenery'
+import { addOutside, bunting, domeTent, grass, hill, lanternPost, lanterns, mergeStatic, place, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, sunGap, tipiTent } from '@/features/scenes/engine/scenery'
 
 /** x of every market stall along the back of the alley (the dragon snacks at one of them). */
 export function stallXs(b: Bounds): number[] {
@@ -126,7 +126,10 @@ export function backdrop(ctx: BackdropContext): void {
   // Horizon: low hills only (the band behind the dragon stays calm).
   for (let x = -half - 1; x < half + 1; x += range(rng, 1.6, 2.4)) root.add(place(hill(range(rng, 2.2, 3.2), range(rng, 0.3, 0.5), rng() < 0.5 ? SCENE_SKIES.parade.hill : OLIVE_DEEP), x, -2.3))
   // Tents of the village behind the stalls, dense over the whole width.
-  scatter(root, rng, Math.round(b.width / 0.55), -half + 0.2, half - 0.2, -2.2, -1.85, (r, i) => (i % 4 === 0 ? tipiTent(r) : i % 4 === 1 ? ridgeTent(r) : domeTent(r)), [0.75, 1.0])
+  // None in front of the sun (014 T3).
+  const tents = new THREE.Group()
+  scatter(tents, rng, Math.round(b.width / 0.55), -half + 0.2, half - 0.2, -2.2, -1.85, (r, i) => (i % 4 === 0 ? tipiTent(r) : i % 4 === 1 ? ridgeTent(r) : domeTent(r)), [0.75, 1.0])
+  addOutside(root, tents, sunGap(b, SCENE_SKIES.parade, 0.3))
   // Flag lines strung over the tents.
   for (let x = -half + 0.3; x < half - 1.2; x += 2.6) {
     const line = bunting(x, x + 2.2, 0.78, QUIET_CLOTH, 0.2, 0.1)

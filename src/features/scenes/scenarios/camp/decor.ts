@@ -12,7 +12,7 @@ import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { HAND } from '@/features/scenes/engine/hand-props'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { domeTent, grass, lanterns, logSeat, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, S, scatter, shrub, stall, tipiTent, tree, treeline } from '@/features/scenes/engine/scenery'
+import { domeTent, grass, lanterns, logSeat, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, S, scatter, shrub, stall, sunGap, tipiTent, tree, treeline } from '@/features/scenes/engine/scenery'
 import { landmarks, type Marks } from './layout'
 
 /** Lantern hook: top of the post and reach of its arm (the lantern hangs still at its end). */
@@ -246,11 +246,16 @@ export function backdrop(ctx: BackdropContext) {
   mud.scale.set(bounds.width + 2, 0.012, 0.14)
   root.add(water, mud)
   // Back: hills and a dense treeline, then a row of tents and a festoon.
-  treeline(root, rng, -half - 0.2, half + 0.2, -1.95, -2.3, 0.42, SCENE_SKIES.camp.hills)
+  const gap = sunGap(bounds, SCENE_SKIES.camp)
+  treeline(root, rng, -half - 0.2, half + 0.2, -1.95, -2.3, 0.42, SCENE_SKIES.camp.hills, gap)
   // No back tent right behind the hammock (a striped tipi there swallowed it) or the fire (it ate the flame).
   const backTents = new THREE.Group()
   scatter(backTents, rng, Math.max(3, Math.round(bounds.width / 1.0)), -half + 0.2, half - 0.2, -1.95, -1.7, backTent, [0.9, 1.15])
-  for (const tent of [...backTents.children]) if (Math.abs(tent.position.x - L.hammock.x) > L.hammock.len / 2 + 0.45 && Math.abs(tent.position.x - L.fire.x) > 0.6) root.add(tent)
+  // Nor in front of the moon (014 T3).
+  for (const tent of [...backTents.children]) {
+    const x = tent.position.x
+    if (Math.abs(x - L.hammock.x) > L.hammock.len / 2 + 0.45 && Math.abs(x - L.fire.x) > 0.6 && (x < gap[0] || x > gap[1])) root.add(tent)
+  }
   const f0 = L.narrow ? L.left + 0.2 : L.cx - 3.6
   const f1 = L.narrow ? L.right - 0.2 : L.cx + 2.6
   for (const x of [f0, f1]) root.add(place(pole(1.45), x, -1.6))
