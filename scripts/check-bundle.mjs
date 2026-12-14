@@ -101,4 +101,30 @@ function assertLazy(key, noStaticImporter) {
 
 assertLazy(CALENDAR, false)
 assertLazy(ENGINE, true)
-console.log('check-bundle: OK - no secret key; three, the scene engine and the calendar screen are reached only through dynamic imports')
+
+// Offline worker (016 R2-R4): precaches only the app's own files, all of them, and never forces an update.
+function checkWorker() {
+  const swPath = path.join(dist, 'sw.js')
+  if (!existsSync(swPath)) fail('sw.js missing: the build has no offline worker (vite-plugin-pwa, 016)')
+  const sw = readFileSync(swPath, 'utf8')
+  const urls = [...sw.matchAll(/url:\s*"([^"]+)"/g)].map((match) => match[1])
+  if (urls.length === 0) fail('sw.js holds no precache list')
+  const foreign = urls.filter((url) => url.includes('://') || url.startsWith('//'))
+  if (foreign.length > 0) fail(`sw.js precaches another site: ${foreign.join(', ')} (constitution I)`)
+  const needed = ['index.html', manifest['index.html']?.file, manifest[CALENDAR].file, manifest[ENGINE].file]
+  for (const file of needed) {
+    if (!file || !urls.includes(file)) fail(`sw.js does not precache ${file}: the app would not open offline (016 FR-003)`)
+  }
+  // A page-requested SKIP_WAITING listener is allowed (nothing sends it); an unconditional skip or claim is not.
+  const unconditional = sw.replace(/self\.addEventListener\("message",[^}]*SKIP_WAITING[^}]*\}\)/, '')
+  if (/skipWaiting\(\)|clientsClaim\(\)/.test(unconditional)) fail('sw.js activates a new version over open windows (016 FR-009)')
+  if (/registerRoute\((?!new \w+\.NavigationRoute)/.test(sw)) fail('sw.js has a runtime route: only precache and navigation are allowed (016 R2)')
+
+  const webManifestPath = path.join(dist, 'manifest.webmanifest')
+  if (!existsSync(webManifestPath)) fail('manifest.webmanifest missing: the app cannot be installed (016 FR-006)')
+  const web = JSON.parse(readFileSync(webManifestPath, 'utf8'))
+  if (web.start_url !== './' || web.scope !== './') fail('manifest.webmanifest start_url/scope must be ./ so the app follows the base (016 FR-007)')
+}
+
+checkWorker()
+console.log('check-bundle: OK - no secret key; three, the scene engine and the calendar screen are reached only through dynamic imports; the offline worker keeps only the app\'s own files and never forces an update')
