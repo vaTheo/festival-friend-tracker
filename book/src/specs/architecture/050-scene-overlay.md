@@ -177,7 +177,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `renderer.ts` | the one `WebGLRenderer` (antialias, pixel ratio ≤ 2), per-stage viewport and scissor, the `StageView` model (still part painted once and blitted, live part posed over it), the aligned frame loop (`createFrameLoop`, `beatTime`) and the governor fed by its draws |
 | `background.ts` | a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground` (sky quad then ground, `fit(size)`, `setSunX`), `riverWater` and the dancefloor `dust` |
 | `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost") |
-| `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item): shared geometry table, cached toon materials, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt and the item come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
+| `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item): shared geometry table, cached toon materials, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt, the item and a chosen skin (feature 012) come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
 | `outfits.ts`, `dress.ts` | feature 007 (ADR-0010): the 17 outfit items as merged vertex-colour geometries on body anchors, and the per-frame `dress` pass (see "Outfits") |
 | `portrait.ts` | the outfit picker preview's engine-only scenario (`scene: 'portrait'`) |
 | `scenario.ts` | the 006 scenario API (types only, T103): `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`), `Stage`, `Character`, `Bounds` (width class instead of the spike's `days`), `DecorContext` and `ScenarioContext` with the stage seed, `ambiance`, `castHere`, the cast by person id, its leavers and the running `PeopleChange`; the farewell and clicks kept across a cast change are stage behaviour, not opt-ins |
@@ -392,10 +392,13 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   Prop geometries are unit-sized and scaled per mesh, and lycra and beam materials are cached
   per colour too. A stage therefore owns only its sky material, its ground geometry, its water or
   dust, its merged backdrop and its cast drawer; `LivingStage.dispose` frees those.
-- **Looks.** The shirt and sleeves are strictly the person's colour (FR-002), which is also the colour of their dots (feature 009). Skin, hair and pants
-  come from `SCENE_SKIN`, `SCENE_HAIR` and `SCENE_PANTS`, from a stream seeded
-  `person:<id>:looks`: a friend looks the same in every scene, and two friends in one shirt colour
-  still differ (R4). Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
+- **Looks.** The shirt and sleeves are strictly the person's colour (FR-002), which is also the colour of their dots (feature 009). The skin is the tone the person
+  chose (feature 012, one of the eight `SCENE_SKIN`), else drawn from `SCENE_SKIN_DRAW`; hair and pants
+  come from `SCENE_HAIR` and `SCENE_PANTS`. All three draws come from a stream seeded
+  `person:<id>:looks` (`looksRng`), the skin drawn even when chosen so hair and pants keep their
+  draw: a friend looks the same in every scene, and two friends in one shirt colour still differ
+  (R4). Eyes and smile are in ink, or in sand on a skin too deep for ink (`faceInkOf`, contrast
+  below 2); one shared material per ink colour, so the batching still merges every face. Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
   a person who never chose an outfit is plain (own shirt colour, no item). Every colour is a
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character`; the batching finds characters by it.

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import { OUTFIT_ITEM_COLOURS, SCENE_SKIN } from '@/domain/golden-hour'
-import { ITEMS, type ItemKey, type ItemPlace } from '@/domain/outfit'
+import { defaultSkin, ITEMS, type ItemKey, type ItemPlace } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { createCharacter } from '@/features/scenes/engine/characters'
 import { wear, type WornItem } from '@/features/scenes/engine/outfits'
@@ -214,10 +214,21 @@ describe('shirt (FR-002, research R11)', () => {
   test('topless torso in the skin tone', () => {
     const c = createCharacter(member('p2'), 0, { outfit: { shirt: null, item: 'none', skin: null } })
     const skin = colourOf(c.head.children[0])
-    expect(SCENE_SKIN).toContain(skin)
+    expect(skin).toBe(defaultSkin('p2'))
     expect([colourOf(torsoOf(c)), colourOf(sleeveOf(c.armL)), colourOf(sleeveOf(c.armR))]).toEqual([skin, skin, skin])
     const shirted = createCharacter(member('p2'), 0, { outfit: { shirt: '#2563EB', item: 'none', skin: null } })
     expect(meshesOf(c.root).length).toBe(meshesOf(shirted.root).length)
+  })
+
+  // Given a forced topless outfit with a chosen skin (012)
+  // When the character is made
+  // Then head, torso and hands are in that tone, the same parts as with the seeded skin
+  test('a chosen skin overrides the seeded one', () => {
+    const deep = SCENE_SKIN[6]
+    const c = createCharacter(member('p2'), 0, { outfit: { shirt: null, item: 'none', skin: deep } })
+    const handOf = (arm: THREE.Object3D) => arm.children.filter((n) => n instanceof THREE.Mesh)[1]
+    expect([colourOf(c.head.children[0]), colourOf(torsoOf(c)), colourOf(handOf(c.armL)), colourOf(handOf(c.armR))]).toEqual([deep, deep, deep, deep])
+    expect(meshesOf(c.root).length).toBe(meshesOf(createCharacter(member('p2'), 0).root).length)
   })
 
   // Given a forced outfit

@@ -3,6 +3,7 @@
 // owns no GPU resource of its own and disposing a stage frees nothing shared.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { contrast } from '@/domain/contrast'
 import {
   CORAL,
   DUSK,
@@ -10,6 +11,7 @@ import {
   MAGENTA,
   MANGO,
   MUTED,
+  SAND,
   SCENE_HAIR,
   SCENE_PANTS,
   SCENE_SKIN_DRAW,
@@ -18,15 +20,19 @@ import {
 } from '@/domain/golden-hour'
 import { outfitOfLook } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
-import { fnv1a, mulberry32, pick } from '@/domain/seed'
+import { looksRng, pick } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { momentHand, poseMoment } from './dress'
 import { wear } from './outfits'
 import type { Character, CharacterOptions, DressState, Side } from './scenario'
 
-/** What a chibi wears: the shirt colour (null: topless, research R11); its item is added by `wear`. */
+/**
+ * What a chibi wears: the shirt colour (null: topless, research R11) and the chosen skin (null: the
+ * seeded one, feature 012); its item is added by `wear`.
+ */
 interface ChibiLooks {
   shirt: string | null
+  skin: string | null
 }
 
 // World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; 003 T050 raised 1.35 → 1.55
@@ -204,9 +210,16 @@ const FACE_INK = faceGeometry([facePart(G.eye, -0.075, 0, 0.178), facePart(G.eye
 const FACE_BLUSH = faceGeometry([facePart(G.cheek, -0.12, -0.05, 0.15, 0, 0.4), facePart(G.cheek, 0.12, -0.05, 0.15, 0, 0.4)])
 
 const shadowMat = new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, opacity: 0.28, depthWrite: false })
+// One shared material per ink colour, so the batching still merges every face (colour per instance).
 const inkMat = new THREE.MeshBasicMaterial({ color: INK })
+const sandInkMat = new THREE.MeshBasicMaterial({ color: SAND })
 // The mock-up's pink cheeks (no palette constant): coral at a lower opacity reads the same over skin.
 const blushMat = new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.6 })
+
+/** Eyes and smile in ink, or in sand on a skin too deep for ink to read (012, contrast below 2). */
+export function faceInkOf(skin: string): string {
+  return contrast(INK, skin) < 2 ? SAND : INK
+}
 
 export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const result = new THREE.Mesh(geometry, material)
@@ -259,10 +272,12 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 
 /**
  * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
- * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order.
+ * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order. The skin is always
+ * drawn, even when chosen, so hair and pants keep their draw (012).
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
-  const skin = pick(rng, SCENE_SKIN_DRAW)
+  const drawn = pick(rng, SCENE_SKIN_DRAW)
+  const skin = looks.skin ?? drawn
   const hair = pick(rng, SCENE_HAIR)
   const pants = pick(rng, SCENE_PANTS)
   const shirt = looks.shirt ?? skin
@@ -282,7 +297,7 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const hairMesh = mesh(G.hair, toon(hair), 0, 0.01, -0.012)
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
-  head.add(new THREE.Mesh(FACE_INK, inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
+  head.add(new THREE.Mesh(FACE_INK, faceInkOf(skin) === SAND ? sandInkMat : inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
 
   const armL = arm(body, -1, shirt, skin)
   const armR = arm(body, 1, shirt, skin)
@@ -328,7 +343,7 @@ function wrapAngle(a: number): number {
 export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}, glow = false): Character {
   // No outfit = plain (007 FR-012): the look key alone dresses a character, nothing is seeded.
   const outfit = options.outfit ?? outfitOfLook(person.look, person.colour)
-  const c = chibi({ shirt: outfit.shirt }, mulberry32(fnv1a(`person:${person.personId}:looks`)))
+  const c = chibi({ shirt: outfit.shirt, skin: outfit.skin }, looksRng(person.personId))
   const S = CHARACTER_SCALE
   c.root.scale.setScalar(S)
   // Yaw outermost, so lieDown/lean pitch happens in the character's own frame whatever it faces.

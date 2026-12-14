@@ -69,14 +69,14 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
 - Consumes: `SCENE_SKIN_DRAW`, `looksRng`, `ResolvedOutfit.skin`, `outfitOfLook` (T1).
 - Produces: `ChibiLooks = { shirt: string | null; skin: string | null }`; `chibi` draws `pick(rng, SCENE_SKIN_DRAW)` first (always, so hair and pants keep their draw), then uses `looks.skin ?? drawn`. `createCharacter` passes `outfit.skin` and uses `looksRng(person.personId)`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - a member whose look carries `|#2E1C14` (the final DEEPEST) has head, both hands and, topless, the torso in that hex; hair and legs equal those of the same id without a chosen skin.
   - for 50 ids without a chosen skin, the head colour equals `defaultSkin(id)`.
   - face ink: `faceInkOf(skin: string): string` exported from `characters.ts` returns `INK`, or `SAND` when `contrast(INK, skin) < 2`. Tests: `faceInkOf(t) === INK` for every tone of `SCENE_SKIN_DRAW` (today's faces unchanged; `#7A4A2E` is 2.35 with INK); `contrast(faceInkOf(t), t) >= 2.3` for every tone of `SCENE_SKIN` (starting hex: DEEP 11.1, DEEPEST 14.6 with SAND).
-- [ ] **Step 2: Run** `npx vitest run tests/unit/scene-characters.test.ts tests/unit/scenes/outfits.test.ts` — expected FAIL.
-- [ ] **Step 3: Implement.** Two shared ink materials (`INK`, `SAND`) picked per character by `faceInkOf`; check that `batching.ts` still merges the face (ink kind keys on the material colour per instance) — `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
-- [ ] **Step 4: Run** the tests, `npm run typecheck`, `npm run test` — expected PASS.
-- [ ] **Step 5: Update the book and 007 note** (skin = chosen tone, else seeded `person:<id>:looks`; face ink lightens on deep skin). **Commit** `012 T2: characters wear the chosen skin`.
+- [x] **Step 2: Run** `npx vitest run tests/unit/scene-characters.test.ts tests/unit/scenes/outfits.test.ts` — expected FAIL.
+- [x] **Step 3: Implement.** Two shared ink materials (`INK`, `SAND`) picked per character by `faceInkOf`; check that `batching.ts` still merges the face (ink kind keys on the material colour per instance) — `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
+- [x] **Step 4: Run** the tests, `npm run typecheck`, `npm run test` — expected PASS.
+- [x] **Step 5: Update the book and 007 note** (skin = chosen tone, else seeded `person:<id>:looks`; face ink lightens on deep skin). **Commit** `012 T2: characters wear the chosen skin`.
 
 ### Task 3: « Peau » row in the picker, save and sync
 

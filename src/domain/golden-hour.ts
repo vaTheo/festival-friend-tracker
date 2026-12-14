@@ -135,9 +135,9 @@ export const SCENE_OUTFITS = [
 
 // 012: the eight choosable skin tones, lightest first (covers the Monk scale); hex tuned in T4.
 const SKIN_OLIVE = '#C9A26B'
-const DEEP = '#4A2E20'
-const DEEPEST = '#2E1C14'
-export const SCENE_SKIN: readonly string[] = ['#F7D7B8', '#EDBB91', SKIN_OLIVE, '#D39A6A', '#A86B45', '#7A4A2E', DEEP, DEEPEST]
+const SKIN_DEEP = '#4A2E20'
+const SKIN_DEEPEST = '#2E1C14'
+export const SCENE_SKIN: readonly string[] = ['#F7D7B8', '#EDBB91', SKIN_OLIVE, '#D39A6A', '#A86B45', '#7A4A2E', SKIN_DEEP, SKIN_DEEPEST]
 
 // The seeded draw keeps the old list's length and order, so every unchosen face stays the same.
 export const SCENE_SKIN_DRAW: readonly string[] = ['#F7D7B8', '#EDBB91', '#D39A6A', '#A86B45', '#7A4A2E', '#EDBB91']

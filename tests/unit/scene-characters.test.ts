@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { SCENE_HAIR, SCENE_PANTS, SCENE_SKIN } from '@/domain/golden-hour'
+import { contrast } from '@/domain/contrast'
+import { INK, SAND, SCENE_HAIR, SCENE_PANTS, SCENE_SKIN, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
+import { defaultSkin } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
-import { CHARACTER_SCALE, createCharacter } from '@/features/scenes/engine/characters'
+import { CHARACTER_SCALE, createCharacter, faceInkOf } from '@/features/scenes/engine/characters'
 
 // 006 T103: the spike's character wrapper merged into engine/characters.ts. Looks (skin, hair,
 // pants) are seeded by person id, so two friends in the same shirt colour still differ and a friend
@@ -88,6 +90,61 @@ describe('createCharacter', () => {
     const [skin] = looksOf(c.head).split(',')
     const torso = c.body.children.find((child) => child instanceof THREE.Mesh)
     expect(torso instanceof THREE.Mesh && torso.material instanceof THREE.MeshToonMaterial && torso.material.color.getHexString()).toBe(skin)
+  })
+})
+
+describe('chosen skin (012)', () => {
+  const DEEPEST = SCENE_SKIN[SCENE_SKIN.length - 1]
+  const hexOf = (node: THREE.Object3D | undefined) =>
+    node instanceof THREE.Mesh && node.material instanceof THREE.MeshToonMaterial ? '#' + node.material.color.getHexString().toUpperCase() : null
+  const handOf = (arm: THREE.Object3D) => arm.children.filter((n) => n instanceof THREE.Mesh)[1]
+  const inkOf = (c: ReturnType<typeof createCharacter>) => {
+    const face = c.head.children.find((n) => n instanceof THREE.Mesh && n.material instanceof THREE.MeshBasicMaterial && !n.material.transparent)
+    return face instanceof THREE.Mesh ? '#' + (face.material as THREE.MeshBasicMaterial).color.getHexString().toUpperCase() : null
+  }
+
+  // Given a member whose look carries the deepest tone, topless
+  // When the character is made
+  // Then head, both hands and the torso wear that tone; hair and legs are those of the unchosen same id
+  test('the look key skin dresses head, hands and bare torso; hair and pants keep their draw', () => {
+    const chosen = createCharacter(member('skin-1', RED, `bare|none|${DEEPEST}`), 0)
+    const seeded = createCharacter(member('skin-1', RED, 'bare|none'), 0)
+    const torso = chosen.body.children.find((child) => child instanceof THREE.Mesh)
+    expect([hexOf(chosen.head.children[0]), hexOf(handOf(chosen.armL)), hexOf(handOf(chosen.armR)), hexOf(torso)]).toEqual([DEEPEST, DEEPEST, DEEPEST, DEEPEST])
+    expect(hexOf(chosen.head.children[1])).toBe(hexOf(seeded.head.children[1]))
+    expect(looksOf(chosen.legL)).toBe(looksOf(seeded.legL))
+    expect(looksOf(chosen.legR)).toBe(looksOf(seeded.legR))
+  })
+
+  // Given 50 people with no chosen skin
+  // When their characters are made
+  // Then each head is in the seeded default tone (same stream as the picker's preview)
+  test('no chosen skin: the head is the seeded default', () => {
+    for (let i = 0; i < 50; i++) {
+      const id = `seeded-${i}`
+      expect(hexOf(createCharacter(member(id), 0).head.children[0])).toBe(defaultSkin(id))
+    }
+  })
+
+  // Given every tone a face can sit on
+  // When the face ink is picked
+  // Then today's seeded tones keep the dark ink, and every tone keeps eyes and smile readable
+  test('face ink: unchanged on seeded tones, readable on every tone', () => {
+    for (const tone of SCENE_SKIN_DRAW) expect(faceInkOf(tone)).toBe(INK)
+    for (const tone of SCENE_SKIN) expect(contrast(faceInkOf(tone), tone)).toBeGreaterThanOrEqual(2.3)
+    expect(faceInkOf(DEEPEST)).toBe(SAND)
+  })
+
+  // Given a deep chosen skin and a seeded one
+  // When both characters are made
+  // Then each face is drawn in its own ink, from one shared material per colour
+  test('the face wears the ink of its skin, materials shared', () => {
+    const deep = createCharacter(member('ink-1', RED, `${RED}|none|${DEEPEST}`), 0)
+    const deep2 = createCharacter(member('ink-2', RED, `${RED}|none|${DEEPEST}`), 0)
+    const light = createCharacter(member('ink-1'), 0)
+    expect([inkOf(deep), inkOf(light)]).toEqual([SAND, INK])
+    const faceMat = (c: ReturnType<typeof createCharacter>) => (c.head.children[2] as THREE.Mesh).material
+    expect(faceMat(deep)).toBe(faceMat(deep2))
   })
 })
 
