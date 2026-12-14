@@ -1112,6 +1112,45 @@ test.describe('screenshots @screenshots', () => {
   })
 })
 
+// 016 T014 (SC-006): the app icons as people meet them, for the owner's review. The files under public/ are
+// served by the dev server; the sheet replaces the page so nothing but the icons is on it.
+const ICON_SHEET = `<style>
+  body { margin: 0; font: 13px system-ui; color: #2B0F2E }
+  .row { display: flex; gap: 20px; align-items: flex-end; padding: 20px }
+  .sand { background: #FFF1DC } .ink { background: #2B0F2E; color: #FFF1DC }
+  figure { margin: 0; display: grid; justify-items: center; gap: 6px }
+  .tile { border-radius: 22% } .round { border-radius: 50% }
+  .tab { display: flex; gap: 6px; align-items: center; background: #fff; color: #2B0F2E; border-radius: 8px 8px 0 0; padding: 6px 10px }
+</style>
+<div class="row sand">
+  <figure><img class="tile" src="/icons/icon-512.png" width="180" height="180"><figcaption>512 (180 px)</figcaption></figure>
+  <figure><img class="tile" src="/icons/apple-touch-icon.png" width="60" height="60"><figcaption>iPhone 180 (60 px)</figcaption></figure>
+  <figure><img class="tile" src="/icons/icon-192.png" width="48" height="48"><figcaption>48 px</figcaption></figure>
+  <figure><img class="round" src="/icons/icon-maskable-512.png" width="120" height="120"><figcaption>round crop</figcaption></figure>
+  <figure><img src="/favicon.svg" width="32" height="32"><figcaption>tab 32</figcaption></figure>
+  <figure><span class="tab"><img src="/favicon.svg" width="16" height="16">Festivals entre…</span><figcaption>tab 16</figcaption></figure>
+</div>
+<div class="row ink">
+  <figure><img class="tile" src="/icons/icon-192.png" width="96" height="96"><figcaption>96 px</figcaption></figure>
+  <figure><img class="round" src="/icons/icon-maskable-512.png" width="60" height="60"><figcaption>round 60</figcaption></figure>
+  <figure><img class="tile" src="/icons/icon-192.png" width="48" height="48"><figcaption>48 px</figcaption></figure>
+  <figure><img src="/favicon.svg" width="32" height="32"><figcaption>tab 32</figcaption></figure>
+  <figure><img src="/favicon.svg" width="16" height="16"><figcaption>tab 16</figcaption></figure>
+</div>`
+
+test.describe('016 icons @screenshots', () => {
+  // Given les icônes de l'app livrées sous public/
+  // When on les affiche aux tailles d'un écran d'accueil, d'un lanceur rond et d'un onglet, sur sable et sur encre
+  // Then une planche est capturée pour la revue de la propriétaire
+  test('70-pwa-icons', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'one review sheet; the icons do not depend on the screen')
+    await page.route('**/__icon-sheet', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: ICON_SHEET }))
+    await page.goto('/__icon-sheet')
+    await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode())))
+    await page.screenshot({ path: shotPath(page, '70-pwa-icons'), fullPage: true })
+  })
+})
+
 // 002 layout check on a large screen; the projects cover 1280×800 and 375×812.
 test.describe('screenshots 1920×1080 @screenshots', () => {
   test.use({ viewport: { width: 1920, height: 1080 } })
