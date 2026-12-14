@@ -88,32 +88,32 @@ test.describe('scene sweep (SC-003)', () => {
   }
 })
 
-test.describe('20 colours (SC-006)', () => {
-  // A cast of 20, one per palette colour, shirts worn: the bar shows only the dots that fit, the card all.
-  const twenty: Person[] = PERSON_COLORS.map((color, i) => ({
+test.describe('21 colours (SC-006, Chartreuse added after 009)', () => {
+  // A cast of 21, one per palette colour, shirts worn: the bar shows only the dots that fit, the card all.
+  const cast: Person[] = PERSON_COLORS.map((color, i) => ({
     id: `p-c${i}`,
     name: `Ami ${i + 1}`,
     color,
     updatedAt: stamp,
     outfit: { shirt: 'own', item: 'none' },
   }))
-  const expectedLooks = twenty.map((p) => `${p.id}=${p.color}|none`).join(' ')
+  const expectedLooks = cast.map((p) => `${p.id}=${p.color}|none`).join(' ')
 
-  // Given 20 friends, one in each of the 20 colours, at one festival of scene S
+  // Given 21 friends, one in each of the 21 colours, at one festival of scene S
   // When the calendar row and the card stage are drawn
   // Then each look key is `<colour>|none` on both stages and each card dot shows that colour
   for (const scene of SCENE_KEYS) {
-    test(`${scene}: look key = dot = colour for each of the 20`, async ({ page }) => {
-      const festivalId = await open(page, scene, twenty)
+    test(`${scene}: look key = dot = colour for each of the 21`, async ({ page }) => {
+      const festivalId = await open(page, scene, cast)
       expect((await calendarStage(page, festivalId))!.outfits).toBe(expectedLooks)
 
       await openCard(page, festivalId)
       await expect(cardStage(page)).toHaveAttribute('data-outfits', expectedLooks)
-      for (const p of twenty) await expect(cardDot(page, p.name), p.name).toHaveCSS('background-color', rgb(p.color))
+      for (const p of cast) await expect(cardDot(page, p.name), p.name).toHaveCSS('background-color', rgb(p.color))
       // The bar's visible dots agree too (as many as fit the row).
       const shown = bars(page, festivalId).first().locator('[data-testid="attendee-dot"]')
       expect(await shown.count()).toBeGreaterThan(0)
-      for (const [i, p] of twenty.slice(0, await shown.count()).entries()) await expect(shown.nth(i), p.name).toHaveCSS('background-color', rgb(p.color))
+      for (const [i, p] of cast.slice(0, await shown.count()).entries()) await expect(shown.nth(i), p.name).toHaveCSS('background-color', rgb(p.color))
     })
   }
 })

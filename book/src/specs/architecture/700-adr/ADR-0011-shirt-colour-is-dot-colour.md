@@ -34,3 +34,9 @@ meaning. The owner wants one colour per person: what you see on the dot is what 
 - Dots, bars, lists, the identity button and every scene shirt take one colour source, so they cannot
   disagree after a sync (latest save wins for the whole person).
 - Amends ADR-0005 (dots) and ADR-0010 (shirt data).
+
+## Added after 009
+
+- The owner added the standard CSS chartreuse `#7FFF00` ("Chartreuse") as a 21st colour, after Noir;
+  the "Haut" row has 22 choices. It is kept exact: it passes the 60 RGB rule with no constant moved
+  (nearest: lime `#A7E22E`, 67.5), and at 1.30:1 on white its dot draws the ink edge.

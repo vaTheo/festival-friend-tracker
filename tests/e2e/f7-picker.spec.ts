@@ -3,7 +3,7 @@ import type { AppData } from '../../src/domain/types'
 import { people, seed, seedData } from './fixtures'
 import { storedData } from './helpers'
 
-// 007 Story 1 (FR-004..006, FR-016..018, contracts/ui.md "Picker"), with the 009 "Haut" row (the 20
+// 007 Story 1 (FR-004..006, FR-016..018, contracts/ui.md "Picker"), with the 009 "Haut" row (the 21
 // colours then "Torse nu", FR-001): the outfit picker opened from the People screen's "Personnage" button. WebGL is off (seed default): the preview is its text form,
 // except in the one WebGL test.
 
@@ -56,7 +56,7 @@ test.describe('007 picker', () => {
 
   // Given the picker on "Rien"
   // When "Accessoire : suivant" is pressed three times, then the arrows go round the ends
-  // Then "Bob à motifs" shows (US1-1), the rows wrap both ways (US1-2, "Noir" → "Torse nu" → "Rouge"),
+  // Then "Bob à motifs" shows (US1-1), the rows wrap both ways (US1-2, "Chartreuse" → "Torse nu" → "Rouge"),
   // announced each time
   test('arrows step through the items and colours and wrap around', async ({ page }) => {
     await seed(page)
@@ -86,7 +86,8 @@ test.describe('007 picker', () => {
     await expect(picker(page).getByTestId('outfit-announce')).toHaveText('Haut : Torse nu')
     await expect(preview(page)).toHaveAttribute('data-outfit', 'bare|none')
     await arrow(page, 'Haut', 'précédent').click()
-    await expect(choice(page, 'shirt')).toHaveText('Noir')
+    await expect(choice(page, 'shirt')).toHaveText('Chartreuse')
+    await expect(row(page, 'shirt').getByTestId('outfit-dot')).toHaveAttribute('data-dot', '#7FFF00')
     await arrow(page, 'Haut', 'suivant').click()
     await expect(choice(page, 'shirt')).toHaveText('Torse nu')
     await arrow(page, 'Haut', 'suivant').click()
@@ -182,7 +183,7 @@ test.describe('007 picker', () => {
 
   // Given the picker open on the project's screen (1280 × 800 or 375 × 812)
   // When its boxes are measured
-  // Then no horizontal scroll; preview, rows, the 21 swatches (009 FR-015) and footer in view; every
+  // Then no horizontal scroll; preview, rows, the 22 swatches (009 FR-015, Chartreuse added after 009) and footer in view; every
   // control at least 44 × 44 px
   test('fits the screen with 44 px controls', async ({ page }) => {
     await seed(page)
@@ -198,7 +199,7 @@ test.describe('007 picker', () => {
     expect(dialogBox.x).toBeGreaterThanOrEqual(0)
     expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(viewport.width)
     const swatches = picker(page).getByTestId('shirt-swatch')
-    await expect(swatches).toHaveCount(21)
+    await expect(swatches).toHaveCount(22)
     const parts = [preview(page), row(page, 'shirt'), picker(page).getByTestId('shirt-swatches'), row(page, 'item'), picker(page).getByRole('button', { name: 'Enregistrer' })]
     for (const part of parts) {
       const box = await boxOf(part)

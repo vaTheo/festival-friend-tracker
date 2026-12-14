@@ -8,8 +8,8 @@ import type { Outfit, Person } from '@/domain/types'
 import { OutfitPicker } from '@/features/people/OutfitPicker'
 
 // 007 T156 and 009 T178 (FR-001, FR-004, contracts/ui.md "Outfit picker", data-model.md "Picker draft"):
-// the dialog's rows ("Haut" = the 20 colours then "Torse nu"), the dot, random draw, save and cancel;
-// 009 T179 (FR-015, contracts/ui.md "Swatches under the row"): the 21 swatches under the "Haut" row.
+// the dialog's rows ("Haut" = the 21 colours then "Torse nu"), the dot, random draw, save and cancel;
+// 009 T179 (FR-015, contracts/ui.md "Swatches under the row"): the 22 swatches under the "Haut" row.
 // jsdom has no WebGL: the engine refuses, so the preview shows its text form.
 vi.mock('@/features/scenes/engine/scene-engine', () => ({
   createSceneEngine: () => {
@@ -85,7 +85,7 @@ describe('OutfitPicker', () => {
     expect(rowOf('Haut')).toHaveAttribute('data-value', '#DC2626')
   })
 
-  test('the "Haut" row is the 20 colours then "Torse nu": 21 choices, never "Ma couleur", "Noir" wraps to "Torse nu"', async () => {
+  test('the "Haut" row is the 21 colours then "Torse nu": 22 choices, never "Ma couleur", "Chartreuse" wraps to "Torse nu"', async () => {
     const { user } = open()
     const seen: string[] = []
     for (let i = 0; i < SHIRT_CHOICES.length; i++) {
@@ -93,10 +93,11 @@ describe('OutfitPicker', () => {
       seen.push(rowOf('Haut').dataset.value ?? '')
       expect(choiceOf('Haut')).not.toHaveTextContent('Ma couleur')
     }
-    expect(seen).toHaveLength(21)
+    expect(seen).toHaveLength(22)
     expect([...seen].sort()).toEqual([...SHIRT_CHOICES].sort())
     expect(rowOf('Haut')).toHaveAttribute('data-value', '#16A34A')
-    expect(seen[seen.indexOf('#020202') + 1]).toBe('bare')
+    expect(seen[seen.indexOf('#020202') + 1]).toBe('#7FFF00')
+    expect(seen[seen.indexOf('#7FFF00') + 1]).toBe('bare')
   })
 
   test('the dot beside the row shows the shown colour, white while topless, in the same render as the name', async () => {
@@ -136,8 +137,8 @@ describe('OutfitPicker', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  test('"Au hasard" can land on "Torse nu", the last of the 21', async () => {
-    const draws = [20.5 / 21, 0]
+  test('"Au hasard" can land on "Torse nu", the last of the 22', async () => {
+    const draws = [21.5 / 22, 0]
     vi.spyOn(Math, 'random').mockImplementation(() => draws.shift() ?? 0)
     const { user } = open()
     await user.click(arrow('Au hasard'))
@@ -221,7 +222,7 @@ describe('OutfitPicker', () => {
     expect(onSave).toHaveBeenCalledWith('p-lea', { shirt: '#65A30D', item: 'space-helmet', hair: 'mohawk' })
   })
 
-  test('a person colour outside the 20 reads "Autre couleur" with its dot; next is "Rouge", previous "Torse nu"', async () => {
+  test('a person colour outside the 21 reads "Autre couleur" with its dot; next is "Rouge", previous "Torse nu"', async () => {
     const odd = { ...lea, color: '#123456' }
     const { user, view, onSave } = open(odd)
     expect(choiceOf('Haut')).toHaveTextContent('Autre couleur')
@@ -313,7 +314,7 @@ describe('OutfitPicker swatches (009 FR-015)', () => {
   const checked = () => swatches().filter((s) => s.getAttribute('aria-checked') === 'true')
   const tabStops = () => swatches().filter((s) => s.tabIndex === 0)
 
-  test('21 radios named "Haut", in the row\'s order, each with its dot; the shown colour is checked', () => {
+  test('22 radios named "Haut", in the row\'s order, each with its dot; the shown colour is checked', () => {
     open()
     expect(swatchGroup()).toHaveAttribute('data-testid', 'shirt-swatches')
     expect(swatches().map((s) => s.dataset.value)).toEqual(SHIRT_CHOICES)
@@ -348,7 +349,7 @@ describe('OutfitPicker swatches (009 FR-015)', () => {
     const { user, onSave } = open()
     await user.click(arrow('Haut : suivant'))
     expect(checked()).toEqual([swatch('Turquoise')])
-    await user.click(swatch('Noir'))
+    await user.click(swatch('Chartreuse'))
     await user.click(arrow('Haut : suivant'))
     expect(checked()).toEqual([swatch('Torse nu')])
     await user.click(swatch('Lime'))

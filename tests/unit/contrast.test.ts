@@ -22,7 +22,7 @@ import {
   WHITE,
 } from '@/domain/golden-hour'
 import { needsDotEdge } from '@/domain/outfit'
-import { PERSON_COLORS } from '@/domain/palette'
+import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 
 const AA = 4.5
 
@@ -139,7 +139,7 @@ describe('dot edge (009 FR-007, FR-014)', () => {
     expect(needsDotEdge(BARE_DOT)).toBe(true)
   })
 
-  // Given the 20 person colours
+  // Given the 21 person colours
   // When a dot is drawn on white
   // Then its fill reaches 3:1 alone, or the ink edge is drawn
   test.each(PERSON_COLORS)('%s is ≥ 3 on white or gets the edge', (colour) => {
@@ -151,5 +151,14 @@ describe('dot edge (009 FR-007, FR-014)', () => {
     expect(needsDotEdge('#CA8A04')).toBe(true)
     expect(needsDotEdge('#DC2626')).toBe(false)
     expect(needsDotEdge('#020202')).toBe(false)
+  })
+
+  // Added after 009: the standard chartreuse is 1.30 on white, so its dot needs the ink edge.
+  test('Chartreuse is the standard #7FFF00, last of the 21, and its dot gets the ink edge', () => {
+    expect(PERSON_COLORS).toHaveLength(21)
+    expect(PERSON_COLORS.at(-1)).toBe('#7FFF00')
+    expect(COLOR_NAMES['#7FFF00']).toBe('Chartreuse')
+    expect(contrast('#7FFF00', WHITE)).toBeLessThan(3)
+    expect(needsDotEdge('#7FFF00')).toBe(true)
   })
 })

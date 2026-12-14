@@ -71,7 +71,7 @@ test.describe('white dot visible (US2)', () => {
   })
 })
 
-// 009 FR-015 (contracts/ui.md "Swatches under the row"): the 21 swatches under the picker's "Haut" row,
+// 009 FR-015 (contracts/ui.md "Swatches under the row"): the 22 swatches under the picker's "Haut" row,
 // tapped or keyed, fit the screen and stay in step with the row, its dot and the preview.
 test.describe('swatches (FR-015)', () => {
   const picker = (page: Page) => page.getByTestId('outfit-picker')
@@ -87,10 +87,10 @@ test.describe('swatches (FR-015)', () => {
     await expect(picker(page)).toBeVisible()
   }
 
-  test('21 swatches of 44 × 44 px, no horizontal scroll, footer in view', async ({ page }) => {
+  test('22 swatches of 44 × 44 px, no horizontal scroll, footer in view', async ({ page }) => {
     await openPicker(page)
     const all = picker(page).getByTestId('shirt-swatch')
-    await expect(all).toHaveCount(21)
+    await expect(all).toHaveCount(22)
     const viewport = page.viewportSize()!
     for (const one of await all.all()) {
       const box = (await one.boundingBox())!
@@ -262,7 +262,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true)
   })
 
-  // Given two saves in a row: Orange, then 36 "Haut : suivant" presses (more than one lap of the 21 choices)
+  // Given two saves in a row: Orange, then 37 "Haut : suivant" presses (more than one lap of the 22 choices)
   // When each is saved
   // Then dots and look keys follow every time and never fall back to the older colour (robustness)
   test('a second save replaces the first on the dots and the stages', async ({ page }) => {
@@ -272,8 +272,8 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await saveInPicker(page)
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#EA580C|none'))
     await openPickerOf(page, 'Léa')
-    for (let i = 0; i < 36; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
-    // 36 steps on 21 choices land 15 places after Orange (Orange is second): the 17th colour, Bleu ciel.
+    for (let i = 0; i < 37; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
+    // 37 steps on 22 choices land 15 places after Orange (Orange is second): the 17th colour, Bleu ciel.
     await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Bleu ciel')
     await saveInPicker(page)
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#68A7EA|none'))

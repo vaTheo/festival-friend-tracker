@@ -197,9 +197,13 @@ interface ScenePickHook {
 
 type HookedCanvas = HTMLCanvasElement & { __fftSceneInfo: ScenePickHook }
 
-/** Heads a click would hit now, from the calendar canvas hook (automation only), never from pixels. */
+/**
+ * Heads a click would hit now, from the calendar canvas hook (automation only), never from pixels;
+ * none before the canvas exists. Read at once, never auto-waited: inside `driveUntil` on the paused
+ * clock a wait for the canvas would block the steps that load the engine and create it.
+ */
 export function sceneHeads(page: Page): Promise<SceneHead[]> {
-  return page.locator('[data-testid="scene-canvas"]').evaluate((el) => (el as HookedCanvas).__fftSceneInfo.heads())
+  return page.evaluate(() => document.querySelector<HookedCanvas>('[data-testid="scene-canvas"]')?.__fftSceneInfo?.heads() ?? [])
 }
 
 /** The character a click at client point `at` would hit, or null. */

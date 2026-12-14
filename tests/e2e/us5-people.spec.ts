@@ -21,7 +21,7 @@ test.describe('Story 5: people screen', () => {
       await expect(row(page, name).getByRole('button', { name: 'Modifier' })).toBeVisible()
       await expect(row(page, name).getByRole('button', { name: 'Supprimer' })).toBeVisible()
     }
-    await expect(sheet(page).getByRole('radio')).toHaveCount(20)
+    await expect(sheet(page).getByRole('radio')).toHaveCount(21)
 
     await sheet(page).getByLabel('Nom').fill('  Zoé ')
     await sheet(page).getByRole('radio', { name: 'Violet' }).check()
@@ -76,13 +76,13 @@ test.describe('Story 5: people screen', () => {
     await expect(page.locator('[data-testid="attendee-dot"][title="Sam"]')).toHaveCount(0)
   })
 
-  test('the 20 swatches fit the screen, no horizontal scroll (FR-005)', async ({ page }) => {
+  test('the 21 swatches fit the screen, no horizontal scroll (FR-005)', async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPeople(page)
     const viewport = page.viewportSize()!
     const swatches = sheet(page).getByRole('radio')
-    await expect(swatches).toHaveCount(20)
+    await expect(swatches).toHaveCount(21)
     for (const one of await swatches.all()) {
       const box = (await one.locator('xpath=..').boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
@@ -98,7 +98,7 @@ test.describe('Story 5: people screen', () => {
     await page.goto('/')
     await openPeople(page)
     const disc = (name: string) => sheet(page).getByRole('radio', { name, exact: true }).locator('xpath=following-sibling::span')
-    for (const name of ['Moutarde', 'Jaune', 'Bleu ciel', 'Menthe', 'Lime']) {
+    for (const name of ['Moutarde', 'Jaune', 'Bleu ciel', 'Menthe', 'Lime', 'Chartreuse']) {
       await expect(disc(name)).toHaveCSS('border-top-width', '1px')
       await expect(disc(name)).toHaveCSS('border-top-color', 'rgb(43, 15, 46)')
     }

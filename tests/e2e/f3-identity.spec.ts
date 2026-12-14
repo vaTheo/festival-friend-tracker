@@ -317,7 +317,7 @@ test.describe('Golden Hour identity', () => {
     const peopleScreen = dialog(page)
     await expect(peopleScreen.getByRole('heading', { name: 'Personnes' })).toBeVisible()
     await expect(peopleScreen.getByLabel('Nom', { exact: true })).toBeVisible()
-    await expect(peopleScreen.getByRole('radio')).toHaveCount(20)
+    await expect(peopleScreen.getByRole('radio')).toHaveCount(21)
     await check(peopleScreen)
     await page.keyboard.press('Escape')
     await expect(peopleScreen).toBeHidden()
