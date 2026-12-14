@@ -130,6 +130,28 @@ test.describe('Feature 016 @pwa: the app opens offline', () => {
   })
 })
 
+test.describe('Feature 016 @pwa: the app can be installed', () => {
+  // Given un navigateur qui sait installer les applications web (Chromium)
+  // When il examine la description de l'app, ses icônes et son worker
+  // Then il ne relève aucune erreur d'installation ni de description (SC-004)
+  test('Chromium reports the app installable', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'installability does not depend on the screen')
+    await openJoinedOnline(page, groupServer())
+    const cdp = await page.context().newCDPSession(page)
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+    expect(installabilityErrors).toEqual([])
+    const { errors, url } = await cdp.send('Page.getAppManifest')
+    expect(errors).toEqual([])
+    // Chromium's report does not fetch the icons: each declared icon must be served as an image.
+    const manifest = await (await page.request.get(url)).json()
+    for (const icon of manifest.icons as { src: string; type: string }[]) {
+      const response = await page.request.get(new URL(icon.src, url).href)
+      expect(response.status(), icon.src).toBe(200)
+      expect(response.headers()['content-type'], icon.src).toContain(icon.type)
+    }
+  })
+})
+
 /** With a new sw.js published: the open page keeps its version, the next launch runs the new one. */
 async function publishedUpdate(page: Page, context: BrowserContext) {
   const before = await storedData(page)
