@@ -994,6 +994,30 @@ test.describe('screenshots @screenshots', () => {
           })
         }
       }
+
+      // 013 (backlog 9): twelve friends asleep, the largest group tested: every face and shirt seen,
+      // lying in head-to-toe pairs, layered, a few dozing sitting.
+      for (const scene of ['swim', 'camp'] as const) {
+        test(`41 sleep pile twelve ${scene}`, async ({ page }) => {
+          const name = `41-sleep-pile-twelve-${scene}`
+          await seed(page, { webgl: true, clock: 'install', data: friendsAt(scene, 12), me: 'p-0' })
+          await page.goto('/')
+          await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+          await scrollToWeek(page, '2027-06-14')
+          await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id && s.scene === scene), true)
+          await openHellfest(page)
+          const stage = dialog(page).getByTestId('card-stage')
+          await dialog(page).getByRole('radio', { name: 'Après' }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', 'after')
+          await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+          await page.clock.runFor(600)
+          await stage.screenshot({ path: shotPath(page, `${name}-card-stage`) })
+          await page.keyboard.press('Escape')
+          await expect(dialog(page)).toHaveCount(0)
+          await page.clock.runFor(600)
+          await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, 'after') })
+        })
+      }
     })
   })
 

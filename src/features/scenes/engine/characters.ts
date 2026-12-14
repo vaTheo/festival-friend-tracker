@@ -300,6 +300,7 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   body.position.y = 0.2
   root.add(body)
   const torso = mesh(G.torso, toon(shirt), 0, 0.15, 0)
+  torso.name = 'torso'
   torso.scale.set(1, 1, 0.85)
   body.add(torso)
 
