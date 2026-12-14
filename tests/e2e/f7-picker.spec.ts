@@ -73,7 +73,10 @@ test.describe('007 picker', () => {
     for (let i = 0; i < 3; i++) await arrow(page, 'Accessoire', 'précédent').click()
     await expect(choice(page, 'item')).toHaveText('Rien')
     await arrow(page, 'Accessoire', 'précédent').click()
+    await expect(choice(page, 'item')).toHaveText('Bonnet étoile')
+    await arrow(page, 'Accessoire', 'précédent').click()
     await expect(choice(page, 'item')).toHaveText('Bracelets fluo')
+    await arrow(page, 'Accessoire', 'suivant').click()
     await arrow(page, 'Accessoire', 'suivant').click()
     await expect(choice(page, 'item')).toHaveText('Rien')
 

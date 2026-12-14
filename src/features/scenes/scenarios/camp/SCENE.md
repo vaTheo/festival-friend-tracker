@@ -136,7 +136,8 @@ Three. Frozen when nobody comes.
 ## Outfit items
 
 Each friend wears the item it chose (007); the engine hangs it on the body and fits it under the
-bars. What this scene adds for the items held in the hands (totem, poi, chai cup, didgeridoo):
+bars. Head items, the Bonnet étoile among them (its three star points sway a little), just follow the body.
+What this scene adds for the items held in the hands (totem, poi, chai cup, didgeridoo):
 
 - When an act needs both hands, the item is set aside: the totem and the didgeridoo slung on the
   back, the poi and the cup clipped at the hip. In the drum circle and while laughing seated at the
@@ -294,3 +295,4 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

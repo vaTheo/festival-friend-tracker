@@ -13,7 +13,7 @@ import { castOf, direct, joining, leaving, LOOP, outfitProblems, problems, SIZES
 const SCENE = Object.values(import.meta.glob<string>('/src/features/scenes/scenarios/parade/SCENE.md', { query: '?raw', import: 'default', eager: true }))[0]
 
 /** The tallest or widest items (R28), and the four hand items. */
-const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
 const HAND: readonly ItemKey[] = ['totem', 'poi', 'chai', 'didgeridoo']
 const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
 

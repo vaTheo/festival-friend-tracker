@@ -250,7 +250,7 @@ describe('outfit sweeps (R28)', () => {
   // Given 1, 2, 5, 8, 12 and 15 people each wearing one of the tallest or widest items in turn
   // When posed every quarter second over a whole loop on every stage size, and dressed
   // Then feet stay on stage and nothing drawn (items included) rises into the bars band
-  const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+  const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
   test.each([1, 2, 5, 8, 12, 15])('%i people in the tallest items: on stage, under the bars', (n) => {
     const found: string[] = []
     for (const [name, size] of Object.entries(SIZES)) {

@@ -18,7 +18,7 @@ import { overBars } from './outfit-checks'
 
 const HAND_ITEMS: readonly ItemKey[] = ['totem', 'poi', 'chai', 'didgeridoo']
 /** The tallest or widest items (R28), worn one per person in turn. */
-const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
 /** A prop this close to a hand (world units) is in that hand. */
 const NEAR = 0.06
 /** Long hand items, tilted by the engine under the ceiling (R15). */

@@ -31,8 +31,8 @@ is a plain character (D81, FR-012): nothing is derived from a seed any more.
 
 ### Item catalogue (code, not data)
 
-`src/domain/outfit.ts`. One list of 17 items in the FR-003 order; the "Accessoire" row offers
-`none` ("Rien") then the 17 items, so the arrows cycle "Rien" → items → "Rien" (US1-1, US1-2). Each item
+`src/domain/outfit.ts`. One list of 18 items in the FR-003 order; the "Accessoire" row offers
+`none` ("Rien") then the 18 items, so the arrows cycle "Rien" → items → "Rien" (US1-1, US1-2). Each item
 knows the body place its anchor hangs on.
 
 | Key | Place | French name | Own motion (FR-010) |
@@ -54,6 +54,7 @@ knows the body place its anchor hangs on.
 | `unicorn-backpack` | back | Sac licorne | none; hidden when face up or under a scene backpack |
 | `flamingo-ring` | waist | Bouée flamant rose | head bob; kept level; floats on water |
 | `glow-bracelets` | wrists | Bracelets fluo | glow in "after" |
+| `star-beanie` | head | Bonnet étoile | three star points sway, lagging the head (015) |
 
 Shirt choices, in arrow order (009): the 20 `COLOR_NAMES` (Rouge … Noir) in palette order,
 "Torse nu".

@@ -30,7 +30,7 @@ import { overBars } from './outfit-checks'
 const BUSY: readonly St['poses'][number]['k'][] = ['drum', 'drumWatch', 'drumIdle', 'drumAll', 'hug', 'hugged', 'topple', 'selfHug', 'laughClap', 'laughSit', 'pet', 'flung']
 const HAND_ITEMS: readonly ItemKey[] = ['totem', 'poi', 'chai', 'didgeridoo']
 /** Tallest and widest items (R28), worn in turn along the cast. */
-const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
 const SHIRT = '#16A34A'
 
 const HEIGHT = { height: 150, freeHeight: 95 }

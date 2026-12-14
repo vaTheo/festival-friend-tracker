@@ -34,7 +34,7 @@ const SCENES: Record<SceneKey, Scenario> = { 'dance-circle': danceCircle, camp, 
 const KEYS = Object.keys(SCENES) as SceneKey[]
 const SHIRT = '#16A34A'
 /** Tallest and widest items (R28), worn in turn along the cast. */
-const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
 
 const HEIGHT = { height: 150, freeHeight: 95 }
 const SIZES: Record<'tiny' | 'narrow' | 'twoPhone' | 'medium' | 'wide' | 'card', StageSize> = {

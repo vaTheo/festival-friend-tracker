@@ -26,13 +26,13 @@ import type { Outfit } from '@/domain/types'
 const person = (outfit?: { shirt: string; item: string; skin?: string }) => ({ color: '#16A34A', outfit })
 
 describe('item catalogue', () => {
-  it('lists the 17 items in the FR-003 order with unique keys', () => {
+  it('lists the 18 items in the FR-003 order with unique keys', () => {
     expect(ITEM_KEYS).toEqual([
       'elf-hat', 'mushroom-hat', 'bucket-hat', 'flower-crown', 'led-cat-ears', 'alien-antennae',
       'top-hat', 'bandana', 'kaleido-glasses', 'totem', 'poi', 'chai', 'didgeridoo', 'wings',
-      'unicorn-backpack', 'flamingo-ring', 'glow-bracelets',
+      'unicorn-backpack', 'flamingo-ring', 'glow-bracelets', 'star-beanie',
     ])
-    expect(new Set(ITEM_KEYS).size).toBe(17)
+    expect(new Set(ITEM_KEYS).size).toBe(18)
   })
 
   it('knows place, French name and hand count of each item', () => {
@@ -63,7 +63,7 @@ describe('item catalogue', () => {
 })
 
 describe('choice rows', () => {
-  it('Accessoire row: Rien then the 17 items', () => {
+  it('Accessoire row: Rien then the 18 items', () => {
     expect(ACCESSORY_CHOICES).toEqual(['none', ...ITEM_KEYS])
     expect(choiceName('item', 'none')).toBe('Rien')
     expect(choiceName('item', 'bucket-hat')).toBe('Bob à motifs')
@@ -98,8 +98,8 @@ describe('choice rows', () => {
 
   it('arrows wrap in both directions', () => {
     expect(stepChoice(ACCESSORY_CHOICES, 'none', 3)).toBe('bucket-hat')
-    expect(stepChoice(ACCESSORY_CHOICES, 'glow-bracelets', 1)).toBe('none')
-    expect(stepChoice(ACCESSORY_CHOICES, 'none', -1)).toBe('glow-bracelets')
+    expect(stepChoice(ACCESSORY_CHOICES, 'star-beanie', 1)).toBe('none')
+    expect(stepChoice(ACCESSORY_CHOICES, 'none', -1)).toBe('star-beanie')
     expect(stepShirt('bare', 1)).toBe('#DC2626')
     expect(stepShirt('#DC2626', -1)).toBe('bare')
     expect(stepShirt('#020202', 1)).toBe('#7FFF00')
@@ -128,7 +128,7 @@ describe('choice rows', () => {
 
   it('Accessoire row keeps the unknown rule: an unknown value acts as Rien', () => {
     expect(stepChoice(ACCESSORY_CHOICES, 'future-item', 1)).toBe('elf-hat')
-    expect(stepChoice(ACCESSORY_CHOICES, 'future-item', -1)).toBe('glow-bracelets')
+    expect(stepChoice(ACCESSORY_CHOICES, 'future-item', -1)).toBe('star-beanie')
     expect(choiceName('item', 'future-item')).toBe('Rien')
   })
 })

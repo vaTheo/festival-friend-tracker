@@ -151,7 +151,7 @@ Three. Frozen when nobody comes (drawn into the still picture).
 
 ## Outfit items
 
-Each friend wears the item it chose (007). Hats, glasses, wings, the backpack, the ring and the
+Each friend wears the item it chose (007). Hats (the Bonnet étoile's star points sway a little), glasses, wings, the backpack, the ring and the
 bracelets simply follow the body; the engine squashes a tall hat under the bars and folds the wings
 when a friend flops on its back. A hand item (totem, chai cup: one hand; poi, didgeridoo: both
 hands) moves to the free hand while a hand is busy, and to its place on the body (the totem and the
@@ -336,3 +336,4 @@ outline).
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

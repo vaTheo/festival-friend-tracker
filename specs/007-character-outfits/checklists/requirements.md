@@ -31,4 +31,4 @@
 
 ## Notes
 
-- Owner answers D81 applied 2026-12-11: one item per person from all 17, shirt choices confirmed, no outfit until chosen (plus an invitation, FR-021), hand items set aside, colours kept for recognition.
+- Owner answers D81 applied 2026-12-11: one item per person from all 18, shirt choices confirmed, no outfit until chosen (plus an invitation, FR-021), hand items set aside, colours kept for recognition.

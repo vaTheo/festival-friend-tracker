@@ -176,7 +176,7 @@ checks this line against it):
   it slowly now and then. The late one of the ola sips its own chai instead of a stall cup.
 - Lying down (the nap by the fire, the photo dive, the flyer's fall) a totem or a didgeridoo goes on
   the back by itself; a cup stays in the hand.
-- Hats, glasses, wings, the flamingo ring and bracelets just follow the body. The unicorn backpack
+- Hats (the Bonnet étoile's three star points sway a little, still under reduced motion), glasses, wings, the flamingo ring and bracelets just follow the body. The unicorn backpack
   shows from the front: the unicorn's head sits on the bag's flap above the right shoulder, beside
   the head, and rocks a little (still under reduced motion). The first arrival's backpack hides wings
   and the unicorn backpack while it is worn.
@@ -298,3 +298,4 @@ checks this line against it):
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

@@ -111,7 +111,7 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
 - **Two-hand acts** (both hands held or clapping): `ring`, `arm-wave`, `conga`, `clap`, `seated-clap`.
 - **One-hand acts** (the high five's camera-side hand, the hand over the brow): `high-five`, `search`.
 - **Moments.** In a solo (the front solo of the circle and the click solo) a poi wearer spins the poi round its hands and a totem is swung high; the conga leader raises its totem instead of waving both arms ("One dancer carries a totem so the others can find the group"). A dizzy soloist does not play.
-- Everything else (hats, glasses, wings, the flamingo ring, bracelets) just follows the dance. The drop jump raises the arms: a held totem leans out under the festival bars, or goes on the back when even leaning it would reach them.
+- Everything else (hats, the Bonnet étoile and its swaying star points among them, glasses, wings, the flamingo ring, bracelets) just follows the dance. The drop jump raises the arms: a held totem leans out under the festival bars, or goes on the back when even leaning it would reach them.
 
 ## Staging notes
 
@@ -208,3 +208,4 @@ Each friend wears the outfit chosen in the picker (feature 007). The shared rule
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

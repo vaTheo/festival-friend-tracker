@@ -7,7 +7,7 @@ import { createCharacter } from '@/features/scenes/engine/characters'
 import { wear, type WornItem } from '@/features/scenes/engine/outfits'
 import type { Character } from '@/features/scenes/engine/scenario'
 
-// 007 T143: the 17 items hang on body anchors (research R9-R11), so every pose moves them for free.
+// 007 T143: the 18 items hang on body anchors (research R9-R11), so every pose moves them for free.
 // The engine pass that hides, swaps and animates them (`dress`) is T144.
 
 const member = (personId: string, colour = '#2563EB'): CastMember => ({ personId, colour, name: personId, look: `${colour}|none` })
@@ -59,7 +59,7 @@ const POSES: readonly ((c: Character) => void)[] = [
 const linear = new Set(Object.values(OUTFIT_ITEM_COLOURS).map((hex) => new THREE.Color(hex).getHexString()))
 
 describe('outfit items (FR-003, FR-009)', () => {
-  // Given each of the 17 items of the catalogue
+  // Given each of the 18 items of the catalogue
   // When a character wears it
   // Then every copy hangs on the part of the item's place, named and tagged as an outfit item
   test.each(ITEMS.map((i) => i.key))('%s hangs on its body place', (key) => {
@@ -118,7 +118,8 @@ describe('outfit items (FR-003, FR-009)', () => {
       for (const { node } of worn!.copies) box.expandByObject(node, true)
       // At rest the head is unrotated and unscaled inside the root: world height / scale = head units.
       const top = (box.max.y - c.head.getWorldPosition(new THREE.Vector3()).y) / c.root.scale.y
-      expect(top, key).toBeLessThanOrEqual(0.36 + 1e-6)
+      // 015 owner: longer star points; the R15 squash keeps it out of the bar band.
+      expect(top, key).toBeLessThanOrEqual((key === 'star-beanie' ? 0.6 : 0.36) + 1e-6)
     }
   })
 
@@ -297,5 +298,102 @@ describe('unicorn backpack seen from the front (011 FR-001..FR-003, FR-007)', ()
     const { bag, head } = unicorn()
     expect(gap(head, bag)).toBeLessThanOrEqual(0.005)
     expect(head.max.y).toBeGreaterThan(bag.max.y)
+  })
+})
+
+describe('star beanie (015 FR-002, FR-005)', () => {
+  /** The three points (one geometry, three cones of the same primitive, left, middle, right) in the beanie's frame. */
+  function points() {
+    const { c, worn } = dressed('star-beanie')
+    c.root.updateMatrixWorld(true)
+    const beanie = worn!.copies[0].node
+    const tips = c.root.getObjectByName('outfit-star-beanie-points') as THREE.Mesh | undefined
+    if (!tips) throw new Error('no star points part')
+    beanie.geometry.computeBoundingBox()
+    const position = tips.geometry.getAttribute('position')
+    expect(position.count % 3).toBe(0)
+    const per = position.count / 3
+    const cones = [0, 1, 2].map((k) => {
+      const apex = new THREE.Vector3(0, -Infinity, 0)
+      const centre = new THREE.Vector3()
+      const p = new THREE.Vector3()
+      for (let i = k * per; i < (k + 1) * per; i++) {
+        p.fromBufferAttribute(position, i).applyMatrix4(tips.matrix)
+        centre.add(p)
+        if (p.y > apex.y) apex.copy(p)
+      }
+      centre.divideScalar(per)
+      // The cone's lean from the beanie's up axis, signed: < 0 towards -x, > 0 towards +x.
+      const axis = apex.clone().sub(centre).normalize()
+      // Length along the axis, and base radius (the farthest vertex from the axis).
+      let low = Infinity
+      let radius = 0
+      for (let i = k * per; i < (k + 1) * per; i++) {
+        const d = p.fromBufferAttribute(position, i).applyMatrix4(tips.matrix).sub(apex)
+        const along = d.dot(axis)
+        low = Math.min(low, along)
+        radius = Math.max(radius, d.sub(axis.clone().multiplyScalar(along)).length())
+      }
+      return { apex, lean: Math.atan2(axis.x, axis.y), length: -low, radius }
+    })
+    return { c, beanie: beanie.geometry.boundingBox!, cones }
+  }
+
+  // Given a character wearing the star beanie, at rest
+  // When the beanie's box is read in the head's frame
+  // Then it sits snugly over the hair (radius 0.212): no wider than a beanie, its brim around the head
+  test('the beanie sits snugly on the head', () => {
+    const { beanie } = points()
+    expect(beanie.max.x).toBeGreaterThanOrEqual(0.212)
+    expect(beanie.max.x).toBeLessThanOrEqual(0.26)
+    expect(beanie.min.x).toBeLessThanOrEqual(-0.212)
+  })
+
+  // When the three points are read in the beanie's frame
+  // Then they rise above the beanie top: the middle one upright, the two others leaning outwards on each side
+  test('three points above the beanie: the middle upright, the sides leaning out', () => {
+    const { beanie, cones } = points()
+    const [left, middle, right] = cones
+    for (const cone of cones) expect(cone.apex.y).toBeGreaterThan(beanie.max.y)
+    expect(Math.abs(middle.lean)).toBeLessThan(0.05)
+    // Owner feedback: 4× the first lengths (0.11, 0.13), then a third less, wide apart (about ±0.95 rad), thick enough to read as a star in a calendar row.
+    expect(left.lean).toBeLessThan(-0.85)
+    expect(left.lean).toBeGreaterThan(-1.05)
+    expect(right.lean).toBeGreaterThan(0.85)
+    expect(right.lean).toBeLessThan(1.05)
+    expect(right.apex.x - left.apex.x).toBeGreaterThan(0.4)
+    for (const side of [left, right]) expect(side.length).toBeCloseTo(0.29, 2)
+    expect(middle.length).toBeCloseTo(0.35, 2)
+    for (const cone of cones) expect(cone.radius).toBeGreaterThanOrEqual(0.055)
+    expect(left.apex.x).toBeLessThan(middle.apex.x)
+    expect(right.apex.x).toBeGreaterThan(middle.apex.x)
+    expect(middle.apex.y).toBeGreaterThan(Math.max(left.apex.y, right.apex.y))
+  })
+
+  // When the dome's triangles are read from its bottom edge up (the brim ring left out)
+  // Then they start white, never get darker going up (white, sand, glow, sun) and end in the item yellow
+  test('the dome turns from white to yellow going up, never darker', () => {
+    const { worn } = dressed('star-beanie')
+    const g = worn!.copies[0].node.geometry
+    const position = g.getAttribute('position')
+    const colour = g.getAttribute('color')
+    const steps = [OUTFIT_ITEM_COLOURS.white, OUTFIT_ITEM_COLOURS.sand, OUTFIT_ITEM_COLOURS.glow, OUTFIT_ITEM_COLOURS.sun].map((hex) => new THREE.Color(hex).getHexString())
+    // The dome is the half ellipsoid centred 0.05 under the anchor, 0.218 wide and 0.16 high; the ring is off it.
+    const onDome = (i: number) => {
+      const y = position.getY(i) + 0.05
+      return y >= -1e-6 && Math.abs((position.getX(i) / 0.218) ** 2 + (y / 0.16) ** 2 + (position.getZ(i) / 0.218) ** 2 - 1) < 1e-3
+    }
+    const dome: { y: number; step: number }[] = []
+    for (let t = 0; t < position.count; t += 3) {
+      if (![t, t + 1, t + 2].every(onDome)) continue
+      const hex = new THREE.Color(colour.getX(t), colour.getY(t), colour.getZ(t)).getHexString()
+      dome.push({ y: position.getY(t) + position.getY(t + 1) + position.getY(t + 2), step: steps.indexOf(hex) })
+    }
+    expect(dome.length).toBeGreaterThan(100)
+    dome.sort((a, b) => a.y - b.y)
+    expect(dome.every(({ step }) => step >= 0)).toBe(true)
+    expect(dome[0].step).toBe(0)
+    expect(dome.at(-1)!.step).toBe(steps.length - 1)
+    for (let k = 1; k < dome.length; k++) expect(dome[k].step).toBeGreaterThanOrEqual(dome[k - 1].step)
   })
 })

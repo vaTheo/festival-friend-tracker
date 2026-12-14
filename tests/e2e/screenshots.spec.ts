@@ -708,8 +708,8 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '60-light-dots-card')
   })
 
-  // 007 T163 (R31 A, SC-002): per scene two casts that between them wear all 17 items (a: nine head and
-  // face items, b: the eight others; the own colour, a legacy hex shirt read as the colour, and topless mixed), festival under way,
+  // 007 T163 (R31 A, SC-002): per scene two casts that between them wear all 18 items (a: nine head and
+  // face items, b: the nine others; the own colour, a legacy hex shirt read as the colour, and topless mixed), festival under way,
   // narrow, medium and wide stages through the two projects and the 1920 copy.
   for (const scene of SCENE_KEYS) {
     for (const cast of Object.keys(CAST_KEYS) as CastName[]) {
@@ -722,7 +722,7 @@ test.describe('screenshots @screenshots', () => {
     }
   }
 
-  // 007 T163 (R31 B): the 17 items as cut-outs, read in the picker's preview at twice the pixels
+  // 007 T163 (R31 B): the 18 items as cut-outs, read in the picker's preview at twice the pixels
   // (Léa's "Accessoire" row, one press per item), three items per test.
   test.describe('item cut-outs', () => {
     test.use({ deviceScaleFactor: 2 })

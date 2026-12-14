@@ -111,6 +111,7 @@ moves it, and the scene only says when both hands are used.
 - No item moment here (no music, solo, lead or quiet act).
 - The flamingo ring stays level and floats on the lake around a swimmer; on the jetty and the bank
   it is round the waist.
+- The Bonnet étoile's three star points sway a little (still under reduced motion), like any worn hat.
 - Hats on a friend lying in the floating ring can pass the side edge of a narrow stage as far as
   the head does (see "Known weak points").
 
@@ -232,3 +233,4 @@ moves it, and the scene only says when both hands are used.
 - 2026-12-14: sleep pile where everyone is seen (013): head-to-toe pairs, layers under the bars, sitters at the ends or on top; checked in `ambiances.test.ts` by a camera ray check (no head or shirt more than a quarter hidden, 1 to 12 friends from two days wide, up to 6 on one day).
 - 2026-12-14: cuddles in the sleep pile (013 T2): every front sleeper reaches an arm towards its head-to-toe partner, back ones on the ground most of the time (an arm over the head, a bent leg, a tilted head vary between friends); a sitter on the ground leans on the pile, head dropped, an arm resting on it; one on top sits on a pair's crossed legs and only nods.
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12. The pile's strip now stops before the waterfall's cliff (`pileGround`); the tents keep the whole bank.
+- 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).

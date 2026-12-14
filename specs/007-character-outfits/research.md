@@ -7,7 +7,7 @@ was weighed. Where two reports disagreed, the decision says which one was kept a
 relative to the repository; line numbers are at the branch base `43babe5`.
 
 **D81 applies.** The research notes were written before the owner's answer D81 (spec, Clarifications):
-one item per person chosen from all 17, no outfit until chosen (plain character, the seeded
+one item per person chosen from all 18, no outfit until chosen (plain character, the seeded
 accessories removed), and an invitation for "me". The decisions below are written for D81; where a
 research note assumes one item per place or a surprise look, the decision here wins. R35 is new.
 
@@ -20,7 +20,7 @@ research note assumes one item per place or a surprise look, the decision here w
   and `item` (an item key or `'none'`). When present, both known keys are written. The body place is a
   property of the item in the catalogue, not a data key. Item keys: `elf-hat`, `mushroom-hat`, `bucket-hat`, `flower-crown`,
   `led-cat-ears`, `alien-antennae`, `top-hat`, `bandana`, `kaleido-glasses`, `totem`, `poi`, `chai`,
-  `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`. New pure module
+  `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`, `star-beanie`. New pure module
   `src/domain/outfit.ts` holds the catalogue, places, keys, schema and helpers.
 - **Rationale**: the spec makes the outfit part of the person, absent until first save (Key Entities,
   US4-2); an optional key gives exactly that and rewrites nothing. Keys survive a reworded label. The
@@ -166,7 +166,8 @@ research note assumes one item per place or a surprise look, the decision here w
   `OUTFIT_ITEM_COLOURS` list in `src/domain/golden-hour.ts`, each at least 60 RGB from every person
   colour (same metric as `tests/unit/scene-colors.test.ts`, which gains the list). Today's crown (7 meshes)
   and top hat (3) are merged into one each (`characters.ts:249-269`). Shapes per item: table in
-  research-notes/characters.md Q2. Head items top out at 0.36 local above the head centre. Vertex
+  research-notes/characters.md Q2. Head items top out at 0.36 local above the head centre (the star
+  beanie alone at 0.6, its points shrinking first under the bars: specs/015-star-beanie). Vertex
   colours are built through `THREE.Color` so they are stored linear (`characters.ts:122`). Wings are
   opaque. The bandana gets one fixed colour from `OUTFIT_ITEM_COLOURS` (no more seeded colour), so every
   wearer shares its geometry.
@@ -237,7 +238,7 @@ research note assumes one item per place or a surprise look, the decision here w
 ### R15. Under the bar band (FR-009, SC-005)
 
 - **Decision**: head items top at most 0.36 local above the head centre (below today's top hat at
-  0.43). After world matrices update, `dress` checks the tip of a held totem or didgeridoo against
+  0.43); one exception, the star beanie (0.6), whose points shrink first (specs/015-star-beanie). After world matrices update, `dress` checks the tip of a held totem or didgeridoo against
   `bounds.ceiling(z)` (`engine/scenario.ts:64-65`): it tilts outwards around the grip up to about 70°
   (inwards when outwards would cross a stage side, T167), then goes to the socket if still too high. A head item over the ceiling squashes in y (the elf-hat tip
   flops). Scene tests replace the fixed `HEAD_TOP = 0.33` with the measured world box of all character
@@ -340,7 +341,8 @@ research note assumes one item per place or a surprise look, the decision here w
   (`src/features/festival/card-engine.ts`). It draws one stage (`segment = -1`, `festivalId =
   'outfit-preview'`, cast of one with the draft, ambiance `during`) with a new preview-only scenario
   `portrait` (`engine/portrait.ts`): one character centred, slight three-quarter view, gentle sway,
-  zoom ×1.6 through a new optional `Scenario.zoom`. When the "Accessoire" row lands on a back item
+  zoom ×1.6 through a new optional `Scenario.zoom` (×1.18 with the star beanie, through
+  `Scenario.zoomFor`, specs/015-star-beanie). When the "Accessoire" row lands on a back item
   (wings, unicorn backpack), the character turns to show its back for about 1.2 s; under reduced motion
   it stands still in three-quarter view. `portrait.ts`, `Scenario.zoom` and `StageScene` are engine
   files and ship with the items (plan step 2); the React side only leases the engine. The engine
@@ -373,7 +375,7 @@ research note assumes one item per place or a surprise look, the decision here w
   `[‹] [label over choice name] [›]`, arrows `size-11` (44 × 44) outline buttons with lucide chevrons.
   Index `(i ± 1 + n) % n`. "Haut" options: "Ma couleur", the 12 `COLOR_NAMES` in palette order
   (`palette.ts:23-36`), "Torse nu"; it shows a `PersonDot` swatch. "Accessoire" options: "Rien" at index
-  0, then the 17 items in the FR-003 order, so three nexts from "Rien" give the third item and next from
+  0, then the 18 items in the FR-003 order, so three nexts from "Rien" give the third item and next from
   the last item wraps to "Rien" (US1-1, US1-2). An unknown stored value shows "Rien" ("Ma couleur" for
   the shirt); next goes to the first item, previous to the last; an untouched row saves its stored value
   unchanged (FR-015).
@@ -454,7 +456,7 @@ research note assumes one item per place or a surprise look, the decision here w
   widest items in turn (elf hat, antennae, mushroom hat, totem, didgeridoo, wings, ring), same sizes,
   group sizes (1, 2, 5, 8, 12, 15) and quarter-second steps, plus one pass per hand item (all four, worn
   by everyone) over a whole act cycle. Each scenario exports its two-hand acts; a test compares them with a list
-  copied from its `SCENE.md` (FR-020). `tests/unit/scenes/outfits.test.ts`: the 17 items build on the
+  copied from its `SCENE.md` (FR-020). `tests/unit/scenes/outfits.test.ts`: the 18 items build on the
   right place and parent; motion differs between two times and stops in still mode; glow only in "after";
   topless; "Ma couleur" follows; a person without outfit wears no item and no accessory; an unknown item
   key draws as nothing. `living-stage.test.ts`: same look rebuilds nothing, a new look rebuilds the cast only.
@@ -500,7 +502,7 @@ research note assumes one item per place or a surprise look, the decision here w
 
 - **Decision**: through `shoot()` / `shootDriven()`, at most three captures per test:
   A `50-outfit-<scene>-a` and `50-outfit-<scene>-b` (7 scenes; cast a: 9 friends with the 9 head and
-  face items, cast b: 8 friends with the 8 other items; each cast mixes "Ma couleur", a fixed colour
+  face items, cast b: 9 friends with the 9 other items; each cast mixes "Ma couleur", a fixed colour
   and "Torse nu"; both projects + 1920 copy: narrow, medium and wide stages, SC-002); B `51-item-<item>`
   (17 preview cut-outs at 2x, 6 tests); C `52-outfit-<ambiance>` (before, during, after; the shared
   ambiance stages are the same for every scene, so one capture each covers SC-002's three ambiances;
@@ -510,7 +512,7 @@ research note assumes one item per place or a surprise look, the decision here w
   driven clock); G `55-crowd-costly` (15 friends in wings, totems and poi on one stage, desktop and
   phone). About 45 tests, 75 pictures.
 - **Rationale**: items look the same in every scene; poses change. Constitution IV and the three-capture
-  rule (`tests/AGENTS.md:60`). With one item per person, covering the 17 items needs two casts per scene.
+  rule (`tests/AGENTS.md:60`). With one item per person, covering the 18 items needs two casts per scene.
 - **Alternatives**: the full 17 × 7 × 3 = 357 matrix.
 
 ### R32. SC-004 measurement

@@ -7,7 +7,7 @@
 ## Summary
 
 Each person gets an outfit: a shirt ("Ma couleur", one of the 12 app colours, or "Torse nu") and
-**one** item or "Rien", chosen from all 17 items of FR-003 (owner answer D81). A character picker (a
+**one** item or "Rien", chosen from all 18 items of FR-003 (owner answer D81). A character picker (a
 dialog, full screen on phones) shows a live preview of the character and two rows, "Haut" and
 "Accessoire", each with a previous and a next arrow. It opens from "Personnage" on the People screen and
 from "Mon personnage" in the identity menu. A person who never saved an outfit is a **plain character**
@@ -21,7 +21,7 @@ Approach (research R1-R35):
   3 → 4, old documents read as is. Unknown items are kept, shown as "Rien". `sameRecord` learns one
   nested level so structural sharing survives. Sync carries the outfit inside the person's `data`; no
   SQL change.
-- **Engine**: a new `engine/outfits.ts` owns the 17 items. The worn item hangs on an anchor parented to
+- **Engine**: a new `engine/outfits.ts` owns the 18 items. The worn item hangs on an anchor parented to
   the body part of its place (head, face, hand(s), back, waist, wrists), so every pose moves it for
   free. One engine pass, `dress()`, runs after each scene's update: item motion, glow, hand items set
   aside in busy hands, long items kept under the bar band, the flamingo ring kept level. Scenes only
@@ -47,7 +47,7 @@ Approach (research R1-R35):
 
 **Constraints**: at most two WebGL contexts (calendar + warm card/preview engine); no extra draw call per item with multi-draw; item colours are named constants in `golden-hour.ts`; poses stay pure in time (nothing carries over between frames); reduced motion = stills; items never above `bounds.ceiling(z)` nor outside the stage
 
-**Scale/Scope**: 17 items over 6 body places, one item per person, 3 shirt kinds; 7 scenes + 2 shared ambiances + card stage + preview; groups of 5-12 people (no cap, 15 tested); about 45 new captures
+**Scale/Scope**: 18 items over 6 body places, one item per person, 3 shirt kinds; 7 scenes + 2 shared ambiances + card stage + preview; groups of 5-12 people (no cap, 15 tested); about 45 new captures
 
 ## Constitution Check
 
@@ -56,11 +56,11 @@ Approach (research R1-R35):
 | Principle | Status | How |
 |---|---|---|
 | I. Static frontend, storage, one endpoint | Pass | One optional field, version 3 → 4, v2 and v3 still read, nothing rewritten on load (R2); unknown values kept (R3); no new network call; the picker draft is never stored; a person without outfit is derived, never written |
-| II. French UI | Pass | "Personnage", "Mon personnage", "Personnage de <nom>", "Habille ton personnage", row labels "Haut" and "Accessoire", 17 item names (FR-003), "Ma couleur", "Torse nu", "Rien", "Au hasard", "Annuler", "Enregistrer"; delta in [contracts/ui.md](./contracts/ui.md), merged into the base contract by the batch that ships it |
+| II. French UI | Pass | "Personnage", "Mon personnage", "Personnage de <nom>", "Habille ton personnage", row labels "Haut" and "Accessoire", 18 item names (FR-003), "Ma couleur", "Torse nu", "Rien", "Au hasard", "Annuler", "Enregistrer"; delta in [contracts/ui.md](./contracts/ui.md), merged into the base contract by the batch that ships it |
 | III. Tests first | Pass | Each task starts with a failing test: domain (catalogue, resolve, look key, schema), store (v4, `setOutfit`, `updatePerson` keeps the outfit, `sameRecord`), sync (diff, merge, queue), engine (items, `dress`, accessories removed), per-scene sweeps with the tallest items, picker and invitation components; e2e per story at desktop and phone (R28-R29) |
 | IV. Screenshot review | Pass | Capture matrix R31 at 1280×800, 1920×1080 and 375×812, stills after `data-scenes-ready`; every capture opened before a batch is committed |
 | V. Golden Hour, colour meaning, optional motion | **Violation, owner-approved, amendment required** | Item colours as `OUTFIT_ITEM_COLOURS` in `golden-hour.ts`, ≥ 60 RGB from every person colour (R10); dots, bars and bubbles keep `Person.color` (FR-013, R7); reduced motion freezes items and the preview; preview `aria-hidden`; picker usable without WebGL. **Violation**: principle V says a person colour "MAY appear elsewhere only on something that stands for that person" and scene colours come "from palettes separate from the person palette". FR-002 lets a shirt take any of the 12 person colours, so friend A's colour can sit on friend B's character. The owner confirmed this choice in D81 ("Shirt: … one of the 12 app colours … YES"). Governance says the constitution wins and an amendment is proposed: step 0 below amends V (MINOR, 3.0.0 → 3.1.0) before the shirt colours ship. Identification never relies on the shirt (SC-006) |
-| VI. Spec as authority | Pass | D81 applied as written (one item from all 17, no outfit until chosen, invitation); the pre-D81 research notes are superseded where research.md says so; each scene's `SCENE.md` gains its outfit paragraph (FR-020) |
+| VI. Spec as authority | Pass | D81 applied as written (one item from all 18, no outfit until chosen, invitation); the pre-D81 research notes are superseded where research.md says so; each scene's `SCENE.md` gains its outfit paragraph (FR-020) |
 | Engineering constraints | Pass | `three` stays lazy; `src/domain/outfit.ts` free of React and three; store transform pure; no `docs/`; book updated per batch (R33) |
 | Delivery gates | Pass | typecheck, test, e2e before each commit touching `src/` or `tests/`; build before close; no `supabase/` change, so no `test:sql` gate |
 
@@ -82,7 +82,7 @@ API (`busyHands`, `itemMoment`, `wear`, `portrait`) is merged; their files are d
    `DATA_VERSION` 4, nested `sameRecord`, `setOutfit` and `updatePerson` keeping the outfit,
    `PersonData` with `outfit`, `personChange`, wire schema; old-version fixtures moved 4 → 5. Unit
    tests only.
-2. **Items on the characters** (US2, US3, FR-008..010, FR-012, FR-013): `engine/outfits.ts` (17 items,
+2. **Items on the characters** (US2, US3, FR-008..010, FR-012, FR-013): `engine/outfits.ts` (18 items,
    anchors, merged vertex-colour geometries, topless torso), `dress()` pass in `living-stage.ts`
    (motion, glow, hand placement, sockets, level ring, ceiling fit), `Character.busyHands`,
    `itemMoment`, `wear`; `CastMember.look`, `sameCast` and `CardStage` keyed on it; the seeded

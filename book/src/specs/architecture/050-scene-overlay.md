@@ -178,7 +178,7 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `background.ts` | a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground(root, kind, sky)` (sky quad then ground, `fit(size)`; sun x and lift from the scene's `SceneSky`, feature 014), `riverWater` and the dancefloor `dust` |
 | `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost") |
 | `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item): shared geometry table, cached toon materials, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt, the item and a chosen skin (feature 012) come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
-| `outfits.ts`, `dress.ts` | feature 007 (ADR-0010): the 17 outfit items as merged vertex-colour geometries on body anchors, and the per-frame `dress` pass (see "Outfits") |
+| `outfits.ts`, `dress.ts` | feature 007 (ADR-0010): the 18 outfit items as merged vertex-colour geometries on body anchors, and the per-frame `dress` pass (see "Outfits") |
 | `portrait.ts` | the outfit picker preview's engine-only scenario (`scene: 'portrait'`) |
 | `scenario.ts` | the 006 scenario API (types only, T103): `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`), `Stage`, `Character`, `Bounds` (width class instead of the spike's `days`), `DecorContext` and `ScenarioContext` with the stage seed, `ambiance`, `castHere`, the cast by person id, its leavers and the running `PeopleChange`; the farewell and clicks kept across a cast change are stage behaviour, not opt-ins |
 | `picking.ts` | hit areas (T120, R10): `characterTarget(character, bounds)` projects the head and the hips (body origin) of the last pose into a head + torso box in stage px, none while the scene hides the character; `pick(targets, x, y, radius?)` keeps the front-most hit (feet z), then the nearest head; the card stage (segment -1) uses `CARD_PICK_RADIUS` (34 px) around the head instead of the box |
@@ -426,7 +426,7 @@ saved outfit (`resolveOutfit`, `src/domain/outfit.ts`) becomes the cast member's
 (`castMember(person)`, `src/domain/scene-people.ts`); a changed key rebuilds the cast, so a saved outfit
 shows on every stage within a second. `createCharacter` reads it back with `outfitOfLook`.
 
-- **Items.** `outfits.ts` builds each of the 17 items as one merged vertex-colour geometry in fixed
+- **Items.** `outfits.ts` builds each of the 18 items as one merged vertex-colour geometry in fixed
   `OUTFIT_ITEM_COLOURS`, hung on the body anchor of its place (head, face, hand, hands, back, waist,
   wrists), so every pose moves it. Hand items get a held copy per grip plus a socket copy on the body;
   `dress` shows one. All wearers share the geometry, so items cost no draw call per wearer
@@ -436,14 +436,16 @@ shows on every stage within a second. `createCharacter` reads it back with `outf
   left hand, else the right, else its socket; two-hand item only when both hands are free; posture
   rules (lying, face up, scene backpacks); the flamingo ring stays level and floats on water; the
   ceiling fit tilts or sets aside tall items so nothing rises into the festival bars (SC-005), and a
-  tilt or a slung long item never crosses a stage side (it leans or is slung the other way); item
+  tilt or a slung long item never crosses a stage side (it leans or is slung the other way); the star
+  beanie's long points shrink first, under the bars and inside the stage sides (015); item
   motion and glow ("after" only).
 - **What a scene says.** `busyHands(side)` marks a hand busy this frame (reset by `rest()`);
   `itemMoment('music' | 'solo' | 'lead' | 'quiet')` lets an item play its move. Each scene lists its
   busy-hand acts in its `SCENE.md` "Outfit items" paragraph; a unit test compares the exported act
   lists with that text. The shared rule is in `specs/006-living-scenes/scenes.md`.
 - **Preview.** The picker leases the warm card engine as a second owner (`CardOwner.hovered`, 30 fps)
-  with the `portrait` scenario: one character, three-quarter view, zoom 1.6, turning its back for 1.2 s
+  with the `portrait` scenario: one character, three-quarter view, zoom 1.6 (1.18 with the star beanie,
+  `Scenario.zoomFor`, so its points show whole), turning its back for 1.2 s
   when a back item lands. Reduced motion draws one frozen picture.
 
 ## Props

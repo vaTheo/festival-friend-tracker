@@ -288,7 +288,7 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
   // Given each head item, the head just under the bars
   // When the frame is dressed
   // Then the item squashes under the ceiling; with room it keeps its full height
-  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae', 'led-cat-ears'] as const)('%s squashes under the ceiling', (item) => {
+  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae', 'led-cat-ears', 'star-beanie'] as const)('%s squashes under the ceiling', (item) => {
     const c = wearer(item)
     const lift = headAtCeiling(c)
     frame(c, 1, (k) => (k.root.position.y = lift))
@@ -349,7 +349,7 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
   // Given each head item on a head leaning back right under the bars (robustness)
   // When dressed
   // Then no corner of the item rises into the bars on screen
-  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae'] as const)('%s on a head leaning back stays under the bars on screen', (item) => {
+  test.each(['elf-hat', 'mushroom-hat', 'top-hat', 'alien-antennae', 'star-beanie'] as const)('%s on a head leaning back stays under the bars on screen', (item) => {
     const c = wearer(item)
     const lift = headAtCeiling(c)
     frame(c, 1, (k) => {
@@ -357,6 +357,77 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
       k.lean(-0.35)
     })
     expect(itemScreenTop(c, BOUNDS)).toBeGreaterThanOrEqual(BOUNDS.barsPx - 1e-6)
+  })
+
+  // Given the star beanie with its head a little under the bars
+  // When dressed
+  // Then the points flatten and the beanie keeps its shape (it still covers the hair); at rest with room, nothing flattens
+  test('the star beanie flattens its points first, not the beanie', () => {
+    const c = wearer('star-beanie')
+    // Room for the beanie (0.35 head units over the head centre) but not for the points (0.75).
+    const lift = headAtCeiling(c) - 0.2 * c.root.scale.y
+    frame(c, 1, (k) => (k.root.position.y = lift), { still: true })
+    expect(copy(c, 'worn').visible).toBe(true)
+    expect(copy(c, 'worn').scale.y).toBe(1)
+    expect(part(c, 'outfit-star-beanie-points').scale.y).toBeLessThan(0.9)
+    expect(itemTop(c)).toBeLessThanOrEqual(BOUNDS.ceiling(c.root.position.z) + 0.02)
+  })
+
+  // Given the star beanie (taller than the other head items, 015 owner) on the smallest phone stage, the
+  // head right under the bars, upright or leaning back, its points swaying at any time
+  // When dressed
+  // Then no corner of the beanie or its points rises into the bars on screen (FR-005)
+  test('the star beanie stays under the bars on a tiny stage, swaying, leaning back', () => {
+    const tiny = boundsOf({ width: 90, height: 150, freeHeight: 95 })
+    const c = wearer('star-beanie')
+    frame(c, 1, () => {}, { bounds: tiny })
+    const head = c.headWorld(new THREE.Vector3())
+    const lift = tiny.ceiling(head.z) - (head.y + 0.33) - 0.01
+    for (const lean of [0, -0.35]) {
+      for (let t = 0; t < 2; t += 0.17) {
+        frame(
+          c,
+          t,
+          (k) => {
+            k.root.position.y = lift
+            k.lean(lean)
+            k.bounce(t)
+          },
+          { bounds: tiny },
+        )
+        expect(itemScreenTop(c, tiny), `lean ${lean}, t ${t}`).toBeGreaterThanOrEqual(tiny.barsPx - 1e-6)
+      }
+    }
+  })
+
+  // Given a star beanie wearer dressed once near the bars (points shrunk), then once with room
+  // When the second frame is dressed
+  // Then the points are back at full size: a frame near the bars never leaves them small
+  test('the star points grow back once there is room', () => {
+    const c = wearer('star-beanie')
+    const lift = headAtCeiling(c) - 0.2 * c.root.scale.y
+    const points = () => part(c, 'outfit-star-beanie-points').scale
+    frame(c, 1, (k) => (k.root.position.y = lift), { still: true })
+    expect(points().y).toBeLessThan(0.9)
+    frame(c, 1, () => {}, { still: true, bounds: boundsOf({ width: 1190, height: 600, freeHeight: 600 }) })
+    expect(points().toArray()).toEqual([1, 1, 1])
+  })
+
+  // Given a star beanie wearer at the left edge of the smallest phone stage (its side points reach far out)
+  // When dressed
+  // Then the points shrink until the item is back inside the stage sides, the beanie unchanged (SC-005)
+  test('the star points shrink to stay inside the stage sides', () => {
+    const tiny = boundsOf({ width: 90, height: 150, freeHeight: 95 })
+    const c = wearer('star-beanie')
+    const edge = tiny.width / 2
+    // The brim (0.25 head units wide each side) fits there; the side points (about 0.32) do not.
+    const x = -edge + 0.28 * c.root.scale.x
+    frame(c, 1, (k) => k.place(x, 0), { bounds: tiny, still: true })
+    const { min, max } = itemSides(c)
+    expect(min).toBeGreaterThanOrEqual(-edge - 1e-6)
+    expect(max).toBeLessThanOrEqual(edge + 1e-6)
+    expect(part(c, 'outfit-star-beanie-points').scale.x).toBeLessThan(1)
+    expect(copy(c, 'worn').scale.y).toBe(1)
   })
 
   // Given a totem held high by a wearer at the side margin of the stage, the head just under the bars (T167, SC-005)
@@ -412,7 +483,7 @@ describe('under the bar band (FR-009, SC-005, research R15)', () => {
 })
 
 describe('motion (FR-010, research R16)', () => {
-  const MOVING = ['elf-hat', 'alien-antennae', 'wings', 'poi', 'totem', 'flamingo-ring'] as const
+  const MOVING = ['elf-hat', 'alien-antennae', 'wings', 'poi', 'totem', 'flamingo-ring', 'star-beanie'] as const
 
   // Given the items with their own motion
   // When the same character is dressed at two times, then in still mode
@@ -456,6 +527,27 @@ describe('motion (FR-010, research R16)', () => {
     expect(head().angleTo(new THREE.Quaternion())).toBe(0)
     frame(c, 1.37, (k) => k.bounce(1.37), { still: true })
     expect(head().angleTo(new THREE.Quaternion())).toBe(0)
+  })
+
+  // Given a star beanie wearer dancing (bouncing)
+  // When dressed at two times, then at the same two times in still mode (reduced motion)
+  // Then the three points sway on the beanie, and stand still and straight in still mode (015 FR-004)
+  test('star points sway while dancing and are still under reduced motion', () => {
+    const c = wearer('star-beanie')
+    const points = () => part(c, 'outfit-star-beanie-points').quaternion.clone()
+    frame(c, 1, (k) => k.bounce(1))
+    const a = points()
+    frame(c, 1.37, (k) => k.bounce(1.37))
+    expect(points().angleTo(a)).toBeGreaterThan(0.02)
+    // A little: never more than a tilt of about 0.25 rad.
+    for (let t = 0; t < 3; t += 0.13) {
+      frame(c, t, (k) => k.bounce(t))
+      expect(points().angleTo(new THREE.Quaternion())).toBeLessThan(0.25)
+    }
+    frame(c, 1, (k) => k.bounce(1), { still: true })
+    expect(points().angleTo(new THREE.Quaternion())).toBe(0)
+    frame(c, 1.37, (k) => k.bounce(1.37), { still: true })
+    expect(points().angleTo(new THREE.Quaternion())).toBe(0)
   })
 
   // Given two wearers of the same item

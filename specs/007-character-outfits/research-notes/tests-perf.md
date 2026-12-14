@@ -28,7 +28,7 @@ Read only. Nothing was run. Paths are relative to the 007 worktree.
   compares that list with a list written by hand in the test, taken from the scene's `SCENE.md`
   (FR-020). Code and `SCENE.md` then cannot drift apart.
 - Small focused tests, one file `tests/unit/scenes/outfits.test.ts`:
-  - each of the 17 items builds, sits on the right place, and is parented to the right group;
+  - each of the 18 items builds, sits on the right place, and is parented to the right group;
   - item motion: the elf hat tip and bell angle differ between two dance times; antennae, wings and poi
     move; with reduced motion (the `instant` / still path) nothing moves;
   - glow: LED ears and bracelets use an unlit or emissive look in "after" only;
@@ -149,14 +149,14 @@ Read only. Nothing was run. Paths are relative to the 007 worktree.
 - Reduced motion shows one neutral pose. A tall item raised in a dance is only covered by the unit
   sweep. Accept: the unit sweep is the main proof, pixels are the cross-check.
 
-## Q4. Captures: a matrix that samples 17 items x 7 scenes x 3 ambiances without exploding
+## Q4. Captures: a matrix that samples 18 items x 7 scenes x 3 ambiances without exploding
 
 **Decision** (all through `shoot()` / `shootDriven()`, at most three captures per test)
 
 | Group | What | Count |
 |---|---|---|
-| A. Everyone dressed, per scene | `50-outfit-<scene>`: Hellfest, 8 friends, outfits that together cover all 17 items and the 3 shirt kinds; desktop and phone (narrow class), plus the 1920 copy on desktop | 7 tests, both projects |
-| B. Every item, one at a time | `51-item-<item>`: the picker preview of one character wearing that item, cut out at 2x; desktop | 17 cut-outs in 6 tests (3 each) |
+| A. Everyone dressed, per scene | `50-outfit-<scene>`: Hellfest, 8 friends, outfits that together cover all 18 items and the 3 shirt kinds; desktop and phone (narrow class), plus the 1920 copy on desktop | 7 tests, both projects |
+| B. Every item, one at a time | `51-item-<item>`: the picker preview of one character wearing that item, cut out at 2x; desktop | 18 cut-outs in 6 tests (3 each) |
 | C. Ambiances | `52-outfit-camp-<before/during/after>`: the group of A in Le camp, card stage cut-out at 2x (sleep pile at night shows the glowing ears and bracelets) | 3 tests, both projects |
 | D. Picker | `53-picker` default, `53b-picker-elf-hat-topless`, `53c-picker-no-webgl`, `53d-people-personnage`, `53e-identity-mon-personnage` | 5 tests, both projects |
 | E. Hand items set aside | `54-totem-planted`: one friend with a totem in a two-hand act (Le festival vivant, alone, juggling), clock driven to that act | 1 test, desktop |

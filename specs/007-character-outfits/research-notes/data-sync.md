@@ -23,12 +23,12 @@ through the 004 sync. Paths are relative to the worktree root. Line numbers are 
   interface Person { id; name; color; updatedAt; outfit?: Outfit }
   ```
 
-  - New pure module `src/domain/outfit.ts`: the catalogue (17 items: key, place, French label),
+  - New pure module `src/domain/outfit.ts`: the catalogue (18 items: key, place, French label),
     `OUTFIT_PLACES`, the zod `outfitSchema`, `surpriseOutfit(personId)`, and
     `resolveOutfit(person)` (shirt colour or null for bare, unknown keys mapped to `'none'`).
   - Item keys: `elf-hat`, `mushroom-hat`, `bucket-hat`, `flower-crown`, `led-cat-ears`,
     `alien-antennae`, `top-hat`, `bandana`, `kaleido-glasses`, `totem`, `poi`, `chai`,
-    `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`.
+    `didgeridoo`, `wings`, `unicorn-backpack`, `flamingo-ring`, `glow-bracelets`, `star-beanie`.
   - Shirt colour stored as the palette hex (same form as `Person.color`, `src/domain/palette.ts:5-18`),
     so `isPaletteColor` (`palette.ts:38`) can check it.
   - When present, all seven known keys are written. Writers never store an explicit
@@ -228,7 +228,7 @@ Must widen (helpers that build person wire data by hand, today `{ name, color }`
 
 New unit tests (red first, per `tests/AGENTS.md`):
 
-- `tests/unit/outfit.test.ts` (new): catalogue has 17 items over six places with French labels;
+- `tests/unit/outfit.test.ts` (new): catalogue has 18 items over six places with French labels;
   `surpriseOutfit` is stable for one id and varies across ids, uses only known keys, shirt
   `'own'`; `resolveOutfit` maps unknown item → `'none'`, unknown shirt → own colour, `'own'`
   follows `person.color`, `'bare'` → null.

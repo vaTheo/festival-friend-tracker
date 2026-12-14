@@ -535,7 +535,7 @@ describe('60 Hz sampler', () => {
 // totem, the conga leader raises its totem. The tallest items stay on the stage and under the bars.
 describe('outfit items', () => {
   /** Tallest and widest items (R28), worn in turn along the cast. */
-  const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring']
+  const TALL: readonly ItemKey[] = ['elf-hat', 'alien-antennae', 'mushroom-hat', 'totem', 'didgeridoo', 'wings', 'flamingo-ring', 'star-beanie']
   const HAND_ITEMS: readonly ItemKey[] = ['totem', 'chai', 'poi', 'didgeridoo']
   const piece = new THREE.Box3()
   const item = new THREE.Box3()
