@@ -1,6 +1,6 @@
 /**
  * Character outfit rules (data-model.md "Item catalogue", "No outfit", "Resolved outfit", "Look key"):
- * the 17 items, the picker's choice rows and the pure reading of a stored outfit. No React, no storage.
+ * the 18 items, the picker's choice rows and the pure reading of a stored outfit. No React, no storage.
  * 009: the shirt colour is the person colour; the dot is white while topless.
  */
 import { contrast } from './contrast'
@@ -44,6 +44,7 @@ export const ITEMS = [
   item('unicorn-backpack', 'back', 'Sac licorne'),
   item('flamingo-ring', 'waist', 'Bouée flamant rose'),
   item('glow-bracelets', 'wrists', 'Bracelets fluo'),
+  item('star-beanie', 'head', 'Bonnet étoile'),
 ] as const satisfies readonly ItemDef[]
 
 export type ItemKey = (typeof ITEMS)[number]['key']
@@ -69,6 +70,7 @@ export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
   'unicorn-backpack': 'un petit sac à dos en forme de licorne.',
   'flamingo-ring': 'une bouée flamant rose autour de la taille.',
   'glow-bracelets': 'des bracelets fluo qui brillent aux poignets.',
+  'star-beanie': 'un bonnet blanc qui jaunit vers le haut, coiffé de trois branches d’étoile.',
 }
 
 export type OutfitRow = 'shirt' | 'item'

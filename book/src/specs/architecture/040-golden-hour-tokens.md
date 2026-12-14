@@ -144,7 +144,7 @@ the small animal parts (`BEAK`, `EYE`, `DOG_EAR`, `OWL_BELLY`, `FROG_MOUTH`, `BU
 `PARROT`, `DOG_CREAM`), `HEART` and `HEART_DARK` (comic marks), and the scene decor shades (`WOOD`,
 `STONES`, `ALLEY`, `BUNTING_B`, `SPIN_BLOCK`, `SMOKE`, `SPIN_TRAIL`). `SCENE_DECOR_COLORS` lists the
 decor shades that `tests/unit/scene-colors.test.ts` keeps at least 60 RGB away from every person colour, and `SCENE_CLEAR` (the transparent canvas clear colour, never visible) is outside that list, so Noir can be a person colour (feature 009, 20 colours; `EYE` moved to `#28162C`). Chartreuse `#7FFF00`, added after 009 as the 21st colour, passes as is: its nearest constant is the lime item and outfit colour `#A7E22E`, 67.5 away.
-`OUTFIT_ITEM_COLOURS` (feature 007) holds the fixed colours of the 17 outfit items, painted per vertex so every wearer shares one geometry; each is kept at least 60 RGB away from every person colour by `tests/unit/scene-colors.test.ts`, so an item never reads as a person. A person's shirt colour is a person colour, or "Torse nu" (constitution V, 3.2.0).
+`OUTFIT_ITEM_COLOURS` (feature 007) holds the fixed colours of the 18 outfit items, painted per vertex so every wearer shares one geometry; each is kept at least 60 RGB away from every person colour by `tests/unit/scene-colors.test.ts`, so an item never reads as a person. A person's shirt colour is a person colour, or "Torse nu" (constitution V, 3.2.0).
 The scenarios import them and hold no colour literal (`no-color-literals`).
 
 ## Header mandala

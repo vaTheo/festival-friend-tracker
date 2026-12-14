@@ -114,7 +114,7 @@ units (character about 0.9 tall); world = local × `CHARACTER_SCALE` 1.55.
 
 ---
 
-## Q2. How each of the 17 items is built from few shapes
+## Q2. How each of the 18 items is built from few shapes
 
 **Decision**
 

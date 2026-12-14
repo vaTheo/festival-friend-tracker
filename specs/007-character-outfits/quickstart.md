@@ -76,7 +76,7 @@ result for reference only. Results in `specs/007-character-outfits/performance.m
 
 ## 5. Owner review
 
-- Captures 50-55 (R31): every scene dressed at 1280, 1920 and 375 with all 17 items and the three shirt
+- Captures 50-55 (R31): every scene dressed at 1280, 1920 and 375 with all 18 items and the three shirt
   kinds; each item close up; the before / during / after ambiances (glow); the picker states; the
   invitation; 15 friends in costly items.
 - The final report lists the session calls (three shirt kinds, top hat and bandana kept, invitation

@@ -22,7 +22,7 @@
 
 ### Session 2026-12-11 (owner answers, D81)
 
-- One item per person in total, chosen from all 17 items: "No one item per person is fine, ppl can chose from all items".
+- One item per person in total, chosen from all 18 items: "No one item per person is fine, ppl can chose from all items".
 - Shirt: "Ma couleur", one of the 12 app colours, or "Torse nu": "YES".
 - People who never choose get no outfit: a plain character in their own colour, no item. "PPl that does not chose get no outfit, they must chose". The random accessories characters wear today (crown, bandana, top hat, fringe) go away; the app invites each person to dress their character, without blocking anything.
 - Hand items are set aside during two-hand acts: "ok".
@@ -55,7 +55,7 @@ The chosen items show on the character in every scene, at every stage size, in t
 
 **Why this priority**: an outfit that does not show, or looks stiff, makes the picker pointless.
 
-**Independent Test**: give each of the 17 items to someone in turn and look at every scene with that person, alone and in a group of 8, on desktop and phone.
+**Independent Test**: give each of the 18 items to someone in turn and look at every scene with that person, alone and in a group of 8, on desktop and phone.
 
 **Acceptance Scenarios**:
 
@@ -129,7 +129,7 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 
 ### Functional Requirements
 
-- **FR-001**: Each person MUST have an outfit made of a shirt choice and at most one item, chosen from all 17 items of FR-003, or "Rien".
+- **FR-001**: Each person MUST have an outfit made of a shirt choice and at most one item, chosen from all 18 items of FR-003, or "Rien".
 - **FR-002**: The shirt choice MUST be one of: "Ma couleur" (the person's colour, default), one of the 12 app colours, or "Torse nu".
 - **FR-003**: The items MUST be (French name, the body place it attaches to): "Bonnet de lutin" (head), "Chapeau champignon" (head), "Bob à motifs" (head), "Couronne de fleurs" (head), "Oreilles de chat lumineuses" (head), "Antennes d'alien" (head), "Haut-de-forme" (head), "Bandana" (head), "Lunettes kaléidoscope" (face), "Totem" (hand), "Poi lumineux" (hands), "Tasse de chaï" (hand), "Didgeridoo" (hands), "Ailes de fée" (back), "Sac licorne" (back), "Bouée flamant rose" (waist), "Bracelets fluo" (wrists). The "Accessoire" row cycles through them in this order, then "Rien".
 - **FR-004**: The picker MUST show a live preview of the character and two rows, "Haut" and "Accessoire", each with the current choice's French name, a previous arrow and a next arrow; arrows MUST wrap around.
@@ -154,14 +154,14 @@ The picker opens from the People screen (a "Personnage" button on each person) a
 ### Key Entities
 
 - **Outfit**: belongs to one person. Shirt choice ("Ma couleur", one of the 12 app colours, or "Torse nu") and one item or "Rien". Absent until the person first saves; then shared with the group like the rest of the person.
-- **Item**: one of the 17 wearable things of FR-003, with the body place it attaches to, its French name and its small motion.
+- **Item**: one of the 18 wearable things of FR-003, with the body place it attaches to, its French name and its small motion.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: A friend can open the picker, put on the elf hat and save in under 30 seconds on a phone.
-- **SC-002**: All 17 items and the three shirt kinds show correctly in all seven scenes, in the three ambiances, at narrow, medium and wide stage sizes (checked by captures).
+- **SC-002**: All 18 items and the three shirt kinds show correctly in all seven scenes, in the three ambiances, at narrow, medium and wide stage sizes (checked by captures).
 - **SC-003**: A saved outfit appears on every device of the group after one sync, and in every scene of the saving device within 1 second.
 - **SC-004**: With 16 festivals on screen and every character wearing an item (the costliest items: wings, totem, poi), the page costs at most 10 % more than the same page in feature 006's measurement.
 - **SC-005**: No item ever covers the festival bar band or leaves its stage, in any scene, at any size (checked automatically).

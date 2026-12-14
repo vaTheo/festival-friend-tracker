@@ -7,7 +7,7 @@ was weighed. Where two reports disagreed, the decision says which one was kept a
 relative to the repository; line numbers are at the branch base `43babe5`.
 
 **D81 applies.** The research notes were written before the owner's answer D81 (spec, Clarifications):
-one item per person chosen from all 17, no outfit until chosen (plain character, the seeded
+one item per person chosen from all 18, no outfit until chosen (plain character, the seeded
 accessories removed), and an invitation for "me". The decisions below are written for D81; where a
 research note assumes one item per place or a surprise look, the decision here wins. R35 is new.
 
@@ -373,7 +373,7 @@ research note assumes one item per place or a surprise look, the decision here w
   `[‹] [label over choice name] [›]`, arrows `size-11` (44 × 44) outline buttons with lucide chevrons.
   Index `(i ± 1 + n) % n`. "Haut" options: "Ma couleur", the 12 `COLOR_NAMES` in palette order
   (`palette.ts:23-36`), "Torse nu"; it shows a `PersonDot` swatch. "Accessoire" options: "Rien" at index
-  0, then the 17 items in the FR-003 order, so three nexts from "Rien" give the third item and next from
+  0, then the 18 items in the FR-003 order, so three nexts from "Rien" give the third item and next from
   the last item wraps to "Rien" (US1-1, US1-2). An unknown stored value shows "Rien" ("Ma couleur" for
   the shirt); next goes to the first item, previous to the last; an untouched row saves its stored value
   unchanged (FR-015).
@@ -454,7 +454,7 @@ research note assumes one item per place or a surprise look, the decision here w
   widest items in turn (elf hat, antennae, mushroom hat, totem, didgeridoo, wings, ring), same sizes,
   group sizes (1, 2, 5, 8, 12, 15) and quarter-second steps, plus one pass per hand item (all four, worn
   by everyone) over a whole act cycle. Each scenario exports its two-hand acts; a test compares them with a list
-  copied from its `SCENE.md` (FR-020). `tests/unit/scenes/outfits.test.ts`: the 17 items build on the
+  copied from its `SCENE.md` (FR-020). `tests/unit/scenes/outfits.test.ts`: the 18 items build on the
   right place and parent; motion differs between two times and stops in still mode; glow only in "after";
   topless; "Ma couleur" follows; a person without outfit wears no item and no accessory; an unknown item
   key draws as nothing. `living-stage.test.ts`: same look rebuilds nothing, a new look rebuilds the cast only.
@@ -510,7 +510,7 @@ research note assumes one item per place or a surprise look, the decision here w
   driven clock); G `55-crowd-costly` (15 friends in wings, totems and poi on one stage, desktop and
   phone). About 45 tests, 75 pictures.
 - **Rationale**: items look the same in every scene; poses change. Constitution IV and the three-capture
-  rule (`tests/AGENTS.md:60`). With one item per person, covering the 17 items needs two casts per scene.
+  rule (`tests/AGENTS.md:60`). With one item per person, covering the 18 items needs two casts per scene.
 - **Alternatives**: the full 17 × 7 × 3 = 357 matrix.
 
 ### R32. SC-004 measurement

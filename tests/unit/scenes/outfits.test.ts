@@ -7,7 +7,7 @@ import { createCharacter } from '@/features/scenes/engine/characters'
 import { wear, type WornItem } from '@/features/scenes/engine/outfits'
 import type { Character } from '@/features/scenes/engine/scenario'
 
-// 007 T143: the 17 items hang on body anchors (research R9-R11), so every pose moves them for free.
+// 007 T143: the 18 items hang on body anchors (research R9-R11), so every pose moves them for free.
 // The engine pass that hides, swaps and animates them (`dress`) is T144.
 
 const member = (personId: string, colour = '#2563EB'): CastMember => ({ personId, colour, name: personId, look: `${colour}|none` })
@@ -59,7 +59,7 @@ const POSES: readonly ((c: Character) => void)[] = [
 const linear = new Set(Object.values(OUTFIT_ITEM_COLOURS).map((hex) => new THREE.Color(hex).getHexString()))
 
 describe('outfit items (FR-003, FR-009)', () => {
-  // Given each of the 17 items of the catalogue
+  // Given each of the 18 items of the catalogue
   // When a character wears it
   // Then every copy hangs on the part of the item's place, named and tagged as an outfit item
   test.each(ITEMS.map((i) => i.key))('%s hangs on its body place', (key) => {

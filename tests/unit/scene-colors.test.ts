@@ -47,7 +47,7 @@ describe('scene decor colours (FR-019, FR-042)', () => {
 })
 
 describe('outfit item colours (007 FR-019, research R10)', () => {
-  // Given the fixed colours of the 17 outfit items
+  // Given the fixed colours of the 18 outfit items
   // When on les compare aux couleurs de personnes
   // Then aucune n'est à moins de 60 de distance RGB : un objet porté ne se lit jamais comme une personne
   test('no item colour is within 60 RGB of a person colour', () => {

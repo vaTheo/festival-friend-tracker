@@ -67,8 +67,8 @@ describe('OutfitPicker', () => {
     expect(announce()).toHaveTextContent('Accessoire : Bob à motifs')
     expect(preview()).toHaveAttribute('data-outfit', '#16A34A|bucket-hat')
     for (let i = 0; i < 4; i++) await user.click(arrow('Accessoire : précédent'))
-    expect(choiceOf('Accessoire')).toHaveTextContent('Bracelets fluo')
-    expect(rowOf('Accessoire')).toHaveAttribute('data-value', 'glow-bracelets')
+    expect(choiceOf('Accessoire')).toHaveTextContent('Bonnet étoile')
+    expect(rowOf('Accessoire')).toHaveAttribute('data-value', 'star-beanie')
     await user.click(arrow('Haut : précédent'))
     expect(choiceOf('Haut')).toHaveTextContent('Vert pomme')
     expect(rowOf('Haut')).toHaveAttribute('data-value', '#65A30D')
@@ -79,7 +79,7 @@ describe('OutfitPicker', () => {
     expect(choiceOf('Haut')).toHaveTextContent('Torse nu')
     expect(rowOf('Haut')).toHaveAttribute('data-value', 'bare')
     expect(announce()).toHaveTextContent('Haut : Torse nu')
-    expect(preview()).toHaveAttribute('data-outfit', 'bare|glow-bracelets')
+    expect(preview()).toHaveAttribute('data-outfit', 'bare|star-beanie')
     await user.click(arrow('Haut : suivant'))
     expect(choiceOf('Haut')).toHaveTextContent('Rouge')
     expect(rowOf('Haut')).toHaveAttribute('data-value', '#DC2626')
@@ -250,7 +250,7 @@ describe('OutfitPicker', () => {
     expect(choiceOf('Accessoire')).toHaveTextContent('Bonnet de lutin')
     await user.click(arrow('Accessoire : précédent'))
     await user.click(arrow('Accessoire : précédent'))
-    expect(choiceOf('Accessoire')).toHaveTextContent('Bracelets fluo')
+    expect(choiceOf('Accessoire')).toHaveTextContent('Bonnet étoile')
   })
 
   test('without WebGL the preview is text: the shown dot, name, choices, the item\'s plain description', async () => {

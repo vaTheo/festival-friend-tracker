@@ -309,6 +309,8 @@ const ART: Record<ItemKey, readonly CopySpec[]> = {
     { role: 'worn', mount: 'armL', at: [0, -0.155, 0], parts: [part('bracelets', BRACELET_L, 'after')] },
     { role: 'worn', mount: 'armR', at: [0, -0.155, 0], parts: [part('bracelets', BRACELET_R, 'after')] },
   ],
+  // placeholder until 015 Task 2
+  'star-beanie': worn(HEAD_ANCHOR, part('band', BANDANA)),
 }
 
 // ---------- wearing ----------

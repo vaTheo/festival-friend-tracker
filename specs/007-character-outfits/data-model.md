@@ -31,8 +31,8 @@ is a plain character (D81, FR-012): nothing is derived from a seed any more.
 
 ### Item catalogue (code, not data)
 
-`src/domain/outfit.ts`. One list of 17 items in the FR-003 order; the "Accessoire" row offers
-`none` ("Rien") then the 17 items, so the arrows cycle "Rien" → items → "Rien" (US1-1, US1-2). Each item
+`src/domain/outfit.ts`. One list of 18 items in the FR-003 order; the "Accessoire" row offers
+`none` ("Rien") then the 18 items, so the arrows cycle "Rien" → items → "Rien" (US1-1, US1-2). Each item
 knows the body place its anchor hangs on.
 
 | Key | Place | French name | Own motion (FR-010) |
