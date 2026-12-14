@@ -24,7 +24,8 @@ Manques : aucune peau brun foncé ni très foncé (Monk 9-10, L* ≈ 21 et 15) ;
 ## Objectifs
 
 - 8 teintes qui couvrent toute l'échelle Monk : garder #F7D7B8, #EDBB91, #D39A6A, #A86B45, #7A4A2E ; retirer #F2C7A5 ; ajouter une teinte olive (sous-ton doré, Monk 4-6) et deux bruns profonds (Monk 9 et 10).
-- Les peaux foncées restent belles et lisibles : yeux et bouche visibles (le trait d'encre du visage peut s'éclaircir sur ces teintes), peau ni grise ni terne dans la lumière dorée, de jour comme de nuit.
+- Les peaux foncées restent belles et lisibles : yeux et bouche visibles, peau ni grise ni terne dans la lumière dorée, de jour comme de nuit.
+- Un seul visage pour tout le monde (décision de la propriétaire, 2026-12-14) : yeux et bouche à l'encre foncée sur toutes les peaux, avec un petit reflet blanc dans chaque œil ; le visage clair (sable) des peaux les plus foncées est abandonné (« pas beau en blanc »).
 - La peau choisie se voit dans les sept scènes, l'aperçu de la fiche et chez tout le groupe (synchro).
 
 ## Non-objectifs

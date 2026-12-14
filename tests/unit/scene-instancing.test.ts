@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { INK, SAND, SCENE_SKIN } from '@/domain/golden-hour'
+import { SCENE_SKIN, WHITE } from '@/domain/golden-hour'
 import { PERSON_COLORS } from '@/domain/palette'
 import { createCharacterInstances, createStageBatch } from '@/features/scenes/engine/batching'
 import { createCharacter } from '@/features/scenes/engine/characters'
@@ -131,10 +131,10 @@ describe('character instances', () => {
     expect(color.getHex()).toBe((source.material as THREE.MeshToonMaterial).color.getHex())
   })
 
-  // Given six friends, every other one with the deepest skin (face ink in sand, 012)
+  // Given six friends, every other one with the deepest skin (one face for everyone, 012 T4b)
   // When the cast is instanced, or batched
-  // Then the faces still share one draw with the seeded cast's count, each face in its own ink
-  test('two face inks keep one face draw, each instance in its ink', () => {
+  // Then the faces, catchlights included, share one draw with the seeded cast's count
+  test('every face batches in one draw, whatever the skin', () => {
     const deep = (i: number) => (i % 2 ? SCENE_SKIN[SCENE_SKIN.length - 1] : null)
     const { root, characters } = castWith(6, deep)
     const instances = createCharacterInstances(root)
@@ -142,11 +142,13 @@ describe('character instances', () => {
     expect(instances.group.children.length).toBe(createCharacterInstances(cast(6)).group.children.length)
     const faces = characters.map((c) => c.head.children[2] as THREE.Mesh)
     const facePairs = pairs(root, instances.group).filter(({ source }) => faces.includes(source))
+    expect(facePairs).toHaveLength(6)
     expect(new Set(facePairs.map(({ mesh }) => mesh)).size).toBe(1)
     const color = new THREE.Color()
-    for (const { mesh, i, source } of facePairs) {
+    for (const { mesh, i } of facePairs) {
+      expect(mesh.geometry.getAttribute('color')).toBeDefined()
       mesh.getColorAt(i, color)
-      expect('#' + color.getHexString().toUpperCase()).toBe(deep(faces.indexOf(source)) ? SAND : INK)
+      expect('#' + color.getHexString().toUpperCase()).toBe(WHITE)
     }
     const batched: THREE.Object3D[] = []
     createStageBatch(castWith(6, deep).root).group.traverse((o) => {

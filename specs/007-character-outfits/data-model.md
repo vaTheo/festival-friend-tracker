@@ -66,7 +66,7 @@ starting draft for them. Same on every device and reload because it depends on n
 seeded accessories (`person:<id>:accessory` stream, the spin-jam and games overrides) are removed;
 skin, hair and pants keep their `person:<id>:looks` stream, so faces do not change. Since feature
 012 the skin is the person's chosen tone when there is one (the draw still happens, so hair and pants
-keep theirs), and the face ink turns sand on the deepest tones.
+keep theirs); every face is the same, ink with a white catchlight in each eye (012 T4b).
 
 ### Resolved outfit
 `resolveOutfit(person): ResolvedOutfit` = `{ shirt: string | null, item: ItemKey | 'none' }` where

@@ -1,10 +1,9 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { contrast } from '@/domain/contrast'
-import { INK, SAND, SCENE_HAIR, SCENE_PANTS, SCENE_SKIN, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
+import { INK, SCENE_HAIR, SCENE_PANTS, SCENE_SKIN, WHITE } from '@/domain/golden-hour'
 import { defaultSkin } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
-import { CHARACTER_SCALE, createCharacter, faceInkOf } from '@/features/scenes/engine/characters'
+import { CHARACTER_SCALE, createCharacter } from '@/features/scenes/engine/characters'
 
 // 006 T103: the spike's character wrapper merged into engine/characters.ts. Looks (skin, hair,
 // pants) are seeded by person id, so two friends in the same shirt colour still differ and a friend
@@ -93,14 +92,37 @@ describe('createCharacter', () => {
   })
 })
 
+interface Point {
+  x: number
+  y: number
+  z: number
+  hex: string
+}
+
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
+
+/** Every face vertex with the colour it is drawn in (material colour times vertex colour). */
+function facePoints(face: THREE.Mesh): Point[] {
+  const position = face.geometry.getAttribute('position')
+  const colour = face.geometry.getAttribute('color')
+  const base = (face.material as THREE.MeshBasicMaterial).color
+  const points: Point[] = []
+  for (let i = 0; i < position.count; i++) {
+    const c = colour ? new THREE.Color().setRGB(colour.getX(i), colour.getY(i), colour.getZ(i)).multiply(base) : base.clone()
+    points.push({ x: position.getX(i), y: position.getY(i), z: position.getZ(i), hex: '#' + c.getHexString().toUpperCase() })
+  }
+  return points
+}
+
 describe('chosen skin (012)', () => {
   const DEEPEST = SCENE_SKIN[SCENE_SKIN.length - 1]
   const hexOf = (node: THREE.Object3D | undefined) =>
     node instanceof THREE.Mesh && node.material instanceof THREE.MeshToonMaterial ? '#' + node.material.color.getHexString().toUpperCase() : null
   const handOf = (arm: THREE.Object3D) => arm.children.filter((n) => n instanceof THREE.Mesh)[1]
-  const inkOf = (c: ReturnType<typeof createCharacter>) => {
+  const faceOf = (c: ReturnType<typeof createCharacter>) => {
     const face = c.head.children.find((n) => n instanceof THREE.Mesh && n.material instanceof THREE.MeshBasicMaterial && !n.material.transparent)
-    return face instanceof THREE.Mesh ? '#' + (face.material as THREE.MeshBasicMaterial).color.getHexString().toUpperCase() : null
+    if (!(face instanceof THREE.Mesh)) throw new Error('no face')
+    return face
   }
 
   // Given a member whose look carries the deepest tone, topless
@@ -126,25 +148,44 @@ describe('chosen skin (012)', () => {
     }
   })
 
-  // Given every tone a face can sit on
-  // When the face ink is picked
-  // Then today's seeded tones keep the dark ink, and every tone keeps eyes and smile readable
-  test('face ink: unchanged on seeded tones, readable on every tone', () => {
-    for (const tone of SCENE_SKIN_DRAW) expect(faceInkOf(tone)).toBe(INK)
-    for (const tone of SCENE_SKIN) expect(contrast(faceInkOf(tone), tone)).toBeGreaterThanOrEqual(2.3)
-    expect(faceInkOf(DEEPEST)).toBe(SAND)
+  // Given a character in each of the eight tones (owner decision 2026-12-14: one face for everyone)
+  // When its face is read, vertex by vertex
+  // Then eyes and smile are ink whatever the skin, from one shared material
+  test('one face for every skin: eyes and smile in ink, one shared material', () => {
+    const faces = SCENE_SKIN.map((tone, i) => faceOf(createCharacter(member(`face-${i}`, RED, `${RED}|none|${tone}`), 0)))
+    for (const face of faces) {
+      expect(face.material).toBe(faces[0].material)
+      expect(face.geometry).toBe(faces[0].geometry)
+    }
+    const ink = facePoints(faces[0]).filter((p) => p.hex === INK)
+    expect(ink.some((p) => p.y < -0.04)).toBe(true) // the smile
+    expect(ink.some((p) => p.x < -0.05) && ink.some((p) => p.x > 0.05)).toBe(true) // both eyes
+    expect(new Set(facePoints(faces[0]).map((p) => p.hex))).toEqual(new Set([INK, WHITE]))
   })
 
-  // Given a deep chosen skin and a seeded one
-  // When both characters are made
-  // Then each face is drawn in its own ink, from one shared material per colour
-  test('the face wears the ink of its skin, materials shared', () => {
-    const deep = createCharacter(member('ink-1', RED, `${RED}|none|${DEEPEST}`), 0)
-    const deep2 = createCharacter(member('ink-2', RED, `${RED}|none|${DEEPEST}`), 0)
-    const light = createCharacter(member('ink-1'), 0)
-    expect([inkOf(deep), inkOf(light)]).toEqual([SAND, INK])
-    const faceMat = (c: ReturnType<typeof createCharacter>) => (c.head.children[2] as THREE.Mesh).material
-    expect(faceMat(deep)).toBe(faceMat(deep2))
+  // Given any character (seeded or chosen skin)
+  // When its face is read
+  // Then each eye carries one small white catchlight, on the same side, in front of the ink
+  test('two catchlights, one per eye, same side, in front of the eye', () => {
+    for (const c of [createCharacter(member('light-1'), 0), createCharacter(member('deep-1', RED, `${RED}|none|${DEEPEST}`), 0)]) {
+      const points = facePoints(faceOf(c))
+      const eyes = [-1, 1].map((side) => points.filter((p) => p.hex === INK && p.y > -0.035 && Math.sign(p.x) === side))
+      const lights = [-1, 1].map((side) => points.filter((p) => p.hex === WHITE && Math.sign(p.x) === side))
+      const centre = (ps: Point[]) => ({ x: mean(ps.map((p) => p.x)), y: mean(ps.map((p) => p.y)) })
+      const offsets = eyes.map((eye, k) => {
+        expect(lights[k].length).toBeGreaterThan(0)
+        const e = centre(eye)
+        const l = centre(lights[k])
+        const eyeSize = Math.max(...eye.map((p) => p.x)) - Math.min(...eye.map((p) => p.x))
+        const lightSize = Math.max(...lights[k].map((p) => p.x)) - Math.min(...lights[k].map((p) => p.x))
+        expect(lightSize).toBeLessThan(eyeSize * 0.4)
+        expect(Math.min(...lights[k].map((p) => p.z))).toBeGreaterThan(Math.max(...eye.map((p) => p.z)))
+        expect(l.y).toBeGreaterThan(e.y)
+        return l.x - e.x
+      })
+      expect(Math.sign(offsets[0])).toBe(Math.sign(offsets[1]))
+      expect(offsets[0]).not.toBe(0)
+    }
   })
 })
 

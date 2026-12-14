@@ -3,7 +3,6 @@
 // owns no GPU resource of its own and disposing a stage frees nothing shared.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { contrast } from '@/domain/contrast'
 import {
   CORAL,
   DUSK,
@@ -11,7 +10,6 @@ import {
   MAGENTA,
   MANGO,
   MUTED,
-  SAND,
   SCENE_HAIR,
   SCENE_PANTS,
   SCENE_SKIN_DRAW,
@@ -198,28 +196,43 @@ function facePart(geometry: THREE.BufferGeometry, x: number, y: number, z: numbe
   return part.applyMatrix4(matrix)
 }
 
+/** `part` with every vertex in `color`, linear as the shader reads it (bakeParts does the same). */
+function tinted(color: string, part: THREE.BufferGeometry): THREE.BufferGeometry {
+  const { r, g, b } = new THREE.Color(color)
+  const colors = new Float32Array(part.getAttribute('position').count * 3)
+  for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i)
+  return part.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+}
+
 function faceGeometry(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const merged = mergeGeometries(parts)
   if (!merged) throw new Error('face parts do not merge')
   return merged
 }
 
-// The face never moves inside the head: both eyes and the smile are one ink draw, both cheeks one
-// blush draw, for every chibi (G9). Positions only: both materials are unlit.
-const FACE_INK = faceGeometry([facePart(G.eye, -0.075, 0, 0.178), facePart(G.eye, 0.075, 0, 0.178), facePart(G.smile, 0, -0.055, 0.186, Math.PI)])
+// A white catchlight about a third of the eye wide, up and to the right of its centre, flattened just
+// in front of the eye's foremost point (z 0.212) so it never z-fights the ink (012 T4b, every chibi).
+const CATCHLIGHT = new THREE.SphereGeometry(0.011, ...EYE_SEGMENTS)
+const CATCHLIGHT_X = 0.013
+const CATCHLIGHT_Y = 0.013
+const CATCHLIGHT_Z = 0.215
+
+// The face never moves inside the head: eyes, smile and catchlights are one vertex-coloured unlit draw,
+// both cheeks one blush draw, for every chibi (G9). One face whatever the skin (owner, 2026-12-14).
+const FACE_INK = faceGeometry([
+  tinted(INK, facePart(G.eye, -0.075, 0, 0.178)),
+  tinted(INK, facePart(G.eye, 0.075, 0, 0.178)),
+  tinted(INK, facePart(G.smile, 0, -0.055, 0.186, Math.PI)),
+  tinted(WHITE, facePart(CATCHLIGHT, -0.075 + CATCHLIGHT_X, CATCHLIGHT_Y, CATCHLIGHT_Z, 0, 0.3)),
+  tinted(WHITE, facePart(CATCHLIGHT, 0.075 + CATCHLIGHT_X, CATCHLIGHT_Y, CATCHLIGHT_Z, 0, 0.3)),
+])
 const FACE_BLUSH = faceGeometry([facePart(G.cheek, -0.12, -0.05, 0.15, 0, 0.4), facePart(G.cheek, 0.12, -0.05, 0.15, 0, 0.4)])
 
 const shadowMat = new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, opacity: 0.28, depthWrite: false })
-// One shared material per ink colour, so the batching still merges every face (colour per instance).
-const inkMat = new THREE.MeshBasicMaterial({ color: INK })
-const sandInkMat = new THREE.MeshBasicMaterial({ color: SAND })
+// White times the vertex colours: one shared material, so the batching merges every face.
+const faceMat = new THREE.MeshBasicMaterial({ color: WHITE, vertexColors: true })
 // The mock-up's pink cheeks (no palette constant): coral at a lower opacity reads the same over skin.
 const blushMat = new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.6 })
-
-/** Eyes and smile in ink, or in sand on a skin too deep for ink to read (012, contrast below 2). */
-export function faceInkOf(skin: string): string {
-  return contrast(INK, skin) < 2 ? SAND : INK
-}
 
 export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const result = new THREE.Mesh(geometry, material)
@@ -297,7 +310,7 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const hairMesh = mesh(G.hair, toon(hair), 0, 0.01, -0.012)
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
-  head.add(new THREE.Mesh(FACE_INK, faceInkOf(skin) === SAND ? sandInkMat : inkMat), new THREE.Mesh(FACE_BLUSH, blushMat))
+  head.add(new THREE.Mesh(FACE_INK, faceMat), new THREE.Mesh(FACE_BLUSH, blushMat))
 
   const armL = arm(body, -1, shirt, skin)
   const armR = arm(body, 1, shirt, skin)

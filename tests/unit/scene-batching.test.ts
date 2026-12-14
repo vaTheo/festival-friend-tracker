@@ -467,7 +467,8 @@ describe('outfit items cost no draw per wearer', () => {
     const { root } = wearing(3, 'wings')
     const drawer = createCharacterInstances(root)
     drawer.sync()
-    const items = instancedIn(drawer.group).filter((m) => m.geometry.getAttribute('color'))
+    // Lit pieces only: the unlit vertex-coloured face (012 T4b) is checked in scene-instancing.
+    const items = instancedIn(drawer.group).filter((m) => m.geometry.getAttribute('color') && m.material instanceof THREE.MeshToonMaterial)
     expect(items.length).toBeGreaterThan(0)
     for (const mesh of items) {
       const material = mesh.material as THREE.MeshToonMaterial

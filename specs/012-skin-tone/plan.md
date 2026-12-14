@@ -46,7 +46,7 @@
   - `ResolvedOutfit.skin: string | null`; `resolveOutfit` fills it with `skinOf(outfit.skin)`.
   - `lookKey` → `shirt|item` when `skin` is null, `shirt|item|<hex>` otherwise. `outfitOfLook` reads the optional third segment through `skinOf`.
 
-Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests below stay): `OLIVE = '#C9A26B'`, `DEEP = '#4A2E20'`, `DEEPEST = '#2E1C14'`. T4 retune: `DEEP` → `'#5A3524'` (L* 22.0 → 26.3; in the scene it read almost as dark as `DEEPEST`).
+Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests below stay): `OLIVE = '#C9A26B'`, `DEEP = '#4A2E20'`, `DEEPEST = '#2E1C14'`. T4 retune: `DEEP` → `'#5A3524'` (L* 22.0 → 26.3; in the scene it read almost as dark as `DEEPEST`). T4b retune: `DEEPEST` → `'#3C251A'` (L* 12.4 → 17.3; ink contrast 1.07 → 1.22, so the dark-ink smile shows at 2x).
 
 - [x] **Step 1: Write the failing tests** in `tests/unit/skin.test.ts` (a local `labOf(hex): { L: number; hue: number }`, CIE L*a*b*, D65, as in the design's check):
   - `SCENE_SKIN` has 8 distinct tones, sorted by L* descending except the olive, which may sit within 3 L* of its neighbour.
@@ -72,7 +72,7 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
 - [x] **Step 1: Write the failing tests:**
   - a member whose look carries `|#2E1C14` (the final DEEPEST) has head, both hands and, topless, the torso in that hex; hair and legs equal those of the same id without a chosen skin.
   - for 50 ids without a chosen skin, the head colour equals `defaultSkin(id)`.
-  - face ink: `faceInkOf(skin: string): string` exported from `characters.ts` returns `INK`, or `SAND` when `contrast(INK, skin) < 2`. Tests: `faceInkOf(t) === INK` for every tone of `SCENE_SKIN_DRAW` (today's faces unchanged; `#7A4A2E` is 2.35 with INK); `contrast(faceInkOf(t), t) >= 2.3` for every tone of `SCENE_SKIN` (starting hex: DEEP 11.1, DEEPEST 14.6 with SAND).
+  - face ink: `faceInkOf(skin: string): string` exported from `characters.ts` returns `INK`, or `SAND` when `contrast(INK, skin) < 2`. Tests: `faceInkOf(t) === INK` for every tone of `SCENE_SKIN_DRAW` (today's faces unchanged; `#7A4A2E` is 2.35 with INK); `contrast(faceInkOf(t), t) >= 2.3` for every tone of `SCENE_SKIN` (starting hex: DEEP 11.1, DEEPEST 14.6 with SAND). Replaced in T4b (owner, 2026-12-14): one face for everyone, `INK` plus a white catchlight per eye; `faceInkOf` and the SAND material are gone.
 - [x] **Step 2: Run** `npx vitest run tests/unit/scene-characters.test.ts tests/unit/scenes/outfits.test.ts` — expected FAIL.
 - [x] **Step 3: Implement.** Two shared ink materials (`INK`, `SAND`) picked per character by `faceInkOf`; check that `batching.ts` still merges the face (ink kind keys on the material colour per instance) — `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
 - [x] **Step 4: Run** the tests, `npm run typecheck`, `npm run test` — expected PASS.

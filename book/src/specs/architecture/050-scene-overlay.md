@@ -397,8 +397,9 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   come from `SCENE_HAIR` and `SCENE_PANTS`. All three draws come from a stream seeded
   `person:<id>:looks` (`looksRng`), the skin drawn even when chosen so hair and pants keep their
   draw: a friend looks the same in every scene, and two friends in one shirt colour still differ
-  (R4). Eyes and smile are in ink, or in sand on a skin too deep for ink (`faceInkOf`, contrast
-  below 2); one shared material per ink colour, so the batching still merges every face. Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
+  (R4). One face for every skin (owner decision 2026-12-14, 012 T4b): eyes and smile in ink, a
+  small white catchlight up and to the right in each eye, all in one vertex-coloured geometry
+  (`FACE_INK`) under one shared unlit material, so every face stays one draw (`ink-vc` on the fallback). Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
   a person who never chose an outfit is plain (own shirt colour, no item). Every colour is a
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character`; the batching finds characters by it.
