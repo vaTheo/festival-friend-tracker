@@ -44,8 +44,8 @@ const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> =
   card: { width: 343, height: 220, freeHeight: 160 },
 }
 
-const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item })
-const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length] })
+const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item, skin: null })
+const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length], skin: null })
 
 function castOf(n: number): CastMember[] {
   return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
@@ -240,7 +240,7 @@ describe('topple and sleep pile: the posture rule', () => {
   // under the sleeper, a cup stays in a hand
   test('sleep pile', () => {
     const items: ItemKey[] = ['totem', 'didgeridoo', 'unicorn-backpack', 'wings', 'chai']
-    const d = direct('parade', 'after', items.length, SIZES.medium, (id) => ({ shirt: SHIRT, item: items[Number(id.slice(1))] }))
+    const d = direct('parade', 'after', items.length, SIZES.medium, (id) => ({ shirt: SHIRT, item: items[Number(id.slice(1))], skin: null }))
     d.pose(4.2)
     const [totem, didge, unicorn, wings, chai] = d.characters
     for (const c of [totem, didge]) expect(roles(c)).toEqual([])

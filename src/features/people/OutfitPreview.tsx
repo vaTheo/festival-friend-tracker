@@ -25,6 +25,8 @@ export interface ShownLook {
   shirt: string
   colour: string
   item: string
+  /** The shown tone (012): the chosen one, else the person's seeded one; always a hex. */
+  skin: string
 }
 
 interface OutfitPreviewProps {
@@ -53,7 +55,7 @@ export function OutfitPreview({ person, look: shown, className }: OutfitPreviewP
   const [size, setSize] = useState({ width: 0, height: 0 })
 
   // One cast array per look: a new array is a new cast for the engine (a rebuild through setCast).
-  const outfit = { shirt: shown.shirt === SHIRT_BARE ? SHIRT_BARE : SHIRT_WORN, item: shown.item }
+  const outfit = { shirt: shown.shirt === SHIRT_BARE ? SHIRT_BARE : SHIRT_WORN, item: shown.item, skin: shown.skin }
   const look = castMember({ ...person, color: shown.colour, outfit })
   const lookKey = JSON.stringify(look)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the member's values, not its identity
