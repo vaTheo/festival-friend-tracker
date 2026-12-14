@@ -107,7 +107,7 @@ What each friend chose to wear in the picker (feature 007) is worn in every act;
 - **The baton thrower** keeps its right hand for the baton for the whole act, even with the baton in the air: a totem or a cup is in its left hand, poi and didgeridoo set aside.
 - **Dragon carriers** hold their pole in one hand (the left one for the first, third, fifth carrier, the right one for the others): a totem or a cup is in the other, half-raised hand; poi and didgeridoo set aside. A carrier who lets go of its pole to leave takes its item back in hand.
 - **The belly drum** takes the waist: a flamingo ring hides while the drum is on the belly and shows again while the drum rolls away after a click.
-- Hats, glasses, wings, the unicorn backpack and the glow bracelets are simply worn. Nothing worn rises into the festival bars or out of the stage.
+- Hats, glasses, wings, the unicorn backpack and the glow bracelets are simply worn. The unicorn's head sits on the bag's flap above the right shoulder, beside the head, so it shows from the front and rocks a little as the marcher moves (still under reduced motion). Nothing worn rises into the festival bars or out of the stage.
 - No item has a moment of its own in this scene.
 
 Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymbals)`, `baton thrower: right hand (baton)`, `dragon carrier: pole hand`.
@@ -212,3 +212,4 @@ Busy hands: `one-person band: both hands (cymbals)`, `drummer: both hands (cymba
 - 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
 - 2026-12-14: sun or moon place approved by the owner (014 T3), as proposed above.
 - 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.
+- 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.

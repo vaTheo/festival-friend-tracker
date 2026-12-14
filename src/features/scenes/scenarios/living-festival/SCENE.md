@@ -176,8 +176,10 @@ checks this line against it):
   it slowly now and then. The late one of the ola sips its own chai instead of a stall cup.
 - Lying down (the nap by the fire, the photo dive, the flyer's fall) a totem or a didgeridoo goes on
   the back by itself; a cup stays in the hand.
-- Hats, glasses, wings, the flamingo ring and bracelets just follow the body. The first arrival's
-  backpack hides wings and the unicorn backpack while it is worn.
+- Hats, glasses, wings, the flamingo ring and bracelets just follow the body. The unicorn backpack
+  shows from the front: the unicorn's head sits on the bag's flap above the right shoulder, beside
+  the head, and rocks a little (still under reduced motion). The first arrival's backpack hides wings
+  and the unicorn backpack while it is worn.
 
 ## Staging notes
 
@@ -292,3 +294,4 @@ checks this line against it):
 - 2026-12-14: sun or moon place proposed (014 T3, waiting for the owner): the place in the Sky line above; the tree line and tall back decor leave a clearing in front of the disc (`sunGap` in `engine/scenery.ts`), so it shows whatever the festival's decor seed.
 - 2026-12-14: sun or moon place approved by the owner (014 T3), as proposed above.
 - 2026-12-14: the sun clearing is capped at 40 % of the stage width (014 T3 review, R5), pinned by `tests/unit/scene-sun-gap.test.ts`.
+- 2026-12-14: the unicorn backpack shows from the front (feature 011): its head sits on the bag's flap above the right shoulder.
