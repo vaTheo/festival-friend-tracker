@@ -60,6 +60,7 @@ test.describe('cross-tab', () => {
     await page.goto('/')
     await expect(bars(page, festivals.hadra.id).first()).toBeAttached()
     await scrollToWeek(page, '2027-07-12')
+    await scenesReady(page)
     const hadraCast = async () =>
       (await sceneStages(page)).filter((s) => s.festivalId === festivals.hadra.id && s.cast).map((s) => s.attendeeCharacters)
     await expect.poll(hadraCast).toEqual([1])

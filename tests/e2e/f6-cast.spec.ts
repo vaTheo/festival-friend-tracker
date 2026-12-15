@@ -75,6 +75,7 @@ test.describe('cast at rest (reduced motion)', () => {
     await seed(page, { webgl: true, data: castData(sized, SIZES) })
     await page.goto('/')
     await expect(bars(page, 'f-fifteen').first()).toBeAttached()
+    await scenesReady(page)
     await expect.poll(async () => stagesOf(await sceneStages(page), 'f-fifteen').length).toBe(1)
     await scenesReady(page)
     const stages = await sceneStages(page)
@@ -88,6 +89,7 @@ test.describe('cast at rest (reduced motion)', () => {
   test('a festival on three rows has exactly one cast segment', async ({ page }) => {
     await seed(page, { webgl: true, data: castData([longFestival], [2]) })
     await page.goto('/')
+    await scenesReady(page)
     await expect.poll(async () => stagesOf(await sceneStages(page), longFestival.id).length).toBe(3)
     await scenesReady(page)
     const long = stagesOf(await sceneStages(page), longFestival.id)
@@ -117,6 +119,7 @@ test.describe('cast at rest (reduced motion)', () => {
     const expected = 'p-theo=bare|elf-hat p-lea=#16A34A|none p-sam=#DC2626|totem'
     await seed(page, { webgl: true, data })
     await page.goto('/')
+    await scenesReady(page)
     await expect.poll(async () => stagesOf(await sceneStages(page), longFestival.id).length).toBe(3)
     await scenesReady(page)
     const stages = await sceneStages(page)

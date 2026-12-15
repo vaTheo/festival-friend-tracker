@@ -36,6 +36,7 @@ async function openStages(page: Page, data: AppData, clock: 'fixed' | 'install' 
   // The paused clock draws nothing until frames are driven.
   if (clock === 'install') await driveUntil(page, drawn, true)
   else {
+    await scenesReady(page)
     await expect.poll(drawn).toBe(true)
     await scenesReady(page)
   }

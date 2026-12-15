@@ -53,6 +53,7 @@ async function open(page: Page, scene: SceneKey, who: Person[]) {
   const festivalId = castFestival(scene).id
   await seed(page, { webgl: true, data: castData(scene, who), now: UNDER_WAY })
   await page.goto('/')
+  await scenesReady(page)
   await expect.poll(async () => (await calendarStage(page, festivalId))?.outfits ?? null).not.toBeNull()
   await scenesReady(page)
   return festivalId
