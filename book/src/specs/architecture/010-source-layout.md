@@ -64,7 +64,7 @@ React so unit tests run fast; the UI is grouped by feature.
 
 ## `tests/`
 
-- `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf; feature 003 adds the `f3-*` specs (identity, scene input, WebGL smoke, motion, robustness, offline, card stage), feature 006 the `f6-*` specs (scenes), feature 004 the `f4-*` specs (code screen, sync, offline, code changed, local-only) over `tests/e2e/supabase-mock.ts` (`enableSync`, `mockSupabase`, `newDevice`). Rules: `tests/AGENTS.md`.
+- `tests/unit/`: Vitest + jsdom. `tests/e2e/`: Playwright, one spec per user story plus shell, cross-tab, accessibility, polish, screenshots and perf; feature 003 adds the `f3-*` specs (identity, scene input, WebGL smoke, motion, robustness, offline, card stage), feature 006 the `f6-*` specs (scenes), feature 004 the `f4-*` specs (code screen, sync, offline, code changed, local-only) over `tests/e2e/supabase-mock.ts` (`enableSync`, `mockSupabase`, `newDevice`), feature 016 `pwa-offline.spec.ts` (`@pwa`, on the production build: offline launch, install, quiet update). Rules: `tests/AGENTS.md`.
 - `tests/sql/`: SQL integration tests of the Supabase migration on a throwaway `postgres:17` container (`npm run test:sql`). `tests/support/`: `fake-supabase.ts` (in-memory sync server), `sync-scenarios.ts` (scenarios shared by the SQL and the fake), `fake-transport.ts` (a `Transport` over the fake), `fake-browser.ts` (fake page events, `navigator.locks`, a `device()` builder) and `big-data.ts` (`bigData()`, shared by unit tests and Playwright).
 
 ## `supabase/`
@@ -73,7 +73,13 @@ React so unit tests run fast; the UI is grouped by feature.
 
 ## `scripts/`
 
-- `check-bundle.mjs`: run by `npm run perf` after the production build; reads the Vite manifest and fails if `three` is in the entry's static graph or if `scene-engine.ts` is reached other than through a dynamic import ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)).
+- `check-bundle.mjs`: run by `npm run perf`, `npm run pwa` and the deploy after the production build; reads the Vite manifest and fails if `three` is in the entry's static graph or if `scene-engine.ts` is reached other than through a dynamic import ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)); since feature 016 it also fails if `dist/sw.js` precaches another site's address, misses the entry, calendar or scene chunk, takes over open pages, or intercepts any request but page loads ([Offline Launch and Install](070-offline-install.md)).
+- `make-icons.mjs` (feature 016): renders the PNG app icons from the SVGs in `public/` with Playwright's Chromium; re-run after editing an icon.
+
+## Root and `public/`
+
+- `pwa.config.ts` (feature 016): the web app description (name, colours, icons) and the service worker options used by `vite-plugin-pwa` in `vite.config.ts` ([ADR-0012](700-adr/ADR-0012-service-worker-precache.md)).
+- `public/favicon.svg`, `public/icons/`: the "Copaines at sunset" icon sources and their PNGs.
 
 ## Data flow
 

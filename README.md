@@ -7,6 +7,8 @@ week, multi-day festivals with a card (dates, camping, music style, links, notes
 "Je viens" button that puts each friend's coloured dot under the festival name. No
 account: each browser keeps its copy in `localStorage` and works offline. A build configured
 for the group's Supabase project syncs the calendar between devices behind a shared group code.
+The site installs like an app on a laptop or phone (the browser's own install, or
+"Sur l'écran d'accueil" on iPhone) and opens with no network after the first visit (feature 016).
 
 ## Table of contents
 
@@ -46,6 +48,7 @@ for the group's Supabase project syncs the calendar between devices behind a sha
 | `npm run e2e` | Playwright tests, desktop and phone |
 | `npm run screenshots` | Screenshot loop into `test-results/screenshots/` |
 | `npm run perf` | Production build + performance check |
+| `npm run pwa` | Production build + offline and install checks (`@pwa`) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve `dist/` on port 4173 |
 

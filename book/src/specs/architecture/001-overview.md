@@ -11,6 +11,9 @@ the festival or stretched to change its dates, with an "Annuler" toast.
 
 - Static files, no account. The UI reads its own copy of the data in the browser's `localStorage`
   ([Data and Storage](020-data-and-storage.md)) and stays fully usable offline.
+- Feature 016: the site installs like an app (own icon and window) and a service worker keeps the
+  app's own files, so it opens with no network after the first visit; a new version runs on a later
+  launch ([Offline Launch and Install](070-offline-install.md)).
 - Feature 004: in a build configured with `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY`, a group code
   shared by the friends opens the calendar, and each device syncs with the group's Supabase project
   (latest save wins per item, waiting changes kept offline) ([Multi-device Sync](060-multi-device-sync.md),
