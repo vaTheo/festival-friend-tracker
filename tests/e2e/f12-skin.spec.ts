@@ -31,6 +31,7 @@ test.describe('012 skin tone', () => {
     await seed(page, { webgl: true, data: hellfestOnlyData })
     await page.goto('/')
     await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+    await scenesReady(page)
     await expect.poll(() => theoLook(page)).not.toBeNull()
     expect(await theoLook(page)).not.toContain(CHOSEN)
 

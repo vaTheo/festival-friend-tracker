@@ -94,7 +94,10 @@ export async function barDays(page: Page, festivalId: string): Promise<string[]>
 
 const sceneOverlay = (page: Page) => page.locator('[data-testid="scene-overlay"]')
 
-/** Waits until every visible stage has drawn since the last stage change (FR-029). */
+/**
+ * Waits until every visible stage has drawn since the last stage change (FR-029). Call it before the
+ * first stage read after a load: the engine takes ~5 s to start on software GL, a default `expect.poll`.
+ */
 export async function scenesReady(page: Page): Promise<void> {
   // The overlay is aria-hidden and may have no size: wait for attachment, not visibility.
   await page

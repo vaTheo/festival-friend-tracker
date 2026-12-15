@@ -40,6 +40,7 @@ async function openApp(page: Page) {
 /** Puts `monday`'s week on top and waits until the overlay has stage markers again. */
 async function showStagedWeek(page: Page, monday: string) {
   await scrollToWeek(page, monday)
+  await scenesReady(page)
   await expect.poll(async () => (await sceneStages(page)).length).toBeGreaterThan(0)
   await scenesReady(page)
 }

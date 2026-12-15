@@ -112,6 +112,7 @@ async function stageProblems(page: Page): Promise<string[]> {
 /** Puts `monday`'s week on the top row and waits until the markers match the grid again. */
 async function showWeek(page: Page, monday: string) {
   await scrollToWeek(page, monday)
+  await scenesReady(page)
   await expect.poll(() => stageProblems(page)).toEqual([])
   await scenesReady(page)
 }
