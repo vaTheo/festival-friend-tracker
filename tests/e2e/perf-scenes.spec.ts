@@ -16,7 +16,8 @@ import { hoverStage, sceneStages, scenesReady, scroller, scrollToWeek } from './
 // --project desktop --workers 1` (or `npm run bench`, tag @bench: kept out of `npm run e2e` and `npm run perf`);
 // results in test-results/perf-scenes.json.
 
-test.use({ reducedMotion: 'no-preference', trace: 'off' })
+// 016: no offline worker, so its first-visit downloads never weigh on the budgets measured since 003.
+test.use({ reducedMotion: 'no-preference', trace: 'off', serviceWorkers: 'block' })
 
 const OUT = 'test-results/perf-scenes.json'
 // Animated calendar frames per window: ~4 s at the 30 fps cap; the window also ends after WINDOW_MS

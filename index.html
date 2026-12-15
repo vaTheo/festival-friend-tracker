@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 016: installed app. theme-color is DUSK (tests/unit/pwa-manifest.test.ts); the manifest link is injected at build. -->
+    <meta name="theme-color" content="#3D1A3A" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Festivals" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <!-- Body font fetched with the HTML, not after the first render: saves the full-calendar relayout
          of a font swap (~35 ms load to first bar with 50 festivals, T061 / SC-011). Same bundled file
          as the @font-face in src/index.css (Vite rewrites both to one hashed asset). -->

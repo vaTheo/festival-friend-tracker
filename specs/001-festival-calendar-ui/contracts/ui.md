@@ -112,6 +112,13 @@ Rules:
 - Between phone and desktop widths (e.g. 768 px) the header may wrap onto two rows; it grows and the
   calendar starts below it (screenshot `47b-sync-offline-pending-768`).
 
+## Installed app (feature 016)
+
+- Installed name "Festivals entre copaines"; under the home-screen icon "Festivals". Window bar dusk, launch screen sand.
+- Icon "Copaines at sunset": the full drawing at 48 px and up, a simplified one as the tab icon.
+- No install button, banner or update notice anywhere in the app: the browser's own install offer is the only one, and a new version runs at the next launch without a message. A home-screen app on iPhone has its own storage (the group code is typed again).
+- Details: `specs/016-pwa-offline-install/contracts/install-and-offline.md`.
+
 ## Festival panel (shadcn Sheet; right on ≥640 px, bottom below)
 
 Read mode, in this order: name with a "Modifier" button beside it in the header (feature 002); dates "du 18/06/2027 au 21/06/2027" with times when set; Camping Oui/Non; Style; Bénévoles recherché·es Oui/Non (feature 008: the visible label is `aria-hidden`, a `sr-only` twin reads "Bénévoles recherchés ou recherchées"); a line "Scène : <nom français de la scène effective>" (feature 006, e.g. "Scène : Le camp"); "Site du festival" and "Billetterie" links (new tab, hidden when empty); notes; "Qui vient" with dots and names and a "Choisir" button, which shows the attendee picker inline with "Enregistrer" and "Annuler" (feature 002); button "Je viens" / "Je ne viens plus"; button "Supprimer".

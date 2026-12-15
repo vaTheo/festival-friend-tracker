@@ -25,7 +25,7 @@ Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement
 ## Commandes disponibles
 
 ### `npm run e2e` - suite fonctionnelle (à préférer avant un commit)
-Tous les tests sauf `@screenshots`, `@perf`, `@bench` et `@scenes`, projets `desktop` (1280×800) et `phone` (375×812).
+Tous les tests sauf `@screenshots`, `@perf`, `@bench`, `@scenes` et `@pwa`, projets `desktop` (1280×800) et `phone` (375×812).
 ```bash
 npm run e2e
 
@@ -56,6 +56,16 @@ npm run perf
 - Comparer à la référence SC-011 sous la même charge : un worktree jetable du commit de référence (`git worktree add --detach <scratchpad>/base 24b4d16`, `npm ci` dedans), on y recopie la fonction de mesure, puis on alterne `E2E_PREVIEW=1 npx playwright test --grep "load, scroll" --workers 1` entre ce worktree et le dépôt (après un `vite build` de chaque côté). Supprimer le worktree ensuite (`git worktree remove`).
 - `pkill -f "vite preview"` tue aussi le shell qui lance la commande (sa ligne contient le motif) : arrêter un `preview` par le PID que donne `ss -ltnp`.
 
+### `npm run pwa` - installation et hors ligne (feature 016)
+Build avec `VITE_SUPABASE_URL=https://fft-e2e.supabase.test` et `VITE_SUPABASE_KEY=sb_publishable_e2e` (l'appareil rejoint et l'écran du code tournent sur le preview), `node scripts/check-bundle.mjs`, puis `E2E_PREVIEW=1 playwright test --grep @pwa --workers 2` sur `dist/` servi en 4173. Le serveur de dev n'enregistre aucun worker, donc jamais de `@pwa` sur le dev.
+```bash
+npm run pwa
+```
+- Supabase est simulé sur tout le contexte par `mockSupabase(context, fake)` (le worker n'est pas vu par `page.route`).
+- Le test de mise à jour réécrit `dist/sw.js` sur le disque (la vérification de mise à jour du navigateur contourne les routes Playwright) et le restaure dans `finally` ; desktop seulement, relance jusqu'à deux fois. Ne pas lancer deux runs sur le même `dist/` (`pwa` et `perf` s'écrasent).
+- L'installabilité passe par CDP (`Page.getInstallabilityErrors`, `Page.getAppManifest`) et un fetch de chaque icône déclarée : Chromium ne les télécharge pas pour son rapport.
+- `perf.spec.ts` et `perf-scenes.spec.ts` posent `serviceWorkers: 'block'`.
+
 ### Règle de choix
 
 | Situation | Commande |
@@ -64,6 +74,7 @@ npm run perf
 | Avant un commit | `npm run e2e` |
 | Changement visible d'UI | `npm run screenshots` + relecture des images |
 | Performance, 50 festivals / 10 personnes | `npm run perf` |
+| Worker, manifeste, icônes, hors ligne | `npm run pwa` |
 
 ## Notes
 
