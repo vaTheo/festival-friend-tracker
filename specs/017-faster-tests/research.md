@@ -196,3 +196,27 @@ Call: keep the local default at 6 workers (not raised). The failures at 8 and 10
 ### CI
 
 GitHub CI (4 shards) already took 5.8-8.7 min per shard on the untrimmed suite.
+
+## Removed tests
+
+| Spec:line (d50e3bd) | Title | Covered by | Why |
+|---|---|---|---|
+| `f3-robust.spec.ts:193` | a week without festival pauses the still scenes | `f3-robust` « a week without festival shows no leftover scene » (`:204` on d50e3bd) | Same setup (`openApp`, Hellfest week, scroll to `2028-03-06`); `:204` asserts the same `data-scene-state="paused"` and waits for `data-scenes-ready="true"` (`scenesReady`), then also checks the pixels. No FR/SC cited only there (the file header cites FR-023 to FR-027, SC-010 for the whole spec). Lane B, T4. |
+
+Kept, against the brief (controller decision): `f3-robust:441` (phone mandala still: its desktop twin does not run on phone since T2) and `f3-motion:162` (the only phone walk-in check since f6-cast's walk tests went desktop-only).
+
+## D. Lane B times
+
+Touched specs only, `--workers=3`, shared dev server on 5183, other lanes running (load average 18 to 30, then up to 75 during the repeat run): ratios are meaningful, absolute times are not. Sum of test durations in s (beforeAll time is counted in the first test of a serial describe).
+
+| Spec | Project | Baseline c6ba606 (6 workers, alone) | d50e3bd (before T4) | After T4 |
+|---|---|---|---|---|
+| f3-robust | desktop | 159.4 | 363.4 | 175.9 |
+| f3-robust | phone | 190.2 | 31.3 | 29.0 |
+| f3-card | desktop | 26.4 | 73.3 | 45.5 |
+| f3-card | phone | 39.8 | 16.8 | 17.7 |
+| f3-offline | desktop | 7.6 | 20.8 | 13.0 |
+| f3-offline | phone | 15.3 | 0 (T2) | 0 |
+| Wall, 3 specs | both | | 177 s | 111 s |
+
+Engine starts saved per `npm run e2e` (desktop): f3-robust 10 (6 reduced motion to 1, 5 motion allowed to 1, `:193` removed; dark theme opens without WebGL), f3-card 2 (3 loads to 1), f3-offline 1.

@@ -26,6 +26,28 @@ const crowdedHellfest: AppData = {
   attendance: crowd.map((p) => ({ festivalId: hellfest.id, personId: p.id, updatedAt: stamp })),
 }
 
+/**
+ * Hellfest on Automatique (FR-028: 4 days = Le festival vivant) and a copy of it stored with La baignade
+ * on a week of its own, Théo and Sam coming to both: one load checks the card stage for both scene
+ * choices (017). Two festivals on one week would stack, and only one lane gets a stage.
+ */
+const swimHellfest = {
+  ...hellfest,
+  id: 'f-hellfest-swim',
+  name: 'Hellfest baignade',
+  startDate: '2027-07-20',
+  endDate: '2027-07-23',
+  scene: 'swim' as const,
+}
+const twoScenesData: AppData = {
+  ...hellfestOnlyData,
+  festivals: [hellfest, swimHellfest],
+  attendance: [
+    ...hellfestOnlyData.attendance,
+    ...hellfestOnlyData.attendance.map((a) => ({ ...a, festivalId: swimHellfest.id })),
+  ],
+}
+
 interface CardOrder {
   /** `data-scenes-ready` of the card stage when it first appeared. */
   firstReady: string | null
@@ -85,27 +107,47 @@ async function expectGradientOnlyCard(page: Page) {
 }
 
 test.describe('Story 5 (003): festival card stage', () => {
-  // Given the calendar with WebGL, desktop or phone
-  // When Théo opens Hellfest's card
-  // Then the heading and « Qui vient » are shown before the 220 px card stage reads ready, with its own
-  // canvas and both attendees (Théo and Sam)
-  test('the card information comes before the stage scene', async ({ page }) => {
-    await seed(page, { webgl: true })
+  // Given the calendar with WebGL, Hellfest on Automatique and a copy stored with La baignade a month later
+  // When Théo opens Hellfest's card, then each festival's card from the calendar
+  // Then the card information comes before the 220 px stage, and each card stage shows its calendar stage's scene (T118 review)
+  test('the card information comes before the stage scene, which is the calendar\'s scene', async ({ page }) => {
+    await seed(page, { webgl: true, data: twoScenesData })
     await page.goto('/')
     await watchCardOrder(page)
-    await bars(page, hellfest.id).first().click()
 
-    await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
-    await expect(cardStage(page)).toHaveAttribute('aria-hidden', 'true')
-    await expect(cardStage(page)).toHaveAttribute('data-scenes-ready', 'true')
-    const order = await page.evaluate(() => (window as CardOrderWindow).__fftCardOrder)
-    expect(order?.firstReady, 'the stage is not ready the moment it appears').not.toBe('true')
-    expect(order?.atReady).toEqual({ heading: true, quiVient: true })
-    await expect(cardStage(page).locator('canvas')).toHaveCount(1)
-    // Two WebGL contexts at most: the calendar overlay and the card stage.
-    expect(await page.locator('canvas').count()).toBeLessThanOrEqual(2)
-    expect((await cardStage(page).boundingBox())?.height).toBeCloseTo(220, 0)
-    await expect(cardStage(page)).toHaveAttribute('data-characters', '2')
+    // The heading and « Qui vient » are shown before the card stage reads ready, with its own canvas
+    // and both attendees (Théo and Sam).
+    await test.step('the card information comes before the stage scene', async () => {
+      await bars(page, hellfest.id).first().click()
+
+      await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
+      await expect(cardStage(page)).toHaveAttribute('aria-hidden', 'true')
+      await expect(cardStage(page)).toHaveAttribute('data-scenes-ready', 'true')
+      const order = await page.evaluate(() => (window as CardOrderWindow).__fftCardOrder)
+      expect(order?.firstReady, 'the stage is not ready the moment it appears').not.toBe('true')
+      expect(order?.atReady).toEqual({ heading: true, quiVient: true })
+      await expect(cardStage(page).locator('canvas')).toHaveCount(1)
+      // Two WebGL contexts at most: the calendar overlay and the card stage.
+      expect(await page.locator('canvas').count()).toBeLessThanOrEqual(2)
+      expect((await cardStage(page).boundingBox())?.height).toBeCloseTo(220, 0)
+      await expect(cardStage(page)).toHaveAttribute('data-characters', '2')
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+    })
+
+    for (const [stored, week] of [[swimHellfest, '2027-07-19'], [hellfest, '2027-06-14']] as const) {
+      await test.step(`the card stage shows the calendar's scene (${stored.scene ?? 'automatic'})`, async () => {
+        await scrollToWeek(page, week)
+        await expect(bars(page, stored.id).first()).toBeAttached()
+        await scenesReady(page)
+        const expected = effectiveScene(stored)
+        await expect.poll(async () => (await sceneStages(page)).find((s) => s.festivalId === stored.id)?.scene).toBe(expected)
+        await bars(page, stored.id).first().click()
+        await expect(cardStage(page)).toHaveAttribute('data-scene', expected)
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toHaveCount(0)
+      })
+    }
   })
 
   // Given 15 friends coming to Hellfest, with WebGL, desktop or phone (375 px)
@@ -133,22 +175,4 @@ test.describe('Story 5 (003): festival card stage', () => {
     await page.goto('/')
     await expectGradientOnlyCard(page)
   })
-
-  // Given Hellfest stored with La baignade, then Hellfest on Automatique (FR-028: 4 days = Le festival vivant)
-  // When Théo opens its card from the calendar
-  // Then the card stage shows the same effective scene as Hellfest's calendar stage (T118 review)
-  for (const scene of ['swim', undefined] as const) {
-    test(`the card stage shows the calendar's scene (${scene ?? 'automatic'})`, async ({ page }) => {
-      const stored = { ...hellfest, scene }
-      await seed(page, { webgl: true, data: { ...hellfestOnlyData, festivals: [stored] } })
-      await page.goto('/')
-      await expect(bars(page, hellfest.id).first()).toBeAttached()
-      await scrollToWeek(page, '2027-06-14')
-      await scenesReady(page)
-      const expected = effectiveScene(stored)
-      await expect.poll(async () => (await sceneStages(page)).find((s) => s.festivalId === hellfest.id)?.scene).toBe(expected)
-      await bars(page, hellfest.id).first().click()
-      await expect(cardStage(page)).toHaveAttribute('data-scene', expected)
-    })
-  }
 })
