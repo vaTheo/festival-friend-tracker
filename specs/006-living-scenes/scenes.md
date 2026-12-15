@@ -101,6 +101,8 @@ together. The scenes are also too small and cost too much power.
     may hide (013): lying the same way like spoons, pressed together, the faces in a staircase,
     an arm over the one in front; one more with its head on the front one's lap, feet on the ground; the others
     doze sitting behind, faces nodding above the pile. Nobody floats, no feet against feet.
+    Every sleeper, lying or dozing, has its eyes closed (thin ink arcs curving down, no
+    catchlight, owner 2026-12-15); a yawn opens them.
     Floating "z" rise from the lying ones. Click: a lying sleeper sits up (only as far as the
     bars allow), yawns and flops back; a sitter stretches its arms out. From two days wide
     everyone is seen up to 12 (the lagoon's short bank: 6 on a two-day phone stage, 7 on the

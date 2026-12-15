@@ -399,7 +399,10 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   draw: a friend looks the same in every scene, and two friends in one shirt colour still differ
   (R4). One face for every skin (owner decision 2026-12-14, 012 T4b): eyes and smile in ink, a
   small white catchlight up and to the right in each eye, all in one vertex-coloured geometry
-  (`FACE_INK`) under one shared unlit material, so every face stays one draw (`ink-vc` on the fallback). Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
+  (`FACE_INK`) under one shared unlit material, so every face stays one draw (`ink-vc` on the fallback).
+  Asleep (owner 2026-12-15), `eyesClosed()` swaps it for a second face of the same material
+  (`FACE_ASLEEP`: each eye a thin ink arc curving down, no catchlight, the same smile), hidden while
+  awake so the batching keeps one draw; `rest()` opens the eyes each frame. Since 007 nothing is drawn from a seed any more: the accessory stream is gone, and
   a person who never chose an outfit is plain (own shirt colour, no item). Every colour is a
   `golden-hour.ts` constant (`no-color-literals` guards it).
 - **Names.** Each chibi's root group is named `character`; the batching finds characters by it.

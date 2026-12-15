@@ -467,6 +467,26 @@ describe('after: the sleep pile', () => {
   // When posed
   // Then at least half of the lying ones reach an arm over the one lying in front of them (spoons), and
   // every sitter dozes, head nodding but face still turned to us
+  // Given five, and eight, friends after the festival (lying, on the legs, sitting behind)
+  // When posed, then the second one is clicked
+  // Then every sleeper's eyes are closed; the clicked one opens them to yawn, the others sleep on
+  test('sleepers close their eyes; a yawn opens them', () => {
+    const closed = (c: Character) => c.head.getObjectByName('face-asleep')?.visible === true
+    for (const n of [5, 8]) {
+      const d = direct('parade', 'after', castOf(n), SIZES.medium)
+      d.pose(4.2)
+      expect(d.characters.filter((c) => !closed(c)).map((c) => c.id)).toEqual([])
+    }
+    const d = direct('spin-jam', 'after', castOf(5), SIZES.medium)
+    d.pose(5.9, [{ id: 'p1', time: 5 }])
+    expect(closed(d.characters[1])).toBe(false)
+    expect(d.characters.filter((c, i) => i !== 1 && !closed(c))).toEqual([])
+    // Before the festival nobody sleeps.
+    const before = direct('parade', 'before', castOf(5), SIZES.medium)
+    before.pose(4.2)
+    expect(before.characters.some(closed)).toBe(false)
+  })
+
   test('cuddles: an arm over the one in front, sitters doze', () => {
     const d = direct('parade', 'after', castOf(8), SIZES.medium)
     d.pose(4.2)

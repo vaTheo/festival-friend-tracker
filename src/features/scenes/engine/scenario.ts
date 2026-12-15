@@ -116,6 +116,8 @@ export interface Character {
 
   /** Neutral standing pose; resets root y, pitch, roll, visibility, shadow and parts (not x, z, yaw). */
   rest(): this
+  /** Asleep this frame: closed eyes, no catchlight (rest() opens them again). */
+  eyesClosed(): this
   /** Feet at world (x, z). */
   place(x: number, z: number): this
   /** root.rotation.y = angle (0 faces the camera, +π/2 faces screen right). */

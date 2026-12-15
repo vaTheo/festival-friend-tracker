@@ -69,7 +69,7 @@ Three. Frozen when nobody comes.
   "?". It walks to the green tent, leans in, and hops twice under a heart: found it. It walks to
   the hammock, crouches beside the cat (to its right, so the cat stays in view) and strokes it three
   times under a heart. It climbs into the hammock
-  and sleeps, with "z" marks floating up. It gets out, stretches with both arms up, and walks back.
+  and sleeps, eyes closed, with "z" marks floating up. It gets out, stretches with both arms up, and walks back.
 - **Two** (about 21 seconds). Both sit at the fire. One fetches the teapot, walks round and pours
   chai from high up; a pale stream goes from the spout to the other's cup. Too much: the one with
   the cup jumps up with "!" and shakes its burnt hand, the pourer jerks the pot back. They clink
@@ -297,3 +297,4 @@ takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), d
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.
 - 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).
 - 2026-12-14: the friend on the front one's legs no longer floats (owner, five asleep: "qqu qui vole un petit peu"): instead of lifting its whole body (legs in the air past the front one's feet), its head end is raised about its feet, which stay on the ground, so its head rests on the front one's lap; pinned by `ambiances.test.ts` ("the one on the legs rests on them", "every lying friend rests").
+- 2026-12-15: sleepers close their eyes (owner): in the sleep pile, lying or dozing sitting, each eye is a thin ink arc curving down with no white catchlight; a click's yawn opens them, then they close again. Here also the hammock nap.

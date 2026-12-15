@@ -129,7 +129,7 @@ function applyPose(c: Character, p: Pose, t: number): void {
       return
     case 'sleep':
       lieAmount(c, 1, HAMMOCK_Y)
-      c.squash(Math.sin(t * 2.2) * 0.05)
+      c.eyesClosed().squash(Math.sin(t * 2.2) * 0.05)
       c.armsUp(0.15)
       return
     case 'stretch':
