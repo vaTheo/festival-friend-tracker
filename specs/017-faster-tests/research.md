@@ -144,3 +144,51 @@ The biggest wins are a handful of webgl specs where every test reloads the same 
 `tests/e2e/*.spec.ts` (excluding @screenshots, @perf, @bench, @scenes, @gallery, @pwa specs), `tests/support/outfit-casts.ts`, titles in `tests/unit/` for overlap; grep for `runFor`, `fastForward`, `steps`, loops, `seed(`.
 
 Confidence: medium — setups and assertions were read; no timings or FR/SC mapping verified.
+
+## C. Measurements
+
+2026-12-15, worktree `017-faster-tests` at origin/main 12fa626 (code of the baseline c6ba606 plus PWA update), this laptop, 20 cores. Raw e2e rows of the 6-worker baseline: `baseline-e2e.json`.
+
+### Unit tests (`npx vitest run`)
+
+Wall time 55.7 s (653 s user, 1261 % CPU), 100 files, 2292 tests: 2289 passed, 3 failed. The 3 failures are all `tests/unit/app.test.tsx` with `Test timed out in 5000ms` (header shows the title and the main controls; read-only message cannot be dismissed; sync gate goes straight to the calendar). Another session was loading the machine (load 16 right after the run), so they are load timeouts, not logic failures; no change was made to them.
+
+Slowest files (ms, `endTime - startTime`, parallel so inflated by contention):
+
+| # | File | ms |
+|---|---|---|
+| 1 | scenes/ambiances.test.ts | 49524 |
+| 2 | scenes/camp.test.ts | 28436 |
+| 3 | scenes/living-festival.test.ts | 26207 |
+| 4 | app.test.tsx | 26099 |
+| 5 | scenes/games.test.ts | 24010 |
+| 6 | scenes/parade-outfits.test.ts | 20360 |
+| 7 | scenes/parade.test.ts | 19189 |
+| 8 | scenes/games-outfits.test.ts | 18374 |
+| 9 | outfit-picker.test.tsx | 16835 |
+| 10 | scenes/swim.test.ts | 16179 |
+| 11 | scenes/dance-circle.test.ts | 15316 |
+| 12 | scenes/spin-jam-outfits.test.ts | 13176 |
+| 13 | scenes/spin-jam.test.ts | 12121 |
+| 14 | scenes/spin-jam-changes.test.ts | 10937 |
+| 15 | scenes/living-festival-outfits.test.ts | 10792 |
+
+Unit tests are about 1 min against 11 min of e2e: not worth trimming here.
+
+### E2E worker counts
+
+Command: `FFT_DEV_PORT=5183 npx playwright test --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa" --reporter=dot --workers=N`. 102 tests skipped in every run (same selection).
+
+| Workers | Wall | Passed | Failed | Notes |
+|---|---|---|---|---|
+| 6 (baseline, c6ba606) | 11.2 min | 573 | 0 real (7 trace ENOENT from a second run, 2 known `f2-participants:46` flake) | run of the plan header |
+| 8 | 16.7 min | 524 | 62 | load before start 1.9; during the run another session (armtek tests, a Flutter language server, an rsync) and the T8 agent's vite on 5187 pushed load to 16-21; 6 timeout messages |
+| 10 | 16.3 min | 374 | 212 | load before start 2.9, median 36 and max 58 during the run (samples every 15 s); 52 timeout messages |
+
+Reading: the machine is not idle during these runs (shared with other sessions, so load before start was 1.9 and 2.9, not below 2 for the 10-worker run, and it rose well above the 20 cores). Even so, 10 workers alone saturate it (SwiftShader draws are CPU-bound: 50 min user + 15 min sys), and failures are timeouts, which is what an overloaded run looks like. Neither 8 nor 10 is faster than the 6-worker baseline, and both fail.
+
+Call: keep the local default at 6 workers (not raised). The failures at 8 and 10 are timeouts under saturation and were not investigated test by test.
+
+### CI
+
+GitHub CI (4 shards) already took 5.8-8.7 min per shard on the untrimmed suite.

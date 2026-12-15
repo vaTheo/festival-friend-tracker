@@ -1,0 +1,5474 @@
+[
+  {
+    "file": "a11y.spec.ts",
+    "line": 24,
+    "title": "a festival bar opens with the keyboard; the panel traps focus and Escape closes it",
+    "project": "desktop",
+    "d": 4527,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 24,
+    "title": "a festival bar opens with the keyboard; the panel traps focus and Escape closes it",
+    "project": "phone",
+    "d": 7819,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 44,
+    "title": "a bar names the people coming, not only their colours",
+    "project": "desktop",
+    "d": 2765,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 44,
+    "title": "a bar names the people coming, not only their colours",
+    "project": "phone",
+    "d": 3342,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 52,
+    "title": "every input of the festival form and the people screen has a label",
+    "project": "desktop",
+    "d": 3766,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 52,
+    "title": "every input of the festival form and the people screen has a label",
+    "project": "phone",
+    "d": 5647,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 68,
+    "title": "the identity picker and the delete dialog work with the keyboard",
+    "project": "desktop",
+    "d": 3529,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 68,
+    "title": "the identity picker and the delete dialog work with the keyboard",
+    "project": "phone",
+    "d": 6370,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 90,
+    "title": "closing People opened from the card or the identity popover returns focus to \"Personnes\"",
+    "project": "desktop",
+    "d": 4434,
+    "status": "passed"
+  },
+  {
+    "file": "a11y.spec.ts",
+    "line": 90,
+    "title": "closing People opened from the card or the identity popover returns focus to \"Personnes\"",
+    "project": "phone",
+    "d": 6883,
+    "status": "passed"
+  },
+  {
+    "file": "cross-tab.spec.ts",
+    "line": 20,
+    "title": "a change in this tab keeps a person added in another tab",
+    "project": "desktop",
+    "d": 4279,
+    "status": "passed"
+  },
+  {
+    "file": "cross-tab.spec.ts",
+    "line": 20,
+    "title": "a change in this tab keeps a person added in another tab",
+    "project": "phone",
+    "d": 9139,
+    "status": "passed"
+  },
+  {
+    "file": "cross-tab.spec.ts",
+    "line": 36,
+    "title": "a festival deleted in another tab disappears and its open panel closes",
+    "project": "desktop",
+    "d": 5698,
+    "status": "passed"
+  },
+  {
+    "file": "cross-tab.spec.ts",
+    "line": 36,
+    "title": "a festival deleted in another tab disappears and its open panel closes",
+    "project": "phone",
+    "d": 8584,
+    "status": "passed"
+  },
+  {
+    "file": "cross-tab.spec.ts",
+    "line": 58,
+    "title": "after a \"Je viens\" in tab A, the cast stage of that festival in tab B gains a character",
+    "project": "desktop",
+    "d": 6361,
+    "status": "passed"
+  },
+  {
+    "file": "cross-tab.spec.ts",
+    "line": 58,
+    "title": "after a \"Je viens\" in tab A, the cast stage of that festival in tab B gains a character",
+    "project": "phone",
+    "d": 10934,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 111,
+    "title": "at load: the topmost whole stage is boosted and smooth",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 111,
+    "title": "at load: the topmost whole stage is boosted and smooth",
+    "project": "phone",
+    "d": 6598,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 122,
+    "title": "scroll positions: the boosted stage follows the oracle",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 122,
+    "title": "scroll positions: the boosted stage follows the oracle",
+    "project": "phone",
+    "d": 11066,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 138,
+    "title": "nothing whole: no boost, no smooth, still running",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 138,
+    "title": "nothing whole: no boost, no smooth, still running",
+    "project": "phone",
+    "d": 8271,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 151,
+    "title": "settle: the boost moves 300 ms after the scroll, not before",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 151,
+    "title": "settle: the boost moves 300 ms after the scroll, not before",
+    "project": "phone",
+    "d": 9080,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 169,
+    "title": "flick: no change while scrolling, one change per stage after",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 169,
+    "title": "flick: no change while scrolling, one change per stage after",
+    "project": "phone",
+    "d": 11595,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 196,
+    "title": "rotate: the boost follows the oracle after each turn",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 196,
+    "title": "rotate: the boost follows the oracle after each turn",
+    "project": "phone",
+    "d": 14362,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 211,
+    "title": "taps: reactions and name bubbles are unchanged",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 211,
+    "title": "taps: reactions and name bubbles are unchanged",
+    "project": "phone",
+    "d": 10710,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 230,
+    "title": "card open: the sheet blocks the boost, closing gives it back",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 230,
+    "title": "card open: the sheet blocks the boost, closing gives it back",
+    "project": "phone",
+    "d": 12229,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 251,
+    "title": "mouse wins: a hovered stage takes the smooth rate, the boosted one gets it back",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 251,
+    "title": "mouse wins: a hovered stage takes the smooth rate, the boosted one gets it back",
+    "project": "phone",
+    "d": 9105,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 276,
+    "title": "reduced motion: still, never smooth, no animation frame",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 276,
+    "title": "reduced motion: still, never smooth, no animation frame",
+    "project": "phone",
+    "d": 8692,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 292,
+    "title": "hidden tab: paused, not smooth, no animation frame",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 292,
+    "title": "hidden tab: paused, not smooth, no animation frame",
+    "project": "phone",
+    "d": 8296,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 309,
+    "title": "slow frames: detail 2, still, not smooth",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 309,
+    "title": "slow frames: detail 2, still, not smooth",
+    "project": "phone",
+    "d": 9130,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 329,
+    "title": "empty on top: boosted, not smooth, nothing else marked",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 329,
+    "title": "empty on top: boosted, not smooth, nothing else marked",
+    "project": "phone",
+    "d": 7533,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 357,
+    "title": "1280 x 800: no boost, hover alone gives the smooth rate",
+    "project": "desktop",
+    "d": 6885,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 357,
+    "title": "1280 x 800: no boost, hover alone gives the smooth rate",
+    "project": "phone",
+    "d": 4,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 357,
+    "title": "640 x 400: no boost, hover alone gives the smooth rate",
+    "project": "desktop",
+    "d": 6592,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 357,
+    "title": "640 x 400: no boost, hover alone gives the smooth rate",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 384,
+    "title": "first touch press switches a mouse device to the touch boost",
+    "project": "desktop",
+    "d": 6602,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 384,
+    "title": "first touch press switches a mouse device to the touch boost",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 384,
+    "title": "first pen press switches a mouse device to the touch boost",
+    "project": "desktop",
+    "d": 6462,
+    "status": "passed"
+  },
+  {
+    "file": "f10-top-scene.spec.ts",
+    "line": 384,
+    "title": "first pen press switches a mouse device to the touch boost",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f12-skin.spec.ts",
+    "line": 30,
+    "title": "a picked skin reaches the stage and survives a reload",
+    "project": "desktop",
+    "d": 8643,
+    "status": "passed"
+  },
+  {
+    "file": "f12-skin.spec.ts",
+    "line": 30,
+    "title": "a picked skin reaches the stage and survives a reload",
+    "project": "phone",
+    "d": 14904,
+    "status": "passed"
+  },
+  {
+    "file": "f12-skin.spec.ts",
+    "line": 59,
+    "title": "phone: the « Peau » row leaves « Enregistrer » in view and the preview at 12 rem",
+    "project": "desktop",
+    "d": 80,
+    "status": "skipped"
+  },
+  {
+    "file": "f12-skin.spec.ts",
+    "line": 59,
+    "title": "phone: the « Peau » row leaves « Enregistrer » in view and the preview at 12 rem",
+    "project": "phone",
+    "d": 10304,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 87,
+    "title": "dragging a bar moves the festival and keeps its length, times and people",
+    "project": "desktop",
+    "d": 6874,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 87,
+    "title": "dragging a bar moves the festival and keeps its length, times and people",
+    "project": "phone",
+    "d": 3,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 109,
+    "title": "stretching an edge changes only the start or the end",
+    "project": "desktop",
+    "d": 6264,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 109,
+    "title": "stretching an edge changes only the start or the end",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 129,
+    "title": "an impossible result puts the bar back and says \"Dates impossibles\"",
+    "project": "desktop",
+    "d": 4166,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 129,
+    "title": "an impossible result puts the bar back and says \"Dates impossibles\"",
+    "project": "phone",
+    "d": 2,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 143,
+    "title": "\"Annuler\" in the toast restores the previous dates",
+    "project": "desktop",
+    "d": 6728,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 143,
+    "title": "\"Annuler\" in the toast restores the previous dates",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 161,
+    "title": "\"Annuler\" refuses to overwrite a change made in another tab",
+    "project": "desktop",
+    "d": 7217,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 161,
+    "title": "\"Annuler\" refuses to overwrite a change made in another tab",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 180,
+    "title": "\"Annuler\" on a festival deleted in another tab says it cannot undo",
+    "project": "desktop",
+    "d": 5901,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 180,
+    "title": "\"Annuler\" on a festival deleted in another tab says it cannot undo",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 201,
+    "title": "a refused drag keeps the undo of the previous move",
+    "project": "desktop",
+    "d": 6901,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 201,
+    "title": "a refused drag keeps the undo of the previous move",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 222,
+    "title": "a second drag on another festival gets its own toast and undo",
+    "project": "desktop",
+    "d": 7137,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 222,
+    "title": "a second drag on another festival gets its own toast and undo",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 247,
+    "title": "a drag after a form edit uses the edited festival",
+    "project": "desktop",
+    "d": 8819,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 247,
+    "title": "a drag after a form edit uses the edited festival",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 276,
+    "title": "\"Annuler\" refuses old dates that break the festival's current times",
+    "project": "desktop",
+    "d": 5478,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 276,
+    "title": "\"Annuler\" refuses old dates that break the festival's current times",
+    "project": "phone",
+    "d": 2,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 297,
+    "title": "a drag refused against fresher stored data says \"Dates impossibles\"",
+    "project": "desktop",
+    "d": 5022,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 297,
+    "title": "a drag refused against fresher stored data says \"Dates impossibles\"",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 316,
+    "title": "a drag refused against fresher data keeps the previous undo",
+    "project": "desktop",
+    "d": 7705,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 316,
+    "title": "a drag refused against fresher data keeps the previous undo",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 338,
+    "title": "a storage failure during a drag shows the banner, not \"Dates impossibles\"",
+    "project": "desktop",
+    "d": 5707,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 338,
+    "title": "a storage failure during a drag shows the banner, not \"Dates impossibles\"",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 358,
+    "title": "bars sit in a role=button event element (auto-scroll guard)",
+    "project": "desktop",
+    "d": 2147,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 358,
+    "title": "bars sit in a role=button event element (auto-scroll guard)",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 368,
+    "title": "a click on a draggable bar still opens its card",
+    "project": "desktop",
+    "d": 2908,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 368,
+    "title": "a click on a draggable bar still opens its card",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 379,
+    "title": "holding a dragged bar at the bottom edge scrolls the calendar",
+    "project": "desktop",
+    "d": 6505,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 379,
+    "title": "holding a dragged bar at the bottom edge scrolls the calendar",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 408,
+    "title": "\"Modifier\" is in the card header, visible without scrolling",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 408,
+    "title": "\"Modifier\" is in the card header, visible without scrolling",
+    "project": "phone",
+    "d": 6263,
+    "status": "passed"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 427,
+    "title": "bars have no drag handles on phone",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-edit-drag.spec.ts",
+    "line": 427,
+    "title": "bars have no drag handles on phone",
+    "project": "phone",
+    "d": 4654,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 71,
+    "title": "the grid reaches the bottom of the window, empty",
+    "project": "desktop",
+    "d": 1996,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 71,
+    "title": "the grid reaches the bottom of the window, empty",
+    "project": "phone",
+    "d": 4506,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 71,
+    "title": "the grid reaches the bottom of the window, seeded",
+    "project": "desktop",
+    "d": 2639,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 71,
+    "title": "the grid reaches the bottom of the window, seeded",
+    "project": "phone",
+    "d": 4428,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 82,
+    "title": "a taller weekday header (web font swap) refits the rows",
+    "project": "desktop",
+    "d": 3360,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 82,
+    "title": "a taller weekday header (web font swap) refits the rows",
+    "project": "phone",
+    "d": 4965,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 99,
+    "title": "a header that grows then shrinks back refits the rows both times",
+    "project": "desktop",
+    "d": 3297,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 99,
+    "title": "a header that grows then shrinks back refits the rows both times",
+    "project": "phone",
+    "d": 6115,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 118,
+    "title": "resizing keeps the top week and fills the new height",
+    "project": "desktop",
+    "d": 3795,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 118,
+    "title": "resizing keeps the top week and fills the new height",
+    "project": "phone",
+    "d": 65,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 140,
+    "title": "an error banner shown while a panel is open keeps the top week once it closes",
+    "project": "desktop",
+    "d": 3613,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 140,
+    "title": "an error banner shown while a panel is open keeps the top week once it closes",
+    "project": "phone",
+    "d": 6147,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 162,
+    "title": "a resize while a panel is open keeps the top week once it closes",
+    "project": "desktop",
+    "d": 3694,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 162,
+    "title": "a resize while a panel is open keeps the top week once it closes",
+    "project": "phone",
+    "d": 56,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 184,
+    "title": "a tall window shows 4 taller rows, with no empty band",
+    "project": "desktop",
+    "d": 2812,
+    "status": "passed"
+  },
+  {
+    "file": "f2-fullpage.spec.ts",
+    "line": 184,
+    "title": "a tall window shows 4 taller rows, with no empty band",
+    "project": "phone",
+    "d": 54,
+    "status": "skipped"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 46,
+    "title": "the card picker sets exactly the ticked people",
+    "project": "desktop",
+    "d": 6333,
+    "status": "failed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 46,
+    "title": "the card picker sets exactly the ticked people",
+    "project": "phone",
+    "d": 10160,
+    "status": "failed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 77,
+    "title": "\"Annuler\" in the card picker changes nothing",
+    "project": "desktop",
+    "d": 3941,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 77,
+    "title": "\"Annuler\" in the card picker changes nothing",
+    "project": "phone",
+    "d": 6239,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 98,
+    "title": "the add form pre-ticks the identity and saves the ticked people",
+    "project": "desktop",
+    "d": 4834,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 98,
+    "title": "the add form pre-ticks the identity and saves the ticked people",
+    "project": "phone",
+    "d": 7102,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 120,
+    "title": "unticking the identity in the add form leaves nobody coming",
+    "project": "desktop",
+    "d": 4407,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 120,
+    "title": "unticking the identity in the add form leaves nobody coming",
+    "project": "phone",
+    "d": 6562,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 136,
+    "title": "the edit form shows and changes the participants",
+    "project": "desktop",
+    "d": 3884,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 136,
+    "title": "the edit form shows and changes the participants",
+    "project": "phone",
+    "d": 6076,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 157,
+    "title": "with no people, the picker invites to add some",
+    "project": "desktop",
+    "d": 3780,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 157,
+    "title": "with no people, the picker invites to add some",
+    "project": "phone",
+    "d": 5998,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 177,
+    "title": "\"Je viens\" still toggles the identity",
+    "project": "desktop",
+    "d": 3904,
+    "status": "passed"
+  },
+  {
+    "file": "f2-participants.spec.ts",
+    "line": 177,
+    "title": "\"Je viens\" still toggles the identity",
+    "project": "phone",
+    "d": 5926,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 92,
+    "title": "the card information comes before the stage scene",
+    "project": "desktop",
+    "d": 6660,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 92,
+    "title": "the card information comes before the stage scene",
+    "project": "phone",
+    "d": 9544,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 114,
+    "title": "a cast of 15 fits the card stage",
+    "project": "desktop",
+    "d": 5580,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 114,
+    "title": "a cast of 15 fits the card stage",
+    "project": "phone",
+    "d": 7621,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 130,
+    "title": "without WebGL: gradient card stage, ready at once",
+    "project": "desktop",
+    "d": 4245,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 130,
+    "title": "without WebGL: gradient card stage, ready at once",
+    "project": "phone",
+    "d": 7056,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 141,
+    "title": "the card stage shows the calendar's scene (swim)",
+    "project": "desktop",
+    "d": 4737,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 141,
+    "title": "the card stage shows the calendar's scene (swim)",
+    "project": "phone",
+    "d": 6969,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 141,
+    "title": "the card stage shows the calendar's scene (automatic)",
+    "project": "desktop",
+    "d": 5227,
+    "status": "passed"
+  },
+  {
+    "file": "f3-card.spec.ts",
+    "line": 141,
+    "title": "the card stage shows the calendar's scene (automatic)",
+    "project": "phone",
+    "d": 8560,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "the header is dusk with a Shrikhand title and a decorative mandala",
+    "project": "desktop",
+    "d": 2984,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "the header is dusk with a Shrikhand title and a decorative mandala",
+    "project": "phone",
+    "d": 3548,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "today's chip is a sun disc flagged data-today",
+    "project": "desktop",
+    "d": 2600,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "today's chip is a sun disc flagged data-today",
+    "project": "phone",
+    "d": 4209,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "each bar exposes its colours and its name uses data-bar-text",
+    "project": "desktop",
+    "d": 2206,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "each bar exposes its colours and its name uses data-bar-text",
+    "project": "phone",
+    "d": 3535,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "each dot keeps the exact person colour inside a sand ring",
+    "project": "desktop",
+    "d": 2378,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "each dot keeps the exact person colour inside a sand ring",
+    "project": "phone",
+    "d": 4934,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "weekend cells without festival are tinted",
+    "project": "desktop",
+    "d": 2832,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "weekend cells without festival are tinted",
+    "project": "phone",
+    "d": 4092,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "weekend labels are terracotta deep on an opaque sticky header",
+    "project": "desktop",
+    "d": 2442,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 203,
+    "title": "weekend labels are terracotta deep on an opaque sticky header",
+    "project": "phone",
+    "d": 4189,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 212,
+    "title": "the \"+N\" popover has an opaque surface",
+    "project": "desktop",
+    "d": 3108,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 212,
+    "title": "the \"+N\" popover has an opaque surface",
+    "project": "phone",
+    "d": 4849,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 241,
+    "title": "keyboard focus on \"Ajouter un festival\" shows a magenta ring",
+    "project": "desktop",
+    "d": 3847,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 241,
+    "title": "keyboard focus on \"Ajouter un festival\" shows a magenta ring",
+    "project": "phone",
+    "d": 4785,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 258,
+    "title": "keyboard focus on a festival bar shows a magenta ring, not the theme cyan",
+    "project": "desktop",
+    "d": 3071,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 258,
+    "title": "keyboard focus on a festival bar shows a magenta ring, not the theme cyan",
+    "project": "phone",
+    "d": 4741,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 273,
+    "title": "panels open with their labels unchanged and never scroll sideways",
+    "project": "desktop",
+    "d": 6487,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 273,
+    "title": "panels open with their labels unchanged and never scroll sideways",
+    "project": "phone",
+    "d": 10887,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "the header is dusk with a Shrikhand title and a decorative mandala (1920×1080)",
+    "project": "desktop",
+    "d": 2967,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "the header is dusk with a Shrikhand title and a decorative mandala (1920×1080)",
+    "project": "phone",
+    "d": 68,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "today's chip is a sun disc flagged data-today (1920×1080)",
+    "project": "desktop",
+    "d": 2955,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "today's chip is a sun disc flagged data-today (1920×1080)",
+    "project": "phone",
+    "d": 64,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "each bar exposes its colours and its name uses data-bar-text (1920×1080)",
+    "project": "desktop",
+    "d": 2504,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "each bar exposes its colours and its name uses data-bar-text (1920×1080)",
+    "project": "phone",
+    "d": 75,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "each dot keeps the exact person colour inside a sand ring (1920×1080)",
+    "project": "desktop",
+    "d": 2626,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "each dot keeps the exact person colour inside a sand ring (1920×1080)",
+    "project": "phone",
+    "d": 70,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "weekend cells without festival are tinted (1920×1080)",
+    "project": "desktop",
+    "d": 2796,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "weekend cells without festival are tinted (1920×1080)",
+    "project": "phone",
+    "d": 76,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "weekend labels are terracotta deep on an opaque sticky header (1920×1080)",
+    "project": "desktop",
+    "d": 2714,
+    "status": "passed"
+  },
+  {
+    "file": "f3-identity.spec.ts",
+    "line": 337,
+    "title": "weekend labels are terracotta deep on an opaque sticky header (1920×1080)",
+    "project": "phone",
+    "d": 79,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 90,
+    "title": "a new festival gets a sunrise on its first segment that ends within 1 s",
+    "project": "desktop",
+    "d": 5490,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 90,
+    "title": "a new festival gets a sunrise on its first segment that ends within 1 s",
+    "project": "phone",
+    "d": 8804,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 110,
+    "title": "\"Je viens\" makes the new dot pulse",
+    "project": "desktop",
+    "d": 3787,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 110,
+    "title": "\"Je viens\" makes the new dot pulse",
+    "project": "phone",
+    "d": 5353,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 124,
+    "title": "the \"Qui vient\" picker makes only the added dot pulse",
+    "project": "desktop",
+    "d": 4200,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 124,
+    "title": "the \"Qui vient\" picker makes only the added dot pulse",
+    "project": "phone",
+    "d": 6539,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 142,
+    "title": "the move toast rises and its \"Annuler\" icon spins once",
+    "project": "desktop",
+    "d": 6885,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 142,
+    "title": "the move toast rises and its \"Annuler\" icon spins once",
+    "project": "phone",
+    "d": 57,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 162,
+    "title": "\"Je viens\" makes the new character walk in",
+    "project": "desktop",
+    "d": 6366,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 162,
+    "title": "\"Je viens\" makes the new character walk in",
+    "project": "phone",
+    "d": 9085,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 256,
+    "title": "after the animations the bars equal those of a reduced-motion run",
+    "project": "desktop",
+    "d": 11027,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 256,
+    "title": "after the animations the bars equal those of a reduced-motion run",
+    "project": "phone",
+    "d": 15691,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 190,
+    "title": "hover sweeps a bar gradient and lifts a button",
+    "project": "desktop",
+    "d": 3535,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 190,
+    "title": "hover sweeps a bar gradient and lifts a button",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 214,
+    "title": "a tap leaves no hover style behind",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 214,
+    "title": "a tap leaves no hover style behind",
+    "project": "phone",
+    "d": 7002,
+    "status": "passed"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 238,
+    "title": "pressing a button scales it down",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-motion.spec.ts",
+    "line": 238,
+    "title": "pressing a button scales it down",
+    "project": "phone",
+    "d": 5931,
+    "status": "passed"
+  },
+  {
+    "file": "f3-offline.spec.ts",
+    "line": 39,
+    "title": "Golden Hour fonts come from the bundle",
+    "project": "desktop",
+    "d": 2646,
+    "status": "passed"
+  },
+  {
+    "file": "f3-offline.spec.ts",
+    "line": 39,
+    "title": "Golden Hour fonts come from the bundle",
+    "project": "phone",
+    "d": 8098,
+    "status": "passed"
+  },
+  {
+    "file": "f3-offline.spec.ts",
+    "line": 49,
+    "title": "every request from goto to scenes ready is same-origin",
+    "project": "desktop",
+    "d": 4912,
+    "status": "passed"
+  },
+  {
+    "file": "f3-offline.spec.ts",
+    "line": 49,
+    "title": "every request from goto to scenes ready is same-origin",
+    "project": "phone",
+    "d": 7233,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 142,
+    "title": "reduced motion gives still scenes and a still mandala",
+    "project": "desktop",
+    "d": 5800,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 142,
+    "title": "reduced motion gives still scenes and a still mandala",
+    "project": "phone",
+    "d": 8097,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 153,
+    "title": "without WebGL the calendar works and shows nothing about it",
+    "project": "desktop",
+    "d": 5827,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 153,
+    "title": "without WebGL the calendar works and shows nothing about it",
+    "project": "phone",
+    "d": 7790,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 171,
+    "title": "context loss hides scenes and restore brings them back without reload",
+    "project": "desktop",
+    "d": 8302,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 171,
+    "title": "context loss hides scenes and restore brings them back without reload",
+    "project": "phone",
+    "d": 10064,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 193,
+    "title": "a week without festival pauses the still scenes",
+    "project": "desktop",
+    "d": 4899,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 193,
+    "title": "a week without festival pauses the still scenes",
+    "project": "phone",
+    "d": 6983,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 204,
+    "title": "a week without festival shows no leftover scene",
+    "project": "desktop",
+    "d": 7456,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 204,
+    "title": "a week without festival shows no leftover scene",
+    "project": "phone",
+    "d": 9127,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 216,
+    "title": "scrolling between staged and empty weeks never leaves a scene behind at 1920×1080",
+    "project": "desktop",
+    "d": 9880,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 216,
+    "title": "scrolling between staged and empty weeks never leaves a scene behind at 1920×1080",
+    "project": "phone",
+    "d": 12626,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 233,
+    "title": "a hidden tab pauses the still scenes and showing it brings them back",
+    "project": "desktop",
+    "d": 6650,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 233,
+    "title": "a hidden tab pauses the still scenes and showing it brings them back",
+    "project": "phone",
+    "d": 8296,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 250,
+    "title": "scenes stay out of the accessibility tree",
+    "project": "desktop",
+    "d": 5777,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 250,
+    "title": "scenes stay out of the accessibility tree",
+    "project": "phone",
+    "d": 8276,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 271,
+    "title": "the engine loads after the first festival bar is visible",
+    "project": "desktop",
+    "d": 5965,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 271,
+    "title": "the engine loads after the first festival bar is visible",
+    "project": "phone",
+    "d": 6042,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 299,
+    "title": "print hides the scenes and the mandala",
+    "project": "desktop",
+    "d": 6292,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 299,
+    "title": "print hides the scenes and the mandala",
+    "project": "phone",
+    "d": 7161,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 317,
+    "title": "keeps the sand background",
+    "project": "desktop",
+    "d": 2436,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 317,
+    "title": "keeps the sand background",
+    "project": "phone",
+    "d": 3225,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 333,
+    "title": "a hidden tab pauses the scenes and showing it resumes them",
+    "project": "desktop",
+    "d": 8831,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 333,
+    "title": "a hidden tab pauses the scenes and showing it resumes them",
+    "project": "phone",
+    "d": 8581,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 349,
+    "title": "a week without festival pauses the running scenes",
+    "project": "desktop",
+    "d": 11719,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 349,
+    "title": "a week without festival pauses the running scenes",
+    "project": "phone",
+    "d": 10227,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 363,
+    "title": "a live reduced-motion change turns the scenes still and back without a new context",
+    "project": "desktop",
+    "d": 11873,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 363,
+    "title": "a live reduced-motion change turns the scenes still and back without a new context",
+    "project": "phone",
+    "d": 10289,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 385,
+    "title": "paused and still scenes request no animation frame",
+    "project": "desktop",
+    "d": 12100,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 385,
+    "title": "paused and still scenes request no animation frame",
+    "project": "phone",
+    "d": 10438,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 406,
+    "title": "slow frames turn the scenes still, with every character kept",
+    "project": "desktop",
+    "d": 12582,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 406,
+    "title": "slow frames turn the scenes still, with every character kept",
+    "project": "phone",
+    "d": 10745,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 441,
+    "title": "reduced motion keeps the mandala still",
+    "project": "desktop",
+    "d": 6,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 441,
+    "title": "reduced motion keeps the mandala still",
+    "project": "phone",
+    "d": 5716,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 449,
+    "title": "without WebGL everything works",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 449,
+    "title": "without WebGL everything works",
+    "project": "phone",
+    "d": 10991,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 511,
+    "title": "the loader covers the first load, then leaves once the scenes are ready",
+    "project": "desktop",
+    "d": 10705,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 511,
+    "title": "the loader covers the first load, then leaves once the scenes are ready",
+    "project": "phone",
+    "d": 8926,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 530,
+    "title": "a click goes through the loader to the calendar",
+    "project": "desktop",
+    "d": 6374,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 530,
+    "title": "a click goes through the loader to the calendar",
+    "project": "phone",
+    "d": 5921,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 543,
+    "title": "the page shows anyway after 5 s when the scenes never get ready",
+    "project": "desktop",
+    "d": 5574,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 543,
+    "title": "the page shows anyway after 5 s when the scenes never get ready",
+    "project": "phone",
+    "d": 7001,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 561,
+    "title": "without WebGL the loader leaves as soon as scenes are unsupported",
+    "project": "desktop",
+    "d": 4504,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 561,
+    "title": "without WebGL the loader leaves as soon as scenes are unsupported",
+    "project": "phone",
+    "d": 5772,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 575,
+    "title": "reduced motion never shows the loader",
+    "project": "desktop",
+    "d": 5803,
+    "status": "passed"
+  },
+  {
+    "file": "f3-robust.spec.ts",
+    "line": 575,
+    "title": "reduced motion never shows the loader",
+    "project": "phone",
+    "d": 7868,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 54,
+    "title": "clicking a bar over its scene opens the card",
+    "project": "desktop",
+    "d": 8309,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 54,
+    "title": "clicking a bar over its scene opens the card",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 66,
+    "title": "dragging over empty days opens the prefilled form",
+    "project": "desktop",
+    "d": 10176,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 66,
+    "title": "dragging over empty days opens the prefilled form",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 86,
+    "title": "dragging a bar one week moves the festival and its stage",
+    "project": "desktop",
+    "d": 13123,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 86,
+    "title": "dragging a bar one week moves the festival and its stage",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 108,
+    "title": "stretching an edge over the scene changes only the start or the end",
+    "project": "desktop",
+    "d": 16710,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 108,
+    "title": "stretching an edge over the scene changes only the start or the end",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 126,
+    "title": "\"+N\" opens its popover above the canvas",
+    "project": "desktop",
+    "d": 9502,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 126,
+    "title": "\"+N\" opens its popover above the canvas",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 148,
+    "title": "deleting a festival removes its stages",
+    "project": "desktop",
+    "d": 12575,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 148,
+    "title": "deleting a festival removes its stages",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 170,
+    "title": "tapping a bar over its scene opens the card",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 170,
+    "title": "tapping a bar over its scene opens the card",
+    "project": "phone",
+    "d": 8801,
+    "status": "passed"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 181,
+    "title": "two-tap range selection opens the prefilled form over the scenes",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f3-scenes-input.spec.ts",
+    "line": 181,
+    "title": "two-tap range selection opens the prefilled form over the scenes",
+    "project": "phone",
+    "d": 10162,
+    "status": "passed"
+  },
+  {
+    "file": "f3-webgl-smoke.spec.ts",
+    "line": 9,
+    "title": "headless Chromium creates a WebGL2 context",
+    "project": "desktop",
+    "d": 112,
+    "status": "passed"
+  },
+  {
+    "file": "f3-webgl-smoke.spec.ts",
+    "line": 9,
+    "title": "headless Chromium creates a WebGL2 context",
+    "project": "phone",
+    "d": 69,
+    "status": "skipped"
+  },
+  {
+    "file": "f4-code-changed.spec.ts",
+    "line": 80,
+    "title": "code changed while away: notice, nothing lost, old code refused, new code sends the waiting changes",
+    "project": "desktop",
+    "d": 10055,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-changed.spec.ts",
+    "line": 80,
+    "title": "code changed while away: notice, nothing lost, old code refused, new code sends the waiting changes",
+    "project": "phone",
+    "d": 9786,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-changed.spec.ts",
+    "line": 112,
+    "title": "the notice and the waiting changes survive a reload of the code screen",
+    "project": "desktop",
+    "d": 9939,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-changed.spec.ts",
+    "line": 112,
+    "title": "the notice and the waiting changes survive a reload of the code screen",
+    "project": "phone",
+    "d": 8900,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 73,
+    "title": "the code screen hides every calendar and the app never pulls before the right code",
+    "project": "desktop",
+    "d": 1850,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 73,
+    "title": "the code screen hides every calendar and the app never pulls before the right code",
+    "project": "phone",
+    "d": 1074,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 96,
+    "title": "the eye shows and hides the typed code",
+    "project": "desktop",
+    "d": 1916,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 96,
+    "title": "the eye shows and hides the typed code",
+    "project": "phone",
+    "d": 1440,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 113,
+    "title": "empty, wrong, offline and locked attempts each explain themselves",
+    "project": "desktop",
+    "d": 2184,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 113,
+    "title": "empty, wrong, offline and locked attempts each explain themselves",
+    "project": "phone",
+    "d": 1592,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 141,
+    "title": "the right code joins: shared festivals shown, local ones backed up, reload skips the code",
+    "project": "desktop",
+    "d": 7014,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 141,
+    "title": "the right code joins: shared festivals shown, local ones backed up, reload skips the code",
+    "project": "phone",
+    "d": 8680,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 170,
+    "title": "keyboard order is field, eye, « Entrer » with the magenta ring",
+    "project": "desktop",
+    "d": 1253,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 170,
+    "title": "keyboard order is field, eye, « Entrer » with the magenta ring",
+    "project": "phone",
+    "d": 1274,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 185,
+    "title": "a refusal neither moves the card nor loses the focus",
+    "project": "desktop",
+    "d": 1407,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 185,
+    "title": "a refusal neither moves the card nor loses the focus",
+    "project": "phone",
+    "d": 1476,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 200,
+    "title": "the focused, hovered eye stays centred inside the field",
+    "project": "desktop",
+    "d": 1047,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 200,
+    "title": "the focused, hovered eye stays centred inside the field",
+    "project": "phone",
+    "d": 1563,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 219,
+    "title": "no horizontal scroll, error message included",
+    "project": "desktop",
+    "d": 1342,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 219,
+    "title": "no horizontal scroll, error message included",
+    "project": "phone",
+    "d": 1580,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 232,
+    "title": "joining a 50-festival calendar shows the first bar within 5 s",
+    "project": "desktop",
+    "d": 3391,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 232,
+    "title": "joining a 50-festival calendar shows the first bar within 5 s",
+    "project": "phone",
+    "d": 4201,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 250,
+    "title": "the calendar program downloads only after the right code",
+    "project": "desktop",
+    "d": 2969,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 250,
+    "title": "the calendar program downloads only after the right code",
+    "project": "phone",
+    "d": 4077,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 267,
+    "title": "a device that already joined opens straight on the calendar",
+    "project": "desktop",
+    "d": 3252,
+    "status": "passed"
+  },
+  {
+    "file": "f4-code-screen.spec.ts",
+    "line": 267,
+    "title": "a device that already joined opens straight on the calendar",
+    "project": "phone",
+    "d": 3694,
+    "status": "passed"
+  },
+  {
+    "file": "f4-local-only.spec.ts",
+    "line": 22,
+    "title": "a version 1 document shows its bars and is saved as the current version by « Je viens »",
+    "project": "desktop",
+    "d": 4315,
+    "status": "failed"
+  },
+  {
+    "file": "f4-local-only.spec.ts",
+    "line": 22,
+    "title": "a version 1 document shows its bars and is saved as the current version by « Je viens »",
+    "project": "phone",
+    "d": 5341,
+    "status": "passed"
+  },
+  {
+    "file": "f4-local-only.spec.ts",
+    "line": 69,
+    "title": "no code screen, no indicator, no fft:sync and no network",
+    "project": "desktop",
+    "d": 4530,
+    "status": "failed"
+  },
+  {
+    "file": "f4-local-only.spec.ts",
+    "line": 69,
+    "title": "no code screen, no indicator, no fft:sync and no network",
+    "project": "phone",
+    "d": 5021,
+    "status": "passed"
+  },
+  {
+    "file": "f4-local-only.spec.ts",
+    "line": 84,
+    "title": "a stale fft:sync is ignored and left untouched",
+    "project": "desktop",
+    "d": 6603,
+    "status": "failed"
+  },
+  {
+    "file": "f4-local-only.spec.ts",
+    "line": 84,
+    "title": "a stale fft:sync is ignored and left untouched",
+    "project": "phone",
+    "d": 5337,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 97,
+    "title": "three offline changes show at once, survive a reload, are counted, then sent",
+    "project": "desktop",
+    "d": 19535,
+    "status": "failed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 97,
+    "title": "three offline changes show at once, survive a reload, are counted, then sent",
+    "project": "phone",
+    "d": 13289,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 137,
+    "title": "every 001–003 story works offline",
+    "project": "desktop",
+    "d": 24087,
+    "status": "failed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 137,
+    "title": "every 001–003 story works offline",
+    "project": "phone",
+    "d": 14868,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 192,
+    "title": "two devices editing different festivals offline: both kept after reconnecting",
+    "project": "desktop",
+    "d": 20338,
+    "status": "failed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 192,
+    "title": "two devices editing different festivals offline: both kept after reconnecting",
+    "project": "phone",
+    "d": 14570,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 221,
+    "title": "a festival deleted on A while B edits it offline stays deleted; B’s other edit is kept",
+    "project": "desktop",
+    "d": 22081,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 221,
+    "title": "a festival deleted on A while B edits it offline stays deleted; B’s other edit is kept",
+    "project": "phone",
+    "d": 14441,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 254,
+    "title": "an unchanged cycle writes nothing: no storage event in another tab",
+    "project": "desktop",
+    "d": 12328,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 254,
+    "title": "an unchanged cycle writes nothing: no storage event in another tab",
+    "project": "phone",
+    "d": 7127,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 284,
+    "title": "a paused project (HTTP 540): local copy shown, indicator offline",
+    "project": "desktop",
+    "d": 7584,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 284,
+    "title": "a paused project (HTTP 540): local copy shown, indicator offline",
+    "project": "phone",
+    "d": 4153,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 296,
+    "title": "read-only storage: no RPC, indicator offline",
+    "project": "desktop",
+    "d": 4327,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 296,
+    "title": "read-only storage: no RPC, indicator offline",
+    "project": "phone",
+    "d": 3479,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 309,
+    "title": "reduced motion: the syncing icon does not turn",
+    "project": "desktop",
+    "d": 5663,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 309,
+    "title": "reduced motion: the syncing icon does not turn",
+    "project": "phone",
+    "d": 4888,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 326,
+    "title": "the syncing icon turns when motion is allowed",
+    "project": "desktop",
+    "d": 5824,
+    "status": "passed"
+  },
+  {
+    "file": "f4-offline.spec.ts",
+    "line": 326,
+    "title": "the syncing icon turns when motion is allowed",
+    "project": "phone",
+    "d": 5194,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 91,
+    "title": "a festival added, edited, moved and deleted on A shows on B",
+    "project": "desktop",
+    "d": 20933,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 91,
+    "title": "a festival added, edited, moved and deleted on A shows on B",
+    "project": "phone",
+    "d": 14759,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 130,
+    "title": "people added, renamed, recoloured and deleted on A follow on B",
+    "project": "desktop",
+    "d": 9497,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 130,
+    "title": "people added, renamed, recoloured and deleted on A follow on B",
+    "project": "phone",
+    "d": 11191,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 165,
+    "title": "« Je viens », « Je ne viens plus » and « Qui vient » give the same dots on B",
+    "project": "desktop",
+    "d": 10509,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 165,
+    "title": "« Je viens », « Je ne viens plus » and « Qui vient » give the same dots on B",
+    "project": "phone",
+    "d": 10432,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 199,
+    "title": "the same festival edited on A then B: B’s version on both",
+    "project": "desktop",
+    "d": 14913,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 199,
+    "title": "the same festival edited on A then B: B’s version on both",
+    "project": "phone",
+    "d": 12126,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 218,
+    "title": "different festivals edited on A and B: both kept on both",
+    "project": "desktop",
+    "d": 13343,
+    "status": "failed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 218,
+    "title": "different festivals edited on A and B: both kept on both",
+    "project": "phone",
+    "d": 10854,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 237,
+    "title": "B’s identity person deleted on A: B shows « Qui es-tu ? »",
+    "project": "desktop",
+    "d": 7560,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 237,
+    "title": "B’s identity person deleted on A: B shows « Qui es-tu ? »",
+    "project": "phone",
+    "d": 7170,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 255,
+    "title": "an open card on B of a festival deleted on A closes",
+    "project": "desktop",
+    "d": 18115,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 255,
+    "title": "an open card on B of a festival deleted on A closes",
+    "project": "phone",
+    "d": 10717,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 274,
+    "title": "undo on A after B moved the same festival says it cannot undo",
+    "project": "desktop",
+    "d": 23200,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 274,
+    "title": "undo on A after B moved the same festival says it cannot undo",
+    "project": "phone",
+    "d": 117,
+    "status": "skipped"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 307,
+    "title": "two tabs of A: one tab sends the RPCs, both show the change",
+    "project": "desktop",
+    "d": 16063,
+    "status": "passed"
+  },
+  {
+    "file": "f4-sync.spec.ts",
+    "line": 307,
+    "title": "two tabs of A: one tab sends the RPCs, both show the change",
+    "project": "phone",
+    "d": 8827,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 44,
+    "title": "follows the dates (avant)",
+    "project": "desktop",
+    "d": 13694,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 44,
+    "title": "follows the dates (avant)",
+    "project": "phone",
+    "d": 8456,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 44,
+    "title": "follows the dates (pendant)",
+    "project": "desktop",
+    "d": 13396,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 44,
+    "title": "follows the dates (pendant)",
+    "project": "phone",
+    "d": 8230,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 44,
+    "title": "follows the dates (après)",
+    "project": "desktop",
+    "d": 13222,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 44,
+    "title": "follows the dates (après)",
+    "project": "phone",
+    "d": 8430,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 60,
+    "title": "the switch updates the card and the calendar, a reload resets it",
+    "project": "desktop",
+    "d": 23281,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 60,
+    "title": "the switch updates the card and the calendar, a reload resets it",
+    "project": "phone",
+    "d": 19914,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 87,
+    "title": "the arrow keys move through the three ambiances",
+    "project": "desktop",
+    "d": 11530,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 87,
+    "title": "the arrow keys move through the three ambiances",
+    "project": "phone",
+    "d": 10369,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 105,
+    "title": "nothing is written to localStorage",
+    "project": "desktop",
+    "d": 12126,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 105,
+    "title": "nothing is written to localStorage",
+    "project": "phone",
+    "d": 10090,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 120,
+    "title": "nothing is sent to the group",
+    "project": "desktop",
+    "d": 4823,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 120,
+    "title": "nothing is sent to the group",
+    "project": "phone",
+    "d": 4327,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 172,
+    "title": "reduced motion switches without a fade",
+    "project": "desktop",
+    "d": 10706,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 172,
+    "title": "reduced motion switches without a fade",
+    "project": "phone",
+    "d": 9283,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 159,
+    "title": "a switch fades for about 0.3 s, then stops",
+    "project": "desktop",
+    "d": 13710,
+    "status": "passed"
+  },
+  {
+    "file": "f6-ambiance.spec.ts",
+    "line": 159,
+    "title": "a switch fades for about 0.3 s, then stops",
+    "project": "phone",
+    "d": 11208,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 74,
+    "title": "one character per attendee: 0, 1, 3, 12 and 15",
+    "project": "desktop",
+    "d": 7213,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 74,
+    "title": "one character per attendee: 0, 1, 3, 12 and 15",
+    "project": "phone",
+    "d": 7062,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 89,
+    "title": "a festival on three rows has exactly one cast segment",
+    "project": "desktop",
+    "d": 6147,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 89,
+    "title": "a festival on three rows has exactly one cast segment",
+    "project": "phone",
+    "d": 7290,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 108,
+    "title": "data-outfits: the look key of each drawn character",
+    "project": "desktop",
+    "d": 9170,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 108,
+    "title": "data-outfits: the look key of each drawn character",
+    "project": "phone",
+    "d": 9157,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 143,
+    "title": "an empty stage stays still, even hovered",
+    "project": "desktop",
+    "d": 4723,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 143,
+    "title": "an empty stage stays still, even hovered",
+    "project": "phone",
+    "d": 5460,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 158,
+    "title": "« Je viens » walks in, cancelling walks off in about 2 s",
+    "project": "desktop",
+    "d": 7792,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 158,
+    "title": "« Je viens » walks in, cancelling walks off in about 2 s",
+    "project": "phone",
+    "d": 7660,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 186,
+    "title": "a second cancel during a walk-off never cuts the first",
+    "project": "desktop",
+    "d": 8417,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 186,
+    "title": "a second cancel during a walk-off never cuts the first",
+    "project": "phone",
+    "d": 8650,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 212,
+    "title": "a join and a leave at once walk both ways",
+    "project": "desktop",
+    "d": 7993,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 212,
+    "title": "a join and a leave at once walk both ways",
+    "project": "phone",
+    "d": 8526,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 233,
+    "title": "a person deleted from the People screen walks off",
+    "project": "desktop",
+    "d": 6456,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 233,
+    "title": "a person deleted from the People screen walks off",
+    "project": "phone",
+    "d": 6898,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 252,
+    "title": "the last cancel leaves an empty, still stage",
+    "project": "desktop",
+    "d": 8532,
+    "status": "passed"
+  },
+  {
+    "file": "f6-cast.spec.ts",
+    "line": 252,
+    "title": "the last cancel leaves an empty, still stage",
+    "project": "phone",
+    "d": 6884,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 79,
+    "title": "clicking a character plays its reaction and opens nothing",
+    "project": "desktop",
+    "d": 7266,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 79,
+    "title": "clicking a character plays its reaction and opens nothing",
+    "project": "phone",
+    "d": 2,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 92,
+    "title": "a drag that starts on a character selects no days",
+    "project": "desktop",
+    "d": 7575,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 92,
+    "title": "a drag that starts on a character selects no days",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 106,
+    "title": "a second click on another character wins",
+    "project": "desktop",
+    "d": 7742,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 106,
+    "title": "a second click on another character wins",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 121,
+    "title": "a click elsewhere on the stage selects the day as before",
+    "project": "desktop",
+    "d": 9130,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 121,
+    "title": "a click elsewhere on the stage selects the day as before",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 135,
+    "title": "a drag from elsewhere on the stage selects days as before",
+    "project": "desktop",
+    "d": 9566,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 135,
+    "title": "a drag from elsewhere on the stage selects days as before",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 160,
+    "title": "a click on the bar over a character stage opens the card",
+    "project": "desktop",
+    "d": 8596,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 160,
+    "title": "a click on the bar over a character stage opens the card",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 169,
+    "title": "clicking a character shows its name bubble above its head",
+    "project": "desktop",
+    "d": 7376,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 169,
+    "title": "clicking a character shows its name bubble above its head",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 186,
+    "title": "hovering a character shows its name until the mouse leaves",
+    "project": "desktop",
+    "d": 7681,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 186,
+    "title": "hovering a character shows its name until the mouse leaves",
+    "project": "phone",
+    "d": 2,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 201,
+    "title": "a press elsewhere clears the bubble",
+    "project": "desktop",
+    "d": 9241,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 201,
+    "title": "a press elsewhere clears the bubble",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 215,
+    "title": "a press on a character cancelled by a pan keeps the name bubble",
+    "project": "desktop",
+    "d": 10251,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 215,
+    "title": "a press on a character cancelled by a pan keeps the name bubble",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 236,
+    "title": "the bubble follows the head when the calendar scrolls",
+    "project": "desktop",
+    "d": 8448,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 236,
+    "title": "the bubble follows the head when the calendar scrolls",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 255,
+    "title": "switched on live, a click shows the name bubble and plays no reaction",
+    "project": "desktop",
+    "d": 8631,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 255,
+    "title": "switched on live, a click shows the name bubble and plays no reaction",
+    "project": "phone",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 272,
+    "title": "a click shows the name bubble and plays no reaction",
+    "project": "desktop",
+    "d": 7571,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 272,
+    "title": "a click shows the name bubble and plays no reaction",
+    "project": "phone",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 291,
+    "title": "sceneHeads reads no head before the canvas exists",
+    "project": "desktop",
+    "d": 7186,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 291,
+    "title": "sceneHeads reads no head before the canvas exists",
+    "project": "phone",
+    "d": 6152,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 309,
+    "title": "tapping a character plays its reaction, shows its name and opens nothing",
+    "project": "desktop",
+    "d": 3,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 309,
+    "title": "tapping a character plays its reaction, shows its name and opens nothing",
+    "project": "phone",
+    "d": 6582,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 325,
+    "title": "a second tap on another character wins",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 325,
+    "title": "a second tap on another character wins",
+    "project": "phone",
+    "d": 6454,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 340,
+    "title": "tapping elsewhere on the stage starts the range as before",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 340,
+    "title": "tapping elsewhere on the stage starts the range as before",
+    "project": "phone",
+    "d": 7182,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 352,
+    "title": "a tap elsewhere clears the name bubble",
+    "project": "desktop",
+    "d": 0,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 352,
+    "title": "a tap elsewhere clears the name bubble",
+    "project": "phone",
+    "d": 7464,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 366,
+    "title": "a tap on the bar over a character stage opens the card",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 366,
+    "title": "a tap on the bar over a character stage opens the card",
+    "project": "phone",
+    "d": 6573,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 379,
+    "title": "a tap shows the name bubble and plays no reaction",
+    "project": "desktop",
+    "d": 1,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 379,
+    "title": "a tap shows the name bubble and plays no reaction",
+    "project": "phone",
+    "d": 6280,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 421,
+    "title": "a press on a card character plays its reaction and shows its name",
+    "project": "desktop",
+    "d": 10423,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 421,
+    "title": "a press on a card character plays its reaction and shows its name",
+    "project": "phone",
+    "d": 8370,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 442,
+    "title": "a press on the card sky plays nothing and clears the name",
+    "project": "desktop",
+    "d": 9966,
+    "status": "passed"
+  },
+  {
+    "file": "f6-click.spec.ts",
+    "line": 442,
+    "title": "a press on the card sky plays nothing and clears the name",
+    "project": "phone",
+    "d": 8295,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scene-choice.spec.ts",
+    "line": 35,
+    "title": "Automatique names the scene the fields would give",
+    "project": "desktop",
+    "d": 6315,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scene-choice.spec.ts",
+    "line": 35,
+    "title": "Automatique names the scene the fields would give",
+    "project": "phone",
+    "d": 5168,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scene-choice.spec.ts",
+    "line": 59,
+    "title": "a chosen scene shows on the card and after reload; an old festival reads Automatique",
+    "project": "desktop",
+    "d": 11793,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scene-choice.spec.ts",
+    "line": 59,
+    "title": "a chosen scene shows on the card and after reload; an old festival reads Automatique",
+    "project": "phone",
+    "d": 9159,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scene-choice.spec.ts",
+    "line": 86,
+    "title": "the choice is pushed with the festival, Automatique is not",
+    "project": "desktop",
+    "d": 7840,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scene-choice.spec.ts",
+    "line": 86,
+    "title": "the choice is pushed with the festival, Automatique is not",
+    "project": "phone",
+    "d": 6265,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 325,
+    "title": "ambiance and cast segment follow today",
+    "project": "desktop",
+    "d": 7581,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 325,
+    "title": "ambiance and cast segment follow today",
+    "project": "phone",
+    "d": 6241,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 386,
+    "title": "reduced motion: still scenes, every character kept",
+    "project": "desktop",
+    "d": 9004,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 386,
+    "title": "reduced motion: still scenes, every character kept",
+    "project": "phone",
+    "d": 6253,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 500,
+    "title": "phone: scenes draw, narrow segments keep the decor only",
+    "project": "desktop",
+    "d": 41,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 500,
+    "title": "phone: scenes draw, narrow segments keep the decor only",
+    "project": "phone",
+    "d": 5816,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 157,
+    "title": "overlay and canvas expose the runtime state",
+    "project": "desktop",
+    "d": 7726,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 157,
+    "title": "overlay and canvas expose the runtime state",
+    "project": "phone",
+    "d": 5855,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 176,
+    "title": "stages follow the top bars, automatic scene, before ambiance, no 003 marker",
+    "project": "desktop",
+    "d": 7729,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 176,
+    "title": "stages follow the top bars, automatic scene, before ambiance, no 003 marker",
+    "project": "phone",
+    "d": 5753,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 196,
+    "title": "one segment carries the cast: one character per attendee, decor elsewhere",
+    "project": "desktop",
+    "d": 6698,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 196,
+    "title": "one segment carries the cast: one character per attendee, decor elsewhere",
+    "project": "phone",
+    "d": 5402,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 209,
+    "title": "overlapping festivals give one stage per day cell",
+    "project": "desktop",
+    "d": 7293,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 209,
+    "title": "overlapping festivals give one stage per day cell",
+    "project": "phone",
+    "d": 5131,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 222,
+    "title": "staged cells let the scene show through",
+    "project": "desktop",
+    "d": 6827,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 222,
+    "title": "staged cells let the scene show through",
+    "project": "phone",
+    "d": 5253,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 252,
+    "title": "day chips on staged cells are sand pills",
+    "project": "desktop",
+    "d": 6732,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 252,
+    "title": "day chips on staged cells are sand pills",
+    "project": "phone",
+    "d": 5386,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 271,
+    "title": "reload gives identical stages",
+    "project": "desktop",
+    "d": 13744,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 271,
+    "title": "reload gives identical stages",
+    "project": "phone",
+    "d": 11990,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 285,
+    "title": "characters follow the attendees",
+    "project": "desktop",
+    "d": 8519,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 285,
+    "title": "characters follow the attendees",
+    "project": "phone",
+    "d": 7300,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 157,
+    "title": "overlay and canvas expose the runtime state",
+    "project": "desktop",
+    "d": 6866,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 157,
+    "title": "overlay and canvas expose the runtime state",
+    "project": "phone",
+    "d": 69,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 176,
+    "title": "stages follow the top bars, automatic scene, before ambiance, no 003 marker",
+    "project": "desktop",
+    "d": 7315,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 176,
+    "title": "stages follow the top bars, automatic scene, before ambiance, no 003 marker",
+    "project": "phone",
+    "d": 60,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 196,
+    "title": "one segment carries the cast: one character per attendee, decor elsewhere",
+    "project": "desktop",
+    "d": 6962,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 196,
+    "title": "one segment carries the cast: one character per attendee, decor elsewhere",
+    "project": "phone",
+    "d": 51,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 209,
+    "title": "overlapping festivals give one stage per day cell",
+    "project": "desktop",
+    "d": 6362,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 209,
+    "title": "overlapping festivals give one stage per day cell",
+    "project": "phone",
+    "d": 85,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 222,
+    "title": "staged cells let the scene show through",
+    "project": "desktop",
+    "d": 6961,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 222,
+    "title": "staged cells let the scene show through",
+    "project": "phone",
+    "d": 68,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 252,
+    "title": "day chips on staged cells are sand pills",
+    "project": "desktop",
+    "d": 7185,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 252,
+    "title": "day chips on staged cells are sand pills",
+    "project": "phone",
+    "d": 65,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 271,
+    "title": "reload gives identical stages",
+    "project": "desktop",
+    "d": 14684,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 271,
+    "title": "reload gives identical stages",
+    "project": "phone",
+    "d": 49,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 285,
+    "title": "characters follow the attendees",
+    "project": "desktop",
+    "d": 10507,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 285,
+    "title": "characters follow the attendees",
+    "project": "phone",
+    "d": 56,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 347,
+    "title": "friends animate without hover, empty stages stay still even hovered",
+    "project": "desktop",
+    "d": 11212,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 347,
+    "title": "friends animate without hover, empty stages stay still even hovered",
+    "project": "phone",
+    "d": 7404,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 365,
+    "title": "hovering a stage keeps bar clicks and drags working",
+    "project": "desktop",
+    "d": 14119,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 365,
+    "title": "hovering a stage keeps bar clicks and drags working",
+    "project": "phone",
+    "d": 54,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 404,
+    "title": "a moved festival keeps its scene and its stage follows the new days",
+    "project": "desktop",
+    "d": 11884,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 404,
+    "title": "a moved festival keeps its scene and its stage follows the new days",
+    "project": "phone",
+    "d": 42,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 433,
+    "title": "a stretched festival hides its stage until the drop",
+    "project": "desktop",
+    "d": 9842,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 433,
+    "title": "a stretched festival hides its stage until the drop",
+    "project": "phone",
+    "d": 49,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 460,
+    "title": "markers stay inside their cells",
+    "project": "desktop",
+    "d": 8258,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 460,
+    "title": "markers stay inside their cells",
+    "project": "phone",
+    "d": 47,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 473,
+    "title": "160 % zoom keeps stages in their cells",
+    "project": "desktop",
+    "d": 6591,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 473,
+    "title": "160 % zoom keeps stages in their cells",
+    "project": "phone",
+    "d": 54,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 487,
+    "title": "200 % zoom keeps the scenes on",
+    "project": "desktop",
+    "d": 6396,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 487,
+    "title": "200 % zoom keeps the scenes on",
+    "project": "phone",
+    "d": 47,
+    "status": "skipped"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "dance-circle on every stage of the festival",
+    "project": "desktop",
+    "d": 4652,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "dance-circle on every stage of the festival",
+    "project": "phone",
+    "d": 4602,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "spin-jam on every stage of the festival",
+    "project": "desktop",
+    "d": 4861,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "spin-jam on every stage of the festival",
+    "project": "phone",
+    "d": 4649,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "camp on every stage of the festival",
+    "project": "desktop",
+    "d": 5225,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "camp on every stage of the festival",
+    "project": "phone",
+    "d": 4303,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "games on every stage of the festival",
+    "project": "desktop",
+    "d": 4410,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "games on every stage of the festival",
+    "project": "phone",
+    "d": 4713,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "living-festival on every stage of the festival",
+    "project": "desktop",
+    "d": 4954,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "living-festival on every stage of the festival",
+    "project": "phone",
+    "d": 5452,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "swim on every stage of the festival",
+    "project": "desktop",
+    "d": 4388,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "swim on every stage of the festival",
+    "project": "phone",
+    "d": 4324,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "parade on every stage of the festival",
+    "project": "desktop",
+    "d": 4495,
+    "status": "passed"
+  },
+  {
+    "file": "f6-scenes.spec.ts",
+    "line": 522,
+    "title": "parade on every stage of the festival",
+    "project": "phone",
+    "d": 4201,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 21,
+    "title": "\"Mon personnage\" opens the picker for the chosen person",
+    "project": "desktop",
+    "d": 3757,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 21,
+    "title": "\"Mon personnage\" opens the picker for the chosen person",
+    "project": "phone",
+    "d": 4171,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 33,
+    "title": "absent while nobody is chosen",
+    "project": "desktop",
+    "d": 3022,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 33,
+    "title": "absent while nobody is chosen",
+    "project": "phone",
+    "d": 3143,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 43,
+    "title": "focus returns to the identity button on save and on Escape",
+    "project": "desktop",
+    "d": 5336,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 43,
+    "title": "focus returns to the identity button on save and on Escape",
+    "project": "phone",
+    "d": 4955,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 65,
+    "title": "keyboard path through the menu and the picker order",
+    "project": "desktop",
+    "d": 4326,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 65,
+    "title": "keyboard path through the menu and the picker order",
+    "project": "phone",
+    "d": 4565,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 88,
+    "title": "People: focus returns to \"Personnage\" after the keyboard path",
+    "project": "desktop",
+    "d": 3875,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 88,
+    "title": "People: focus returns to \"Personnage\" after the keyboard path",
+    "project": "phone",
+    "d": 3835,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 103,
+    "title": "touch targets are 44 px at 375 px",
+    "project": "desktop",
+    "d": 4521,
+    "status": "passed"
+  },
+  {
+    "file": "f7-identity.spec.ts",
+    "line": 103,
+    "title": "touch targets are 44 px at 375 px",
+    "project": "phone",
+    "d": 3836,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 22,
+    "title": "shows in the header and on \"me\"'s People line only",
+    "project": "desktop",
+    "d": 3605,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 22,
+    "title": "shows in the header and on \"me\"'s People line only",
+    "project": "phone",
+    "d": 3578,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 36,
+    "title": "absent without identity",
+    "project": "desktop",
+    "d": 3636,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 36,
+    "title": "absent without identity",
+    "project": "phone",
+    "d": 3478,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 47,
+    "title": "header: opens the picker for \"me\"; saving ends it and focus goes to the identity button",
+    "project": "desktop",
+    "d": 4311,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 47,
+    "title": "header: opens the picker for \"me\"; saving ends it and focus goes to the identity button",
+    "project": "phone",
+    "d": 4272,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 63,
+    "title": "People: opens the picker; cancel keeps the invitation, save ends it",
+    "project": "desktop",
+    "d": 4340,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 63,
+    "title": "People: opens the picker; cancel keeps the invitation, save ends it",
+    "project": "phone",
+    "d": 3928,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 81,
+    "title": "never blocks: no dialog at load, the other controls work",
+    "project": "desktop",
+    "d": 3276,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 81,
+    "title": "never blocks: no dialog at load, the other controls work",
+    "project": "phone",
+    "d": 3479,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 90,
+    "title": "an outfit written by another tab hides it",
+    "project": "desktop",
+    "d": 3982,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 90,
+    "title": "an outfit written by another tab hides it",
+    "project": "phone",
+    "d": 4151,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 105,
+    "title": "phone 375 px: icon-only 44 px header chip, no horizontal scroll",
+    "project": "desktop",
+    "d": 3896,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 105,
+    "title": "phone 375 px: icon-only 44 px header chip, no horizontal scroll",
+    "project": "phone",
+    "d": 3125,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 123,
+    "title": "phone 375 px: the header chip shares the title row",
+    "project": "desktop",
+    "d": 3225,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 123,
+    "title": "phone 375 px: the header chip shares the title row",
+    "project": "phone",
+    "d": 3075,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 123,
+    "title": "phone 360 px: the header chip shares the title row",
+    "project": "desktop",
+    "d": 3716,
+    "status": "passed"
+  },
+  {
+    "file": "f7-invite.spec.ts",
+    "line": 123,
+    "title": "phone 360 px: the header chip shares the title row",
+    "project": "phone",
+    "d": 3318,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 64,
+    "title": "a save shows on every stage of that person within 1 s, without reload",
+    "project": "desktop",
+    "d": 6245,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 64,
+    "title": "a save shows on every stage of that person within 1 s, without reload",
+    "project": "phone",
+    "d": 5594,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 78,
+    "title": "a second save replaces the first on all stages",
+    "project": "desktop",
+    "d": 7511,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 78,
+    "title": "a second save replaces the first on all stages",
+    "project": "phone",
+    "d": 5742,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 90,
+    "title": "two friends in one outfit share the dot colour, names tell them apart",
+    "project": "desktop",
+    "d": 4519,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 90,
+    "title": "two friends in one outfit share the dot colour, names tell them apart",
+    "project": "phone",
+    "d": 4233,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 111,
+    "title": "a later colour change moves the shirt, a 007 fixed colour included",
+    "project": "desktop",
+    "d": 6461,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 111,
+    "title": "a later colour change moves the shirt, a 007 fixed colour included",
+    "project": "phone",
+    "d": 5576,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 132,
+    "title": "a swatch moves the shirt and the dot, topless stays white",
+    "project": "desktop",
+    "d": 7247,
+    "status": "passed"
+  },
+  {
+    "file": "f7-outfit-scenes.spec.ts",
+    "line": 132,
+    "title": "a swatch moves the shirt and the dot, topless stays white",
+    "project": "phone",
+    "d": 6301,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 41,
+    "title": "opens for that person on the plain look",
+    "project": "desktop",
+    "d": 4296,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 41,
+    "title": "opens for that person on the plain look",
+    "project": "phone",
+    "d": 4064,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 63,
+    "title": "arrows step through the items and colours and wrap around",
+    "project": "desktop",
+    "d": 7342,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 63,
+    "title": "arrows step through the items and colours and wrap around",
+    "project": "phone",
+    "d": 6088,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 109,
+    "title": "\"Enregistrer\" saves the outfit and closes",
+    "project": "desktop",
+    "d": 5225,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 109,
+    "title": "\"Enregistrer\" saves the outfit and closes",
+    "project": "phone",
+    "d": 4677,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 133,
+    "title": "every way out but \"Enregistrer\" saves nothing",
+    "project": "desktop",
+    "d": 6385,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 133,
+    "title": "every way out but \"Enregistrer\" saves nothing",
+    "project": "phone",
+    "d": 5320,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 164,
+    "title": "keyboard: focus order, Enter and Space, Escape cancels",
+    "project": "desktop",
+    "d": 5015,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 164,
+    "title": "keyboard: focus order, Enter and Space, Escape cancels",
+    "project": "phone",
+    "d": 4129,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 195,
+    "title": "fits the screen with 44 px controls",
+    "project": "desktop",
+    "d": 6139,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 195,
+    "title": "fits the screen with 44 px controls",
+    "project": "phone",
+    "d": 5492,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 237,
+    "title": "phone: the rows are centred between the preview and the footer",
+    "project": "desktop",
+    "d": 57,
+    "status": "skipped"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 237,
+    "title": "phone: the rows are centred between the preview and the footer",
+    "project": "phone",
+    "d": 3226,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 254,
+    "title": "closes when the person is deleted in another tab",
+    "project": "desktop",
+    "d": 4956,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 254,
+    "title": "closes when the person is deleted in another tab",
+    "project": "phone",
+    "d": 5575,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 276,
+    "title": "keeps an unknown stored item when its row is untouched",
+    "project": "desktop",
+    "d": 4674,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 276,
+    "title": "keeps an unknown stored item when its row is untouched",
+    "project": "phone",
+    "d": 4089,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 299,
+    "title": "the preview draws the draft on the warm engine",
+    "project": "desktop",
+    "d": 7523,
+    "status": "passed"
+  },
+  {
+    "file": "f7-picker.spec.ts",
+    "line": 299,
+    "title": "the preview draws the draft on the warm engine",
+    "project": "phone",
+    "d": 5893,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 80,
+    "title": "an outfit saved on A shows on B after a sync",
+    "project": "desktop",
+    "d": 8829,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 80,
+    "title": "an outfit saved on A shows on B after a sync",
+    "project": "phone",
+    "d": 7024,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 109,
+    "title": "offline edits on both: the latest save wins, dot included",
+    "project": "desktop",
+    "d": 10429,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 109,
+    "title": "offline edits on both: the latest save wins, dot included",
+    "project": "phone",
+    "d": 8283,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 141,
+    "title": "an unknown item from a newer app shows Rien and is kept",
+    "project": "desktop",
+    "d": 3899,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 141,
+    "title": "an unknown item from a newer app shows Rien and is kept",
+    "project": "phone",
+    "d": 2965,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 165,
+    "title": "data from before outfits opens plain and unchanged",
+    "project": "desktop",
+    "d": 4325,
+    "status": "passed"
+  },
+  {
+    "file": "f7-sync.spec.ts",
+    "line": 165,
+    "title": "data from before outfits opens plain and unchanged",
+    "project": "phone",
+    "d": 2858,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-legacy.spec.ts",
+    "line": 49,
+    "title": "legacy cast a: read as colours, nothing rewritten",
+    "project": "desktop",
+    "d": 4696,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-legacy.spec.ts",
+    "line": 49,
+    "title": "legacy cast a: read as colours, nothing rewritten",
+    "project": "phone",
+    "d": 4713,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-legacy.spec.ts",
+    "line": 49,
+    "title": "legacy cast b: read as colours, nothing rewritten",
+    "project": "desktop",
+    "d": 5344,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-legacy.spec.ts",
+    "line": 49,
+    "title": "legacy cast b: read as colours, nothing rewritten",
+    "project": "phone",
+    "d": 4200,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-legacy.spec.ts",
+    "line": 65,
+    "title": "each migration row is read as the table says",
+    "project": "desktop",
+    "d": 5127,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-legacy.spec.ts",
+    "line": 65,
+    "title": "each migration row is read as the table says",
+    "project": "phone",
+    "d": 4619,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "dance-circle: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 13293,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "dance-circle: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 10867,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "spin-jam: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 12308,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "spin-jam: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 11179,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "camp: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 12603,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "camp: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 10346,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "games: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 11896,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "games: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 10023,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "living-festival: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 12858,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "living-festival: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 10617,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "swim: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 11975,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "swim: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 10456,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "parade: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "desktop",
+    "d": 11132,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 73,
+    "title": "parade: each look-key shirt equals the dot, in every ambiance and stage",
+    "project": "phone",
+    "d": 11099,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "dance-circle: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 8219,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "dance-circle: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 8590,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "spin-jam: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 7625,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "spin-jam: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 7208,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "camp: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 7457,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "camp: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 8430,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "games: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 7611,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "games: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 7989,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "living-festival: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 7339,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "living-festival: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 8031,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "swim: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 8169,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "swim: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 7490,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "parade: look key = dot = colour for each of the 21",
+    "project": "desktop",
+    "d": 8998,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot-scenes.spec.ts",
+    "line": 107,
+    "title": "parade: look key = dot = colour for each of the 21",
+    "project": "phone",
+    "d": 8070,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 38,
+    "title": "festival bar: white fill, ink border, name kept in title and aria-label",
+    "project": "desktop",
+    "d": 3922,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 38,
+    "title": "festival bar: white fill, ink border, name kept in title and aria-label",
+    "project": "phone",
+    "d": 3479,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 49,
+    "title": "print media keeps the ink border",
+    "project": "desktop",
+    "d": 4751,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 49,
+    "title": "print media keeps the ink border",
+    "project": "phone",
+    "d": 3319,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 55,
+    "title": "card, People line and identity button",
+    "project": "desktop",
+    "d": 5472,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 55,
+    "title": "card, People line and identity button",
+    "project": "phone",
+    "d": 5048,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 90,
+    "title": "22 swatches of 44 × 44 px, no horizontal scroll, footer in view",
+    "project": "desktop",
+    "d": 5193,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 90,
+    "title": "22 swatches of 44 × 44 px, no horizontal scroll, footer in view",
+    "project": "phone",
+    "d": 5179,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 112,
+    "title": "a tap moves the row, its dot and the preview; \"Enregistrer\" saves that colour",
+    "project": "desktop",
+    "d": 4410,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 112,
+    "title": "a tap moves the row, its dot and the preview; \"Enregistrer\" saves that colour",
+    "project": "phone",
+    "d": 4617,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 127,
+    "title": "keyboard: End checks \"Torse nu\", the arrows wrap to \"Rouge\"",
+    "project": "desktop",
+    "d": 4619,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 127,
+    "title": "keyboard: End checks \"Torse nu\", the arrows wrap to \"Rouge\"",
+    "project": "phone",
+    "d": 3948,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 151,
+    "title": "a swatch save moves the picker row and preview",
+    "project": "desktop",
+    "d": 4501,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 151,
+    "title": "a swatch save moves the picker row and preview",
+    "project": "phone",
+    "d": 4576,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 162,
+    "title": "a picker save moves the swatch of the open edit form",
+    "project": "desktop",
+    "d": 4825,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 162,
+    "title": "a picker save moves the swatch of the open edit form",
+    "project": "phone",
+    "d": 4779,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 242,
+    "title": "every dot and every data-outfits follow within 1 s, without reload",
+    "project": "desktop",
+    "d": 8326,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 242,
+    "title": "every dot and every data-outfits follow within 1 s, without reload",
+    "project": "phone",
+    "d": 7526,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 269,
+    "title": "a second save replaces the first on the dots and the stages",
+    "project": "desktop",
+    "d": 16502,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 269,
+    "title": "a second save replaces the first on the dots and the stages",
+    "project": "phone",
+    "d": 12617,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 290,
+    "title": "every way out but \"Enregistrer\" leaves the stored document unchanged",
+    "project": "desktop",
+    "d": 8616,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 290,
+    "title": "every way out but \"Enregistrer\" leaves the stored document unchanged",
+    "project": "phone",
+    "d": 6572,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 324,
+    "title": "white dot and bare look, then the colour comes back",
+    "project": "desktop",
+    "d": 10383,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 324,
+    "title": "white dot and bare look, then the colour comes back",
+    "project": "phone",
+    "d": 7362,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 353,
+    "title": "name bubbles tell two orange friends apart",
+    "project": "desktop",
+    "d": 5940,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 353,
+    "title": "name bubbles tell two orange friends apart",
+    "project": "phone",
+    "d": 3821,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 370,
+    "title": "the card lists both by name, each with an orange dot",
+    "project": "desktop",
+    "d": 6166,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 370,
+    "title": "the card lists both by name, each with an orange dot",
+    "project": "phone",
+    "d": 4318,
+    "status": "passed"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 391,
+    "title": "invitation, swatch, \"Enregistrer\"",
+    "project": "desktop",
+    "d": 61,
+    "status": "skipped"
+  },
+  {
+    "file": "f9-shirt-dot.spec.ts",
+    "line": 391,
+    "title": "invitation, swatch, \"Enregistrer\"",
+    "project": "phone",
+    "d": 3888,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 39,
+    "title": "at 375 px nothing scrolls sideways: calendar, festival panel, people screen",
+    "project": "desktop",
+    "d": 55,
+    "status": "skipped"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 39,
+    "title": "at 375 px nothing scrolls sideways: calendar, festival panel, people screen",
+    "project": "phone",
+    "d": 4108,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 57,
+    "title": "month starts use a short label on phone so they fit their cell",
+    "project": "desktop",
+    "d": 3032,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 57,
+    "title": "month starts use a short label on phone so they fit their cell",
+    "project": "phone",
+    "d": 2996,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 70,
+    "title": "the closing panel keeps its title and content during the slide-out",
+    "project": "desktop",
+    "d": 4376,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 70,
+    "title": "the closing panel keeps its title and content during the slide-out",
+    "project": "phone",
+    "d": 4005,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 83,
+    "title": "the edit form is titled \"Modifier le festival\"",
+    "project": "desktop",
+    "d": 3915,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 83,
+    "title": "the edit form is titled \"Modifier le festival\"",
+    "project": "phone",
+    "d": 3405,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 91,
+    "title": "opening a panel cancels a pending two-tap range selection",
+    "project": "desktop",
+    "d": 56,
+    "status": "skipped"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 91,
+    "title": "opening a panel cancels a pending two-tap range selection",
+    "project": "phone",
+    "d": 4845,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 110,
+    "title": "closing the people screen keeps the calendar scroll position",
+    "project": "desktop",
+    "d": 6505,
+    "status": "passed"
+  },
+  {
+    "file": "polish.spec.ts",
+    "line": 110,
+    "title": "closing the people screen keeps the calendar scroll position",
+    "project": "phone",
+    "d": 4083,
+    "status": "passed"
+  },
+  {
+    "file": "shell.spec.ts",
+    "line": 4,
+    "title": "seeded app opens on 1 June 2027 with the shell and no error",
+    "project": "desktop",
+    "d": 6925,
+    "status": "passed"
+  },
+  {
+    "file": "shell.spec.ts",
+    "line": 4,
+    "title": "seeded app opens on 1 June 2027 with the shell and no error",
+    "project": "phone",
+    "d": 5272,
+    "status": "passed"
+  },
+  {
+    "file": "shell.spec.ts",
+    "line": 29,
+    "title": "empty seed and broken data",
+    "project": "desktop",
+    "d": 7462,
+    "status": "passed"
+  },
+  {
+    "file": "shell.spec.ts",
+    "line": 29,
+    "title": "empty seed and broken data",
+    "project": "phone",
+    "d": 5220,
+    "status": "passed"
+  },
+  {
+    "file": "us1-scroll.spec.ts",
+    "line": 44,
+    "title": "opens on the week of today, highlighted, with about 4 weeks visible (3 on phone)",
+    "project": "desktop",
+    "d": 4542,
+    "status": "passed"
+  },
+  {
+    "file": "us1-scroll.spec.ts",
+    "line": 44,
+    "title": "opens on the week of today, highlighted, with about 4 weeks visible (3 on phone)",
+    "project": "phone",
+    "d": 3096,
+    "status": "passed"
+  },
+  {
+    "file": "us1-scroll.spec.ts",
+    "line": 67,
+    "title": "scrolling 3 months down shows later weeks, updates the label, and \"Aujourd'hui\" returns",
+    "project": "desktop",
+    "d": 7834,
+    "status": "passed"
+  },
+  {
+    "file": "us1-scroll.spec.ts",
+    "line": 67,
+    "title": "scrolling 3 months down shows later weeks, updates the label, and \"Aujourd'hui\" returns",
+    "project": "phone",
+    "d": 4807,
+    "status": "passed"
+  },
+  {
+    "file": "us1-scroll.spec.ts",
+    "line": 86,
+    "title": "the range widens near both ends without jumping",
+    "project": "desktop",
+    "d": 8704,
+    "status": "passed"
+  },
+  {
+    "file": "us1-scroll.spec.ts",
+    "line": 86,
+    "title": "the range widens near both ends without jumping",
+    "project": "phone",
+    "d": 4901,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 23,
+    "title": "button opens an empty form; saving shows one bar that survives a reload",
+    "project": "desktop",
+    "d": 14489,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 23,
+    "title": "button opens an empty form; saving shows one bar that survives a reload",
+    "project": "phone",
+    "d": 8925,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 82,
+    "title": "the form refuses an empty name, an end before the start and a bad link",
+    "project": "desktop",
+    "d": 8865,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 82,
+    "title": "the form refuses an empty name, an end before the start and a bad link",
+    "project": "phone",
+    "d": 5388,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 120,
+    "title": "\"Annuler\" closes the form without saving",
+    "project": "desktop",
+    "d": 6484,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 120,
+    "title": "\"Annuler\" closes the form without saving",
+    "project": "phone",
+    "d": 3677,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 130,
+    "title": "without an identity, nobody is marked as coming",
+    "project": "desktop",
+    "d": 6352,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 130,
+    "title": "without an identity, nobody is marked as coming",
+    "project": "phone",
+    "d": 4677,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 144,
+    "title": "desktop: dragging across 10–12 July pre-fills the dates",
+    "project": "desktop",
+    "d": 11087,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 144,
+    "title": "desktop: dragging across 10–12 July pre-fills the dates",
+    "project": "phone",
+    "d": 54,
+    "status": "skipped"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 172,
+    "title": "desktop: holding a drag at the bottom edge scrolls on and extends the range",
+    "project": "desktop",
+    "d": 7231,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 172,
+    "title": "desktop: holding a drag at the bottom edge scrolls on and extends the range",
+    "project": "phone",
+    "d": 36,
+    "status": "skipped"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 195,
+    "title": "phone: tapping 10 then 12 July pre-fills the dates; \"Annuler\" cancels",
+    "project": "desktop",
+    "d": 72,
+    "status": "skipped"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 195,
+    "title": "phone: tapping 10 then 12 July pre-fills the dates; \"Annuler\" cancels",
+    "project": "phone",
+    "d": 5906,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 230,
+    "title": "overlapping festivals stack; when they do not fit, \"+N\" opens the rest",
+    "project": "desktop",
+    "d": 4965,
+    "status": "passed"
+  },
+  {
+    "file": "us2-add.spec.ts",
+    "line": 230,
+    "title": "overlapping festivals stack; when they do not fit, \"+N\" opens the rest",
+    "project": "phone",
+    "d": 3139,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 24,
+    "title": "clicking a bar shows every field in order; links open in a new tab",
+    "project": "desktop",
+    "d": 4832,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 24,
+    "title": "clicking a bar shows every field in order; links open in a new tab",
+    "project": "phone",
+    "d": 3530,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 71,
+    "title": "the volunteers label is inclusive on screen and spelled out for screen readers",
+    "project": "desktop",
+    "d": 3726,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 71,
+    "title": "the volunteers label is inclusive on screen and spelled out for screen readers",
+    "project": "phone",
+    "d": 3106,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 82,
+    "title": "empty optional fields are hidden",
+    "project": "desktop",
+    "d": 4910,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 82,
+    "title": "empty optional fields are hidden",
+    "project": "phone",
+    "d": 3617,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 97,
+    "title": "a festival without style or attendees hides those parts too",
+    "project": "desktop",
+    "d": 4814,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 97,
+    "title": "a festival without style or attendees hides those parts too",
+    "project": "phone",
+    "d": 3321,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 112,
+    "title": "long notes scroll inside the card",
+    "project": "desktop",
+    "d": 4195,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 112,
+    "title": "long notes scroll inside the card",
+    "project": "phone",
+    "d": 3151,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 134,
+    "title": "the panel slides from the right on desktop and from the bottom on phone",
+    "project": "desktop",
+    "d": 4148,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 134,
+    "title": "the panel slides from the right on desktop and from the bottom on phone",
+    "project": "phone",
+    "d": 3774,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 158,
+    "title": "closing the card keeps the calendar scroll position",
+    "project": "desktop",
+    "d": 6094,
+    "status": "passed"
+  },
+  {
+    "file": "us3-card.spec.ts",
+    "line": 158,
+    "title": "closing the card keeps the calendar scroll position",
+    "project": "phone",
+    "d": 4352,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 29,
+    "title": "no identity: \"Je viens\" asks who you are first, then marks you",
+    "project": "desktop",
+    "d": 5216,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 29,
+    "title": "no identity: \"Je viens\" asks who you are first, then marks you",
+    "project": "phone",
+    "d": 4175,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 51,
+    "title": "two people mark themselves; unmarking removes the dot; reload keeps dots and identity",
+    "project": "desktop",
+    "d": 10556,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 51,
+    "title": "two people mark themselves; unmarking removes the dot; reload keeps dots and identity",
+    "project": "phone",
+    "d": 7280,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 90,
+    "title": "seeded attendance shows as dots on every segment of a bar",
+    "project": "desktop",
+    "d": 4672,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 90,
+    "title": "seeded attendance shows as dots on every segment of a bar",
+    "project": "phone",
+    "d": 3300,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 104,
+    "title": "many people: as many dots as fit, then \"+N\"",
+    "project": "desktop",
+    "d": 4738,
+    "status": "passed"
+  },
+  {
+    "file": "us4-attendance.spec.ts",
+    "line": 104,
+    "title": "many people: as many dots as fit, then \"+N\"",
+    "project": "phone",
+    "d": 3228,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 15,
+    "title": "lists people; a person added with a name and a colour can be chosen as \"who am I\"",
+    "project": "desktop",
+    "d": 6715,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 15,
+    "title": "lists people; a person added with a name and a colour can be chosen as \"who am I\"",
+    "project": "phone",
+    "d": 4728,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 42,
+    "title": "a duplicate name is refused with \"Ce nom existe déjà\"",
+    "project": "desktop",
+    "d": 4777,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 42,
+    "title": "a duplicate name is refused with \"Ce nom existe déjà\"",
+    "project": "phone",
+    "d": 3650,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 60,
+    "title": "renaming and recolouring updates the dots",
+    "project": "desktop",
+    "d": 5979,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 60,
+    "title": "renaming and recolouring updates the dots",
+    "project": "phone",
+    "d": 4234,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 79,
+    "title": "the 21 swatches fit the screen, no horizontal scroll (FR-005)",
+    "project": "desktop",
+    "d": 5478,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 79,
+    "title": "the 21 swatches fit the screen, no horizontal scroll (FR-005)",
+    "project": "phone",
+    "d": 4733,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 96,
+    "title": "light swatches keep an ink edge on the form, desktop and phone",
+    "project": "desktop",
+    "d": 4873,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 96,
+    "title": "light swatches keep an ink edge on the form, desktop and phone",
+    "project": "phone",
+    "d": 4005,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 108,
+    "title": "a swatch save on a topless person keeps the white dot and the topless outfit (US2-3)",
+    "project": "desktop",
+    "d": 5005,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 108,
+    "title": "a swatch save on a topless person keeps the white dot and the topless outfit (US2-3)",
+    "project": "phone",
+    "d": 3855,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 126,
+    "title": "deleting asks for confirmation, removes the dots and clears the identity",
+    "project": "desktop",
+    "d": 6058,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 126,
+    "title": "deleting asks for confirmation, removes the dots and clears the identity",
+    "project": "phone",
+    "d": 4433,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 152,
+    "title": "the identity picker links to the people screen",
+    "project": "desktop",
+    "d": 4437,
+    "status": "passed"
+  },
+  {
+    "file": "us5-people.spec.ts",
+    "line": 152,
+    "title": "the identity picker links to the people screen",
+    "project": "phone",
+    "d": 3152,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 14,
+    "title": "editing the end date changes the bar length and the card, and survives a reload",
+    "project": "desktop",
+    "d": 9320,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 14,
+    "title": "editing the end date changes the bar length and the card, and survives a reload",
+    "project": "phone",
+    "d": 6308,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 48,
+    "title": "an invalid edit is refused with the same validation as adding",
+    "project": "desktop",
+    "d": 5195,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 48,
+    "title": "an invalid edit is refused with the same validation as adding",
+    "project": "phone",
+    "d": 3880,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 71,
+    "title": "deleting after confirmation removes the festival and its attendance, even after a reload",
+    "project": "desktop",
+    "d": 9037,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 71,
+    "title": "deleting after confirmation removes the festival and its attendance, even after a reload",
+    "project": "phone",
+    "d": 5541,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 99,
+    "title": "cancelling the delete changes nothing",
+    "project": "desktop",
+    "d": 6687,
+    "status": "passed"
+  },
+  {
+    "file": "us6-edit-delete.spec.ts",
+    "line": 99,
+    "title": "cancelling the delete changes nothing",
+    "project": "phone",
+    "d": 4373,
+    "status": "passed"
+  }
+]
