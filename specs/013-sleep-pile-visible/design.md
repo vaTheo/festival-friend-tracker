@@ -42,7 +42,9 @@ could also sit behind the rest of the people."
   each one a little behind and aside so the heads make a staircase; an arm over the one in front. The
   pile's direction is drawn once per festival (seeded).
 - **Heads on the others:** one friend lies the same way with its head on the front one's legs, resting on
-  them (as built: a second one would lie past the feet, on nothing).
+  them (as built: a second one would lie past the feet, on nothing). Fix after the owner saw five asleep
+  ("qqu qui vole un petit peu"): that friend was lifted whole, legs in the air past the front one's
+  feet; now its head end is raised about its feet (which stay on the ground) onto the front one's lap.
 - **Sitters behind** the lying ones (taller, so their faces show above the pile), dozing, heads dropped;
   some lean on a neighbour.
 - Dropped for now (my call): a head on a sitter's lap.

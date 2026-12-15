@@ -131,7 +131,7 @@ sitters behind, face only (design.md "Revision 2"). Owner calls on the way: hats
 - [x] Tests first: "nobody floats" (red on the layers), "spoons the same way", "an arm over the one in
   front", face-only ray check (costumes up to 35 %), "swim: no face behind the waterfall cliff" (red).
 - [x] `pileSlots`: spoons in a face staircase, at most one on the front one's legs (a second lay past the
-  feet, on nothing), sitters behind the bodies with an adaptive step, faces kept near the clear strip,
+  feet, on nothing; that one is pitched, feet on the ground and head on the front one's lap, not lifted whole), sitters behind the bodies with an adaptive step, faces kept near the clear strip,
   a squeezed fallback that never puts two friends on one spot.
 - [x] Swim `ambianceSpots` stops before the waterfall's cliff.
 - [x] scenes.md, the seven SCENE.md, spec 006 FR-024 follow.

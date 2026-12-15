@@ -99,7 +99,7 @@ together. The scenes are also too small and cost too much power.
     wave. Click: the backpack's weight topples that character, who gets back up.
   - After: the characters sleep in a cuddly pile where every face stays visible, the shirt
     may hide (013): lying the same way like spoons, pressed together, the faces in a staircase,
-    an arm over the one in front; one more with its head on the front one's legs; the others
+    an arm over the one in front; one more with its head on the front one's lap, feet on the ground; the others
     doze sitting behind, faces nodding above the pile. Nobody floats, no feet against feet.
     Floating "z" rise from the lying ones. Click: a lying sleeper sits up (only as far as the
     bars allow), yawns and flops back; a sitter stretches its arms out. From two days wide

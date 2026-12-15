@@ -60,9 +60,11 @@ const SPOON_STEP = 0.47
 /** Depth between two spoons, and the most the whole row may take. */
 const SPOON_DZ = 0.06
 const SPOON_DEPTH = 0.45
-/** Lift of a sleeper lying on the others' legs (resting on them), its head that far past the front face. */
-const ON_LEGS_LIFT = 0.24
+/** A sleeper on the front one's legs: its slot's head that far past the front face, lying flat. Its
+ * head end is raised by this pitch (radians) about its feet, which stay on the ground: its head lands
+ * on the front one's lap (thighs and hips). A lift of the whole body left its legs in the air (owner). */
 const ON_LEGS_REACH = 0.42
+const ON_LEGS_PITCH = 0.56
 /** A sitter's middle stays this far past an on-legs face, towards the heads' side. */
 const ON_LEGS_CLEAR = 0.62
 /** Sitters doze behind the spoons, these far apart (widest that fits first) and this far back; a sitter's head top over its seat. */
@@ -84,9 +86,9 @@ const Z_PERIOD = 2.4
 
 type Ground = AmbianceSpots['ground']
 
-/** A sleeper's place in the pile: body middle (x, z), lift above the ground, head side (-1 left); a sitter turns towards `dir`. */
+/** A sleeper's place in the pile: body middle (x, z) lying flat, head end raised by `pitch`, head side (-1 left); a sitter turns towards `dir`. */
 export interface PileSlot extends Spot {
-  lift: number
+  pitch: number
   dir: -1 | 1
   sit: boolean
 }
@@ -173,12 +175,13 @@ function pileShape(spoons: number, onLegs: number, sitters: number, body: number
   const back = ground.back
   for (let k = 0; k < spoons; k++) {
     const face = head * k * SPOON_STEP * body
-    slots.push({ x: face - head * HEAD_FROM_MID * body, z: front - k * dz, lift: 0, dir: head, sit: false })
+    slots.push({ x: face - head * HEAD_FROM_MID * body, z: front - k * dz, pitch: 0, dir: head, sit: false })
   }
-  // On the legs: a head past the front face on the feet side, lying the same way, resting on the legs.
+  // On the legs: a head past the front face on the feet side, lying the same way, feet on the ground,
+  // head end raised onto the front one's lap.
   if (onLegs > 0) {
     const face = -head * ON_LEGS_REACH * body
-    slots.push({ x: face - head * HEAD_FROM_MID * body, z: front, lift: ON_LEGS_LIFT * body, dir: head, sit: false })
+    slots.push({ x: face - head * HEAD_FROM_MID * body, z: front, pitch: ON_LEGS_PITCH, dir: head, sit: false })
   }
   // Sitters behind the lying bodies (on the ground strip; their faces show above the pile), turned a
   // little in turn.
@@ -192,7 +195,7 @@ function pileShape(spoons: number, onLegs: number, sitters: number, body: number
     const clear = -head * (ON_LEGS_REACH - ON_LEGS_CLEAR) * body
     start = head === 1 ? Math.max(start, clear) : Math.min(start, clear - (sitters - 1) * step)
   }
-  for (let k = 0; k < sitters; k++) slots.push({ x: start + k * step, z: rowZ, lift: 0, dir: k % 2 === 0 ? 1 : -1, sit: true })
+  for (let k = 0; k < sitters; k++) slots.push({ x: start + k * step, z: rowZ, pitch: 0, dir: k % 2 === 0 ? 1 : -1, sit: true })
   return slots
 }
 
@@ -226,9 +229,11 @@ function squeezed(slots: PileSlot[], span: Interval, ground: Ground, half: numbe
 interface Pose {
   x: number
   z: number
-  /** Lift above the ground (a sleeper on the others' legs, a hop). */
+  /** Lift above the ground (a hop). */
   y: number
   yaw: number
+  /** Head end raised (radians) about the feet when lying: a sleeper on the front one's legs. */
+  pitch: number
   visible: boolean
   stride: number
   walk: number
@@ -244,8 +249,8 @@ interface Pose {
   dropped: boolean
 }
 
-const STILL: Pose = { x: 0, z: 0, y: 0, yaw: 0, visible: true, stride: 0, walk: 0, sit: 0, lie: 0, crouch: 0, bow: 0, hammer: 0, wave: 0, chat: 0, worn: false, dropped: false }
-const NUMBERS = ['x', 'z', 'y', 'sit', 'lie', 'crouch', 'bow', 'hammer', 'wave', 'chat'] as const
+const STILL: Pose = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, visible: true, stride: 0, walk: 0, sit: 0, lie: 0, crouch: 0, bow: 0, hammer: 0, wave: 0, chat: 0, worn: false, dropped: false }
+const NUMBERS = ['x', 'z', 'y', 'pitch', 'sit', 'lie', 'crouch', 'bow', 'hammer', 'wave', 'chat'] as const
 
 function blend(a: Pose, b: Pose, k: number): Pose {
   const out = { ...b, yaw: lerpAngle(a.yaw, b.yaw, k) }
@@ -357,19 +362,20 @@ function camperPose(c: Camper, time: number): Pose {
 
 /** One sleeper of the "after" act in one layout: lying feet at (x, z) towards `dir`, or sitting turned towards `dir`. */
 function sleeperPose(slot: PileSlot, body: number): Pose {
-  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, y: slot.lift, yaw: slot.dir * SIT_TURN, sit: 1 }
-  return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, y: slot.lift, yaw: (-slot.dir * Math.PI) / 2, lie: 1 }
+  if (slot.sit) return { ...STILL, x: slot.x, z: slot.z, yaw: slot.dir * SIT_TURN, sit: 1 }
+  return { ...STILL, x: slot.x - (slot.dir * body) / 2, z: slot.z, yaw: (-slot.dir * Math.PI) / 2, lie: 1, pitch: slot.pitch }
 }
 
-/** Legs, root height and pitch for sitting, crouching, lying and a lift. */
+/** Legs, root height and pitch for sitting, crouching, lying (flat or head end raised) and a lift. */
 function bend(c: Character, p: Pose, S: number) {
   const legs = (-Math.PI / 2) * p.sit - 0.7 * p.crouch
   c.legL.rotation.x += legs
   c.legR.rotation.x += legs
-  c.root.position.y += -0.15 * S * p.sit - 0.08 * S * p.crouch + 0.13 * S * p.lie + p.y
+  // Lying, the back is on the ground (0.13); a raised head end lowers the feet so they stay on it.
+  c.root.position.y += -0.15 * S * p.sit - 0.08 * S * p.crouch + (0.13 - 0.17 * Math.sin(p.pitch)) * S * p.lie + p.y
   c.shadow.position.y += 0.15 * p.sit + 0.08 * p.crouch
   c.lean(0.45 * p.crouch + 0.5 * p.bow)
-  if (p.lie > 0) c.root.rotation.x = (-Math.PI / 2) * p.lie
+  if (p.lie > 0) c.root.rotation.x = (-Math.PI / 2 + p.pitch) * p.lie
   if (p.lie > 0.3 || p.y > 0.05) c.shadow.visible = false
 }
 
@@ -551,7 +557,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       const u = wrap(t, Z_PERIOD) / Z_PERIOD
       const sleeper = characters.length ? characters[(Math.floor(t / Z_PERIOD) * 7 + j * 3) % characters.length] : null
       z.visible = false
-      if (!sleeper || !sleeper.root.visible || sleeper.root.rotation.x > -1.3) return
+      if (!sleeper || !sleeper.root.visible || sleeper.root.rotation.x > -0.9) return
       sleeper.headWorld(head)
       const size = 0.24 * Math.sin(Math.PI * u)
       if (size < 0.02) return
@@ -567,8 +573,11 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       const phase = phases.get(c.id) ?? 0
       let p = stagePose(act, ctx.change, c.id, time, b, from)
       const sitter = p.sit > 0.9
-      // A sleeper high on the pile sits up only as far as the bars allow (013).
-      if (!before) p = yawn(c, p, clicks, time, S, clamp((room - ITEM_ROOM * body - p.y - LYING_TOP * body) / ((SIT_TOP - LYING_TOP) * body)))
+      // A sleeper sits up only as far as the bars allow (013); one on the legs is already partly up.
+      if (!before) {
+        const up = p.pitch / (Math.PI / 2)
+        p = yawn(c, p, clicks, time, S, clamp((clamp((room - ITEM_ROOM * body - LYING_TOP * body) / ((SIT_TOP - LYING_TOP) * body)) - up) / (1 - up)))
+      }
       apply(c, p, time, phase, S)
       if (before) {
         const toppled = p.visible && topple(c, p, clicks, time)
@@ -586,8 +595,8 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
   function sleep(c: Character, p: Pose, clicks: readonly TimedClick[], time: number, phase: number, sitter: boolean) {
     const stretch = reaction(clicks, c.id, time, YAWN_S, yawnCurve)
     if (stretch > 0) {
-      // Up on the pile or sitting, arms stretch out, not up: raised arms would reach the bars.
-      if (sitter || p.y > 0.05) c.armsOut(0.9 * stretch)
+      // Up on the legs or sitting, arms stretch out, not up: raised arms would reach the bars.
+      if (sitter || p.pitch > 0.05) c.armsOut(0.9 * stretch)
       else c.armsUp(0.95 * stretch)
       if (!sitter) c.head.rotation.x = -0.35 * stretch
       c.squash(-0.08 * stretch)
@@ -629,7 +638,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     const k = 1 - easeInOut(seg(0, GET_UP_S, time - change.at))
     if (k > 0) {
       c.face(lerpAngle(c.root.rotation.y, was.yaw, k))
-      bend(c, { ...STILL, sit: was.sit * k, lie: was.lie * k, y: was.y * k }, S)
+      bend(c, { ...STILL, sit: was.sit * k, lie: was.lie * k, y: was.y * k, pitch: was.pitch }, S)
     }
     if (!was.visible) c.root.visible = false
     const pack = packs.get(c.id)

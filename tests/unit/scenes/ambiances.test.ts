@@ -174,6 +174,41 @@ function problems(d: Direct, time: number, tag: string, feet: boolean): string[]
   return found
 }
 
+const box = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o, true)
+const headSphere = (c: Character) => c.head.children.find((o) => o instanceof THREE.Mesh && o.geometry === G.head) ?? c.head
+const torsoOf = (c: Character) => c.body.getObjectByName('torso') ?? c.body
+
+/**
+ * Lying friends (pitched or flat) that rest on nothing: feet (the root) higher than a flat spoon's (its
+ * back on the ground, root 0.13 S up), or a raised head not lying on another one's lap (from its feet to
+ * its torso's middle, its head bottom at most 0.05 body over the top of the legs or hips under it, 0.12 into them).
+ */
+function restProblems(d: Direct, tag: string): { problems: string[]; raised: number } {
+  const S = d.bounds.characterScale
+  const body = d.bounds.characterHeight
+  const lying = d.characters.filter((c) => c.root.visible && c.root.rotation.x < -0.9)
+  const problems: string[] = []
+  let raised = 0
+  for (const c of lying) {
+    const feet = c.root.position.y
+    if (feet > 0.14 * S) problems.push(`${tag} ${c.id} feet ${feet.toFixed(2)} off the ground`)
+    const head = box(headSphere(c))
+    if (head.min.y < 0.1 * body) continue
+    raised++
+    const x = (head.min.x + head.max.x) / 2
+    const lap = lying.find((o) => {
+      if (o === c || Math.abs(o.root.position.z - c.root.position.z) > 0.8) return false
+      const mid = box(torsoOf(o)).getCenter(new THREE.Vector3()).x
+      if (x < Math.min(o.root.position.x, mid) || x > Math.max(o.root.position.x, mid)) return false
+      const under = [o.legL, o.legR, torsoOf(o)].map(box).filter((b) => b.min.x <= x && x <= b.max.x)
+      const top = Math.max(...under.map((b) => b.max.y))
+      return head.min.y <= top + 0.05 * body && head.min.y >= top - 0.12 * body
+    })
+    if (!lap) problems.push(`${tag} ${c.id} head bottom ${head.min.y.toFixed(2)} at x ${x.toFixed(2)} on nobody's lap`)
+  }
+  return { problems, raised }
+}
+
 describe('layout of the acts', () => {
   // Given a ground strip and 1 to 15 people
   // When the sleep pile is laid out
@@ -184,7 +219,7 @@ describe('layout of the acts', () => {
     for (const n of [1, 2, 3, 4, 6, 10, 12, 15]) {
       const slots = pileSlots(ground, { x: 0, z: -0.1 }, n, 1.4, 2.3)
       expect(slots).toHaveLength(n)
-      const ground0 = slots.filter((s) => !s.sit && s.lift === 0)
+      const ground0 = slots.filter((s) => !s.sit && s.pitch === 0)
       expect(new Set(ground0.map((s) => s.dir)).size).toBeLessThanOrEqual(1)
       expect(slots.some((s) => s.sit)).toBe(n >= 3)
     }
@@ -355,7 +390,7 @@ describe('after: the sleep pile', () => {
     const d = direct('parade', 'after', castOf(5), SIZES.medium)
     for (const t of [1, 4.2, 7.7]) {
       d.pose(t)
-      const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+      const lying = d.characters.filter((c) => c.root.rotation.x < -0.9)
       expect(lying).toHaveLength(3)
       for (const c of d.characters) if (!lying.includes(c)) expect(Math.abs(c.root.rotation.x)).toBeLessThan(0.05)
       const zs: THREE.Object3D[] = []
@@ -436,7 +471,7 @@ describe('after: the sleep pile', () => {
     const d = direct('parade', 'after', castOf(8), SIZES.medium)
     d.pose(4.2)
     const hand = new THREE.Vector3()
-    const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+    const lying = d.characters.filter((c) => c.root.rotation.x < -0.9)
     const sitters = d.characters.filter((c) => Math.abs(c.root.rotation.x) < 0.05)
     expect(sitters.length).toBeGreaterThan(0)
     // A hand at rest lies about 0.28 from the body; an arm over the one in front reaches past 0.5 towards the camera.
@@ -475,7 +510,7 @@ describe('after: the sleep pile', () => {
         const body = d.bounds.characterHeight
         // A lying body spans from its feet (root) to its head along x.
         const lying = d.characters
-          .filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+          .filter((c) => c.root.rotation.x < -0.9)
           .map((c) => {
             const head = c.headWorld(new THREE.Vector3())
             return { c, lift: c.root.position.y - 0.13 * S, lo: Math.min(c.root.position.x, head.x), hi: Math.max(c.root.position.x, head.x), z: c.root.position.z }
@@ -559,11 +594,46 @@ describe('after: the sleep pile', () => {
         const d = direct(key, 'after', castOf(n), size)
         d.pose(1)
         const body = d.bounds.characterHeight
-        const lying = d.characters.filter((c) => Math.abs(c.root.rotation.x + Math.PI / 2) < 0.05)
+        const lying = d.characters.filter((c) => c.root.rotation.x < -0.9)
         for (const c of d.characters) {
           if (Math.abs(c.root.rotation.x) > 0.05) continue
           const back = Math.min(...lying.map((l) => l.root.position.z))
           if (lying.length && c.root.position.z > back - 0.15 * body + 1e-6) found.push(`${name} n=${n} ${c.id} sits at z ${c.root.position.z.toFixed(2)}, last spoon at ${back.toFixed(2)}`)
+        }
+      }
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Regression (owner, five asleep: "il y a qqu qui vole un petit peu"): the friend on the front one's
+  // legs was lifted whole, so its legs, past the front one's feet, hung in the air
+  // When five friends sleep in every scene, heads either way
+  // Then that friend lies with its feet on the ground and its head on the front one's lap
+  test.each(KEYS)('%s: five sleepers, the one on the legs rests on them', (key) => {
+    const found: string[] = []
+    for (const side of SIDES) {
+      const d = direct(key, 'after', castOf(5), SIZES.medium, null, [], seedFor(key, side))
+      d.pose(1)
+      const { problems, raised } = restProblems(d, `heads ${side}`)
+      found.push(...problems)
+      if (raised !== 1) found.push(`heads ${side}: ${raised} heads on someone's lap, expected 1`)
+    }
+    expect(found.slice(0, 8)).toEqual([])
+  })
+
+  // Robustness: 3 to 12 sleepers on a one-day phone cell, two days on the phone, three and seven days
+  // and the card, heads either way, at two moments of the dream kicks
+  // Then every lying friend has its feet on the ground, and a raised head lies on someone's lap
+  test.each(KEYS)('%s: every size, every lying friend rests', (key) => {
+    const found: string[] = []
+    for (const name of ['tiny', 'twoPhone', 'medium', 'wide', 'card'] as const) {
+      for (const side of SIDES) {
+        for (const n of [3, 4, 5, 6, 8, 12]) {
+          const d = direct(key, 'after', castOf(n), SIZES[name], null, [], seedFor(key, side))
+          for (const t of [1, 7.7]) {
+            d.pose(t)
+            found.push(...restProblems(d, `${name} heads ${side} n=${n} t=${t}`).problems)
+          }
         }
       }
     }
