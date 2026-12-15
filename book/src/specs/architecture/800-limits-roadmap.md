@@ -8,8 +8,8 @@
   - On iPhone the app added to the home screen keeps its data apart from Safari: it starts empty, and
     typing the group code once brings the calendar back (without sync the data stays in Safari).
   - iPhone has no install prompt; installing goes through Safari's Share menu.
-  - A new version runs once every window of the app has closed; a phone usually suspends the app
-    instead of closing it, so the update can take a launch or two.
+  - A new version is applied a few seconds after the app opens or comes back on screen, by one
+    reload; it waits while a dialog, a picker or a text field is in use.
 - Sync (feature 004, [Multi-device Sync](060-multi-device-sync.md)):
   - Supabase's free plan pauses a project after about a week without activity; the app then shows
     "Hors ligne" and keeps working on its local copy until the owner resumes the project

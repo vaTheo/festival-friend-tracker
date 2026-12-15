@@ -37,29 +37,30 @@ production build.
 - **Base path.** `start_url` and `scope` are `./`, relative to the manifest, which sits at the Vite `base`.
   The same build works at `/festival-friend-tracker/` and at a root. Precache URLs are relative too.
 
-## Updates are quiet
+## Updates apply once the page is idle
 
-`registerType: 'prompt'`, with no prompt UI anywhere, and no `skipWaiting` or `clients.claim`:
+Revised by the owner on 2026-12-15 (before: a new version waited until every window closed, so a phone
+that only suspends the app could take several launches). `registerType: 'prompt'` keeps the worker from
+ever skipping waiting by itself; `injectRegister: false`, and the page registers the worker itself in
+`src/features/shell/app-update.ts`:
 
 ```text
-new build published ─► browser fetches the new sw.js (on a launch, or its own periodic check)
-                    ─► new worker installs in the background, precaches its files, then WAITS
-                    ─► the open window keeps the old worker and the old precache (every old chunk,
-                       scene engine included): no reload, no notice
-                    ─► all windows of the app closed ─► new worker activates, old cache is deleted
-                    ─► next launch runs the new version
+launch, or the app shown again ─► registration.update(): the browser fetches sw.js
+new worker installs in the background, precaches its files, then WAITS
+page idle? (no [role=dialog|alertdialog], no focused text field)
+   no  ─► the old worker and old precache keep serving (every old chunk, scene engine included);
+          checked again every second
+   yes ─► page posts SKIP_WAITING ─► new worker activates, old cache deleted
+       ─► controllerchange ─► the page reloads once onto the new version
+a worker left waiting by an earlier launch ─► applied at once on the next launch
 ```
 
-- Why not `autoUpdate`: it skips waiting and reloads open pages, which is a reload under the person's
-  fingers, and it deletes the old precache while an old page may still need a scene chunk it never
-  loaded.
-- FR-010 asks for the new version at the latest on the second launch after it is published. The e2e test
-  relaunches up to twice for that reason.
-- **Known limit.** On a phone the installed app is usually suspended in the background, not closed.
-  "No window left" then happens when the system kills it or the person swipes it away; until then the
-  old version keeps running. This is accepted.
-- The generated `sw.js` holds a `SKIP_WAITING` message listener (a property of the plugin's prompt mode).
-  Nothing in the app ever sends that message, and `check-bundle` allows only that conditional skip.
+- No notice and no button: the reload is the update. The very first install reloads nothing (no worker
+  controlled the page before).
+- Another window switching the version (`controllerchange` without asking) still waits for this page's
+  own dialog or field before reloading.
+- Why not `autoUpdate`: it skips waiting the moment the worker installs, whatever the page is doing, and
+  deletes the old precache while an old page with a form open may still need a chunk.
 
 ## Icons
 
@@ -96,8 +97,8 @@ transparency with black. Re-run it after editing an SVG. The manifest declares 1
   [Tests et captures](../dev-guide/003-testing.md)): offline reload shows the saved calendar; a scene draws
   offline; an offline edit survives an offline reload; every request stays on the app's origin except calls
   to the sync server; the code screen of a sync build keeps the files and the mocked server gets no pull or
-  push before the code; Chromium reports the app installable; a new version waits, never reloads an open
-  page, and runs on the next launch.
+  push before the code; Chromium reports the app installable; an idle page reloads once onto a new
+  version; an open form holds that reload until it is closed.
 - **Screenshot** `70-pwa-icons`: every icon size on sand and ink plus a round crop, for the owner's review.
 
 ## Decision B and the gate split

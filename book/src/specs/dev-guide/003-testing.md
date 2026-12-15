@@ -216,8 +216,9 @@ worker : tout passe par le build de production. Pièges :
   lancer pendant `npm run perf` ou un autre run sur `dist/`.
 - Le test de mise à jour change `dist/sw.js` sur le disque (la vérification de mise à jour du navigateur
   contourne les routes Playwright) et le restaure dans `finally`. Il ne tourne que sur desktop (un seul
-  `sw.js` pour les deux projets) et relance l'application jusqu'à deux fois (FR-010, « au plus tard au
-  deuxième lancement »).
+  `sw.js` pour les deux projets). Page libre : elle doit se recharger d'elle-même sur la nouvelle version ;
+  formulaire ouvert : elle ne doit pas se recharger pendant deux vérifications (attente voulue, on
+  vérifie une absence), puis se recharger une fois le formulaire fermé (FR-009 révisé le 2026-12-15).
 - Le test d'installabilité lit `Page.getInstallabilityErrors` et `Page.getAppManifest` par CDP, puis
   récupère chaque icône déclarée : le rapport de Chromium ne les télécharge pas (un ancien build sans
   icônes passait).

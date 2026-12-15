@@ -23,9 +23,10 @@ export const appManifest: Partial<ManifestOptions> = {
 }
 
 export const pwaOptions: Partial<VitePWAOptions> = {
-  // 'prompt' without any prompt UI: a new version waits until no window is open, never reloads one (FR-009, R4).
+  // 'prompt': the worker never skips waiting by itself; the page asks it to once idle and then reloads
+  // (src/features/shell/app-update.ts, owner 2026-12-15), so it registers the worker itself.
   registerType: 'prompt',
-  injectRegister: 'script',
+  injectRegister: false,
   manifest: appManifest,
   includeAssets: [],
   workbox: {
