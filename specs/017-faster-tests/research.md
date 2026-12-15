@@ -1,0 +1,146 @@
+# 017 – Research (search reports, 2026-12-15)
+
+Read-only reports from two search agents, before any change. Line numbers are on origin/main c6ba606.
+
+## A. Phone runs: which need the phone project
+
+### Answer
+In scope, 328 phone runs are listed. 68 already skip on phone (describe-level or `beforeEach` skips). Of the other 260, I classed 187 DESKTOP-ONLY-OK, 60 PHONE-NEEDED and 13 UNSURE. Dropping the 187 is safe. Dropping the UNSURE ones too would save up to about 200 runs, roughly 75% of the active in-scope phone runs.
+
+Counts come from `npx playwright test --list`: 540 tests per project, 1080 in all, 328 per project after removing the excluded specs. That is not the ~590 you quoted.
+
+### Findings
+Format is spec: counts (DESKTOP-OK / PHONE-NEEDED / UNSURE) among its phone-active runs, then lines. Line numbers are the `test(` line in `tests/e2e/<spec>`.
+
+- a11y 5/0/0; cross-tab 3/0/0; f2-participants 7/0/0; f3-offline 2/0/0; f4-code-changed 2/0/0; f4-local-only 3/0/0; f4-sync 8/0/0 (line 275 is already desktop-only); f6-scene-choice 3/0/0; f6-ambiance 9/0/0; f7-sync 4/0/0; f7-outfit-scenes 5/0/0; f9-shirt-dot-legacy 3/0/0; us6 4/0/0. All pure logic, storage, sync or role behaviour.
+- f10-top-scene 0/13/0: PN 111,122,138,151,169,196,211,230,251,276,292,309,329 (feature 010 touch boost, phone-only describes). 357x2 and 384x2 are already desktop-only.
+- f12-skin 1/1/0: PN 59 (phone-only).
+- f2-edit-drag 0/2/0: PN 408,427. The other 16 already skip phone.
+- f2-fullpage 1/4/0: PN 71 (x2, `minRow` and `targetWeeks` by project, lines 46-49), 82, 99. OK 140. Lines 119, 163 and 185 already skip phone.
+- f3-card 4/1/0: PN 114 (15-cast fits the sheet at 375, viewport width asserted, lines 121-124).
+- f3-identity 7/2/1: PN 203 header (`expectHeader` isPhone branch: mandala hidden, lines 59-71) and 273 (no sideways scroll, phone only). UNSURE 203 "dots in a sand ring" (the ring class differs by breakpoint: `FestivalBar.tsx:142` has `ring-1 sm:ring-2`). The six 337 variants already skip phone.
+- f3-motion 4/2/1: PN 214, 238 (touch). UNSURE 162 (cast walk-in on a narrow phone stage). 142 and 190 skip phone.
+- f3-robust 20/3/0: PN 299 (print test branches on project, line 304), 441, 449 (phone-only describe). Line 216 sets a 1920 viewport itself, so it is OK.
+- f3-scenes-input 0/2/0: PN 170, 181. The other 6 are desktop-only.
+- f3-webgl-smoke: desktop-only already.
+- f4-code-screen 9/1/1: PN 219 (375 px no horizontal scroll, `scrollWidth` check at lines 225-226). UNSURE 200 (eye box ≥44 px, lines 212-213; unclear if a class branches).
+- f4-offline 8/1/0: PN 97 (header sentence fits at 375 px, lines 113-115). Line 137 has a desktop-only drag branch, so the phone run only omits steps.
+- f6-cast 6/0/3: UNSURE 74, 89, 108. Phone cells are about 53 px, so the stage is `narrow` (`widthClass`, `src/domain/stage-layout.ts:118-120`) against `medium` on desktop. Cast segment pick uses `MIN_CAST_WIDTH=90`.
+- f6-click 1/8/0: PN 309,325,340,352,366,379 (`touchscreen.tap`), 421, 442 (project branch, lines 406 and 414). OK 287. The 13 desktop tests skip phone.
+- f6-scenes 11/4/4: PN 285 (phone cast set, line 300), 325 (`onToday` branch, line 332), 347 (`cast` branch, line 358), 500 (phone-only, 90 px decor). UNSURE 196, 209, 222, 252 (stage and cell geometry at narrow width). The 1920 block (8 tests), 365, 404, 433, 460, 473 and 487 already skip phone.
+- f7-identity 6/0/0 and f7-invite 9/0/0: all OK. 103 (f7-identity) and 105, 123x2 (f7-invite) call `setViewportSize` to 375 or 360 themselves, so the phone project adds only `isMobile`.
+- f7-picker 6/3/1: PN 133 (drops the "outside" exit on phone, line 143), 195 (44 px controls and fit), 237 (phone-only). UNSURE 299 (WebGL preview size).
+- f9-shirt-dot 12/3/0: PN 90 (22 swatches of 44 px inside the viewport), 290 (exits branch, line 302), 391 (phone-only tap budget).
+- polish 3/3/0: PN 39, 57 (`1 juil.` against `1 juillet`), 91. OK 70, 83, 110.
+- shell 1/1/0: PN 4 (scrollWidth check "also at phone width", lines 18-21). OK 29.
+- us1-scroll 2/1/0: PN 44 (3 rows against 4, line 58). OK 67, 86.
+- us2-add 4/1/1: PN 196 (two taps). UNSURE 230 ("+N" overflow depends on row height). 145 and 173 are desktop-only.
+- us3-card 5/2/0: PN 112 (panel fits the viewport), 134 (`data-side` bottom against right).
+- us4 3/1/0: PN 104 (dots and "+N" must fit the bar width).
+- us5 6/1/1: PN 79 (21 swatches fit, no horizontal scroll). UNSURE 96 (CSS-only border check, title says "desktop and phone").
+
+### Inferred
+- Viewport and touch branches in `src`, from grep only except `use-media-query.ts`, which I read:
+  - `src/lib/use-media-query.ts:20,22,28` — WIDE_QUERY `(min-width: 640px)`, TOUCH_QUERY `(pointer: coarse), (max-width: 639px)`, ANY_COARSE_QUERY.
+  - `src/features/calendar/RollingCalendar.tsx:210,213` — `touch` and `wide` flags.
+  - `RollingCalendar.tsx:284,291` — month label short (`1 juil.`) or long.
+  - `RollingCalendar.tsx:401,427,435` — no auto-scroll, `editable` or `selectable` on touch; two-tap range selection at 234-244.
+  - `RollingCalendar.tsx:118` — `max-sm` day header.
+  - `src/features/festival/FestivalPanel.tsx:23,27` — `side` is `right` or `bottom`.
+  - `src/features/scenes/SceneOverlay.tsx:51` — boost mode `touch` or `mouse` from `any-pointer: coarse`.
+  - `SceneOverlay.tsx:314,356` — pointerType handling.
+  - `src/features/festival/CardStage.tsx:157` — ignores `pointerType === 'touch'`.
+  - `src/features/shell/CalendarApp.tsx:235,246,248,249,258` — `sm:` and `max-sm:` header wrap and button sizes.
+  - `src/features/people/OutfitPicker.tsx:178-185` — full-screen on `max-sm`, dialog on `sm`.
+  - `src/features/people/OutfitInvite.tsx:23,37-44` — 44 px icon-only chip on phone.
+  - `src/features/people/PeopleScreen.tsx:169-178` — 44 px buttons on phone.
+  - `src/features/calendar/FestivalBar.tsx:99,118,142` and `src/features/calendar/MonthLabel.tsx:12` — `max-sm` and `sm:` sizes.
+  - `src/features/sync/CodeScreen.tsx:80` — `max-sm` padding.
+  - `src/components/ui/dialog.tsx:62,108` and `src/components/ui/sheet.tsx:65` — `sm:` layout.
+  - `src/index.css:236,247` — `(hover: hover) and (pointer: fine)` hover styles.
+  - Scene layouts branch on the stage width class: `spin-jam/layout.ts:38`, `dance-circle/layout.ts:53`, `camp/layout.ts:77`, `games/layout.ts:49`. Phone stages are `narrow`.
+  - Reduced-motion queries (`PageLoader`, `CardStage`, `OutfitPreview`) are not viewport branches.
+
+### Gaps
+- I did not read every body in f3-robust, f6-ambiance, f6-cast motion tests, f4-sync or f4-offline in full. Their OK status rests on titles plus targeted greps for layout calls (`boundingBox`, `scrollWidth`, `viewportSize`, `tap`).
+- The 68 already-skipped count is my hand tally of skip lines against `--list` output. The list does not apply `test.skip`.
+- I did not run any test.
+
+### Searched
+`playwright.config.ts`; `tests/e2e/*.spec.ts` (all in-scope specs: titles, skips, layout and touch greps, targeted reads); `src/` for `useMediaQuery`, `matchMedia`, `max-sm:`, `sm:`, `pointer: coarse`, `isMobile`; `npx playwright test --list`.
+
+Confidence: medium. Counts are exact from the list. Classes rest on titles, greps and partial reads.
+
+## B. Merges, overlaps, heavy tests
+
+### Answer
+The biggest wins are a handful of webgl specs where every test reloads the same seed. In `f6-scenes`, `f3-robust`, `f10-top-scene`, `f6-click`, `f3-scenes-input`, `f6-ambiance`, `f6-cast` and `f3-offline`, about 45 engine starts per project can go. That is roughly 3 to 4 minutes of worker time per project, before dividing by 6 workers. There are also 8 near-duplicate tests (lists 2 and 3 below). I have not run any of this, so the estimates come from reading the code.
+
+### Findings
+
+#### 1. MERGE (same setup, read-only or chainable). Saving is page loads per project; "×2" means the test runs on both projects.
+- `tests/e2e/f6-scenes.spec.ts:146-312` — `calendarScenarios()` runs 7 tests, each with `openApp` (webgl, seedData). They all read markers, so merge them into one test, keeping "reload gives identical stages" (:271) last. The block runs at the project size and again at 1920 (:316). Saves about 6 + 6 on desktop and 6 on phone, so 18 loads.
+- Add to that merged test, same seed: `:386` (reduced motion still), `:500` (phone decor-only; phone's Hellfest check is already at :196), `:160 %` (:467) and `:200 %` (:481), each of which only needs a different viewport. Saves about 3 more per project.
+- `f6-scenes.spec.ts:520-531` — the "stored scene choice" loop does 7 loads of Hellfest, one per scene key. Seven festivals (one per key, on different weeks) in one document would do it. Saves 6 ×2 = 12.
+- `f3-robust.spec.ts:142,171,233,250,271,299,575` — 7 tests with `openApp` + `showStagedWeek(HELLFEST_WEEK)` under reduced motion. Chain them in this order: still, a11y tree, hidden tab, context loss and restore, print, loader-never-seen. Put the engine-request listener (:271) and `watchLoader` (:575) in the same test as init scripts. Saves about 6 ×2.
+- `f3-robust.spec.ts:333,349,363,385,406` — 5 motion-allowed tests with identical `openDriven` + `showHoveredWeek` + running. They chain as hidden tab, empty week, live reduced-motion toggle, rAF counts, then the slow-frames test last, because it fakes `performance.now`. Saves 4 ×2.
+- `f3-robust.spec.ts:311-321` — the dark-theme test only reads `--background` but opens with webgl via `openApp`. Dropping webgl there saves 1 ×2 engine starts.
+- `f10-top-scene.spec.ts:111,122,138,151,169,196,211,230,251` — phone only, 9 tests on `openCalendar(topData)`, motion allowed. Each starts with an explicit scroll or `scrollAndSettle`, so they chain. `:292` (hidden tab) and `:309` (slow frames, last) use `openData(topData)` and can join the chain. About 8 loads saved on phone.
+- `f6-click.spec.ts:79,121,169,201,236` — 5 desktop tests, same `openStage([lea])`. Chain click Léa (reaction, bubble, scroll), then the miss click (form, bubble cleared). Saves about 4.
+- `f6-click.spec.ts:309,340,352` — phone taps on `[lea]`. Merge into one test, saving 2.
+- `f6-click.spec.ts:421,442` — both do `openStage` then `openCard`, on both projects. Merge them, saving 1 ×2.
+- `f6-click.spec.ts:291-297` — the "heads before canvas" check could become the first lines of `openStage`. Saves 1 ×2.
+- `f3-scenes-input.spec.ts:54,66,86,108,126,148` — 6 desktop tests on `openWithScenes(seedData)`. Mutating ones can be chained (click bar, drag empty days, stretch, move, then delete last). `:126` needs extra festivals added to the seed. Saves about 4. Phone `:170,:181` merge, saving 1.
+- `f6-ambiance.spec.ts:44,60,87,105` — all desktop+phone, webgl, now = DATES[0] except the arrows test. Merge "follows avant", "switch updates", "localStorage unchanged" and the arrow keys. Saves about 3 ×2.
+- `f6-ambiance.spec.ts:105,87` — these two only read `card-stage data-ambiance`. They may not need webgl at all (not checked).
+- `f6-cast.spec.ts:98,111` — the "longFestival" tests use the same data except for 2 vs 3 attendees. Merge them, saving 1 ×2.
+- `f6-cast.spec.ts:218,236` — both open `castData([three],[3])` and cancel or delete. Chaining them is possible but weakens one of the two scenarios (medium risk). Saves 1.
+- `f3-offline.spec.ts:39,49` — both are webgl `seed` + `goto`. Read fonts inside the request-recording test. Saves 1 ×2.
+- `f12-skin.spec.ts:30` + `f7-picker.spec.ts:299` — both are webgl, open the picker with `data-preview=webgl`. Put the arrow step and canvas ≤ 2 check into f12. Saves 1 ×2.
+- `f3-card.spec.ts:92,141` — the card stage for swim vs automatic, same Hellfest load. Use two festivals in one document, plus merge into :92. Saves about 2 ×2.
+- `f9-shirt-dot-legacy.spec.ts:49-62` — see list 2 (cast 'b' is redundant).
+- Non-webgl, cheaper per load:
+  - `f3-identity.spec.ts:144-149,201-209` — 7 loads of the same seed, merge to 1 (plus the 1920 block at :333, 1).
+  - `us3-card.spec.ts:24,71,82` — 3 reads of the same seed; merge to 1.
+  - `f7-picker.spec.ts:195,237` — phone measurements; merge to 1.
+  - `f2-edit-drag.spec.ts:358,368` and `:408,427` — merge each pair.
+  - `polish.spec.ts:39,57` — phone only; merge to 1.
+  - `f7-invite.spec.ts:105,123` — phone width checks (the :123 test is a parameter loop).
+
+#### 2. OVERLAP
+- `f3-motion.spec.ts:162-180` vs `f6-cast.spec.ts:155-178` — both do "Je viens" → `walking=in` → +1 character → gone after `fastForward(2100)`. The f6-cast version also checks walk-out. Drop f3-motion :162. Saves 1 webgl load ×2. The f3-motion header says it is the 003-to-006 walk-in; confirm that no FR is cited only there.
+- `f3-robust.spec.ts:193` is a subset of `:204`. Same setup, both assert paused; :204 also checks pixels. Drop :193, saving 1 ×2.
+- `f3-robust.spec.ts:441` (phone mandala still) duplicates `:142`. `:142` is not project-skipped and asserts the same `runningMandalaAnimations`. Drop :441, saving 1 phone load.
+- `f9-shirt-dot-legacy.spec.ts:49-62` — cast 'b' and cast 'a' assert the same dot colours (the expectations depend only on `shirtOf(i)`, never on the item). Drop 'b'. 'a' is largely covered by "each migration row" (:65), which also checks look keys. Saves 1 to 2 ×2.
+- `f7-outfit-scenes.spec.ts:64,78,90` vs `f9-shirt-dot.spec.ts:242,269,353`:
+  - Same flows: save on all stages, second save replaces first, two friends with the same colour told apart by name.
+  - f9 asserts more (dots, People line, identity dot).
+  - Drop :64 and :78 from f7. Keep :90 only if SC-006 isn't also cited in f9. Saves up to 3 ×2.
+  - Keep f7 :111 (colour change via the People screen).
+- `f6-scenes.spec.ts:325` (ambiance follows today) vs `f6-ambiance.spec.ts:44` (follows the dates). Partial overlap. :325's unique part is the cast on today's segment, so merge them rather than drop.
+- `f3-scenes-input.spec.ts:86,108` vs `f6-scenes.spec.ts:404,433` — drag and stretch with the stage following. f6 checks more on the stage. `f3-scenes-input.spec.ts:86` could go; :108 checks "only start or end changes" and `f2-edit-drag.spec.ts:109` already checks that without webgl.
+- `f6-click.spec.ts:121,135` vs `f3-scenes-input.spec.ts:66` — "drag/click on a free stage spot behaves as before". Partial overlap; keep f6-click.
+- `f6-scenes.spec.ts:520-531` (scene key on the stage) vs `tests/unit/scene-pick.test.ts:132` ("the stored scene wins over the pick") — keep one e2e load for the marker, not 7.
+- `f6-ambiance.spec.ts:44` vs `tests/unit/ambiance.test.ts:8-25` — the date logic is unit-covered. The e2e adds marker and card wiring only.
+
+#### 3. HEAVY
+- `f10-top-scene.spec.ts:320` — `runFor(4000)` with a fake `performance.now` (slow-frames governor, ~250 frames). It repeats `f3-robust.spec.ts:423-425` (`runFor(1000)` then `runFor(3000)`), except for the phone boost marker. Keep one of them as the only governor test, or shrink both.
+- `f10-top-scene.spec.ts:179-182` — 8 scroll steps with `runFor(100)` each, then `runFor(1000)`. `:125-131` scrolls 5 offsets with `runFor(400)` and a `driveUntil` each. `:357-376` repeats a scroll+hover loop at 2 sizes. `:340` has `runFor(1000)`.
+- `f6-scenes.spec.ts:285-299` — scrolls 5 weeks, each with `scenesReady` + `stageProblems`. Also `:460-463` (3 weeks, 2×). Both run at every `calendarScenarios` size.
+- `f6-scenes.spec.ts:413,440` — 10-step drags. `f6-cast.spec.ts:168-261` — 7 `fastForward(2100)` calls plus `runFor(100)`; cheap, but each follows a `driveUntil` of up to 50×100 ms.
+- `f9-shirt-dot.spec.ts:276` — 37 sequential clicks (more than one lap of 22 choices). 20 or fewer would still test the wrap.
+- Non-webgl `runFor(30_000)`: `f4-offline.spec.ts:302`, `f4-sync.spec.ts:100`, `f4-sync.spec.ts:204/287` (`fastForward(60_000)`). Cheap without the engine.
+- `f2-edit-drag.spec.ts:379-398` and `us2-add.spec.ts:172-193` — auto-scroll drags held at the bottom edge. Related, but one is a move and the other a range selection; keep both.
+
+### Inferred
+- Savings assume `driveUntil`, `scenesReady` and `goto` dominate each test. Not measured; no timing data was read.
+- Chaining may need small order fixes (`scrollToWeek` resets, `Escape` to close cards).
+
+### Gaps
+- Not read in detail: `f4-*`, `f7-sync`, `f7-identity`, `f7-invite`, `us1-6`, `a11y`, `f2-fullpage` (titles and setup only). Per-test FR/SC mapping was not cross-checked against specs/, so confirm before removing any single-FR test.
+- webgl-needed status of `f6-ambiance` tests not verified.
+
+### Searched
+`tests/e2e/*.spec.ts` (excluding @screenshots, @perf, @bench, @scenes, @gallery, @pwa specs), `tests/support/outfit-casts.ts`, titles in `tests/unit/` for overlap; grep for `runFor`, `fastForward`, `steps`, loops, `seed(`.
+
+Confidence: medium — setups and assertions were read; no timings or FR/SC mapping verified.
