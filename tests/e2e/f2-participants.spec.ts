@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
 import { bars, storedData } from './helpers'
@@ -20,11 +20,31 @@ async function storedAttendees(page: Page, festivalId: string): Promise<string[]
 
 /** Titles of the dots on the first segment of a festival's bar, sorted. */
 async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
-  const titles = await bars(page, festivalId)
-    .first()
+  const bar = bars(page, festivalId).first()
+  // The calendar screen loads lazily after `goto`/`reload`: read the dots off a mounted bar, else
+  // `evaluateAll` (no auto-wait) returns [] under load (CI run 49513799291).
+  await expect(bar).toBeVisible()
+  const titles = await bar
     .locator('[data-testid="attendee-dot"]')
     .evaluateAll((dots) => dots.map((d) => d.getAttribute('title') ?? ''))
   return titles.sort()
+}
+
+/**
+ * Holds the lazily loaded calendar screen (`CalendarApp`, dev module or built chunk) until the
+ * returned `release` is called: after a reload the page then has no bar yet, as on a loaded CI runner.
+ */
+async function holdCalendar(page: Page): Promise<() => Promise<void>> {
+  const held: Route[] = []
+  let released = false
+  await page.route(/CalendarApp/, async (route) => {
+    if (released) await route.continue()
+    else held.push(route)
+  })
+  return async () => {
+    released = true
+    await Promise.all(held.splice(0).map((route) => route.continue()))
+  }
 }
 
 async function openCard(page: Page, festivalId: string, name: string) {
@@ -69,6 +89,40 @@ test.describe('Story 2 (002): several participants', () => {
 
     await page.reload()
     expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
+  })
+
+  // Given Hellfest with Théo and Sam coming, and the calendar screen slow to load after a reload
+  // When the dots are read while no bar is on the page yet
+  // Then the read waits for the calendar and finds Sam and Théo (CI run 49513799291 read none)
+  test('after a reload, the dots are read once the late calendar is there', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await expect(bars(page, hellfest.id).first()).toBeVisible()
+
+    const release = await holdCalendar(page)
+    await page.reload({ waitUntil: 'commit' })
+    const reading = dotTitles(page, hellfest.id)
+    await expect(bars(page, hellfest.id)).toHaveCount(0)
+    await release()
+    expect(await reading).toEqual(['Sam', 'Théo'])
+  })
+
+  // Given Hellfest with nobody coming, and the calendar screen slow to load after a reload
+  // When the dots are read while no bar is on the page yet
+  // Then "no dots" is read off the mounted bar, not off an empty page
+  test('after a reload, "nobody coming" is read off the bar, not off a calendar still loading', async ({ page }) => {
+    const nobody: AppData = { ...seedData, attendance: seedData.attendance.filter((a) => a.festivalId !== hellfest.id) }
+    await seed(page, { data: nobody })
+    await page.goto('/')
+    await expect(bars(page, hellfest.id).first()).toBeVisible()
+
+    const release = await holdCalendar(page)
+    await page.reload({ waitUntil: 'commit' })
+    const reading = dotTitles(page, hellfest.id)
+    await expect(bars(page, hellfest.id)).toHaveCount(0)
+    await release()
+    expect(await reading).toEqual([])
+    expect(await bars(page, hellfest.id).count()).toBeGreaterThan(0)
   })
 
   // Given the picker open with a change ticked
