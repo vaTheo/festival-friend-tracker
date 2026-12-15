@@ -68,7 +68,8 @@ test.describe('Story 2 (002): several participants', () => {
     expect((await storedData(page)).attendance).toContainEqual({ festivalId: festivals.download.id, personId: people.sam.id, updatedAt: stamp })
 
     await page.reload()
-    expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
+    // The calendar chunk loads after the reload (T062): a one-shot read could find no bar yet.
+    await expect.poll(() => dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
   })
 
   // Given the picker open with a change ticked
