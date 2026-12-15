@@ -25,7 +25,7 @@ Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement
 ## Commandes disponibles
 
 ### `npm run e2e` - suite fonctionnelle (à préférer avant un commit)
-Tous les tests sauf `@screenshots`, `@perf`, `@bench`, `@scenes` et `@pwa`, projets `desktop` (1280×800) et `phone` (375×812).
+Tous les tests sauf `@screenshots`, `@perf`, `@bench`, `@scenes` et `@pwa`, projet `desktop` (1280×800) ; le projet `phone` (375×812) ne passe que les tests tagués `@phone` (son `grep` dans `playwright.config.ts` garde aussi les suites taguées). Taguer `@phone` un test de mise en page phone, de toucher, du boost tactile ou qui branche sur `testInfo.project.name` (règle dans `tests/AGENTS.md`).
 ```bash
 npm run e2e
 

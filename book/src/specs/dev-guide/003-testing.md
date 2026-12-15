@@ -100,12 +100,18 @@ navigateur sur un `FakeSupabase` du processus de test.
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf, @bench, @scenes ni @pwa
+npm run e2e          # desktop 1280×800, phone 375×812 pour les tests @phone ; sans @screenshots, @perf, @bench, @scenes ni @pwa
 npm run pwa          # build avec variables de synchro e2e, check-bundle, puis @pwa sur le build servi en 4173, 2 workers
 npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server, un worker ; gros plans sous /tmp/ratatouille/bootstrap-fft-t/006/
 ```
 
 - Une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`.
+- Projet `phone` (feature 017) : son `grep` ne garde que les tests tagués `@phone` et les suites
+  taguées (`@screenshots`, `@gallery`, `@scenes`, `@perf`, `@bench`, `@pwa`), qui gardent donc leurs
+  passages phone. Un test porte `@phone` (`{ tag: '@phone' }` sur le `test` ou le `describe`) quand
+  il vérifie ce qui change sur phone : mise en page à 375 px (sheet ou dialog, en-tête, tailles),
+  toucher et tap, boost de scène tactile (010), ou une branche sur `testInfo.project.name`. Un test
+  qui saute desktop sans ce tag ne tourne plus du tout. Le reste ne tourne que sur desktop.
 - Données et date figées par `seed()` (`tests/e2e/fixtures.ts`, aujourd'hui = 1 juin 2027).
   `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.

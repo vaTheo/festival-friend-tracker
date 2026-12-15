@@ -397,7 +397,7 @@ test.describe('Story 3 (002): edit a festival easily', () => {
     })
   })
 
-  test.describe('phone', () => {
+  test.describe('phone', { tag: '@phone' }, () => {
     test.beforeEach(({}, testInfo) => {
       test.skip(testInfo.project.name !== 'phone', 'phone layout')
     })

@@ -40,6 +40,8 @@ export default defineConfig({
     },
     {
       name: 'phone',
+      // Phone reruns only what differs there (layout, touch, @phone); the other suites keep their phone runs.
+      grep: /@phone|@screenshots|@gallery|@scenes|@perf|@bench|@pwa/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 375, height: 812 },

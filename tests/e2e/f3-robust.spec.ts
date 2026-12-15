@@ -296,7 +296,7 @@ test.describe('robust scenes (reduced motion)', () => {
   // Given scenes and the header mandala on screen
   // When the page is printed
   // Then neither the scene overlay nor the mandala is shown
-  test('print hides the scenes and the mandala', async ({ page }, testInfo) => {
+  test('print hides the scenes and the mandala', { tag: '@phone' }, async ({ page }, testInfo) => {
     await openApp(page)
     await scenesReady(page)
     await expect(overlay(page)).toBeVisible()
@@ -430,7 +430,7 @@ test.describe('robust scenes (motion allowed)', () => {
   })
 })
 
-test.describe('robust calendar on phone', () => {
+test.describe('robust calendar on phone', { tag: '@phone' }, () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'phone-only contract')
   })

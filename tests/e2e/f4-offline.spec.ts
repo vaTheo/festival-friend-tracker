@@ -94,7 +94,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
   // When a festival is added, « Je viens » marked and a person renamed
   // Then each shows at once, survives a reload, is counted « Hors ligne · 3 modifications en attente »,
   //      and the online event sends all three: indicator synced, the server holds them
-  test('three offline changes show at once, survive a reload, are counted, then sent', async ({ page }) => {
+  test('three offline changes show at once, survive a reload, are counted, then sent', { tag: '@phone' }, async ({ page }) => {
     const fake = groupServer()
     await openSynced(page, fake)
     fake.offline = true

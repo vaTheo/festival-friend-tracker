@@ -87,7 +87,7 @@ test.describe('swatches (FR-015)', () => {
     await expect(picker(page)).toBeVisible()
   }
 
-  test('22 swatches of 44 × 44 px, no horizontal scroll, footer in view', async ({ page }) => {
+  test('22 swatches of 44 × 44 px, no horizontal scroll, footer in view', { tag: '@phone' }, async ({ page }) => {
     await openPicker(page)
     const all = picker(page).getByTestId('shirt-swatch')
     await expect(all).toHaveCount(22)
@@ -287,7 +287,7 @@ test.describe('cancel paths (US1-2, FR-004)', () => {
   // Given a picker moved by arrow, swatch and "Au hasard"
   // When it is left by "Annuler", Escape, "Fermer" or a click outside
   // Then `fft:data` and `fft:sync` are byte for byte what they were, and the bar dot keeps its colour
-  test('every way out but "Enregistrer" leaves the stored document unchanged', async ({ page }) => {
+  test('every way out but "Enregistrer" leaves the stored document unchanged', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { data: sceneData([people.lea, people.sam], [first]) })
     await page.goto('/')
     await expect(bars(page, first.id).first()).toBeVisible()
@@ -388,7 +388,7 @@ test.describe('three taps on a phone (SC-001)', () => {
   // Given a phone and "me" without outfit
   // When the invitation, the Rouge swatch and "Enregistrer" are tapped, and nothing else
   // Then the identity dot, the stored colour and the stored shirt are red
-  test('invitation, swatch, "Enregistrer"', async ({ page }) => {
+  test('invitation, swatch, "Enregistrer"', { tag: '@phone' }, async ({ page }) => {
     test.skip(test.info().project.name !== 'phone', 'the tap budget is a phone rule')
     await seed(page)
     await page.goto('/')

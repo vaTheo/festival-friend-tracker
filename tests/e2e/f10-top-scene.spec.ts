@@ -101,7 +101,7 @@ async function expectOracle(page: Page) {
   await driveUntil(page, () => marked(page, 'boosted'), await oracle(page), 5)
 }
 
-test.describe('topmost whole stage runs smooth (phone)', () => {
+test.describe('topmost whole stage runs smooth (phone)', { tag: '@phone' }, () => {
   test.use({ reducedMotion: 'no-preference' })
   test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'touch boost'))
 
@@ -267,7 +267,7 @@ async function openData(page: Page, data: AppData) {
   await driveUntil(page, async () => (await sceneStages(page)).length > 0 && (await overlay(page).getAttribute('data-scenes-ready')) === 'true', true)
 }
 
-test.describe('priorities over the boost (phone)', () => {
+test.describe('priorities over the boost (phone)', { tag: '@phone' }, () => {
   test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'touch boost'))
 
   // Given a phone that asks for reduced motion (the project default) and a whole stage on top

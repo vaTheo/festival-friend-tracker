@@ -101,7 +101,7 @@ test.describe('Story 4: Je viens and attendee dots', () => {
     expect(await dotTitles(page, festivals.eurockeennes.id)).toEqual(['Théo', 'Léa', 'Sam'])
   })
 
-  test('many people: as many dots as fit, then "+N"', async ({ page }) => {
+  test('many people: as many dots as fit, then "+N"', { tag: '@phone' }, async ({ page }) => {
     const crowd = Array.from({ length: 20 }, (_, i) => ({
       id: `p-${i}`,
       name: `Ami ${i + 1}`,

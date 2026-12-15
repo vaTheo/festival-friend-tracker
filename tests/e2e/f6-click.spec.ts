@@ -297,7 +297,7 @@ test.describe('scene heads before the canvas', () => {
   })
 })
 
-test.describe('tap on a character (phone)', () => {
+test.describe('tap on a character (phone)', { tag: '@phone' }, () => {
   test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'phone tap path'))
 
   /** The two-tap range hint, read on the paused clock (FullCalendar answers a tap from a timer). */
@@ -418,7 +418,7 @@ test.describe('click or tap on a character of the card stage', () => {
   // Given Léa and Sam coming, their card open
   // When the user clicks (desktop) or taps (phone) Léa on the card stage, then Sam
   // Then Léa reacts and her name shows over her head in the card; then Sam's press wins
-  test('a press on a card character plays its reaction and shows its name', async ({ page }) => {
+  test('a press on a card character plays its reaction and shows its name', { tag: '@phone' }, async ({ page }) => {
     await openStage(page, [people.lea, people.sam])
     await openCard(page, 2)
     const lea = (await cardHeads(page)).find((h) => h.personId === people.lea.id)!
@@ -439,7 +439,7 @@ test.describe('click or tap on a character of the card stage', () => {
   // When the user presses the card sky (its top right corner, no character), then Léa, then the sky
   // Then the first press plays nothing; Léa's name shows, and the next press on the sky clears it;
   // the card stays open
-  test('a press on the card sky plays nothing and clears the name', async ({ page }) => {
+  test('a press on the card sky plays nothing and clears the name', { tag: '@phone' }, async ({ page }) => {
     await openStage(page, [people.lea])
     await openCard(page, 1)
     const box = (await cardStage(page).boundingBox())!

@@ -188,7 +188,7 @@ async function expectWeekdayHeader(page: Page) {
   }
 }
 
-/** Calendar checks run at 1280×800, 375×812 and 1920×1080; one test each, so each reports its own red. */
+/** Calendar checks run at 1280×800 and 1920×1080, the @phone ones at 375×812 too; one test each, so each reports its own red. */
 const CALENDAR_CHECKS: [string, (page: Page, isPhone: boolean) => Promise<void>][] = [
   ['the header is dusk with a Shrikhand title and a decorative mandala', expectHeader],
   ["today's chip is a sun disc flagged data-today", expectTodayChip],
@@ -197,10 +197,12 @@ const CALENDAR_CHECKS: [string, (page: Page, isPhone: boolean) => Promise<void>]
   ['weekend cells without festival are tinted', expectWeekendTint],
   ['weekend labels are terracotta deep on an opaque sticky header', expectWeekdayHeader],
 ]
+// Phone differs for these two: the mandala hides, and the dot ring is thinner below `sm` (FestivalBar).
+const PHONE_CHECKS = new Set([expectHeader, expectDots])
 
 test.describe('Golden Hour identity', () => {
   for (const [title, check] of CALENDAR_CHECKS) {
-    test(title, async ({ page }, testInfo) => {
+    test(title, PHONE_CHECKS.has(check) ? { tag: '@phone' } : {}, async ({ page }, testInfo) => {
       // Given the seeded calendar on 1 June 2027
       // When it opens
       // Then this part of the identity shows in the computed styles
@@ -270,7 +272,7 @@ test.describe('Golden Hour identity', () => {
     expect(outline, JSON.stringify(outline)).toEqual({ style: 'solid', color: MAGENTA })
   })
 
-  test('panels open with their labels unchanged and never scroll sideways', async ({ page }, testInfo) => {
+  test('panels open with their labels unchanged and never scroll sideways', { tag: '@phone' }, async ({ page }, testInfo) => {
     // Given the restyled app
     // When the add form, a card, the delete dialog, the People screen and the identity picker open
     // Then their contract labels are there and, at 375 px, nothing is wider than the screen

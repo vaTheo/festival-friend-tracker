@@ -71,7 +71,7 @@ test.describe('cast at rest (reduced motion)', () => {
   // Given festivals with 0, 1, 3, 12 and 15 attendees, each on one week row
   // When the scenes are ready
   // Then each has exactly one cast stage drawing one character per attendee, and nothing moves
-  test('one character per attendee: 0, 1, 3, 12 and 15', async ({ page }) => {
+  test('one character per attendee: 0, 1, 3, 12 and 15', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { webgl: true, data: castData(sized, SIZES) })
     await page.goto('/')
     await expect(bars(page, 'f-fifteen').first()).toBeAttached()
@@ -86,7 +86,7 @@ test.describe('cast at rest (reduced motion)', () => {
   // Given a festival on three week rows (2, 7 and 2 days), two friends coming
   // When the scenes are ready
   // Then exactly one segment, the widest, carries the two characters; the others show decor only (FR-005)
-  test('a festival on three rows has exactly one cast segment', async ({ page }) => {
+  test('a festival on three rows has exactly one cast segment', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { webgl: true, data: castData([longFestival], [2]) })
     await page.goto('/')
     await scenesReady(page)
@@ -105,7 +105,7 @@ test.describe('cast at rest (reduced motion)', () => {
   // Then the cast segment and the card stage list each drawn character's look key in cast order;
   // Léa is plain: her own colour, no item (FR-012); Sam's dot is red, read from the legacy shirt (009 R3),
   // Théo's is white; decor-only segments carry no outfits
-  test('data-outfits: the look key of each drawn character', async ({ page }) => {
+  test('data-outfits: the look key of each drawn character', { tag: '@phone' }, async ({ page }) => {
     const data: AppData = {
       ...castData([longFestival], [3]),
       version: 4,

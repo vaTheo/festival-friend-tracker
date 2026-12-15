@@ -65,7 +65,7 @@ async function openCard(page: Page, festivalId: string) {
   await expect(cardStage(page)).toHaveAttribute('data-scenes-ready', 'true')
 }
 
-test.describe('scene sweep (SC-003)', () => {
+test.describe('scene sweep (SC-003)', { tag: '@phone' }, () => {
   // Given the legacy cast a (shirt "own", a 007 hex shirt, "bare", in turn) at one festival of scene S
   // When the calendar row (desktop or phone) and then the card stage are drawn, in each ambiance
   // Then on every stage each person's look-key shirt equals their bar dot and their card dot
@@ -89,7 +89,7 @@ test.describe('scene sweep (SC-003)', () => {
   }
 })
 
-test.describe('21 colours (SC-006, Chartreuse added after 009)', () => {
+test.describe('21 colours (SC-006, Chartreuse added after 009)', { tag: '@phone' }, () => {
   // A cast of 21, one per palette colour, shirts worn: the bar shows only the dots that fit, the card all.
   const cast: Person[] = PERSON_COLORS.map((color, i) => ({
     id: `p-c${i}`,

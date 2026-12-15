@@ -159,7 +159,7 @@ test.describe('Story 2 (003): calendar input over the scenes', () => {
     })
   })
 
-  test.describe('phone, scenes on (T129)', () => {
+  test.describe('phone, scenes on (T129)', { tag: '@phone' }, () => {
     test.beforeEach(({}, testInfo) => {
       test.skip(testInfo.project.name !== 'phone', 'touch gestures')
     })

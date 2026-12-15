@@ -36,7 +36,7 @@ async function recordClosingPanel(page: Page) {
 }
 
 test.describe('polish', () => {
-  test('at 375 px nothing scrolls sideways: calendar, festival panel, people screen', async ({ page }, testInfo) => {
+  test('at 375 px nothing scrolls sideways: calendar, festival panel, people screen', { tag: '@phone' }, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'phone width only')
     await seed(page)
     await page.goto('/')
@@ -54,7 +54,7 @@ test.describe('polish', () => {
     await expectNoHorizontalScroll(page)
   })
 
-  test('month starts use a short label on phone so they fit their cell', async ({ page }, testInfo) => {
+  test('month starts use a short label on phone so they fit their cell', { tag: '@phone' }, async ({ page }, testInfo) => {
     await seed(page)
     await page.goto('/')
     const label = dayCell(page, '2027-07-01').locator('[aria-hidden=true]').first()
@@ -88,7 +88,7 @@ test.describe('polish', () => {
     await expect(dialog(page).getByRole('heading', { name: 'Modifier le festival' })).toBeVisible()
   })
 
-  test('opening a panel cancels a pending two-tap range selection', async ({ page }, testInfo) => {
+  test('opening a panel cancels a pending two-tap range selection', { tag: '@phone' }, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'two-tap selection is the phone behaviour')
     await seed(page)
     await page.goto('/')

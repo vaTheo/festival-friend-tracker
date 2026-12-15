@@ -130,7 +130,7 @@ test.describe('007 picker', () => {
   // Given changes in the picker each time
   // When it is left by "Annuler", Escape, "Fermer" or a click outside, or after "Au hasard"
   // Then nothing is ever written (FR-006) and the People sheet stays open
-  test('every way out but "Enregistrer" saves nothing', async ({ page }) => {
+  test('every way out but "Enregistrer" saves nothing', { tag: '@phone' }, async ({ page }) => {
     await seed(page)
     await page.goto('/')
     const exits: Array<[string, () => Promise<void>]> = [
@@ -192,7 +192,7 @@ test.describe('007 picker', () => {
   // When its boxes are measured
   // Then no horizontal scroll; preview, rows, the 22 swatches (009 FR-015, Chartreuse added after 009) and footer in view; every
   // control at least 44 × 44 px
-  test('fits the screen with 44 px controls', async ({ page }) => {
+  test('fits the screen with 44 px controls', { tag: '@phone' }, async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPicker(page)
@@ -234,7 +234,7 @@ test.describe('007 picker', () => {
   // When the free height between the preview and the footer is measured
   // Then the rows and swatches sit in its middle, not stuck under the preview over a large empty band
   // (T159 review; 009 T179: the swatches sit between the two rows; 012: the « Peau » row opens the block)
-  test('phone: the rows are centred between the preview and the footer', async ({ page }) => {
+  test('phone: the rows are centred between the preview and the footer', { tag: '@phone' }, async ({ page }) => {
     test.skip(test.info().project.name !== 'phone', 'full-screen layout below 640 px only')
     await seed(page)
     await page.goto('/')
@@ -296,7 +296,7 @@ test.describe('007 picker with WebGL', () => {
   // Given WebGL and the picker open
   // When the "Accessoire" row moves
   // Then the preview is a drawn scene whose draft marker follows, with two WebGL canvases at most
-  test('the preview draws the draft on the warm engine', async ({ page }) => {
+  test('the preview draws the draft on the warm engine', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { webgl: true })
     await page.goto('/')
     await openPicker(page)

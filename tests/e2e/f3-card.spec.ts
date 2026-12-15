@@ -111,7 +111,7 @@ test.describe('Story 5 (003): festival card stage', () => {
   // Given 15 friends coming to Hellfest, with WebGL, desktop or phone (375 px)
   // When Théo opens its card
   // Then the 220 px stage draws the whole cast of 15 inside the sheet, without horizontal scroll (FR-033, T130 review)
-  test('a cast of 15 fits the card stage', async ({ page }) => {
+  test('a cast of 15 fits the card stage', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { webgl: true, data: crowdedHellfest })
     await page.goto('/')
     await bars(page, hellfest.id).first().click()

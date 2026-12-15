@@ -189,6 +189,10 @@ Reading: the machine is not idle during these runs (shared with other sessions, 
 
 Call: keep the local default at 6 workers (not raised). The failures at 8 and 10 are timeouts under saturation and were not investigated test by test.
 
+### Phone project after `@phone` (T2)
+
+`npx playwright test --list --project=phone --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa"`: 344 tests listed before, 87 after (24 files). The 87 are research A's PHONE-NEEDED and UNSURE tests, the desktop-skipping blocks, and the 14 tests of `f9-shirt-dot-scenes` (left out of A because its header mentions `@scenes` in a comment; its SC-003 names the phone row). Phone run of the 87 with `--workers=4`: 87 passed in 3.3 min. Tagged suites (screenshots, scenes, perf, pwa, bench, gallery) keep the same phone lists.
+
 ### CI
 
 GitHub CI (4 shards) already took 5.8-8.7 min per shard on the untrimmed suite.
