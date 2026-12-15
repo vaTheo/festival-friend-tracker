@@ -11,7 +11,7 @@
   <g clip-path="url(#tile)">
     <rect width="32" height="32" fill="url(#sky)"/>
     <circle cx="16" cy="18" r="10.5" fill="#FFC93C"/>
-    <rect y="26" width="32" height="6" fill="#2B0F2E"/>
+    <rect y="26" width="32" height="6" fill="#3D1A3A"/>
     <path d="M2 28 Q2 21 8 21 Q14 21 14 28Z" fill="#2EC4B6"/>
     <circle cx="8" cy="17" r="3.4" fill="#2B0F2E"/>
     <path d="M18 28 Q18 21 24 21 Q30 21 30 28Z" fill="#FFF1DC"/>

@@ -16,7 +16,7 @@
 - Once a device has opened the app once, the app opens and works with no network at all, scenes included.
 - A new version arrives quietly: no "nouvelle version" notice; the person gets it the next time they launch the app.
 - The installed app is named "Festivals entre copaines" and uses the Golden Hour colours for its window and launch screen.
-- The icon is replaced (today it is still the default purple lightning bolt of the build tool). The owner chose concept C, "Copaines at sunset", from four mockups: three friends with dark heads and coloured shirts (lagoon, magenta, sand) standing in front of a big yellow sun, the middle one taller with both arms up, under a sky going from dusk to berry to coral, on a dark ground.
+- The icon is replaced (today it is still the default purple lightning bolt of the build tool). The owner chose concept C, "Copaines at sunset", from four mockups: three friends with dark heads and coloured shirts (lagoon, magenta, sand) standing in front of a big yellow sun, the middle one taller with both arms up, under a sky going from dusk to berry to coral, on a dusk-purple ground (owner choice 2026-12-15: lighter than ink so the icon edge shows on dark wallpapers).
 
 - Q: The 2026-12-07 rule "nothing load before code is written" keeps the calendar and scene files from downloading at the code screen; keeping every file for offline use on the first visit would download them there. Keep the rule (only the code screen kept until the code is accepted) or keep everything on the first visit? → A: Keep everything on the first visit (option B). The owner clarified that the rule is about the sync with the database: no group data may load before the right code; the app's own files may.
 
