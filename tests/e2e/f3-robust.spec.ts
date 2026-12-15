@@ -139,8 +139,9 @@ async function addFestivalSaves(page: Page) {
 test.describe('robust scenes (reduced motion)', () => {
 
   // 017: these checks share one page load, in this order: the two that watch from navigation first,
-  // the accessibility one last (its oracle removes the overlay). Serial, on a page of the project's
-  // viewport, locale and zone (`newDevice`), since the `page` fixture lives for one test only.
+  // the accessibility one last (its oracle removes the overlay). Serial, on a page made in `beforeAll`
+  // by `newDevice` (the project's viewport, locale, zone and reduced motion): the `page` fixture lives
+  // for one test only.
   test.describe('on one page load', () => {
     test.describe.configure({ mode: 'serial' })
     let page: Page
@@ -183,7 +184,7 @@ test.describe('robust scenes (reduced motion)', () => {
       expect(requests[0].startedAt).toBeGreaterThanOrEqual(firstBarAt!)
     })
 
-    // Given reduced motion (config default), desktop or phone
+    // Given reduced motion (config default), desktop
     // When the app opens and the scenes are ready
     // Then the loader never entered the DOM and nothing is busy
     test('reduced motion never shows the loader', async () => {
@@ -340,8 +341,8 @@ test.describe('robust scenes (motion allowed)', () => {
   test.use({ reducedMotion: 'no-preference' })
 
   // 017: the five checks share one page load (Hellfest's stage running under the pointer), the
-  // slow-frames one last (it wraps `performance.now`). Serial, on a page of the project's viewport,
-  // locale and zone (`newDevice`); `test.use` does not reach it, so motion is allowed by `emulateMedia`.
+  // slow-frames one last (it wraps `performance.now`). Serial, on a page made by `newDevice`, which
+  // passes the project's `reducedMotion: 'reduce'` explicitly: motion is allowed again by `emulateMedia`.
   test.describe.configure({ mode: 'serial' })
   let page: Page
 
@@ -425,8 +426,10 @@ test.describe('robust scenes (motion allowed)', () => {
   // When the governor has seen about two seconds of slow frames
   // Then the scenes go still (level 2) at once: no 3-character level any more (FR-001)
   test('slow frames turn the scenes still, with every character kept', async () => {
-    // The test before left the system asking for reduced motion.
+    // The test before left the system asking for reduced motion; the empty-week scroll may have
+    // moved the stage from under the pointer, so hover it again (the governor test needs 30 fps).
     await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await hoverStage(page, festivals.hellfest.id, 0)
     await driveUntil(page, () => sceneState(page), 'running')
     const canvas = page.getByTestId('scene-canvas')
     await expect(canvas).toHaveAttribute('data-scene-detail', '0')
