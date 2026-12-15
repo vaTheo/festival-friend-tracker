@@ -12,6 +12,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - `src/sync/` : couche de synchronisation pure (diff, file d'attente, fusion, transport) ; aucun import React ni accès au stockage.
 - `src/features/sync/` : UI de la synchronisation (écran du code, indicateur).
 - `supabase/migrations/` : migrations SQL du projet Supabase (seule définition du backend).
+- `pwa.config.ts` : description de l'app installable et réglages du service worker (feature 016) ; `public/icons/` et `public/favicon.svg` : icônes « Copaines au coucher du soleil » (SVG sources, PNG rendus par `node scripts/make-icons.mjs`).
 - `src/components/ui/` : composants shadcn/ui générés par la CLI ; ne les modifier qu'en connaissance de cause.
 - `tests/unit/` (Vitest + Testing Library), `tests/e2e/` (Playwright), `tests/sql/` (tests SQL sur conteneur jetable) et `tests/support/` (faux serveur et outils partagés) ; obligations dans `tests/AGENTS.md`.
 - `specs/<NNN-feature>/` : artefacts spec-kit par fonctionnalité (spec, plan, research, data-model, contracts, quickstart, tasks).
@@ -57,6 +58,7 @@ npm run test:sql     # SQL tests, postgres:17 container on port 54329
 npm run e2e          # Playwright, desktop + phone, without @screenshots and @perf
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
+npm run pwa          # production build + check-bundle + @pwa (offline launch, install, quiet update)
 npm run build        # tsc -b && vite build -> dist/
 npm run preview      # serve dist/ on http://localhost:4173
 ```
@@ -107,6 +109,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 ## Security & Configuration Tips
 
 - Le seul point d'accès réseau autorisé est le projet Supabase de l'application, via ses fonctions de base de données, et seulement quand `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY` sont définies au build (constitution I v3.0.0) ; sans elles, aucun appel réseau. Pas d'analytics, pas de télémétrie.
+- Le service worker (feature 016, constitution I v3.3.0) ne garde et ne sert que les fichiers de l'app, de la même origine ; il n'intercepte jamais les appels Supabase (aucun `runtimeCaching`), et `scripts/check-bundle.mjs` le vérifie à chaque build.
 - Seule la clé publiable entre dans le bundle ; aucune clé secrète dans le dépôt.
 - `.env.local` n'est pas versionné et sert uniquement aux tests manuels (modèle : `.env.example`).
 - Le code du groupe se règle avec `fft_set_code` dans l'éditeur SQL de Supabase et n'est jamais écrit dans le dépôt.

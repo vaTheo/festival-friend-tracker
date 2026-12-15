@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:sql": "vitest run --config vitest.sql.config.ts",
-    "e2e": "playwright test --grep-invert \"@screenshots|@perf|@bench|@scenes|@gallery\"",
+    "e2e": "playwright test --grep-invert \"@screenshots|@perf|@bench|@scenes|@gallery|@pwa\"",
+    "pwa": "VITE_SUPABASE_URL=https://fft-e2e.supabase.test VITE_SUPABASE_KEY=sb_publishable_e2e vite build && node scripts/check-bundle.mjs && E2E_PREVIEW=1 playwright test --grep @pwa --workers 2",
     "screenshots": "playwright test --grep @screenshots",
     "perf": "vite build && node scripts/check-bundle.mjs && E2E_PREVIEW=1 playwright test --grep @perf --workers 1",
     "bench": "vite build && E2E_PREVIEW=1 playwright test --grep @bench --project desktop --workers 1",
@@ -53,6 +54,7 @@
     "shadcn": "^4.23.1",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

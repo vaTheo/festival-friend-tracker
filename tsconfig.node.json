@@ -27,6 +27,7 @@
   },
   "include": [
     "vite.config.ts",
+    "pwa.config.ts",
     "vitest.sql.config.ts",
     "tests/sql"
   ]

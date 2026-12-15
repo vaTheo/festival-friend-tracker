@@ -10,8 +10,9 @@ This section describes how festival-friend-tracker is built and the decisions be
 4. `030-ui-contract.md`
 5. `040-design-system.md`, then its detail pages `040-golden-hour-tokens.md` and `050-scene-overlay.md`
 6. `060-multi-device-sync.md` (feature 004 overview), then `060-sync-server.md` (Supabase tables, functions, lockout and device token) and `065-sync-client.md` (diff, queue, merge, engine, code screen, indicator)
-7. `700-adr/` ([index](700-adr/README.md), ADR-0001 to ADR-0010)
-8. `800-limits-roadmap.md`
+7. `070-offline-install.md` (feature 016: install and offline launch, precache-only worker)
+8. `700-adr/` ([index](700-adr/README.md), ADR-0001 to ADR-0012)
+9. `800-limits-roadmap.md`
 
 ## Use this section for
 

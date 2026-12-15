@@ -4,3 +4,6 @@ test-results/
 playwright-report/
 .env.local
 *.local
+
+# Brainstorm mockups (superpowers visual companion)
+.superpowers/

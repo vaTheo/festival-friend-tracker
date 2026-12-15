@@ -9,7 +9,8 @@ import { hoverStage, sceneStages, scenesReady, scroller } from './helpers'
 
 // 003 R17: scenes animated (motion allowed) is the worst case the budgets must hold under. No trace:
 // it snapshots the DOM at every action, which added ~150 ms per load and grows with the node count (T061).
-test.use({ reducedMotion: 'no-preference', trace: 'off' })
+// 016: no offline worker, so its first-visit downloads never weigh on the budgets measured since 003.
+test.use({ reducedMotion: 'no-preference', trace: 'off', serviceWorkers: 'block' })
 
 // SC-011: "Before" medians of 5 at 24b4d16 (T003 code), re-measured by T061 with the frame-stamped
 // load below under the same machine load; see specs/003-golden-hour-design/perf-baseline.md.

@@ -100,7 +100,8 @@ navigateur sur un `FakeSupabase` du processus de test.
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf, @bench ni @scenes
+npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf, @bench, @scenes ni @pwa
+npm run pwa          # build avec variables de synchro e2e, check-bundle, puis @pwa sur le build servi en 4173, 2 workers
 npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server, un worker ; gros plans sous /tmp/ratatouille/bootstrap-fft-t/006/
 ```
 
@@ -196,6 +197,34 @@ npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server,
   modifie `package-lock.json`, mise à jour de `three`), arrêter le serveur de dev, supprimer
   `node_modules/.vite` une fois, puis relancer les e2e.
 - Rapport HTML : `npx playwright show-report`.
+
+## Installation et hors ligne (`npm run pwa`, feature 016)
+
+```bash
+npm run pwa          # VITE_SUPABASE_URL/KEY de test + vite build, scripts/check-bundle.mjs, puis @pwa avec E2E_PREVIEW=1, --workers 2
+```
+
+`tests/e2e/pwa-offline.spec.ts` (`@pwa`, desktop et phone, hors de `npm run e2e`) : rechargement hors ligne
+(calendrier, scène, modification gardée), aucune requête hors origine hors serveur de synchro, écran du code
+sans aucun pull ni push, installabilité, mise à jour silencieuse. Le serveur de dev n'enregistre aucun
+worker : tout passe par le build de production. Pièges :
+
+- Le build porte `VITE_SUPABASE_URL=https://fft-e2e.supabase.test` et `VITE_SUPABASE_KEY=sb_publishable_e2e`
+  pour que l'appareil rejoint et l'écran du code tournent sur le preview. Supabase est simulé sur tout le
+  contexte par `mockSupabase(context, fake)` (un `page.route` ne voit pas les requêtes du worker).
+- Un autre `vite preview` du projet bloque celui de Playwright ; `npm run pwa` écrase `dist/`, ne pas le
+  lancer pendant `npm run perf` ou un autre run sur `dist/`.
+- Le test de mise à jour change `dist/sw.js` sur le disque (la vérification de mise à jour du navigateur
+  contourne les routes Playwright) et le restaure dans `finally`. Il ne tourne que sur desktop (un seul
+  `sw.js` pour les deux projets) et relance l'application jusqu'à deux fois (FR-010, « au plus tard au
+  deuxième lancement »).
+- Le test d'installabilité lit `Page.getInstallabilityErrors` et `Page.getAppManifest` par CDP, puis
+  récupère chaque icône déclarée : le rapport de Chromium ne les télécharge pas (un ancien build sans
+  icônes passait).
+- `perf.spec.ts` et `perf-scenes.spec.ts` posent `serviceWorkers: 'block'` pour que les budgets ne mesurent
+  pas les téléchargements de première visite du worker.
+- Captures : `70-pwa-icons` (`@screenshots`, desktop) affiche les icônes pour la revue ; les PNG se
+  régénèrent par `node scripts/make-icons.mjs`. Détail : [Offline Launch and Install](../architecture/070-offline-install.md).
 
 ## Boucle de captures
 
