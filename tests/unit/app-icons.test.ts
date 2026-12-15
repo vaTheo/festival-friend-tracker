@@ -14,8 +14,10 @@ const PNGS: Record<string, number> = {
   'icons/apple-touch-icon.png': 180,
 }
 
+// Read as unknown[], not the constants' literal union, so the filter can narrow to plain hex strings.
+const exported: unknown[] = Object.values(goldenHour)
 const palette = new Set(
-  Object.values(goldenHour).filter((value): value is string => typeof value === 'string' && /^#[0-9A-F]{6}$/.test(value)),
+  exported.filter((value): value is string => typeof value === 'string' && /^#[0-9A-F]{6}$/.test(value)),
 )
 
 /** Width, height and PNG colour type (2 = RGB without alpha) from the IHDR chunk. */
