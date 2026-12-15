@@ -74,7 +74,7 @@ Acts come in an order picked from the festival and the group size. The group wal
     final jump and lands on its bottom ("!"). Gets up with a sheepish wave.
   - Juggles three yellow balls on the lawn. One throw goes far too high and lands on its head ("!").
     The ball rolls away; it runs after it, bends down, picks it up and shows it off.
-  - Naps by the fire: sits and warms its hands, lies down on its side in front of the fire with two
+  - Naps by the fire: sits and warms its hands, lies down on its side in front of the fire, eyes closed, with two
     "z" rising, wakes with a jump ("!"), looks around and stretches its arms up.
 - **Two.**
   - Face to face by the speakers: they stomp facing each other, then orbit each other once on a flat
@@ -300,3 +300,4 @@ checks this line against it):
 - 2026-12-14: sleep pile redone with the owner (013, revision 2): spoons the same way instead of head-to-toe pairs, one friend on the front one's legs, sitters behind; no more layers (they floated); faces seen, shirts may hide; checked by the ray check (faces), a "nobody floats" test and the bars test up to 12.
 - 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).
 - 2026-12-14: the friend on the front one's legs no longer floats (owner, five asleep: "qqu qui vole un petit peu"): instead of lifting its whole body (legs in the air past the front one's feet), its head end is raised about its feet, which stay on the ground, so its head rests on the front one's lap; pinned by `ambiances.test.ts` ("the one on the legs rests on them", "every lying friend rests").
+- 2026-12-15: sleepers close their eyes (owner): in the sleep pile, lying or dozing sitting, each eye is a thin ink arc curving down with no white catchlight; a click's yawn opens them, then they close again. Here also the nap by the fire.

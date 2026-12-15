@@ -226,6 +226,14 @@ const FACE_INK = faceGeometry([
   tinted(WHITE, facePart(CATCHLIGHT, -0.075 + CATCHLIGHT_X, CATCHLIGHT_Y, CATCHLIGHT_Z, 0, 0.3)),
   tinted(WHITE, facePart(CATCHLIGHT, 0.075 + CATCHLIGHT_X, CATCHLIGHT_Y, CATCHLIGHT_Z, 0, 0.3)),
 ])
+// Asleep (owner, 2026-12-15): each eye a thin ink arc curving down, lashes down like the smile, and
+// no catchlight; the same smile. A second face mesh, hidden while awake, so the batching keeps one draw.
+const CLOSED_EYE = new THREE.TorusGeometry(0.03, 0.009, ...SMILE_SEGMENTS, Math.PI)
+const FACE_ASLEEP = faceGeometry([
+  tinted(INK, facePart(CLOSED_EYE, -0.075, 0.008, 0.184, Math.PI)),
+  tinted(INK, facePart(CLOSED_EYE, 0.075, 0.008, 0.184, Math.PI)),
+  tinted(INK, facePart(G.smile, 0, -0.055, 0.186, Math.PI)),
+])
 const FACE_BLUSH = faceGeometry([facePart(G.cheek, -0.12, -0.05, 0.15, 0, 0.4), facePart(G.cheek, 0.12, -0.05, 0.15, 0, 0.4)])
 
 const shadowMat = new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, opacity: 0.28, depthWrite: false })
@@ -263,6 +271,8 @@ export interface Chibi {
   legL: THREE.Group
   legR: THREE.Group
   shadow: THREE.Mesh
+  awake: THREE.Mesh
+  asleep: THREE.Mesh
 }
 
 /** Sleeve in the shirt colour and a skin hand, pivoting at the shoulder. */
@@ -311,7 +321,11 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const hairMesh = mesh(G.hair, toon(hair), 0, 0.01, -0.012)
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
-  head.add(new THREE.Mesh(FACE_INK, faceMat), new THREE.Mesh(FACE_BLUSH, blushMat))
+  const asleep = new THREE.Mesh(FACE_ASLEEP, faceMat)
+  asleep.name = 'face-asleep'
+  asleep.visible = false
+  // Children 2 and 3 stay the awake face and the blush (tests and the batching read them by index).
+  head.add(new THREE.Mesh(FACE_INK, faceMat), new THREE.Mesh(FACE_BLUSH, blushMat), asleep)
 
   const armL = arm(body, -1, shirt, skin)
   const armR = arm(body, 1, shirt, skin)
@@ -322,7 +336,7 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   shadow.scale.set(0.24, 0.16, 1)
   root.add(shadow)
 
-  return { root, body, head, armL, armR, legL, legR, shadow }
+  return { root, body, head, armL, armR, legL, legR, shadow, awake: head.children[2] as THREE.Mesh, asleep }
 }
 
 /** Warm hemisphere and a low orange key light from the front left, as in the mock-up. */
@@ -403,11 +417,18 @@ export function createCharacter(person: CastMember, index: number, options: Char
       c.shadow.position.set(0, 0.004, 0)
       c.shadow.scale.set(0.24, 0.16, 1)
       c.shadow.visible = true
+      c.awake.visible = true
+      c.asleep.visible = false
       dressing.L = false
       dressing.R = false
       dressing.plant = false
       dressing.moment = null
       dressing.momentHand = null
+      return self
+    },
+    eyesClosed() {
+      c.awake.visible = false
+      c.asleep.visible = true
       return self
     },
     place(x, z) {

@@ -82,7 +82,7 @@ describe('cast', () => {
     const b = direct(castOf(12).reverse(), SIZES.medium)
     const looks = (c: Character) => c.head.children.map((o) => (o instanceof THREE.Mesh && o.material instanceof THREE.MeshToonMaterial ? `${o.geometry.uuid}:${o.material.color.getHexString()}:${o.scale.y.toFixed(3)}` : o.type))
     for (const c of a.characters) expect(looks(c)).toEqual(looks(b.characters.find((o) => o.id === c.id) as Character))
-    for (const c of a.characters) expect([c.head.children.length, c.wear]).toEqual([4, null])
+    for (const c of a.characters) expect([c.head.children.length, c.wear]).toEqual([5, null])
   })
 })
 

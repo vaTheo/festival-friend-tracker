@@ -199,7 +199,9 @@ describe('stage batch (batchall)', () => {
     // Plain meshes come first in graph order: the slot id is the position among them (swarm last).
     slots.forEach((source, id) => {
       batch.getMatrixAt(id, matrix)
-      expect(matrix.elements).toEqual(source.matrixWorld.elements.map(Math.fround))
+      // A hidden part (the asleep face of a chibi awake) keeps no matrix: it is not drawn.
+      expect(batch.getVisibleAt(id)).toBe(shown(source))
+      if (shown(source)) expect(matrix.elements).toEqual(source.matrixWorld.elements.map(Math.fround))
       batch.getColorAt(id, tint)
       const colour = (source.material as THREE.MeshBasicMaterial).color
       expect([tint.x, tint.y, tint.z]).toEqual([colour.r, colour.g, colour.b].map(Math.fround))
@@ -247,7 +249,8 @@ describe('stage batch (batchall)', () => {
     expect(slots.some((s) => !shown(s))).toBe(true)
     character.visible = true
     drawer.sync(camera)
-    slots.forEach((_, id) => expect(batch.getVisibleAt(id)).toBe(true))
+    slots.forEach((source, id) => expect(batch.getVisibleAt(id)).toBe(shown(source)))
+    expect(slots.filter((s) => !shown(s)).every((s) => s.name === 'face-asleep')).toBe(true)
   })
 
   test('a swapped material recolours its instance; a material the batch cannot draw sends the part back to its own draw', () => {
@@ -335,7 +338,9 @@ describe('fallback instancing', () => {
       const own = sources.filter((s) => s.geometry === mesh.geometry && (s.material instanceof THREE.MeshBasicMaterial) === (mesh.material instanceof THREE.MeshBasicMaterial))
       own.forEach((source, i) => {
         mesh.getMatrixAt(i, matrix)
-        expect(matrix.elements).toEqual(source.matrixWorld.elements.map(Math.fround))
+        // A hidden part (the asleep face of a chibi awake) is scaled to nothing.
+        const want = shown(source) ? source.matrixWorld : new THREE.Matrix4().makeScale(0, 0, 0)
+        expect(matrix.elements).toEqual(want.elements.map(Math.fround))
         mesh.getColorAt(i, colour)
         expect(colour.getHex()).toBe((source.material as THREE.MeshBasicMaterial).color.getHex())
       })

@@ -74,7 +74,8 @@ describe('createCharacter', () => {
   test('no outfit: plain character, no seeded accessory', () => {
     for (let i = 0; i < 60; i++) {
       const c = createCharacter(member(`friend-${i}`), i)
-      expect(c.head.children).toHaveLength(4)
+      // Head, hair, awake face, blush and the hidden asleep face (2026-12-15).
+      expect(c.head.children).toHaveLength(5)
       expect(c.body.children).toHaveLength(4)
       expect(c.wear).toBeNull()
     }
@@ -186,6 +187,47 @@ describe('chosen skin (012)', () => {
       expect(Math.sign(offsets[0])).toBe(Math.sign(offsets[1]))
       expect(offsets[0]).not.toBe(0)
     }
+  })
+})
+
+describe('asleep face (owner, 2026-12-15)', () => {
+  const shownFaces = (c: ReturnType<typeof createCharacter>) =>
+    c.head.children.filter((n): n is THREE.Mesh => n instanceof THREE.Mesh && n.visible && n.material instanceof THREE.MeshBasicMaterial && !n.material.transparent)
+
+  // Given a character with its eyes closed
+  // When its shown face is read
+  // Then there is one face, both eyes are thin ink arcs curving down (no round eye), and no white catchlight
+  test('closed eyes: thin arcs curving down, no catchlight', () => {
+    const c = createCharacter(member('sleepy-1'), 0).eyesClosed()
+    const faces = shownFaces(c)
+    expect(faces).toHaveLength(1)
+    const points = facePoints(faces[0])
+    expect(points.some((p) => p.hex === WHITE)).toBe(false)
+    for (const side of [-1, 1]) {
+      const eye = points.filter((p) => p.y > -0.035 && Math.sign(p.x) === side)
+      expect(eye.length).toBeGreaterThan(0)
+      const height = Math.max(...eye.map((p) => p.y)) - Math.min(...eye.map((p) => p.y))
+      const width = Math.max(...eye.map((p) => p.x)) - Math.min(...eye.map((p) => p.x))
+      // An open eye is a round dot (height about its width); a closed one a flat arc.
+      expect(height).toBeLessThan(width * 0.75)
+      // Curving down: the arc's ends are higher than its middle.
+      const middle = eye.filter((p) => Math.abs(p.x - side * 0.075) < 0.006)
+      const ends = eye.filter((p) => Math.abs(p.x - side * 0.075) > 0.025)
+      expect(mean(ends.map((p) => p.y))).toBeGreaterThan(mean(middle.map((p) => p.y)))
+    }
+    expect(points.some((p) => p.hex === INK && p.y < -0.04)).toBe(true) // the smile stays
+  })
+
+  // Given a character whose eyes were closed in one frame
+  // When rest() runs for the next frame
+  // Then it shows the awake face again (catchlights back), and an unposed character never sleeps
+  test('rest opens the eyes again', () => {
+    const c = createCharacter(member('sleepy-2'), 0)
+    const awake = shownFaces(c)
+    expect(awake).toHaveLength(1)
+    expect(facePoints(awake[0]).some((p) => p.hex === WHITE)).toBe(true)
+    c.eyesClosed().rest()
+    expect(shownFaces(c)).toEqual(awake)
   })
 })
 

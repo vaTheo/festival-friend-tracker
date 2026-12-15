@@ -50,7 +50,7 @@ describe('cast', () => {
     expect(looks(two.characters[0])).toEqual(looks(three.characters[1]))
     expect(looks(two.characters[1])).toEqual(looks(three.characters[2]))
     expect(recoloured.characters.map(looks)).toEqual(three.characters.map(looks))
-    for (const c of direct(castOf(40), SIZES.wide).characters) expect([c.head.children.length, c.wear]).toEqual([4, null])
+    for (const c of direct(castOf(40), SIZES.wide).characters) expect([c.head.children.length, c.wear]).toEqual([5, null])
   })
 
   // Given a living stage of Le spin jam with three people, then four, then two

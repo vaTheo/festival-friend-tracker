@@ -604,6 +604,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     }
     const touch = touches.get(c.id) ?? 0
     if (sitter) {
+      c.eyesClosed()
       // A sitter dozes behind the spoons, bent over them, head nodding, tilted onto its neighbour (013).
       c.squash(0.03 * Math.sin(time * 1.7 + phase))
       // A light doze: dropped further, the head would show its hair, not its face.
@@ -614,6 +615,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       return
     }
     if (p.lie < 0.9) return
+    c.eyesClosed()
     c.squash(0.04 * Math.sin(time * 1.7 + phase))
     // Spoons: the arm on the camera side goes over the one lying in front (whichever way the heads point).
     const inFront = p.yaw > 0 ? 'L' : 'R'
