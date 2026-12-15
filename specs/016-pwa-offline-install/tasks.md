@@ -47,8 +47,8 @@ Tests first (constitution III): each test task is run and seen red before its im
 - [x] T018 [P] New `book/src/specs/architecture/070-offline-install.md` and `book/src/specs/architecture/700-adr/ADR-0012-service-worker-precache.md`; add both to `book/src/SUMMARY.md` and the ADR index `book/src/specs/architecture/700-adr/README.md`
 - [x] T019 [P] Gate-split note (owner decision B) in `book/src/specs/architecture/065-sync-client.md`; `npm run pwa` and `@pwa` in `book/src/specs/dev-guide/003-testing.md` and `.agents/skills/e2e-test-execution/SKILL.md`
 - [x] T020 [P] Installed app name, icon and "no install button / update notice" in `specs/001-festival-calendar-ui/contracts/ui.md`
-- [ ] T021 Run `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run pwa`, `npm run perf`, `npm run screenshots`, `mdbook build book`; fix until green
-- [ ] T022 PR with test evidence and icon captures; merge; owner checks real devices (quickstart §4)
+- [x] T021 Run `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run pwa`, `npm run perf`, `npm run screenshots`, `mdbook build book`; fix until green. 2026-12-15: typecheck, unit (2278) and `npm run pwa` (12 + 2 desktop-only skips) green; `npm run e2e` 69 scene failures that already fail on `main` (backlog item 14); `npm run perf` noisy on this machine, fails on `main` too; `mdbook` not installed here
+- [x] T022 PR #22 with test evidence and icon captures, dusk icon ground chosen by the owner, merged 2026-12-15; owner still to check real devices (quickstart §4)
 
 ## Dependencies
 

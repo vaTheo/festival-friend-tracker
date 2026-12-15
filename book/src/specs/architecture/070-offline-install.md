@@ -71,6 +71,9 @@ Three hand-written SVGs, colours only from the Golden Hour palette (FR-013):
   three friends and the sun whole.
 - `public/favicon.svg`: simplified for 16 to 32 px (no raised arms), replaces Vite's bolt.
 
+The ground strip under the friends is dusk `#3D1A3A`, not ink (owner choice 2026-12-15), so the
+icon's lower edge stays visible on a very dark wallpaper or launcher.
+
 The PNGs (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` at 180 px) are
 rendered by `node scripts/make-icons.mjs` and committed. The script uses the Playwright Chromium the project
 already has (a data-URL image, no new dependency); the PNGs are RGB without alpha, because the iPhone fills

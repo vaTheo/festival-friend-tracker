@@ -4,6 +4,12 @@
 
 - No accounts: anyone with the browser (or, in a configured build, the group code) can act as any person ("Qui es-tu ?").
 - A local-only build keeps data in one browser; sharing needs a build configured for the group's Supabase project (feature 004).
+- Installed app (feature 016, [Offline Launch and Install](070-offline-install.md)):
+  - On iPhone the app added to the home screen keeps its data apart from Safari: it starts empty, and
+    typing the group code once brings the calendar back (without sync the data stays in Safari).
+  - iPhone has no install prompt; installing goes through Safari's Share menu.
+  - A new version runs once every window of the app has closed; a phone usually suspends the app
+    instead of closing it, so the update can take a launch or two.
 - Sync (feature 004, [Multi-device Sync](060-multi-device-sync.md)):
   - Supabase's free plan pauses a project after about a week without activity; the app then shows
     "Hors ligne" and keeps working on its local copy until the owner resumes the project
