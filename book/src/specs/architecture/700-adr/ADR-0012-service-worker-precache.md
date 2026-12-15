@@ -17,8 +17,12 @@ under the person's fingers.
 - **Precache only.** Every `js, css, html, woff, woff2, svg, png, webmanifest` file, calendar and scene
   chunks included, is downloaded on the first visit (option B). One navigation fallback to `index.html`. No
   `runtimeCaching`: a Supabase call has no route and behaves as with no worker.
-- **Quiet updates.** `registerType: 'prompt'` with no prompt UI, `injectRegister: 'script'`, no
-  `skipWaiting`, no `clients.claim`. A new worker waits until no window is open.
+- **Quiet updates.** `registerType: 'prompt'` with no prompt UI, no unconditional `skipWaiting`, no
+  `clients.claim`. Revised 2026-12-15 (owner): `injectRegister: false`; the page registers the worker
+  (`app-update.ts`), checks for a new version on launch and when shown again, and once nothing is open
+  (no dialog, no focused field) asks the waiting worker to take over (`SKIP_WAITING`) and reloads once.
+  Before the revision a new worker waited until no window was open, which on a phone could take several
+  launches.
 - **Guards.** `check-bundle` checks the precache and the absence of an unconditional skip or claim; unit
   and `@pwa` e2e tests cover the rest.
 - **Constitution.** Principle I moves to 3.3.0 (MINOR): the app MAY keep its own built files through a

@@ -117,7 +117,7 @@ function checkWorker() {
   }
   // A page-requested SKIP_WAITING listener is allowed (nothing sends it); an unconditional skip or claim is not.
   const unconditional = sw.replace(/self\.addEventListener\("message",[^}]*SKIP_WAITING[^}]*\}\)/, '')
-  if (/skipWaiting\(\)|clientsClaim\(\)/.test(unconditional)) fail('sw.js activates a new version over open windows (016 FR-009)')
+  if (/skipWaiting\(\)|clientsClaim\(\)/.test(unconditional)) fail('sw.js activates a new version before the page asks (016 FR-009: only once the page is idle)')
   if (/registerRoute\((?!new \w+\.NavigationRoute)/.test(sw)) fail('sw.js has a runtime route: only precache and navigation are allowed (016 R2)')
 
   const webManifestPath = path.join(dist, 'manifest.webmanifest')
