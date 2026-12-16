@@ -48,6 +48,21 @@ constants, so it misses every UI change. The link used here, in order:
 6. Docs only (`book/`, `specs/`, `*.md`, `.agents/`, `.github/`): no e2e; type check and unit tests still run when
    any `.ts`/`.tsx` changed.
 
+Claude's call while building (Task 2 and its review, 2026-12-16):
+
+- Rule 3, definitions: a `[data-testid="…"]` selector string in `src/` reads another feature's element
+  (`scenes/measure.ts` reads `festival-bar`); it is a use, not a definition of the folder.
+- Rule 3, helpers: a spec also uses the test ids of the helpers it imports by name from a test module
+  (`tests/e2e/helpers.ts`), each declaration closed over the helpers it calls (`onBar` calls `bars`);
+  never the whole module, which 45 specs import. `data-calendar-scroller` counts as a calendar id.
+- Rule 3, shared components: a feature file imported by another feature folder (directly or through files
+  of its own folder) applies rule 3 to that folder too (`PersonDot` drawn by `FestivalBar`); `shell` is
+  left out (composition root, already a full-run path).
+- Rule 4, importers: "an importer in a full-run path" means a `src/` importer. A test module that imports
+  the file (`fixtures.ts`, `tests/support/**`) leads to the specs that import it, not to a full run.
+  A feature reached with no linked spec gives a full run (rule 5 per importer).
+- Runner: specs whose tests are all tagged out give a full run, not Playwright's "No tests found".
+
 Same tag filter as `npm run e2e` (no `@screenshots|@perf|@bench|@scenes|@gallery|@pwa`); both projects, so the
 phone runs only its `@phone` tests as in the full run.
 

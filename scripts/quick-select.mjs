@@ -41,9 +41,15 @@ const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.mjs', '.js', '/index.ts', '/ind
 // A `[data-testid="…"]` selector reads another feature's element: not a definition.
 const SRC_TEST_ID = /(?<!\[)(?:data-testid|\w+TestId)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:'([^']*)'|"([^"]*)"|`([^`$]*)(\$\{)?[^`]*`)\s*\})/g
 const SPEC_TEST_ID = /getByTestId\(\s*(?:'([^']*)'|"([^"]*)"|`([^`$]*)(\$\{)?[^`]*`)|\[data-testid\^?=\s*["']([^"']*)["']\]/g
+// Marker attributes the specs and helpers select on like a test id (`[data-calendar-scroller]`).
+const MARKERS = ['data-calendar-scroller']
 const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g
+const NAMED_IMPORT = /import\s+(?:type\s+)?(?:\{([^}]*)\}|\*\s+as\s+\w+)\s+from\s+['"](\.[^'"]+)['"]/g
+const TOP_LEVEL = /^(?:export\s+)?(?:async\s+)?(?:function\*?|const|let)\s+(\w+)/gm
 
 const matches = (file, patterns) => patterns.some((pattern) => pattern.test(file))
+const isDomain = (file) => /^src\/(domain|sync)\//.test(file)
+const full = (fullReason) => ({ mode: 'full', specs: [], reasons: {}, fullReason })
 
 /** Test ids as `{ id, prefix }`: a prefix (template literal) matches any id that starts with it. */
 function srcTestIds(text) {
@@ -52,6 +58,9 @@ function srcTestIds(text) {
     if (m[5] !== undefined) {
       if (m[5]) ids.push({ id: m[5], prefix: m[6] !== undefined })
     } else ids.push({ id: m[1] ?? m[2] ?? m[3] ?? m[4], prefix: false })
+  }
+  for (const marker of MARKERS) {
+    if (new RegExp(`(?<!\\[)\\b${marker}\\b(?!\\])`).test(text)) ids.push({ id: marker, prefix: false })
   }
   return ids.filter(({ id }) => id)
 }
@@ -63,6 +72,7 @@ function specTestIds(text) {
       if (m[3]) ids.push({ id: m[3], prefix: m[4] !== undefined })
     } else ids.push({ id: m[1] ?? m[2] ?? m[5], prefix: false })
   }
+  for (const marker of MARKERS) if (text.includes(marker)) ids.push({ id: marker, prefix: false })
   return ids.filter(({ id }) => id)
 }
 
@@ -71,13 +81,39 @@ function sameTestId(a, b) {
   return (a.prefix && b.id.startsWith(a.id)) || (b.prefix && a.id.startsWith(b.id))
 }
 
+/**
+ * Test ids per top-level declaration of a test module, closed over the calls between them
+ * (`onBar` calls `bars`), so a spec gets only the ids of the helpers it imports.
+ */
+function declarationIds(text) {
+  const starts = [...text.matchAll(TOP_LEVEL)].map((m) => ({ name: m[1], at: m.index }))
+  const bodies = new Map(starts.map((d, i) => [d.name, text.slice(d.at, starts[i + 1]?.at ?? text.length)]))
+  const names = [...bodies.keys()]
+  const ids = new Map()
+  for (const name of names) {
+    const seen = new Set([name])
+    const queue = [name]
+    const found = []
+    while (queue.length > 0) {
+      const body = bodies.get(queue.pop())
+      found.push(...specTestIds(body))
+      for (const other of names) {
+        if (!seen.has(other) && new RegExp(`\\b${other}\\b`).test(body)) {
+          seen.add(other)
+          queue.push(other)
+        }
+      }
+    }
+    ids.set(name, found)
+  }
+  return ids
+}
+
 /** Rule 3: the folder whose test ids link a feature file to specs (`scenes` as a whole). */
 function featureFolder(file) {
   const m = /^src\/features\/([^/]+)\/./.exec(file)
   return m ? `src/features/${m[1]}/` : null
 }
-
-const isDomain = (file) => /^src\/(domain|sync)\//.test(file)
 
 export function selectE2e({ changed, specFiles, readFile, listSrc }) {
   const srcFiles = listSrc()
@@ -130,7 +166,38 @@ export function selectE2e({ changed, specFiles, readFile, listSrc }) {
     }
   }
 
-  const specIds = new Map(specFiles.map((spec) => [spec, specTestIds(read(spec) ?? '')]))
+  /** Breadth-first over the importers of `file`; `visit` returns true to keep walking past an importer. */
+  function walkImporters(file, visit) {
+    const seen = new Set()
+    const queue = [file]
+    while (queue.length > 0) {
+      for (const importer of importers.get(queue.pop()) ?? []) {
+        if (seen.has(importer)) continue
+        seen.add(importer)
+        if (visit(importer)) queue.push(importer)
+      }
+    }
+  }
+
+  // A spec's ids: its own, plus those of the helpers it imports by name from a test module.
+  const moduleIds = new Map()
+  function specIdsOf(spec) {
+    const text = read(spec) ?? ''
+    const ids = specTestIds(text)
+    for (const m of text.matchAll(NAMED_IMPORT)) {
+      const module = resolve(spec, m[2])
+      if (!module?.startsWith('tests/') || SPEC.test(module)) continue
+      if (!moduleIds.has(module)) moduleIds.set(module, declarationIds(read(module) ?? ''))
+      const declared = moduleIds.get(module)
+      const names = m[1] === undefined
+        ? [...declared.keys()]
+        : m[1].split(',').map((part) => part.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0])
+      for (const name of names) ids.push(...(declared.get(name) ?? []))
+    }
+    return ids
+  }
+  const specIds = new Map(specFiles.map((spec) => [spec, specIdsOf(spec)]))
+
   const folderIds = new Map()
   function idsOfFolder(folder) {
     if (!folderIds.has(folder)) {
@@ -139,11 +206,11 @@ export function selectE2e({ changed, specFiles, readFile, listSrc }) {
     return folderIds.get(folder)
   }
 
+  // `pick` stays a closure: it fills this call's `reasons`.
   const reasons = {}
   const pick = (spec, reason) => {
     reasons[spec] ??= reason
   }
-  const full = (fullReason) => ({ mode: 'full', specs: [], reasons: {}, fullReason })
 
   function pickFolder(folder, why) {
     const ids = idsOfFolder(folder)
@@ -161,18 +228,14 @@ export function selectE2e({ changed, specFiles, readFile, listSrc }) {
   /** Specs that import `file`, directly or through other test modules. Returns whether any was found. */
   function pickImporters(file) {
     let found = false
-    const seen = new Set()
-    const queue = [file]
-    while (queue.length > 0) {
-      for (const importer of importers.get(queue.pop()) ?? []) {
-        if (seen.has(importer)) continue
-        seen.add(importer)
-        if (SPEC.test(importer)) {
-          pick(importer, `imports ${file}`)
-          found = true
-        } else if (importer.startsWith('tests/')) queue.push(importer)
+    walkImporters(file, (importer) => {
+      if (SPEC.test(importer)) {
+        pick(importer, `imports ${file}`)
+        found = true
+        return false
       }
-    }
+      return importer.startsWith('tests/')
+    })
     return found
   }
 
@@ -188,28 +251,43 @@ export function selectE2e({ changed, specFiles, readFile, listSrc }) {
 
     let found = false
     const folder = featureFolder(file)
-    if (folder) found = pickFolder(folder, `${file} is in ${folder}`)
+    if (folder) {
+      found = pickFolder(folder, `${file} is in ${folder}`)
+      // A component drawn by another feature (PersonDot on every bar) also runs that feature's specs.
+      // Shell is the composition root and imports everything: left out.
+      walkImporters(file, (importer) => {
+        const other = featureFolder(importer)
+        if (other === folder) return true
+        if (other && other !== 'src/features/shell/' && pickFolder(other, `${file} is drawn by ${importer}`)) found = true
+        return false
+      })
+    }
 
     if (isDomain(file)) {
       // Rule 4: follow importers through src/domain, src/sync and test modules up to features and specs.
-      const seen = new Set()
-      const queue = [file]
-      while (queue.length > 0) {
-        for (const importer of importers.get(queue.pop()) ?? []) {
-          if (seen.has(importer)) continue
-          seen.add(importer)
-          // A test module importing it reaches only the specs that use that module: followed, not a full run.
-          if (importer.startsWith('src/') && matches(importer, FULL_RUN)) return full(`${file} is imported by ${importer}`)
-          if (isDomain(importer) || (importer.startsWith('tests/') && !SPEC.test(importer))) queue.push(importer)
-          else if (SPEC.test(importer)) {
-            pick(importer, `imports ${file}`)
-            found = true
-          } else {
-            const feature = featureFolder(importer)
-            if (feature && pickFolder(feature, `${file} is imported by ${importer}`)) found = true
-          }
+      let fullReason = null
+      walkImporters(file, (importer) => {
+        if (fullReason) return false
+        // A test module importing it reaches only the specs that use that module: followed, not a full run.
+        if (importer.startsWith('src/') && matches(importer, FULL_RUN)) {
+          fullReason = `${file} is imported by ${importer}`
+          return false
         }
-      }
+        if (isDomain(importer) || (importer.startsWith('tests/') && !SPEC.test(importer))) return true
+        if (SPEC.test(importer)) {
+          pick(importer, `imports ${file}`)
+          found = true
+          return false
+        }
+        const feature = featureFolder(importer)
+        if (feature) {
+          // Anti-goal per importer: a feature reached with no linked spec must not be dropped silently.
+          if (pickFolder(feature, `${file} is imported by ${importer}`)) found = true
+          else fullReason = `${file} is imported by ${importer}, which no spec covers`
+        }
+        return false
+      })
+      if (fullReason) return full(fullReason)
     } else if (pickImporters(file)) found = true
 
     // Rule 5: never an empty run for an app change.

@@ -13,20 +13,33 @@ const TREE: Record<string, string> = {
   'src/domain/outer.ts': "import { INNER } from './inner'\nexport const OUTER = INNER",
   'src/features/people/PersonDot.tsx': '<span data-testid="attendee-dot" />',
   'src/features/people/OutfitPicker.tsx':
-    "import { OUTFITS } from '@/domain/outfit'\nimport { OUTER } from '../../domain/outer'\n" +
+    "import { OUTFITS } from '@/domain/outfit'\nimport { OUTER } from '../../domain/outer'\nimport { BOTH } from '@/domain/both'\n" +
     '<div data-testid="outfit-picker"><Swatches groupTestId="skin-swatches" /></div>',
   'src/features/people/Row.tsx': '<li data-testid={`outfit-row-${id}`} />',
   'src/features/calendar/FestivalBar.tsx': "<div data-testid={'festival-bar'} />",
   'src/features/scenes/SceneOverlay.tsx': '<div data-testid="scene-overlay" />',
   'src/features/scenes/engine/y.ts': 'export const y = 1',
   'src/features/scenes/measure.ts': "const BARS = '[data-testid=\"festival-bar\"]'",
-  'src/features/sync/Quiet.tsx': '<p>no test id here</p>',
+  'src/features/sync/Quiet.tsx': "import { BOTH } from '@/domain/both'\n<p>no test id here</p>",
+  'src/domain/both.ts': 'export const BOTH = 1',
+  'src/features/people/Shared.tsx': 'export const Shared = 1',
+  'src/features/people/ViaShared.tsx': "import { Shared } from './Shared'\nexport const ViaShared = Shared",
+  'src/features/calendar/Grid.tsx': "import { ViaShared } from '@/features/people/ViaShared'\n<div data-calendar-scroller />",
+  'src/features/shell/CalendarApp.tsx': "import { PersonDot } from '@/features/people/PersonDot'",
   'src/vite-env.d.ts': '/// <reference types="vite/client" />',
   'src/domain/palette.ts': 'export const PALETTE = 1',
   'tests/e2e/fixtures.ts': "import type { AppData } from '../../src/domain/types'\nexport const seed = 1",
   'tests/support/casts.ts': "import { PALETTE } from '@/domain/palette'\nexport const CASTS = PALETTE",
   'tests/e2e/people.spec.ts':
     "import { seed } from './fixtures'\npage.getByTestId('outfit-picker')\npage.locator('[data-testid=\"attendee-dot\"]')",
+  'tests/e2e/helpers.ts':
+    "export const scroller = (page) => page.locator('[data-calendar-scroller]')\n" +
+    "export const bars = (page) => page.locator('[data-testid=\"festival-bar\"]')\n" +
+    'export async function onBar(page) {\n  return bars(page)\n}\n' +
+    'export async function storedData(page) {\n  return page.evaluate(() => 1)\n}\n',
+  'tests/e2e/drag.spec.ts': "import { onBar, type Point } from './helpers'\nawait onBar(page)",
+  'tests/e2e/stored.spec.ts': "import { storedData } from './helpers'\nawait storedData(page)",
+  'tests/e2e/scroll.spec.ts': "import { scroller } from './helpers'\nscroller(page)",
   'tests/e2e/rows.spec.ts': "import { CASTS } from '../support/casts'\npage.getByTestId('outfit-row-theo')",
   'tests/e2e/calendar.spec.ts': "import { seed } from './fixtures'\npage.getByTestId('festival-bar')",
   'tests/e2e/scenes.spec.ts': "import { OUTFITS } from '../../src/domain/outfit'\npage.getByTestId('scene-overlay')",
@@ -76,6 +89,35 @@ describe('018 quick-select', () => {
     const decision = select(['src/features/scenes/engine/y.ts'])
     // measure.ts reads festival-bar through a selector: calendar.spec stays out.
     expect(decision.specs).toEqual(['tests/e2e/scenes.spec.ts'])
+  })
+
+  test('rule 3: a spec reaching a test id through an imported helper is picked, by helper name', () => {
+    const decision = select(['src/features/calendar/FestivalBar.tsx'])
+    // onBar calls bars (festival-bar); scroller reads data-calendar-scroller; storedData reads no test id.
+    expect(decision.specs).toEqual(['tests/e2e/calendar.spec.ts', 'tests/e2e/drag.spec.ts', 'tests/e2e/scroll.spec.ts'])
+    expect(decision.reasons['tests/e2e/drag.spec.ts']).toContain('festival-bar')
+    expect(decision.specs).not.toContain('tests/e2e/stored.spec.ts')
+  })
+
+  test('rule 3: a feature file drawn by another feature runs that feature\'s specs too, shell left out', () => {
+    // Shared.tsx reaches calendar/Grid.tsx through people/ViaShared.tsx.
+    const decision = select(['src/features/people/Shared.tsx'])
+    expect(decision.specs).toEqual([
+      'tests/e2e/calendar.spec.ts',
+      'tests/e2e/drag.spec.ts',
+      'tests/e2e/people.spec.ts',
+      'tests/e2e/rows.spec.ts',
+      'tests/e2e/scroll.spec.ts',
+    ])
+    expect(decision.reasons['tests/e2e/scroll.spec.ts']).toContain('src/features/calendar/Grid.tsx')
+    // PersonDot is imported only by shell: its own folder, no full run.
+    expect(select(['src/features/people/PersonDot.tsx']).mode).toBe('some')
+  })
+
+  test('rule 4: a domain importer whose feature has no linked spec gives a full run', () => {
+    const decision = select(['src/domain/both.ts'])
+    expect(decision.mode).toBe('full')
+    expect(decision.fullReason).toContain('src/features/sync/Quiet.tsx')
   })
 
   test('rule 4: a domain file runs the specs of the features importing it, plus the specs importing it', () => {

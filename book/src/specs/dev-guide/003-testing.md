@@ -123,20 +123,30 @@ règles dans l'ordre (`specs/018-quick-tests/design.md`) :
    dossier (`scenes` compte en entier : moteur et scénarios partagent les test ids de la scène) ; côté
    source, `data-testid="…"`, `data-testid={'…'}`, le préfixe fixe d'un gabarit et les props `…TestId="…"`,
    jamais un sélecteur `[data-testid="…"]` (lecture de l'élément d'une autre feature) ; côté spec,
-   `getByTestId('…')` et `[data-testid="…"]` ;
+   `getByTestId('…')` et `[data-testid="…"]`, plus les ids des helpers que la spec importe par leur nom
+   (`bars`, `onBar` qui appelle `bars`, `scenesReady`… : ids de chaque déclaration de `helpers.ts`, avec
+   les helpers qu'elle appelle) ; l'attribut `data-calendar-scroller` (lu par `scroller` et `dayCell`)
+   compte comme un id du calendrier. Un fichier importé par une autre feature (`PersonDot` dessiné par
+   `FestivalBar` et `FestivalCard`), directement ou par des fichiers de son dossier, lance aussi les specs
+   de cette feature ; `shell` est exclue (elle importe tout et passe déjà en passage complet) ;
 4. un fichier de `src/domain/` ou `src/sync/` suit ses importeurs (de proche en proche dans `domain`,
    `sync` et les modules de test) : la règle 3 pour chaque feature atteinte, plus les specs qui
    l'importent ; un importeur de `src/` en passage complet (règle 2, par exemple le store) donne un
-   passage complet. Un module de test qui l'importe ne mène qu'aux specs qui l'utilisent ;
+   passage complet, et une feature atteinte sans spec liée aussi. Un module de test qui l'importe ne
+   mène qu'aux specs qui l'utilisent ;
 5. tout autre fichier de `src/` sans spec trouvée, et tout chemin non classé hors docs (par exemple
    `public/`), donne un passage complet, avec sa raison : jamais un passage vide pour un changement de l'app ;
 6. docs seules (`book/`, `specs/`, `*.md`, `.agents/`, `.github/`), ainsi que `tests/unit/`,
-   `tests/sql/`, `supabase/` et `scripts/` : aucun e2e ; types et unitaires tournent quand même.
+   `tests/sql/`, `supabase/` et `scripts/` : aucun e2e ; types et unitaires tournent quand un fichier
+   de code ou de config (`.ts`, `.tsx`, `.mjs`, `.json`…) a changé.
+
+Si les specs choisies n'ont aucun test hors tags (`playwright test --list` donne 0), le passage devient
+complet plutôt que d'échouer sur « No tests found ».
 
 En pratique, presque tout `src/domain/` est importé par le store et donne un passage complet ; une
-feature isolée (`people`, `festival`, `sync`, `scenes`) ne lance que ses specs. Une spec qui n'atteint
-un élément que par un helper (`bars()`, `dayCell()`) n'est pas vue par la règle 3 : `npm run e2e` avant
-la PR la rattrape. Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente
+feature ne lance que ses specs et celles des features qui la dessinent. La règle 3 ne voit que les test
+ids : une spec qui n'atteint un écran que par rôle ou libellé (`getByRole('dialog')`, `getByLabel`,
+comme `us2-add` pour `FestivalForm`) n'est pas liée ; `npm run e2e` avant la PR la rattrape. Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente
 ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
 
 ## Tests de bout en bout (Playwright)
