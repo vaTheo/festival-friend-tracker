@@ -2,7 +2,7 @@
 // adds the optional `Person.outfit`. Versions 2 and 3 read as is, nothing is rewritten on load, and
 // writers keep the outfit (and whatever a newer app put in it).
 import { describe, expect, test, vi } from 'vitest'
-import { SCENE_SKIN } from '@/domain/golden-hour'
+import { SCENE_HAIR_CHOICES, SCENE_SKIN } from '@/domain/golden-hour'
 import { dotColour, lookKey, NO_OUTFIT, resolveOutfit } from '@/domain/outfit'
 import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, setOutfit, storageMessages, updatePerson } from '@/storage/store'
@@ -177,6 +177,22 @@ describe('setOutfit', () => {
   test('a skin-only change writes once; the same skin again changes nothing', () => {
     const { storage, store } = storeWith(dressed, { sync: joined })
     const outfit = { shirt: 'bare', item: 'elf-hat', skin: SCENE_SKIN[7] }
+    expect(store.setOutfit('p1', outfit)).toBe(true)
+    expect(stored(storage).people[0]).toEqual({ ...theo, outfit, updatedAt: NOW })
+    expect(queued(storage)).toHaveLength(1)
+    const data = store.getState().data
+    expect(setOutfit(data, 'p1', { ...outfit }, NOW)).toBe(data)
+    expect(store.setOutfit('p1', { ...outfit })).toBe(true)
+    expect(queued(storage)).toHaveLength(1)
+  })
+
+  // 019 T3: the chosen hair is one more outfit key (contracts/storage.md "hair").
+  // Given a dressed person
+  // When only the hair changes, then the same hair is saved again
+  // Then one write and one queued change, and the second save returns the same document
+  test('a hair-only change writes once; the same hair again changes nothing', () => {
+    const { storage, store } = storeWith(dressed, { sync: joined })
+    const outfit = { shirt: 'bare', item: 'elf-hat', hair: SCENE_HAIR_CHOICES[7] }
     expect(store.setOutfit('p1', outfit)).toBe(true)
     expect(stored(storage).people[0]).toEqual({ ...theo, outfit, updatedAt: NOW })
     expect(queued(storage)).toHaveLength(1)

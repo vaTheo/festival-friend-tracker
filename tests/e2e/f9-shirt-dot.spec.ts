@@ -247,7 +247,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await openPickerOf(page, 'Léa')
     // Green is five places after Rouge: three steps back reach Orange.
     for (let i = 0; i < 3; i++) await picker(page).getByRole('button', { name: 'Haut : précédent' }).click()
-    await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Orange')
+    await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Orange')
     // The accessory reaches the stages too (007 FR-008, SC-003; was f7-outfit-scenes:64).
     await picker(page).getByRole('button', { name: 'Accessoire : suivant' }).click()
     await saveInPicker(page)
@@ -278,7 +278,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     // 23 presses (017, 37 before): a full lap through "Torse nu" and back to Rouge proves the wrap.
     for (let i = 0; i < 23; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
     // 23 steps on 22 choices land one place after Orange (Orange is second): the third colour, Moutarde.
-    await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Moutarde')
+    await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Moutarde')
     await saveInPicker(page)
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#CA8A04|none'))
     await page.keyboard.press('Escape')

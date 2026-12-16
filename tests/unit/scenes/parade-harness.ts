@@ -75,7 +75,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
     makeCharacter(person, options = {}) {
       const leaver = options.leaver === true
       const index = leaver ? (change?.previous.indexOf(person.personId) ?? -1) : cast.findIndex((m) => m.personId === person.personId)
-      const c = createCharacter(person, index, item ? { ...options, outfit: { shirt: person.colour, item, skin: null } } : options)
+      const c = createCharacter(person, index, item ? { ...options, outfit: { shirt: person.colour, item, skin: null, hair: null } } : options)
       made.push(c)
       if (leaver) leavers.push(c)
       root.add(c.root)

@@ -401,7 +401,7 @@ describe('outfit items cost no draw per wearer', () => {
     const characters: Character[] = []
     for (let i = 0; i < n; i++) {
       const colour = PERSON_COLORS[i % PERSON_COLORS.length]
-      const outfit = { shirt: colour, item: item ?? 'none', skin: null } as const
+      const outfit = { shirt: colour, item: item ?? 'none', skin: null, hair: null } as const
       const c = createCharacter({ personId: `p-${i}`, colour, name: `P${i}`, look: `${colour}|${item ?? 'none'}` }, i, { outfit }, glow)
       c.place(i * 0.5 - n * 0.25, -0.05 * i)
       root.add(c.root)

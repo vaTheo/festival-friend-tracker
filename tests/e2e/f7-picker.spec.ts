@@ -172,6 +172,9 @@ test.describe('007 picker', () => {
       picker(page).getByRole('radio', { name: 'Vert', exact: true }),
       ...['Accessoire : précédent', 'Accessoire : suivant', 'Au hasard', 'Annuler', 'Enregistrer', 'Fermer'].map(button),
       picker(page).getByRole('radio', { name: `Teinte ${SCENE_SKIN.indexOf(defaultSkin(lea())) + 1} sur 8`, exact: true }),
+      // 019: the « Cheveux » row sits between « Peau » and « Haut ».
+      button('Cheveux : précédent'),
+      button('Cheveux : suivant'),
       button('Haut : précédent'),
     ]
     for (const control of order) {

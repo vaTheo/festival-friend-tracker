@@ -257,6 +257,21 @@ export const SCENE_HAIR = [
   '#F2A541',
 ] as const
 
+// 019: the eleven choosable hair colours in row order; every seeded colour stays choosable so the row can always name it.
+export const SCENE_HAIR_CHOICES: readonly string[] = [
+  '#1B1B1B',
+  '#2B1B17',
+  '#5A3825',
+  '#C26A2F',
+  '#F2A541',
+  '#E8C26B',
+  '#B8B9C2',
+  '#FF6FAE',
+  '#8E3B5B',
+  '#3B7DD8',
+  '#2FA36B',
+]
+
 export const SCENE_PANTS = ['#3D1A3A', '#1F3A68', '#8E3B5B', '#1F6F78', '#5B2A6E', '#2B2B52'] as const
 
 // Scene decor (feature 006, research R5), ported from the spike. Decor stays ≥ 60 RGB from every

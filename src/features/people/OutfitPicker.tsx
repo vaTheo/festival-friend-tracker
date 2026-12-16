@@ -1,17 +1,21 @@
-// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, 012, contracts/ui.md "Outfit picker"): a
-// live preview, the 8 "Peau" swatches, and two rows, "Haut" (the 21 colours then "Torse nu", also as
-// swatches) and "Accessoire", each stepped with wrap-around arrows. The draft lives here (009 data-model "Picker draft") and reaches the store only
-// through "Enregistrer"; every other way out drops it. A centred two-column dialog from 640 px, full
-// screen below.
+// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, 012, 019, contracts/ui.md "Outfit picker"): a
+// live preview, the 8 "Peau" swatches, and three rows, "Cheveux" (the 11 hair colours), "Haut" (the 21
+// colours then "Torse nu", also as swatches) and "Accessoire", each stepped with wrap-around arrows. The
+// draft lives here (009 data-model "Picker draft") and reaches the store only through "Enregistrer";
+// every other way out drops it. A centred two-column dialog from 640 px, full screen below.
 import { ChevronLeftIcon, ChevronRightIcon, DicesIcon, XIcon } from 'lucide-react'
 import { useId, useRef, useState, type Ref, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { SCENE_HAIR_CHOICES } from '@/domain/golden-hour'
 import {
   ACCESSORY_CHOICES,
   choiceName,
+  defaultHair,
   defaultSkin,
   dotColour,
+  hairName,
+  hairOf,
   NO_OUTFIT,
   SHIRT_BARE,
   SHIRT_CHOICES,
@@ -38,12 +42,14 @@ interface OutfitPickerProps {
 
 /**
  * 009 data-model "Picker draft": `shirt` stays null until the "Haut" row is touched, so it follows the live
- * colour; `skin` (012) stays null until a "Peau" swatch is picked, so an untouched row writes nothing.
+ * colour; `skin` (012) stays null until a "Peau" swatch is picked and `hair` (019) until the "Cheveux" row
+ * is stepped, so an untouched row writes nothing.
  */
 interface Draft {
   outfit: Outfit
   shirt: string | null
   skin: string | null
+  hair: string | null
 }
 
 const pick = (choices: readonly string[]) => choices[Math.floor(Math.random() * choices.length)]
@@ -59,7 +65,8 @@ function randomLook(shown: ShownLook): { shirt: string; item: string } {
 function shownLook(draft: Draft, person: Person): ShownLook {
   const shirt = draft.shirt ?? shirtRowValue(person)
   const skin = draft.skin ?? skinOf(person.outfit?.skin) ?? defaultSkin(person.id)
-  return { shirt, colour: shirt === SHIRT_BARE ? person.color : shirt, item: draft.outfit.item, skin }
+  const hair = draft.hair ?? hairOf(person.outfit?.hair) ?? defaultHair(person.id)
+  return { shirt, colour: shirt === SHIRT_BARE ? person.color : shirt, item: draft.outfit.item, skin, hair }
 }
 
 export function OutfitPicker({ person, onSave, onClose, fallbackFocus }: OutfitPickerProps) {
@@ -72,13 +79,13 @@ export function OutfitPicker({ person, onSave, onClose, fallbackFocus }: OutfitP
 }
 
 interface RowProps {
-  place: 'shirt' | 'item'
+  place: 'hair' | 'shirt' | 'item'
   label: string
   /** Id of the visible label; the "Haut" swatch group is named by it too. */
   labelId: string
   value: string
   name: string
-  /** The "Haut" row's dot colour (white while topless); none on the "Accessoire" row. */
+  /** The "Haut" row's dot colour (white while topless); none on the "Cheveux" and "Accessoire" rows. */
   dot?: string
   onStep(delta: 1 | -1): void
   /** The "précédent" arrow, for the dialog's first focus. */
@@ -119,11 +126,12 @@ interface ContentProps {
 
 function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps) {
   // Untouched rows and extra keys of a newer app are saved back as they were (007 FR-015, 009 R9).
-  const [draft, setDraft] = useState<Draft>(() => ({ outfit: { ...(person.outfit ?? NO_OUTFIT) }, shirt: null, skin: null }))
+  const [draft, setDraft] = useState<Draft>(() => ({ outfit: { ...(person.outfit ?? NO_OUTFIT) }, shirt: null, skin: null, hair: null }))
   const [said, setSaid] = useState('')
   // Read while rendering, before the dialog moves focus in: the control that opened the picker.
   const [opener] = useState(() => document.activeElement)
   const skinLabelId = useId()
+  const hairLabelId = useId()
   const shirtLabelId = useId()
   const itemLabelId = useId()
   const firstFocus = useRef<HTMLButtonElement>(null)
@@ -139,6 +147,11 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
   // No announcement: the radio says its own name and state (contracts/ui.md).
   const pickShirt = (shirt: string) => setDraft({ ...draft, shirt })
   const pickSkin = (skin: string) => setDraft({ ...draft, skin })
+  const stepHair = (delta: 1 | -1) => {
+    const hair = stepChoice(SCENE_HAIR_CHOICES, shown.hair, delta)
+    setDraft({ ...draft, hair })
+    setSaid(`Cheveux : ${hairName(hair)}`)
+  }
   const stepItem = (delta: 1 | -1) => {
     const item = stepChoice(ACCESSORY_CHOICES, draft.outfit.item, delta)
     setDraft({ ...draft, outfit: { ...draft.outfit, item } })
@@ -146,15 +159,17 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
   }
   const random = () => {
     const look = randomLook(shown)
-    // The skin is never drawn (012): the draft keeps it.
+    // Neither the skin (012) nor the hair (019) is drawn: the draft keeps them.
     setDraft({ ...draft, outfit: { ...draft.outfit, item: look.item }, shirt: look.shirt })
     setSaid(`Tenue au hasard : ${choiceName('shirt', look.shirt, person.color)}, ${choiceName('item', look.item)}`)
   }
   // An untouched "Haut" row saves the live stored shirt back, as shown (R9); the store turns a picked
-  // colour into `color` + 'own' (R4). An untouched "Peau" row keeps whatever `skin` the outfit holds (012).
+  // colour into `color` + 'own' (R4). Untouched "Peau" and "Cheveux" rows keep whatever `skin` and `hair`
+  // the outfit holds, even outside the lists (012, 019).
   const save = () => {
     const outfit: Outfit = { ...draft.outfit, shirt: draft.shirt ?? (person.outfit ?? NO_OUTFIT).shirt }
     if (draft.skin !== null) outfit.skin = draft.skin
+    if (draft.hair !== null) outfit.hair = draft.hair
     if (onSave(person.id, outfit)) onClose()
   }
 
@@ -190,6 +205,7 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
           {/* 8 × 44 px is wider than the column: the row borrows the padding beside it (phone and desktop). */}
           <SkinSwatches labelId={skinLabelId} value={shown.skin} onSelect={pickSkin} className="-mx-3" />
         </div>
+        <ChoiceRow place="hair" label="Cheveux" labelId={hairLabelId} value={shown.hair} name={hairName(shown.hair)} onStep={stepHair} />
         <div className="grid gap-2">
           <ChoiceRow
             previousRef={firstFocus}
