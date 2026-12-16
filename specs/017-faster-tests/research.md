@@ -175,6 +175,8 @@ Slowest files (ms, `endTime - startTime`, parallel so inflated by contention):
 
 Unit tests are about 1 min against 11 min of e2e: not worth trimming here.
 
+`app.test.tsx` (T7): every `App` render mounted the real ~105-week grid in jsdom (735 day cells, ~6 000 nodes, 0.3–0.7 s a render on an idle machine; 3.3 s of test time for the file's 7 tests), so the load slowdown pushed three over 5 s. Those tests check the shell around the grid (header, alerts, read-only, sync gate) and every e2e test mounts the grid, so the file now mocks `RollingCalendar` with a section carrying the same `data-testid="calendar"`: 0.45 s of test time (file 2 s wall), no timeout raised. Full unit run after: 100 files, 2292 passed, 48 s.
+
 ### E2E worker counts
 
 Command: `FFT_DEV_PORT=5183 npx playwright test --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa" --reporter=dot --workers=N`. 102 tests skipped in every run (same selection).

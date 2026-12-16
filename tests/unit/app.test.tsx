@@ -18,6 +18,12 @@ const data: AppData = {
   attendance: [],
 }
 
+// These tests check the shell around the grid. The real grid mounts ~105 weeks (735 day cells, 0.3–0.7 s a
+// render in jsdom) and hit the 5 s test timeout under load (017 research C); every e2e test mounts it.
+vi.mock('@/features/calendar/RollingCalendar', () => ({
+  RollingCalendar: () => <section data-testid="calendar" aria-label="Calendrier" />,
+}))
+
 // App fetches the calendar screen once the gate is open (005); loaded once here as main.tsx does, so each
 // render starts with it instead of compiling a large module inside the test's wait window.
 beforeAll(async () => {
