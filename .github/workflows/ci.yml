@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
-  # "Run workflow" button in the Actions tab: a clean full run (check, build, deploy).
+  # "Run workflow" button in the Actions tab: a clean full run (check, build, e2e, deploy).
   workflow_dispatch:
 
-# One Pages deployment at a time; a newer push queues behind the running one instead of cancelling it.
+# A new push to a pull request cancels its older run; on main the running run finishes and only the newest push waits (deploy below).
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -27,9 +27,9 @@ jobs:
       # SQL migration tests on a throwaway postgres:17 container (Docker is on ubuntu-latest).
       - run: npm run test:sql
 
+  # Builds on every event so a pull request proves the bundle; only main uploads it to Pages.
   build:
     needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,23 +40,100 @@ jobs:
       - run: npm ci
       # Project page lives under /<repo>/, not the domain root.
       # Repository *variables* (not secrets): the URL and the publishable key are public by design.
-      # Unset, the site builds local-only, without sync (constitution I).
-      - run: npm run build -- --base=/festival-friend-tracker/
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: npm run build -- --base=/festival-friend-tracker/
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+      # Pull requests build local-only, without sync (constitution I).
+      - if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
+        run: npm run build
       # Refuses a build carrying a Supabase secret key, and checks the scene bundle split.
       - run: node scripts/check-bundle.mjs
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  # Browser tests split over parallel runners; each shard leaves a blob report for e2e-report.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: pw
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      # The runner's Microsoft apt source is unused here and once answered 403, failing apt-get update (run 49773196393).
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
+      # Still run on a cache hit: it installs the system libraries, which the cache does not hold.
+      # Three tries for an apt mirror blip: an infra retry, never a test retry.
+      - run: for i in 1 2 3; do npx playwright install --with-deps chromium && exit 0; sleep 20; done; exit 1
+      # Date and time inputs follow the browser process locale (LANG=fr_FR.UTF-8 in the config).
+      - run: sudo locale-gen fr_FR.UTF-8
+      # The npm script holds the tag exclusion, so CI and local runs cannot drift.
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+          # A shard that failed before its tests (install step) has no blob: not a second error.
+          if-no-files-found: ignore
+
+  # One HTML report for all shards, flaky tests included (retries: 1 in CI hides them otherwise).
+  # Uploaded on green runs too: a flaky test passes on retry, so only this report shows it.
+  e2e-report:
+    if: ${{ !cancelled() }}
+    needs: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-*
+          path: all-blob-reports
+          merge-multiple: true
+      # No blob at all (every shard failed before its tests): nothing to merge.
+      - if: hashFiles('all-blob-reports/*') != ''
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - if: hashFiles('all-blob-reports/*') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
 
   # Deploy only publishes the artifact: re-running a failed deploy reuses the build's
   # single upload instead of uploading a second "github-pages" artifact.
   deploy:
-    needs: build
+    # A red browser suite must not publish the site.
+    needs: [build, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # One Pages deployment at a time; a newer one queues behind the running one instead of cancelling it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

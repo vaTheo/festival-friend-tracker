@@ -181,6 +181,20 @@ export const defaultSync: SyncState = {
   lastSyncAt: null,
 }
 
+/** First half of `seed({ clock: 'install' })`: installs the page clock, running; returns its start time. */
+export async function installClock(page: Page, now: Date): Promise<Date> {
+  // The installed clock runs in real time until paused, and pauseAt can only move forward: start it an
+  // hour early (longer than any test) so a loaded machine between the two steps never puts it past `now`.
+  const start = new Date(now.getTime() - 3_600_000)
+  await page.clock.install({ time: start })
+  return start
+}
+
+/** Second half of `seed({ clock: 'install' })`: pauses the page clock at exactly `now`. */
+export async function pauseClock(page: Page, now: Date): Promise<void> {
+  await page.clock.pauseAt(now)
+}
+
 /**
  * Call before `page.goto`. Freezes the date and writes `fft:data` / `fft:me` (and `fft:sync`)
  * into localStorage before the app script runs. The data is written once per
@@ -190,8 +204,8 @@ export async function seed(page: Page, options: SeedOptions = {}): Promise<void>
   const { data = seedData, rawData, me = people.theo.id, now = SEED_NOW, clock = 'fixed', sync, webgl = false } = options
   if (!webgl) await disableWebGL(page)
   if (clock === 'install') {
-    await page.clock.install({ time: now })
-    await page.clock.pauseAt(now)
+    await installClock(page, now)
+    await pauseClock(page, now)
   } else {
     await page.clock.setFixedTime(now)
   }

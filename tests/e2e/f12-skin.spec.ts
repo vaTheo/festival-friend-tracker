@@ -56,7 +56,7 @@ test.describe('012 skin tone', () => {
   // Given the full-screen picker on a phone (375 × 812) with the « Peau » row on top
   // When its boxes are measured, before and after a tone is picked
   // Then « Enregistrer » sits inside the viewport without scrolling and the preview stays at least 192 px high
-  test('phone: the « Peau » row leaves « Enregistrer » in view and the preview at 12 rem', async ({ page }) => {
+  test('phone: the « Peau » row leaves « Enregistrer » in view and the preview at 12 rem', { tag: '@phone' }, async ({ page }) => {
     test.skip(test.info().project.name !== 'phone', 'full-screen layout below 640 px only')
     await seed(page, { webgl: true })
     await page.goto('/')

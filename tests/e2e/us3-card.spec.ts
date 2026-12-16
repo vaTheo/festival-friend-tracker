@@ -109,7 +109,7 @@ test.describe('Story 3: festival card', () => {
     await expect(panel.getByText('Personne pour l’instant')).toBeVisible()
   })
 
-  test('long notes scroll inside the card', async ({ page }) => {
+  test('long notes scroll inside the card', { tag: '@phone' }, async ({ page }) => {
     const notes = `${'Infos pratiques. '.repeat(250)}FIN-DES-NOTES`
     const data: AppData = {
       ...seedData,
@@ -131,7 +131,7 @@ test.describe('Story 3: festival card', () => {
     await expect(quiVient).toBeInViewport()
   })
 
-  test('the panel slides from the right on desktop and from the bottom on phone', async ({ page }, testInfo) => {
+  test('the panel slides from the right on desktop and from the bottom on phone', { tag: '@phone' }, async ({ page }, testInfo) => {
     await seed(page)
     await page.goto('/')
     await bars(page, festivals.hellfest.id).first().click()

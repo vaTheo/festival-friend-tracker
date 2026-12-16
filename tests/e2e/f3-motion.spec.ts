@@ -159,7 +159,7 @@ test.describe('Story 3 (003): micro-animations', () => {
   // When Léa presses « Je viens »
   // Then Hellfest's cast marker reads data-walking="in" with three characters, and not after ~2 s
   //      (006 T108: the 003 jump became a walk-in; both projects since T129)
-  test('"Je viens" makes the new character walk in', async ({ page }) => {
+  test('"Je viens" makes the new character walk in', { tag: '@phone' }, async ({ page }) => {
     // Hellfest alone, on screen at load: no scroll and no other stage to build (T093, < 15 s under six workers).
     await seed(page, { clock: 'install', me: people.lea.id, data: hellfestOnlyData, webgl: true })
     await page.goto('/')
@@ -203,7 +203,7 @@ test.describe('Story 3 (003): micro-animations', () => {
     })
   })
 
-  test.describe('phone', () => {
+  test.describe('phone', { tag: '@phone' }, () => {
     test.beforeEach(({}, testInfo) => {
       test.skip(testInfo.project.name !== 'phone', 'touch behaviour')
     })

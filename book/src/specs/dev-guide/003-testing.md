@@ -100,15 +100,34 @@ navigateur sur un `FakeSupabase` du processus de test.
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800 et phone 375×812, sans @screenshots, @perf, @bench, @scenes ni @pwa
+npm run e2e          # desktop 1280×800, phone 375×812 pour les tests @phone ; sans @screenshots, @perf, @bench, @scenes, @gallery ni @pwa
 npm run pwa          # build avec variables de synchro e2e, check-bundle, puis @pwa sur le build servi en 4173, 2 workers
 npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server, un worker ; gros plans sous /tmp/ratatouille/bootstrap-fft-t/006/
 ```
 
 - Une spec par story (`us1-scroll` à `us6-edit-delete`) plus `shell`, `cross-tab`, `a11y`, `polish`.
+- Projet `phone` (feature 017) : son `grep` ne garde que les tests tagués `@phone` et les suites
+  taguées (`@screenshots`, `@gallery`, `@scenes`, `@perf`, `@bench`, `@pwa`), qui gardent donc leurs
+  passages phone. Un test porte `@phone` (`{ tag: '@phone' }` sur le `test` ou le `describe`) quand
+  il vérifie ce qui change sur phone : mise en page à 375 px (sheet ou dialog, en-tête, tailles),
+  toucher et tap, boost de scène tactile (010), ou une branche sur `testInfo.project.name`. Un test
+  qui saute desktop sans ce tag ne tourne plus du tout. Le reste ne tourne que sur desktop.
+- Page partagée (feature 017) : des tests qui ouvrent la même page la partagent, dans un `describe`
+  en série (`test.describe.configure({ mode: 'serial' })`) dont la page s'ouvre dans `beforeAll`
+  (`browser.newPage()`, ou `newDevice(browser, testInfo)` qui impose le `reducedMotion: 'reduce'` du
+  projet : rétablir le mouvement par `page.emulateMedia`) et se ferme dans `afterAll`. Un `beforeAll`
+  en échec saute tout le bloc ; les tests qui changent l'état (horloge, `performance.now`, survol)
+  passent en dernier. Modèles : `perf-scenes`, `f3-robust`, `f6-ambiance` ; règle dans `tests/AGENTS.md`.
+- Un test qui affirme `running`, `active`, `smooth`, 30 images par seconde ou `data-scene-detail="0"`
+  avec le mouvement autorisé tourne sur l'horloge installée en pause (`seed(page, { clock: 'install' })`
+  et `driveUntil`), jamais sur l'horloge réelle : sur une machine chargée, les images en retard font
+  passer le gouverneur en `still`, et il ne remonte jamais (`governor.ts`) pendant toute la vie de la
+  page ; sur une page partagée, chaque test suivant en hérite (feature 017, `f6-scenes`, rouge en CI).
 - Données et date figées par `seed()` (`tests/e2e/fixtures.ts`, aujourd'hui = 1 juin 2027).
   `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
+  Elle est installée une heure avant `now` puis mise en pause à `now` : `pauseAt` n'avance que vers
+  l'avant, et sous charge l'horloge installée à `now` le dépassait (`seed-clock.spec.ts`, 017).
   WebGL est refusé par défaut (`webgl: false` : scènes `unsupported`, rien de dessiné, 006 R19) ;
   une spec de scènes passe `seed(page, { webgl: true })`.
 - Scènes (features 003 et 006) : helpers dans `tests/e2e/helpers.ts` (`scenesReady`, `sceneState`,
@@ -279,6 +298,23 @@ En local, `playwright.config.ts` limite les e2e à 6 workers : chaque worker lan
 WebGL SwiftShader, et au-delà le CPU sature et les tests de glisser 001/002 dépassent leur délai.
 On baisse le parallélisme plutôt que d'augmenter les délais.
 
+## CI (GitHub Actions, feature 017)
+
+`.github/workflows/ci.yml` tourne sur chaque pull request, chaque push sur `main` et à la demande :
+
+- `check` : `typecheck`, tests unitaires, tests SQL ; puis `build` (build et
+  `scripts/check-bundle.mjs` à chaque fois, envoi vers Pages seulement sur `main`).
+- `e2e` : `npm run e2e -- --shard=N/4` (le script garde seul les exclusions de tags, projets desktop
+  et phone `@phone`) sur 4 machines (`fail-fast: false`), navigateur Chromium en cache, locale
+  `fr_FR.UTF-8` générée. La source apt Microsoft du runner, inutile ici, est retirée avant
+  `playwright install --with-deps` (elle a répondu 403), et l'installation a trois essais : une
+  reprise d'infrastructure, jamais d'un test. En CI, `retries: 1` et un rapport `blob` par shard.
+- `e2e-report` (même si un shard échoue) : fusionne les rapports en un seul HTML, artefact
+  `playwright-report` gardé 14 jours, aussi quand tout est vert : un test passé au second essai n'y
+  figure que comme flaky. Le noter, ne pas l'ignorer.
+- `deploy` attend `build` et `e2e` : une suite de navigateur rouge ne publie pas le site.
+- Un nouveau push sur une pull request annule son ancien passage ; sur `main`, le passage en cours va au bout et seul le plus récent en attente le suit (GitHub n'en garde qu'un par groupe).
+
 ## Performance
 
 ```bash
@@ -287,7 +323,7 @@ npm run perf         # vite build, puis scripts/check-bundle.mjs, puis @perf sur
 
 `scripts/check-bundle.mjs` échoue d'abord si un fichier de `dist/` contient une clé secrète
 Supabase (`sb_secret_`, le texte `service_role`, ou un JWT de rôle `service_role`) ; la CI le lance
-après chaque build publié. Il lit ensuite `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
+après chaque build, pull requests comprises. Il lit ensuite `dist/.vite/manifest.json` (`build.manifest: true`) et échoue si
 `three` est atteint depuis l'entrée par des imports statiques, ou, dès qu'il existe, si le moteur
 de scènes n'est pas chargé par un `import()` dynamique. Un argument optionnel désigne un autre
 répertoire de build (`node scripts/check-bundle.mjs /tmp/dist`).

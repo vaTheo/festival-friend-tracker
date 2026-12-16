@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { emptyData, seed } from './fixtures'
 
-test('seeded app opens on 1 June 2027 with the shell and no error', async ({ page }) => {
+test('seeded app opens on 1 June 2027 with the shell and no error', { tag: '@phone' }, async ({ page }) => {
   await seed(page)
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
