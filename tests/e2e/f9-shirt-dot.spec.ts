@@ -263,7 +263,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true)
   })
 
-  // Given two saves in a row: Orange, then 37 "Haut : suivant" presses (more than one lap of the 22 choices)
+  // Given two saves in a row: Orange, then 23 "Haut : suivant" presses (one lap of the 22 choices plus one)
   // When each is saved
   // Then dots and look keys follow every time and never fall back to the older colour (robustness)
   test('a second save replaces the first on the dots and the stages', async ({ page }) => {
@@ -273,13 +273,14 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await saveInPicker(page)
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#EA580C|none'))
     await openPickerOf(page, 'Léa')
-    for (let i = 0; i < 37; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
-    // 37 steps on 22 choices land 15 places after Orange (Orange is second): the 17th colour, Bleu ciel.
-    await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Bleu ciel')
+    // 23 presses (017, 37 before): a full lap through "Torse nu" and back to Rouge proves the wrap.
+    for (let i = 0; i < 23; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
+    // 23 steps on 22 choices land one place after Orange (Orange is second): the third colour, Moutarde.
+    await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Moutarde')
     await saveInPicker(page)
-    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#68A7EA|none'))
+    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#CA8A04|none'))
     await page.keyboard.press('Escape')
-    await expect(dotsOf(page, first, 'Léa')).toHaveCSS('background-color', 'rgb(104, 167, 234)', { timeout: SAVE_WITHIN_MS })
+    await expect(dotsOf(page, first, 'Léa')).toHaveCSS('background-color', 'rgb(202, 138, 4)', { timeout: SAVE_WITHIN_MS })
   })
 })
 

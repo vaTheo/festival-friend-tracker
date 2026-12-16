@@ -202,6 +202,10 @@ GitHub CI (4 shards) already took 5.8-8.7 min per shard on the untrimmed suite.
 | Spec:line (d50e3bd) | Title | Covered by | Why |
 |---|---|---|---|
 | `f3-robust.spec.ts:193` | a week without festival pauses the still scenes | `f3-robust` « a week without festival shows no leftover scene » (`:204` on d50e3bd) | Same setup (`openApp`, Hellfest week, scroll to `2028-03-06`); `:204` asserts the same `data-scene-state="paused"` and waits for `data-scenes-ready="true"` (`scenesReady`), then also checks the pixels. No FR/SC cited only there (the file header cites FR-023 to FR-027, SC-010 for the whole spec). Lane B, T4. |
+| `f3-scenes-input.spec.ts:86` | dragging a bar one week moves the festival and its stage | `f6-scenes` « a moved festival keeps its scene and its stage follows the new days » (`:406` on d50e3bd) | Same gesture over a scene (bar dragged, toast, stage follows the new first cell); f6-scenes checks more on the stage (hidden during the drag, same scene and cast). `barDays` / stored dates after a move are `f2-edit-drag`. No FR/SC cited only there. Lane C, T5. |
+| `f7-outfit-scenes.spec.ts:64` | a save shows on every stage of that person within 1 s, without reload | `f9-shirt-dot` « every dot and every data-outfits follow within 1 s, without reload » (`:242`) | Same flow: picker save, both festivals' look keys within 1 s, the other person untouched, `__kept` (no reload). The picker saves the whole outfit through one `setOutfit`, so a shirt save and an item save take the same path; a look key carrying an item is read by `f6-cast` « data-outfits ». FR-008 / SC-003 (007) stay cited by the file header and its other tests. Lane C, T5. |
+| `f7-outfit-scenes.spec.ts:78` | a second save replaces the first on all stages | `f9-shirt-dot` « a second save replaces the first on the dots and the stages » (`:269`) | Same robustness check (two saves in a row, never back to the older look), f9 also checks the dots. Lane C, T5. |
+| `f9-shirt-dot-legacy.spec.ts:49` (cast `b`) | legacy cast b: read as colours, nothing rewritten | the same loop's cast `a` (now one test) and « each migration row is read as the table says » (`:65`) | The expected dots depend only on `shirtOf(i)`, never on the item: cast b asserts the same colours as cast a. Lane C, T5. |
 
 Kept, against the brief (controller decision): `f3-robust:441` (phone mandala still: its desktop twin does not run on phone since T2) and `f3-motion:162` (the only phone walk-in check since f6-cast's walk tests went desktop-only).
 
@@ -235,3 +239,38 @@ Touched specs only, `--workers=3`, shared dev server on 5183, other runs on the 
 | Wall, 2 specs | both | | 287 s (1 run) | 165 s (2 runs, `--repeat-each=2`) |
 
 Page loads saved per `npm run e2e`: f6-scenes desktop 21 (1280×800 block with reduced motion, 160 % and 200 % zoom: 10 to 1; 1920×1080 block: 7 to 1; stored scene choice: 7 to 1), phone 5 (6 to 1); f6-ambiance desktop 5 new pages (6 to 1, reached by 2 reloads for the other dates). Kept apart: `f6-scenes` "ambiance and cast segment follow today" (folding it into f6-ambiance needs its own date, so it would save no load), drag and stretch, motion allowed, 2× screen.
+
+## D. Lane C times
+
+Lane C (T5) touched `f6-click`, `f3-scenes-input`, `f6-cast`, `f10-top-scene`, `f9-shirt-dot`, `f9-shirt-dot-scenes`, `f9-shirt-dot-legacy`, `f7-outfit-scenes`; `f4-sync` and `f4-offline` are unchanged (see below). The machine ran another session's repeat runs the whole time (load average 20 to 90 on 20 cores, page loads past the 5 s `toBeAttached` failing in every spec, untouched tests included): the sums below are indicative only. "Before" is d50e3bd, 3 workers, one run; "after" is the mean of `--repeat-each=2` at 2 workers; skipped and serial-skipped tests are not counted.
+
+| Spec | Project | Baseline c6ba606 (6 workers) | d50e3bd (before T5) | After T5 |
+|---|---|---|---|---|
+| f6-click | desktop | 137 | 233 | 104 |
+| f6-click | phone | 63 | 98 | 48 |
+| f3-scenes-input | desktop | 70 | 69 | 35 (one failed run) |
+| f3-scenes-input | phone | 19 | 32 | load failure in `beforeAll` |
+| f6-cast | desktop | 66 | 147 | 98 |
+| f6-cast | phone | 68 | 34 | 30 |
+| f10-top-scene | desktop | 27 | 47 | 64 (untouched tests, load) |
+| f10-top-scene | phone | 127 | 213 | 76 |
+| f9-shirt-dot | desktop | 94 | 183 | 193 (load) |
+| f9-shirt-dot | phone | 81 | 45 | 32 |
+| f9-shirt-dot-scenes | desktop | 141 | 235 | 283 (load, 2 timeouts) |
+| f9-shirt-dot-scenes | phone | 130 | 289 | 237 |
+| f9-shirt-dot-legacy | desktop | 15 | 18 | 25 (load) |
+| f7-outfit-scenes | desktop | 32 | 53 | 36 |
+
+Page loads saved per `npm run e2e`: f6-click desktop 4 (5 to 1) and 1 (`:291` folded into `openStage`), phone 2 (3 to 1), card 1 per project; f3-scenes-input desktop 5 (6 to 1, `:86` removed), phone 1; f6-cast 1 per project; f10-top-scene phone 10 (11 to 1); f9-shirt-dot-legacy 1; f7-outfit-scenes 2.
+
+`f9-shirt-dot-scenes` trace (camp, desktop, `--trace on`): load and first draw about 8 s, then most of the rest was one `toHaveCSS` round trip per dot (9 dots × 4 stages in the sweep, 21 + the bar's in the 21-colour test), 120 to 180 ms each because the page's main thread is busy with the software-GL scenes; card open 3 to 4 s, each ambiance switch about 2 s. Cut: each stage's dots are read in one `evaluateAll` (name → computed colour), polled until equal to the same expected colours. Same session, same scene: 26.7 s + 19.0 s before, 9.7 s + 6.8 s after (the load average also fell, from about 40 to 25). Tried and dropped: one page per scene for both tests (the two casts at two festivals of one document): the 30 extra characters slowed every step and saved nothing (45.7 s → 45.5 s per scene).
+
+`f9-shirt-dot:276`: 37 presses → 23 (one lap of 22 plus one, landing on Moutarde instead of Bleu ciel).
+
+### f4-sync and f4-offline: where the time goes (T5 step 4)
+
+Traces (`--trace on`, desktop): the « Qui vient » test (« … give the same dots on B ») took 17.6 s at load average 30, of which device A's cold load was 4.8 s (`goto` 1.3 s, then 3.5 s until `sync-status`) and device B's 5.6 s; the clicks and sync cycles after are under 1 s each, and every 2 s debounce or 30 s interval is a page-clock jump, not a real wait. A cold dev-server load fetches about 120 to 170 modules per page, in a new context with no HTTP cache. Two cuts were tried and reverted:
+- `mockSupabase` with a RegExp instead of a function (a function predicate makes Playwright intercept every request and `continue` the origin's ones from Node: 236 round trips per two-device test). Four alternating A/B pairs at one worker showed no difference beyond the noise (e.g. 8.1 s vs 7.1 s, 7.2 s vs 11.8 s), so `supabase-mock.ts` is unchanged.
+- Opening both devices at once (`Promise.all`): under load, 7 of 9 `f4-sync` tests then missed the 5 s `sync-status` wait.
+
+The cost is inherent: one or two cold page loads of the dev build per test (one per device context, as two contexts are needed to keep two `localStorage`s). Both specs are left as they are. A production build for e2e (`E2E_PREVIEW=1`) would load faster; that is a CI choice, not a spec change.

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { PERSON_COLORS } from '../../src/domain/palette'
 import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { Person } from '../../src/domain/types'
@@ -27,10 +27,21 @@ const dotFor = (shirt: string) => (shirt === 'bare' ? WHITE : rgb(shirt))
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
-const cardDot = (page: Page, name: string) =>
-  dialog(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) }).locator('span[aria-hidden="true"].rounded-full')
-const barDot = (page: Page, festivalId: string, name: string) =>
-  bars(page, festivalId).first().locator(`[data-testid="attendee-dot"][title="${name}"]`)
+
+type Colours = Record<string, string>
+
+// One read per stage of every dot's computed colour, by name (017): one round trip per dot was a third
+// of each test, the page's main thread being busy with the software-GL scenes.
+/** Bar dots of the festival's first segment: `title` → computed `background-color`. */
+const barDots = (page: Page, festivalId: string): Promise<Colours> =>
+  bars(page, festivalId).first().locator('[data-testid="attendee-dot"]')
+    .evaluateAll((dots) => Object.fromEntries(dots.map((d) => [d.getAttribute('title') ?? '', getComputedStyle(d).backgroundColor])))
+/** Card « Qui vient » dots: the list item's name → its dot's computed `background-color`. */
+const cardDots = (page: Page): Promise<Colours> =>
+  dialog(page).getByRole('listitem').evaluateAll((items) => Object.fromEntries(items.flatMap((item) => {
+    const dot = item.querySelector('span[aria-hidden="true"].rounded-full')
+    return dot ? [[item.textContent?.trim() ?? '', getComputedStyle(dot).backgroundColor]] : []
+  })))
 
 /** `data-outfits` as person id → look-key shirt. */
 function shirtsOf(marker: string | null): Map<string, string> {
@@ -40,11 +51,15 @@ function shirtsOf(marker: string | null): Map<string, string> {
   }))
 }
 
-/** Every person of `who` is in the marker, and the dot found by `dotOf` matches their look-key shirt. */
-async function expectShirtsMatchDots(marker: string | null, who: readonly Person[], dotOf: (name: string) => Locator) {
+/** Every person of `who` is in the marker, and their dot read by `dots` matches their look-key shirt. */
+async function expectShirtsMatchDots(marker: string | null, who: readonly Person[], dots: () => Promise<Colours>) {
   const shirts = shirtsOf(marker)
   expect([...shirts.keys()].sort()).toEqual(who.map((p) => p.id).sort())
-  for (const p of who) await expect(dotOf(p.name), p.name).toHaveCSS('background-color', dotFor(shirts.get(p.id)!))
+  const want = Object.fromEntries(who.map((p) => [p.name, dotFor(shirts.get(p.id)!)]))
+  await expect.poll(async () => {
+    const seen = await dots()
+    return Object.fromEntries(who.map((p) => [p.name, seen[p.name]]))
+  }).toEqual(want)
 }
 
 const calendarStage = async (page: Page, festivalId: string) => (await sceneStages(page)).find((s) => s.festivalId === festivalId && s.cast)
@@ -73,7 +88,7 @@ test.describe('scene sweep (SC-003)', { tag: '@phone' }, () => {
     test(`${scene}: each look-key shirt equals the dot, in every ambiance and stage`, async ({ page }) => {
       const who = castPeople('a')
       const festivalId = await open(page, scene, who)
-      await expectShirtsMatchDots((await calendarStage(page, festivalId))!.outfits, who, (name) => barDot(page, festivalId, name))
+      await expectShirtsMatchDots((await calendarStage(page, festivalId))!.outfits, who, () => barDots(page, festivalId))
 
       await openCard(page, festivalId)
       for (const [label, ambiance] of AMBIANCES) {
@@ -82,8 +97,8 @@ test.describe('scene sweep (SC-003)', { tag: '@phone' }, () => {
         await expect.poll(async () => (await calendarStage(page, festivalId))?.ambiance).toBe(ambiance)
         await scenesReady(page)
         await expect(cardStage(page)).toHaveAttribute('data-scenes-ready', 'true')
-        await expectShirtsMatchDots(await cardStage(page).getAttribute('data-outfits'), who, (name) => cardDot(page, name))
-        await expectShirtsMatchDots((await calendarStage(page, festivalId))!.outfits, who, (name) => barDot(page, festivalId, name))
+        await expectShirtsMatchDots(await cardStage(page).getAttribute('data-outfits'), who, () => cardDots(page))
+        await expectShirtsMatchDots((await calendarStage(page, festivalId))!.outfits, who, () => barDots(page, festivalId))
       }
     })
   }
@@ -110,11 +125,15 @@ test.describe('21 colours (SC-006, Chartreuse added after 009)', { tag: '@phone'
 
       await openCard(page, festivalId)
       await expect(cardStage(page)).toHaveAttribute('data-outfits', expectedLooks)
-      for (const p of cast) await expect(cardDot(page, p.name), p.name).toHaveCSS('background-color', rgb(p.color))
-      // The bar's visible dots agree too (as many as fit the row).
+      await expect.poll(async () => {
+        const card = await cardDots(page)
+        return Object.fromEntries(cast.map((p) => [p.name, card[p.name]]))
+      }).toEqual(Object.fromEntries(cast.map((p) => [p.name, rgb(p.color)])))
+      // The bar's visible dots agree too (as many as fit the row), in cast order.
       const shown = bars(page, festivalId).first().locator('[data-testid="attendee-dot"]')
       expect(await shown.count()).toBeGreaterThan(0)
-      for (const [i, p] of cast.slice(0, await shown.count()).entries()) await expect(shown.nth(i), p.name).toHaveCSS('background-color', rgb(p.color))
+      const fit = await shown.count()
+      await expect.poll(() => shown.evaluateAll((dots) => dots.map((d) => getComputedStyle(d).backgroundColor))).toEqual(cast.slice(0, fit).map((p) => rgb(p.color)))
     })
   }
 })

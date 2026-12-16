@@ -44,20 +44,19 @@ test.describe('007 data', () => {
   // Given the legacy cast (own, a 007 hex shirt differing from the colour, bare, in turn)
   // When the app loads it and the scenes are ready
   // Then every dot shows the shirt colour (white when bare), and the device holds the same string,
-  // no backup and an empty queue
-  for (const cast of ['a', 'b'] as const) {
-    test(`legacy cast ${cast}: read as colours, nothing rewritten`, async ({ page }) => {
-      const who = castPeople(cast)
-      const raw = JSON.stringify(castData(SCENE, who))
-      await open(page, raw)
+  // no backup and an empty queue. Cast a only (017): cast b's dots are the same colours, since they
+  // depend on `shirtOf(i)` alone, never on the item.
+  test('legacy cast a: read as colours, nothing rewritten', async ({ page }) => {
+    const who = castPeople('a')
+    const raw = JSON.stringify(castData(SCENE, who))
+    await open(page, raw)
 
-      const expected = who.map((p) => (p.outfit?.shirt === 'bare' ? WHITE : rgb(p.outfit?.shirt === 'own' ? p.color : p.outfit!.shirt)))
-      await expect(dotsOf(page)).toHaveCount(who.length)
-      for (const [i, colour] of expected.entries()) await expect(dotsOf(page).nth(i)).toHaveCSS('background-color', colour)
+    const expected = who.map((p) => (p.outfit?.shirt === 'bare' ? WHITE : rgb(p.outfit?.shirt === 'own' ? p.color : p.outfit!.shirt)))
+    await expect(dotsOf(page)).toHaveCount(who.length)
+    for (const [i, colour] of expected.entries()) await expect(dotsOf(page).nth(i)).toHaveCSS('background-color', colour)
 
-      expect(await storage(page)).toEqual({ data: raw, backups: [], queue: [] })
-    })
-  }
+    expect(await storage(page)).toEqual({ data: raw, backups: [], queue: [] })
+  })
 
   // Given one person per row of the migration table (storage contract)
   // When the scenes are ready
