@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
-import { INK, SCENE_HAIR, SCENE_PANTS, SCENE_SKIN, WHITE } from '@/domain/golden-hour'
-import { defaultSkin } from '@/domain/outfit'
+import { INK, SCENE_HAIR, SCENE_HAIR_CHOICES, SCENE_PANTS, SCENE_SKIN, WHITE } from '@/domain/golden-hour'
+import { HAIR_NAMES, defaultHair, defaultSkin } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { CHARACTER_SCALE, createCharacter } from '@/features/scenes/engine/characters'
 
@@ -186,6 +186,47 @@ describe('chosen skin (012)', () => {
       })
       expect(Math.sign(offsets[0])).toBe(Math.sign(offsets[1]))
       expect(offsets[0]).not.toBe(0)
+    }
+  })
+})
+
+describe('chosen hair (018)', () => {
+  const BLEU = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Bleu')]
+  const ROSE = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Rose')]
+  const hexOf = (node: THREE.Object3D | undefined) =>
+    node instanceof THREE.Mesh && node.material instanceof THREE.MeshToonMaterial ? '#' + node.material.color.getHexString().toUpperCase() : null
+  const hairOfChar = (c: ReturnType<typeof createCharacter>) => hexOf(c.head.children[1])
+
+  // Given a member whose look carries Bleu hair and no chosen skin
+  // When the character is made
+  // Then the hair is Bleu; head, hands and legs are those of the unchosen same id
+  test('the look key hair dresses the hair; skin and pants keep their draw', () => {
+    const chosen = createCharacter(member('hair-1', RED, `bare|none||${BLEU}`), 0)
+    const seeded = createCharacter(member('hair-1', RED, 'bare|none'), 0)
+    expect(hairOfChar(chosen)).toBe(BLEU)
+    expect(hexOf(chosen.head.children[0])).toBe(hexOf(seeded.head.children[0]))
+    expect(looksOf(chosen.armL)).toBe(looksOf(seeded.armL))
+    expect(looksOf(chosen.armR)).toBe(looksOf(seeded.armR))
+    expect(looksOf(chosen.legL)).toBe(looksOf(seeded.legL))
+    expect(looksOf(chosen.legR)).toBe(looksOf(seeded.legR))
+  })
+
+  // Given a member whose look carries both a skin tone and Rose hair
+  // When the character is made
+  // Then the head wears the tone and the hair is Rose
+  test('skin and hair chosen together', () => {
+    const c = createCharacter(member('hair-2', RED, `bare|none|${SCENE_SKIN[7]}|${ROSE}`), 0)
+    expect(hexOf(c.head.children[0])).toBe(SCENE_SKIN[7])
+    expect(hairOfChar(c)).toBe(ROSE)
+  })
+
+  // Given 50 people with no chosen hair
+  // When their characters are made
+  // Then each hair mesh is in defaultHair(id), the picker's seeded colour
+  test('no chosen hair: the hair mesh is defaultHair(id)', () => {
+    for (let i = 0; i < 50; i++) {
+      const id = `seeded-${i}`
+      expect(hairOfChar(createCharacter(member(id), 0))).toBe(defaultHair(id))
     }
   })
 })

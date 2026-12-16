@@ -68,14 +68,14 @@
 - Consumes: `ResolvedOutfit.hair`, `outfitOfLook`, `defaultHair` (T1).
 - Produces: `ChibiLooks = { shirt: string | null; skin: string | null; hair: string | null }`; `chibi` still draws `pick(rng, SCENE_HAIR)` every time (so pants keep their draw), then uses `looks.hair ?? drawn`. `createCharacter` passes `outfit.hair`.
 
-- [ ] **Step 1: Write the failing tests** in a `describe('chosen hair (018)')`:
+- [x] **Step 1: Write the failing tests** in a `describe('chosen hair (018)')`:
   - a member whose look is `bare|none||<Bleu>` has the hair mesh in Bleu; head, hands and legs equal those of the same id with look `bare|none`.
   - a member with look `bare|none|<SCENE_SKIN[7]>|<Rose>` has head in `SCENE_SKIN[7]` and hair in Rose.
   - for 50 ids without a chosen hair, the hair colour equals `defaultHair(id)`.
-- [ ] **Step 2: Run** `npx vitest run tests/unit/scene-characters.test.ts`: expected FAIL.
-- [ ] **Step 3: Implement.** `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
-- [ ] **Step 4: Run** `npm run typecheck && npm run test`: expected PASS.
-- [ ] **Step 5: Update the book and the 007 note** (hair = chosen colour, else seeded `person:<id>:looks`, drawn even when chosen). **Commit** `018 T2: characters wear the chosen hair`.
+- [x] **Step 2: Run** `npx vitest run tests/unit/scene-characters.test.ts`: expected FAIL.
+- [x] **Step 3: Implement.** `npm run scenes` must show the same draw counts per scene as on main (note them before/after in the commit body).
+- [x] **Step 4: Run** `npm run typecheck && npm run test`: expected PASS.
+- [x] **Step 5: Update the book and the 007 note** (hair = chosen colour, else seeded `person:<id>:looks`, drawn even when chosen). **Commit** `018 T2: characters wear the chosen hair`.
 
 ### Task 3: « Cheveux » row in the picker, save and sync
 

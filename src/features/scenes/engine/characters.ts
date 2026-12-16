@@ -25,12 +25,13 @@ import { wear } from './outfits'
 import type { Character, CharacterOptions, DressState, Side } from './scenario'
 
 /**
- * What a chibi wears: the shirt colour (null: topless, research R11) and the chosen skin (null: the
- * seeded one, feature 012); its item is added by `wear`.
+ * What a chibi wears: the shirt colour (null: topless, research R11), the chosen skin (feature 012) and
+ * the chosen hair colour (feature 018), each null for the seeded one; its item is added by `wear`.
  */
 interface ChibiLooks {
   shirt: string | null
   skin: string | null
+  hair: string | null
 }
 
 // World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; 003 T050 raised 1.35 → 1.55
@@ -295,13 +296,14 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 
 /**
  * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
- * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order. The skin is always
- * drawn, even when chosen, so hair and pants keep their draw (012).
+ * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order. Skin and hair are
+ * always drawn, even when chosen, so what follows keeps its draw (012, 018).
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const drawn = pick(rng, SCENE_SKIN_DRAW)
   const skin = looks.skin ?? drawn
-  const hair = pick(rng, SCENE_HAIR)
+  const drawnHair = pick(rng, SCENE_HAIR)
+  const hair = looks.hair ?? drawnHair
   const pants = pick(rng, SCENE_PANTS)
   const shirt = looks.shirt ?? skin
   const root = new THREE.Group()
@@ -371,7 +373,7 @@ function wrapAngle(a: number): number {
 export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}, glow = false): Character {
   // No outfit = plain (007 FR-012): the look key alone dresses a character, nothing is seeded.
   const outfit = options.outfit ?? outfitOfLook(person.look, person.colour)
-  const c = chibi({ shirt: outfit.shirt, skin: outfit.skin }, looksRng(person.personId))
+  const c = chibi({ shirt: outfit.shirt, skin: outfit.skin, hair: outfit.hair }, looksRng(person.personId))
   const S = CHARACTER_SCALE
   c.root.scale.setScalar(S)
   // Yaw outermost, so lieDown/lean pitch happens in the character's own frame whatever it faces.
