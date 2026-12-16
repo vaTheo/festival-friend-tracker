@@ -101,11 +101,11 @@
 - Modify: `tests/e2e/screenshots.spec.ts` (new states), possibly the 4 new hex in `golden-hour.ts`
 - Read first: `tests/AGENTS.md`, `.agents/skills/e2e-test-execution/SKILL.md`, `tests/e2e/f12-skin.spec.ts` (closest precedent)
 
-- [ ] **Step 1: Write the e2e** (desktop; tag `@phone` the layout check, per 017): open « Mon personnage », step « Cheveux : suivant » to Rose, save; the calendar stage's `data-outfits` contains `|<Rose>`; reload keeps it. Phone 375×812: with the « Cheveux » row, « Enregistrer » is in the viewport without scrolling and the preview box is at least 192 px high.
-- [ ] **Step 2: Run** `npx playwright test tests/e2e/f18-hair.spec.ts`: expected PASS.
-- [ ] **Step 3: Add screenshot states:** the picker with the « Cheveux » row (desktop 1280×800, phone 375×812); one card stage with 11 people, one per hair colour (some with hats), in the `during` and the `after` ambiances, at 2x like 012's `62 skin tones`. Run `npm run screenshots`, open every capture: each colour reads as hair, the 4 new ones distinct from each other and from the 7 old ones, Gris not white-ish against the sky. Tune the 4 new hex if needed (T1 tests must stay green).
+- [x] **Step 1: Write the e2e** (desktop; tag `@phone` the layout check, per 017): open « Mon personnage », step « Cheveux : suivant » to Rose, save; the calendar stage's `data-outfits` contains `|<Rose>`; reload keeps it. Phone 375×812: with the « Cheveux » row, « Enregistrer » is in the viewport without scrolling and the preview box is at least 192 px high.
+- [x] **Step 2: Run** `npx playwright test tests/e2e/f18-hair.spec.ts`: expected PASS.
+- [x] **Step 3: Add screenshot states:** the picker with the « Cheveux » row (desktop 1280×800, phone 375×812); one card stage with 11 people, one per hair colour (some with hats), in the `during` and the `after` ambiances, at 2x like 012's `62 skin tones`. Run `npm run screenshots`, open every capture: each colour reads as hair, the 4 new ones distinct from each other and from the 7 old ones, Gris not white-ish against the sky. Tune the 4 new hex if needed (T1 tests must stay green).
 - [ ] **Step 4: Owner checkpoint:** send the 11-colour captures (day and night) and the phone picker to the owner and wait for their OK before going on.
-- [ ] **Step 5: Commit** `018 T4: hair e2e and screenshots`.
+- [x] **Step 5: Commit** `018 T4: hair e2e and screenshots`.
 
 ### Task 5: Gates, docs and delivery
 

@@ -5,9 +5,9 @@ import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, 
 import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
-import { ITEM_KEYS } from '../../src/domain/outfit'
+import { HAIR_NAMES, ITEM_KEYS } from '../../src/domain/outfit'
 import { PERSON_COLORS } from '../../src/domain/palette'
-import { SCENE_SKIN } from '../../src/domain/golden-hour'
+import { SCENE_HAIR_CHOICES, SCENE_SKIN } from '../../src/domain/golden-hour'
 import type { Change } from '../../src/sync/types'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './supabase-mock'
 
@@ -612,6 +612,23 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '61b-picker-skin-680')
   })
 
+  // 018 T4: the picker with its « Cheveux » row, stepped to Rose (the preview wears it); desktop two
+  // columns, phone full screen with « Enregistrer » still in view.
+  test('63 hair row in the picker', async ({ page }) => {
+    await openApp(page)
+    await page.getByRole('banner').getByRole('button', { name: /Je suis : Théo/ }).click()
+    await page.getByRole('button', { name: 'Mon personnage' }).click()
+    const picker = page.getByTestId('outfit-picker')
+    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    const row = picker.locator('[data-testid="outfit-row"][data-place="hair"]')
+    const rose = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Rose')]
+    for (let i = 0; i < SCENE_HAIR_CHOICES.length && (await row.getAttribute('data-value')) !== rose; i++) {
+      await picker.getByRole('button', { name: 'Cheveux : suivant' }).click()
+    }
+    await expect(row).toHaveAttribute('data-value', rose)
+    await shoot(page, '63-picker-hair')
+  })
+
   // 007 T158 (FR-021): the invitation in the header beside the identity button, and on "me"'s People line.
   test('54 outfit invitation', async ({ page }) => {
     await openApp(page, { webgl: false })
@@ -954,6 +971,43 @@ test.describe('screenshots @screenshots', () => {
             await page.clock.runFor(600)
           }
           const name = `62-skin-tones-${ambiance}`
+          await shootDriven(page, name, ready, { large: false })
+          await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
+        })
+      }
+    })
+
+    // 018 T4: eleven friends, one per hair colour in row order, three of them in a hat, on the card
+    // stage at twice the pixels, by day and at night: each reads as hair, the four new ones apart.
+    test.describe('hair colours', () => {
+      test.use({ deviceScaleFactor: 2 })
+      // Hats that leave the hair showing (a bucket hat or a beanie hides it all), on old colours only.
+      const HATS: Record<number, string> = { 0: 'top-hat', 3: 'led-cat-ears', 8: 'led-cat-ears' }
+
+      for (const [button, ambiance] of AMBIANCE_RADIOS.filter(([, a]) => a !== 'before')) {
+        test(`64 hair colours ${ambiance}`, async ({ page }) => {
+          const people = SCENE_HAIR_CHOICES.map((hair, i) => ({
+            id: `p-h${i}`,
+            name: HAIR_NAMES[i],
+            color: PERSON_COLORS[i],
+            updatedAt: stamp,
+            outfit: { shirt: 'own', item: HATS[i] ?? 'none', hair },
+          }))
+          await seed(page, { webgl: true, clock: 'install', data: castData('dance-circle', people), me: people[0].id, now: UNDER_WAY })
+          await page.goto('/')
+          const id = castFestival('dance-circle').id
+          await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
+          await bars(page, id).first().click()
+          await expect(dialog(page)).toBeVisible()
+          const stage = dialog(page).getByTestId('card-stage')
+          await dialog(page).getByRole('radio', { name: button }).click()
+          await expect(stage).toHaveAttribute('data-ambiance', ambiance)
+          await expect(stage).toHaveAttribute('data-outfits', new RegExp(`p-h10=[^ ]+\\|${SCENE_HAIR_CHOICES[10]}`))
+          const ready = async () => {
+            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+            await page.clock.runFor(600)
+          }
+          const name = `64-hair-colours-${ambiance}`
           await shootDriven(page, name, ready, { large: false })
           await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
         })

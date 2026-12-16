@@ -247,7 +247,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await openPickerOf(page, 'Léa')
     // Green is five places after Rouge: three steps back reach Orange.
     for (let i = 0; i < 3; i++) await picker(page).getByRole('button', { name: 'Haut : précédent' }).click()
-    await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Orange')
+    await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Orange')
     await saveInPicker(page)
 
     const expected = 'p-lea=#EA580C|none p-theo=#2563EB|none'
@@ -275,7 +275,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await openPickerOf(page, 'Léa')
     for (let i = 0; i < 37; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
     // 37 steps on 22 choices land 15 places after Orange (Orange is second): the 17th colour, Bleu ciel.
-    await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Bleu ciel')
+    await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Bleu ciel')
     await saveInPicker(page)
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#68A7EA|none'))
     await page.keyboard.press('Escape')
