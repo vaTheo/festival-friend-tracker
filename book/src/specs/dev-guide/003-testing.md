@@ -3,6 +3,9 @@
 Les obligations vivent dans `AGENTS.md` et `tests/AGENTS.md`. Le skill
 `.agents/skills/e2e-test-execution/SKILL.md` est le raccourci opératoire Playwright,
 pas une politique concurrente.
+Pour écrire les tests d'une nouvelle fonctionnalité : la liste en tête de `tests/AGENTS.md`
+(« Créer les tests d'une nouvelle fonctionnalité ») et le skill `.agents/skills/test-creation/SKILL.md`
+(procédure et squelettes e2e et unitaire).
 
 ## Tests unitaires (Vitest)
 
@@ -96,6 +99,71 @@ navigateur sur un `FakeSupabase` du processus de test.
   absence hors ligne, avis sur l'écran du code sans calendrier, document et file gardés, ancien
   code refusé, nouveau code : sauvegarde `fft:data:backup-*` puis envoi des deux modifications ;
   avis et file gardés après un rechargement).
+
+## Passage rapide (`npm run quick`, feature 018)
+
+Avant chaque commit qui touche `src/` ou `tests/` ; `npm run e2e` complet et la CI restent la porte de
+la fusion. `scripts/quick-test.mjs` prend les fichiers changés depuis la base commune avec `origin/main`
+(`git diff --name-only --no-renames <base>`, commités ou non : un renommage compte l'ancien chemin comme
+supprimé) plus les fichiers non suivis, puis lance `tsc -b`, les tests unitaires et Playwright avec le
+filtre de tags de `npm run e2e` sur les specs choisies, ou `npm run e2e` complet. Tests unitaires : toute
+la suite (`vitest run`) quand l'e2e est complet ; sinon `vitest related --run` sur les fichiers de code
+changés qui existent encore, plus la garde `tests/unit/e2e-links.test.ts` dès qu'une spec ou un fichier
+de `src/features/` change (elle lit les specs par `fs`, `related` ne la trouverait pas) ; sautés s'il
+n'y a rien (choix dans `unitArgs` de `scripts/quick-select.mjs`). Il s'arrête au premier échec.
+
+```bash
+npm run quick -- --list               # le choix et une raison par spec, sans rien lancer
+npm run quick -- --base <ref>         # autre base que origin/main
+```
+
+Le choix est fait par `scripts/quick-select.mjs` (pur, testé dans `tests/unit/quick-select.test.ts`),
+règles dans l'ordre (`specs/018-quick-tests/design.md`) :
+
+1. une spec changée sous `tests/e2e/` se lance elle-même (supprimée, elle ne lance rien) ;
+2. passage complet pour `src/storage/**`, `src/App.tsx`, `src/main.tsx`, `src/index.css`,
+   `src/features/shell/**`, `src/components/**`, `src/lib/**`, `tests/e2e/fixtures.ts`,
+   `tests/e2e/helpers.ts`, `tests/e2e/supabase-mock.ts`, `tests/support/**`, les configs
+   (`playwright`, `vite`, `pwa`, `tsconfig*.json`), `index.html`, `package.json` et `package-lock.json` ;
+3. un fichier de `src/features/<feature>/` lance les specs qui utilisent un `data-testid` écrit dans ce
+   dossier (`scenes` compte en entier : moteur et scénarios partagent les test ids de la scène) ; côté
+   source, `data-testid="…"`, `data-testid={'…'}`, le préfixe fixe d'un gabarit et les props `…TestId="…"`,
+   jamais un sélecteur `[data-testid="…"]` (lecture de l'élément d'une autre feature) ; côté spec,
+   `getByTestId('…')` et `[data-testid="…"]`, plus les ids des helpers que la spec importe par leur nom
+   (`bars`, `onBar` qui appelle `bars`, `scenesReady`… : ids de chaque déclaration de `helpers.ts`, avec
+   les helpers qu'elle appelle) ; l'attribut `data-calendar-scroller` (lu par `scroller` et `dayCell`)
+   compte comme un id du calendrier. Un fichier importé par une autre feature (`PersonDot` dessiné par
+   `FestivalBar` et `FestivalCard`), directement ou par des fichiers de son dossier, lance aussi les specs
+   de cette feature ; `shell` est exclue (elle importe tout et passe déjà en passage complet) ;
+4. un fichier de `src/domain/` ou `src/sync/` suit ses importeurs (de proche en proche dans `domain`,
+   `sync` et les modules de test) : la règle 3 pour chaque feature atteinte, plus les specs qui
+   l'importent ; un importeur de `src/` en passage complet (règle 2, par exemple le store) donne un
+   passage complet, et une feature atteinte sans spec liée aussi. Un module de test qui l'importe ne
+   mène qu'aux specs qui l'utilisent ;
+5. tout autre fichier de `src/` sans spec trouvée, et tout chemin non classé hors docs (par exemple
+   `public/`), donne un passage complet, avec sa raison : jamais un passage vide pour un changement de l'app ;
+6. docs seules (`book/`, `specs/`, `*.md`, `.agents/`, `.github/`), ainsi que `tests/unit/`,
+   `tests/sql/`, `supabase/` et `scripts/` : aucun e2e ; types et unitaires tournent quand un fichier
+   de code ou de config (`.ts`, `.tsx`, `.mjs`, `.json`…) a changé.
+
+Si les specs choisies n'ont aucun test hors tags (`playwright test --list` donne 0), le passage devient
+complet plutôt que d'échouer sur « No tests found ».
+
+En pratique, presque tout `src/domain/` est importé par le store et donne un passage complet ; une
+feature ne lance que ses specs et celles des features qui la dessinent. La règle 3 ne voit que les test
+ids : une spec qui n'atteint un écran que par rôle ou libellé (`getByRole('dialog')`, `getByLabel`,
+comme `us2-add` pour `FestivalForm`) n'est pas liée ; `npm run e2e` avant la PR la rattrape.
+`tests/unit/e2e-links.test.ts` garde le minimum : chaque spec de `tests/e2e/` doit être choisie pour au
+moins une zone de l'app (un dossier de feature, un fichier de `src/` hors passage complet), ids des
+helpers importés compris, sauf une courte liste admise avec sa raison (`shell`, dont tout changement
+lance déjà le passage complet ; `f3-webgl-smoke`, qui vérifie le navigateur sur une page vide). Il
+échoue pour une spec qui ne lit la page que par rôle sans aucun helper à test id, mais une spec qui
+appelle `calendarReady` est déjà liée au calendrier : il ne prouve donc pas que la spec suit sa propre
+feature. Pour cela, une nouvelle spec lit au moins un élément de sa feature par `getByTestId` (id écrit
+dans `src/features/<feature>/`) ; preuve : spec commitée, toucher un fichier de la feature seul, puis
+`npm run quick -- --list --base HEAD` (base `HEAD` : la spec et les autres fichiers de la branche sortent
+du diff) doit la lister avec la raison `… (test id …)`, pas « spec changed ».
+Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
 
 ## Tests de bout en bout (Playwright)
 

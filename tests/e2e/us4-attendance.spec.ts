@@ -1,15 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, scrollToWeek, storedData } from './helpers'
+import { bars, calendarReady, readAfterLateReload, scrollToWeek, storedData } from './helpers'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const jazz = festivals.jazzAVienne
 
 /** Titles of the dots on the first segment of a festival's bar. */
 async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
-  return bars(page, festivalId)
-    .first()
+  const bar = bars(page, festivalId).first()
+  // `evaluateAll` does not wait: after a `goto`/`reload` the lazy calendar may have no bar yet, and the
+  // read would return [] under load. Wait for the mounted bar first (test budget, as in `calendarReady`).
+  await bar.waitFor()
+  return bar
     .locator('[data-testid="attendee-dot"]')
     .evaluateAll((dots) => dots.map((d) => d.getAttribute('title') ?? ''))
 }
@@ -81,6 +84,7 @@ test.describe('Story 4: Je viens and attendee dots', () => {
     expect(await dotTitles(page, jazz.id)).toEqual(['Théo'])
 
     await page.reload()
+    await calendarReady(page)
     await expect(page.getByRole('button', { name: /Je suis : Léa/ })).toBeVisible()
     await scrollToWeek(page, '2027-07-05')
     await expect(bars(page, jazz.id).first().locator('[data-testid="attendee-dot"]')).toHaveCount(1)
@@ -90,6 +94,7 @@ test.describe('Story 4: Je viens and attendee dots', () => {
   test('seeded attendance shows as dots on every segment of a bar', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     // Hellfest (Fri 18 to Mon 21 June) crosses two week rows; Théo and Sam are coming.
     const segments = bars(page, festivals.hellfest.id)
     await expect(segments).toHaveCount(2)
@@ -99,6 +104,32 @@ test.describe('Story 4: Je viens and attendee dots', () => {
     expect(await dotTitles(page, festivals.hellfest.id)).toEqual(['Théo', 'Sam'])
     // Les Eurockéennes: all three.
     expect(await dotTitles(page, festivals.eurockeennes.id)).toEqual(['Théo', 'Léa', 'Sam'])
+  })
+
+  // Given Hellfest with Théo and Sam coming, and the calendar screen slow to load after a reload
+  // When the dots are read while no bar is on the page yet
+  // Then the read waits for the calendar and finds them in bar order (018 item 16: read none under load)
+  test('after a reload, the dots are read once the late calendar is there', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await bars(page, festivals.hellfest.id).first().waitFor()
+
+    expect(await readAfterLateReload(page, festivals.hellfest.id, dotTitles)).toEqual(['Théo', 'Sam'])
+  })
+
+  // Given Théo unmarks himself from Hellfest on a phone, then reloads with the calendar slow to load
+  // When the dots are read while no bar is on the page yet
+  // Then the saved change is read off the mounted bar: Sam only
+  test('on a phone, an unmark survives a reload read off the late calendar', { tag: '@phone' }, async ({ page }) => {
+    await seed(page) // identity: Théo
+    await page.goto('/')
+    await bars(page, festivals.hellfest.id).first().click()
+    await dialog(page).getByRole('button', { name: 'Je ne viens plus' }).click()
+    await expect(dialog(page).getByRole('button', { name: 'Je viens' })).toBeVisible()
+    await closePanel(page)
+    await expect(bars(page, festivals.hellfest.id).first().locator('[data-testid="attendee-dot"]')).toHaveCount(1)
+
+    expect(await readAfterLateReload(page, festivals.hellfest.id, dotTitles)).toEqual(['Sam'])
   })
 
   test('many people: as many dots as fit, then "+N"', { tag: '@phone' }, async ({ page }) => {

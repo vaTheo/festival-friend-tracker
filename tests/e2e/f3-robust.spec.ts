@@ -3,8 +3,10 @@ import { SAND } from '../../src/domain/golden-hour'
 import { festivals, seed } from './fixtures'
 import {
   bars,
+  calendarReady,
   disableWebGL,
   driveUntil,
+  holdCalendar,
   hoverStage,
   isSceneEngineRequest,
   loseContext,
@@ -36,7 +38,36 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [conten
 async function openApp(page: Page, webgl = true) {
   await seed(page, { webgl })
   await page.goto('/')
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
+}
+
+/** `work` with its outcome as text (never rejects) and whether it has settled yet. */
+function tracked(work: Promise<unknown>): { outcome: Promise<string>; settled: () => boolean } {
+  let settled = false
+  const outcome = work
+    .then(
+      () => 'done',
+      (error: Error) => `failed: ${error.message}`,
+    )
+    .finally(() => {
+      settled = true
+    })
+  return { outcome, settled: () => settled }
+}
+
+/**
+ * With the calendar held (`caught`), waits 7 s of page time past the held request and the page's `load`
+ * (where a mount wait after `goto`/`reload` starts), then checks `wait` is still waiting: a wait on
+ * the 5 s `expect` default has given up by then, with 2 s to spare for a loaded machine.
+ */
+async function outlastExpectDefault(page: Page, caught: Promise<void>, wait: { settled: () => boolean }) {
+  await caught
+  await page.waitForLoadState('load')
+  // `seed` freezes `Date`, not `performance.now`: the page's own clock counts the hold.
+  const since = await page.evaluate(() => performance.now())
+  await page.waitForFunction((start) => performance.now() > start + 7_000, since)
+  expect(wait.settled(), 'the mount wait must outlast the 5 s expect default').toBe(false)
+  await expect(page.locator('[data-testid="festival-bar"]')).toHaveCount(0)
 }
 
 /** Puts `monday`'s week on top and waits until the overlay has stage markers again. */
@@ -93,7 +124,7 @@ async function openDriven(page: Page) {
   await page.goto('/')
   // The calendar chunk arrives in real time (T062), not in page time: driving the clock to wait for
   // it spent the 50 steps before the fetch ended. Bars render without frames, so wait in real time.
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
 }
 
 /**
@@ -314,6 +345,30 @@ test.describe('robust scenes (reduced motion)', () => {
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
     await scenesReady(page)
     expect(await cellsShowingPixels(page)).toEqual([])
+  })
+
+  // Given the calendar screen held past the 5 s `expect` default, as on a loaded machine
+  // When the app opens through `openApp`
+  // Then the open still waits for the first bar, and finishes once the calendar arrives (018 item 16)
+  test('opening waits for a calendar that takes more than 5 s to mount', { tag: '@phone' }, async ({ page }) => {
+    const calendar = await holdCalendar(page)
+    const opening = tracked(openApp(page, false))
+    await outlastExpectDefault(page, calendar.caught, opening)
+    await calendar.release()
+    expect(await opening.outcome).toBe('done')
+  })
+
+  // Given the app open, then reloaded with the calendar screen held past the 5 s `expect` default
+  // When the mount wait runs again on the new document
+  // Then it still waits, and the bars come back once the calendar arrives
+  test('after a reload, the mount wait outlasts a calendar slower than 5 s', async ({ page }) => {
+    await openApp(page, false)
+    const calendar = await holdCalendar(page)
+    const reopening = tracked(page.reload().then(() => calendarReady(page)))
+    await outlastExpectDefault(page, calendar.caught, reopening)
+    await calendar.release()
+    expect(await reopening.outcome).toBe('done')
+    await expect(bars(page, festivals.hellfest.id)).toHaveCount(2)
   })
 
   // Given scenes and the header mandala on screen

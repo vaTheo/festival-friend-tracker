@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, type Route } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 
 export { disableWebGL } from './fixtures'
@@ -11,6 +11,65 @@ export const dayCell = (page: Page, date: string) =>
 
 export const bars = (page: Page, festivalId: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${festivalId}"]`)
+
+/**
+ * Waits for the first festival bar after a `goto` or `reload`. `waitFor` has the test budget: under load
+ * the lazy `CalendarApp` chunk can take more than the 5 s `expect` default to mount (018 item 16).
+ * Needs a festival in the weeks shown at load; a page without one waits on `scroller(page)` instead.
+ */
+export async function calendarReady(page: Page): Promise<void> {
+  await page.locator('[data-testid="festival-bar"]').first().waitFor({ state: 'attached' })
+}
+
+/**
+ * Holds the lazily loaded calendar screen (`CalendarApp`, dev module or built chunk) until `release`,
+ * so a test meets the late mount of a loaded machine every time. `caught` settles on the first held
+ * request: a test timeout on it means `/CalendarApp/` no longer matches the chunk's URL.
+ */
+export async function holdCalendar(page: Page): Promise<{ caught: Promise<void>; release: () => Promise<void> }> {
+  const held: Route[] = []
+  let released = false
+  let onCaught = () => {}
+  const caught = new Promise<void>((done) => (onCaught = done))
+  await page.route(/CalendarApp/, async (route) => {
+    if (released) return route.continue()
+    held.push(route)
+    onCaught()
+  })
+  return {
+    caught,
+    release: async () => {
+      released = true
+      await Promise.all(held.splice(0).map((route) => route.continue()))
+    },
+  }
+}
+
+/**
+ * Reloads with the calendar held, runs `read` while no bar is mounted yet, and proves it waited for the
+ * calendar before answering. Returns what `read` gave once the calendar is released.
+ */
+export async function readAfterLateReload<T>(
+  page: Page,
+  festivalId: string,
+  read: (page: Page, festivalId: string) => Promise<T>,
+): Promise<T> {
+  const calendar = await holdCalendar(page)
+  await page.reload({ waitUntil: 'commit' })
+  await calendar.caught
+  let settled = false
+  const reading = read(page, festivalId).finally(() => {
+    settled = true
+  })
+  // A failed check below leaves `reading` pending until the page closes: no unhandled rejection then.
+  reading.catch(() => {})
+  // A page call queued after the read: once it answers (no bar while held), a read that does not
+  // wait for the bar has answered too.
+  expect(await bars(page, festivalId).evaluateAll((nodes) => nodes.length)).toBe(0)
+  expect(settled, 'the read must wait for the calendar').toBe(false)
+  await calendar.release()
+  return reading
+}
 
 /** The stored document, as the app last saved it. */
 export async function storedData(page: Page): Promise<AppData> {

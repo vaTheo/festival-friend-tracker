@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "quick": "node scripts/quick-test.mjs",
     "test:sql": "vitest run --config vitest.sql.config.ts",
     "e2e": "playwright test --grep-invert \"@screenshots|@perf|@bench|@scenes|@gallery|@pwa\"",
     "pwa": "VITE_SUPABASE_URL=https://fft-e2e.supabase.test VITE_SUPABASE_KEY=sb_publishable_e2e vite build && node scripts/check-bundle.mjs && E2E_PREVIEW=1 playwright test --grep @pwa --workers 2",
