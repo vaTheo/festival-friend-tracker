@@ -237,8 +237,8 @@ const rawOf = (page: Page) => page.evaluate(() => ({ data: localStorage.getItem(
 
 test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
   // Given Léa (green, me) and Théo on two festivals, all drawn
-  // When Léa moves "Haut" to Orange and saves
-  // Then every look key, bar dot, her People line and her identity dot are orange within 1 s, no reload
+  // When Léa moves "Haut" to Orange, picks the first accessory (elf hat) and saves
+  // Then every look key (colour and accessory), bar dot, her People line and her identity dot follow within 1 s, no reload
   test('every dot and every data-outfits follow within 1 s, without reload', async ({ page }) => {
     await openStages(page, sceneData([people.lea, people.theo], [first, second]), people.lea.id)
     expect(await looks(page, first, second)).toEqual(Array(2).fill('p-lea=#16A34A|none p-theo=#2563EB|none'))
@@ -248,9 +248,11 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     // Green is five places after Rouge: three steps back reach Orange.
     for (let i = 0; i < 3; i++) await picker(page).getByRole('button', { name: 'Haut : précédent' }).click()
     await expect(picker(page).getByTestId('outfit-choice').first()).toHaveText('Orange')
+    // The accessory reaches the stages too (007 FR-008, SC-003; was f7-outfit-scenes:64).
+    await picker(page).getByRole('button', { name: 'Accessoire : suivant' }).click()
     await saveInPicker(page)
 
-    const expected = 'p-lea=#EA580C|none p-theo=#2563EB|none'
+    const expected = 'p-lea=#EA580C|elf-hat p-theo=#2563EB|none'
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual([expected, expected])
     const within = { timeout: SAVE_WITHIN_MS }
     await expect(line(page, 'Léa').locator('span[aria-hidden="true"].rounded-full').first()).toHaveCSS('background-color', ORANGE, within)
