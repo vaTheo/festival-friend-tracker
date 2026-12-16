@@ -45,7 +45,7 @@ The site installs like an app on a laptop or phone (the browser's own install, o
 | `npm run typecheck` | TypeScript check (`tsc -b`) |
 | `npm run test` | Vitest unit tests |
 | `npm run test:sql` | SQL tests of the Supabase migration (Docker, throwaway `postgres:17` on port 54329) |
-| `npm run e2e` | Playwright tests, desktop and phone |
+| `npm run e2e` | Playwright tests on desktop; on phone only the tests tagged `@phone` |
 | `npm run screenshots` | Screenshot loop into `test-results/screenshots/` |
 | `npm run perf` | Production build + performance check |
 | `npm run pwa` | Production build + offline and install checks (`@pwa`) |
