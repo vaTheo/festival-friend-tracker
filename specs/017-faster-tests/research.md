@@ -377,3 +377,9 @@ The first run also carried failed tests and their retries (f2-participants, fixe
 Per-file seconds on CI (sum of test durations, desktop / phone / total), for the re-measure the review asked about `f9-shirt-dot-scenes` (M7): 80 / 95 / 175. The 444 s of Task 7b run A was load: on CI the file is under the laptop baseline (271 s, not the same machine, so a direction, not a ratio). Other heavy files: f6-scenes 92 / 19 / 111, f6-click 67 / 20 / 87, f4-sync 85 / 0 / 85, f4-offline 68 / 10 / 78, f9-shirt-dot 60 / 16 / 76, f3-robust 56 / 16 / 73, f2-edit-drag 65 / 8 / 72.
 
 Flaky list: empty. Backlog: nothing to add from this run; `f3-robust:311` (phone) stays noted from the Task 7b load runs only.
+
+### Screenshot run (2026-12-16)
+
+- `--grep @screenshots`, 6 workers, idle laptop at start: 188 passed, 20 failed, 12 skipped in 9.9 min (load rose to 13).
+- The 20 failed (scene ambiances, outfit picker, toast, identity picker): all passed on `--last-failed --workers=2` in 3.3 min.
+- Conclusion: screenshot failures at 6 workers are load timeouts; same pattern as main (30 failed under load).

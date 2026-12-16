@@ -144,7 +144,7 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
 - [x] **Step 2: Full gate.** (Done differently: the laptop was shared, load 15–21, so both local runs were load-contaminated (research E, Task 7b); CI on isolated runners is the clean gate: run 49778968376 green, 0 flaky, research E « Clean gate ».) Run `npm run typecheck`, `npm run test`, then `FFT_DEV_PORT=5183 npx playwright test --grep-invert "…" --reporter=dot,json` with JSON output to `/home/tvincent/.claude/jobs/37e51923/tmp/e2e-after.json`.
   - Write a before/after table per file in research C (wall time and test time).
   - Expected: wall time under 6 min at 6 workers, and no failure beyond the known flakes, listed apart.
-- [ ] **Step 3: Screenshots.** (Partial: the `@screenshots` list is identical to main, 220 = 220; the local run under load had 30 failed or not run, and screenshots are not in CI.) Run `FFT_DEV_PORT=5183 npm run screenshots`. Expected: the same number of PNG files in `test-results/screenshots/` as on main (count them on main first).
+- [x] **Step 3: Screenshots.** Done 2026-12-16: 220 tests, 188 passed / 20 failed / 12 skipped at 6 workers under load (9.9 min); the 20 failures all passed on a re-run at 2 workers (3.3 min). Load, not the branch. Shots checked by eye: 25 scenes across a week, 40 camp ambiance card, 21 long name on phone, 53 outfit picker.
 - [x] **Step 4: Review.** (Final whole-branch review, then one fix wave: C1, I1–I3 and the minors, commits 5b861b0, dcfb3dc.) An Opus reviewer reads `git diff origin/main` and research § "Removed tests" and checks:
   - every removed or merged `expect` is accounted for;
   - Review Focus 1–3 hold.
