@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startOfWeek } from '../../src/domain/dates'
 import { effectiveScene, SCENE_KEYS } from '../../src/domain/scene-pick'
-import { festivals, hellfestOnlyData, seed, seedData, type SeedOptions } from './fixtures'
+import { festival, festivals, hellfestOnlyData, seed, seedData, type SeedOptions } from './fixtures'
 import {
   barEdge,
   bars,
@@ -16,6 +17,7 @@ import {
   scrollToWeek,
   storedFestival,
   trackSceneEngineRequests,
+  type SceneEngineRequest,
   type SceneStageMarker,
 } from './helpers'
 
@@ -136,6 +138,17 @@ async function removedAttributes(page: Page): Promise<string[]> {
   )
 }
 
+/** Runs `check` at another window size, then gives the shared page its project size back. */
+async function atViewport(page: Page, size: { width: number; height: number }, check: () => Promise<void>) {
+  const before = page.viewportSize()!
+  await page.setViewportSize(size)
+  try {
+    await check()
+  } finally {
+    await page.setViewportSize(before)
+  }
+}
+
 /** T129: scenes run at every width; only a mouse gesture or a resized window stays on the desktop project. */
 function skipUnlessDesktop(projectName: string, why: string) {
   test.skip(projectName !== 'desktop', why)
@@ -148,15 +161,28 @@ const MOUSE = 'mouse drag and hover are desktop gestures'
 function calendarScenarios(resized = false) {
   // Cell and stage geometry change at the narrow phone width; the 1920 copies are desktop-only.
   const phone = resized ? {} : { tag: '@phone' }
-  test.beforeEach(async ({ page }, testInfo) => {
-    if (resized) skipUnlessDesktop(testInfo.project.name, ONE_SIZE)
+  // 017: one page load for the whole block (the checks only read markers); the reload test stays last.
+  test.describe.configure({ mode: 'serial' })
+  let page: Page
+  let engineRequests: SceneEngineRequest[] = []
+  test.beforeAll(async ({ browser }, testInfo) => {
+    if (resized && testInfo.project.name !== 'desktop') return
+    // Not the `page` fixture, which lives for one test; the project's `use` options still apply.
+    page = await browser.newPage()
+    engineRequests = trackSceneEngineRequests(page)
     await openApp(page)
+  })
+  test.afterAll(async () => {
+    await page?.context().close()
+  })
+  test.beforeEach(async ({}, testInfo) => {
+    if (resized) skipUnlessDesktop(testInfo.project.name, ONE_SIZE)
   })
 
   // Given the seeded calendar on desktop
   // When the scenes report they are ready
   // Then the overlay root is decorative and the canvas lets the pointer through and mirrors it
-  test('overlay and canvas expose the runtime state', async ({ page }) => {
+  test('overlay and canvas expose the runtime state', async () => {
     await expect(overlay(page)).toHaveAttribute('aria-hidden', 'true')
     await expect(page.getByTestId('calendar').getByTestId('scene-overlay')).toHaveCount(1)
     await scenesReady(page)
@@ -175,7 +201,7 @@ function calendarScenarios(resized = false) {
   // Given the seeded festivals, all after "today" (1 June 2027)
   // When their weeks are shown
   // Then every top-bar area has its stage with its automatic scene, "before", with none of the 003 markers
-  test('stages follow the top bars, automatic scene, before ambiance, no 003 marker', async ({ page }) => {
+  test('stages follow the top bars, automatic scene, before ambiance, no 003 marker', async () => {
     await showWeek(page, '2027-06-14')
     let stages = await sceneStages(page)
     expect(stages.length).toBeGreaterThan(1)
@@ -195,7 +221,7 @@ function calendarScenarios(resized = false) {
   // Given Hellfest on two rows (Fri–Sun, then Mon), both wide enough for a cast
   // When "today" is before the festival
   // Then the widest segment carries the cast, the other one is decor only (FR-005, R12)
-  test('one segment carries the cast: one character per attendee, decor elsewhere', phone, async ({ page }) => {
+  test('one segment carries the cast: one character per attendee, decor elsewhere', phone, async () => {
     await showWeek(page, '2027-06-14')
     const hellfest = stagesOf(await sceneStages(page), festivals.hellfest.id)
     expect(hellfest.map((s) => [s.segment, s.cast, s.characters, s.attendeeCharacters])).toEqual([
@@ -208,7 +234,7 @@ function calendarScenarios(resized = false) {
   // Given Hellfest and Download overlapping on 20–21 June
   // When their weeks are shown
   // Then each of those day cells is under exactly one stage, Hellfest's (the top bar)
-  test('overlapping festivals give one stage per day cell', phone, async ({ page }) => {
+  test('overlapping festivals give one stage per day cell', phone, async () => {
     await showWeek(page, '2027-06-14')
     const stages = await sceneStages(page)
     for (const date of ['2027-06-20', '2027-06-21']) {
@@ -221,7 +247,7 @@ function calendarScenarios(resized = false) {
   // Given a staged day cell
   // When the point below its bars is hit-tested
   // Then that element and every ancestor up to the scroller paint no background
-  test('staged cells let the scene show through', phone, async ({ page }) => {
+  test('staged cells let the scene show through', phone, async () => {
     await showWeek(page, '2027-06-14')
     const [stage] = stagesOf(await sceneStages(page), festivals.hellfest.id)
     const painted = await page.evaluate((box) => {
@@ -251,7 +277,7 @@ function calendarScenarios(resized = false) {
   // Given Hellfest's scene behind 18–20 June
   // When the day numbers are read
   // Then a staged day's chip is a sand pill readable on the sky, an unstaged one stays bare
-  test('day chips on staged cells are sand pills', phone, async ({ page }) => {
+  test('day chips on staged cells are sand pills', phone, async () => {
     await showWeek(page, '2027-06-14')
     const chipBg = (date: string) =>
       dayCell(page, date).locator('span.rounded-full').first().evaluate((el) => getComputedStyle(el).backgroundColor)
@@ -267,24 +293,11 @@ function calendarScenarios(resized = false) {
     expect(await chipBg('2027-06-16')).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
   })
 
-  // Given the scenes of the June weeks
-  // When the page is reloaded and the same week shown
-  // Then every marker carries the same attributes and box
-  test('reload gives identical stages', async ({ page }) => {
-    await showWeek(page, '2027-06-14')
-    const before = (await sceneStages(page)).map(stableMarker)
-    expect(before.length).toBeGreaterThan(0)
-    await page.reload()
-    await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
-    await showWeek(page, '2027-06-14')
-    expect((await sceneStages(page)).map(stableMarker)).toEqual(before)
-  })
-
   // Given festivals with zero to three attendees
   // When their weeks are shown
   // Then each festival seen has at most one cast stage, and it draws exactly its attendees
   // Jazz à Vienne lasts one day: on a phone its 53 px stage keeps the decor, its cast is in the card only (R12).
-  test('characters follow the attendees', phone, async ({ page }, testInfo) => {
+  test('characters follow the attendees', phone, async ({}, testInfo) => {
     const seen = new Set<string>()
     for (const monday of ['2027-06-07', '2027-06-14', '2027-06-28', '2027-07-05', '2027-07-12']) {
       await showWeek(page, monday)
@@ -303,6 +316,73 @@ function calendarScenarios(resized = false) {
     const casts = [festivals.hellfest.id, festivals.eurockeennes.id, festivals.hadra.id, ...(phone ? [] : [festivals.jazzAVienne.id])]
     expect([...seen]).toEqual(expect.arrayContaining(casts))
     if (phone) expect(seen.has(festivals.jazzAVienne.id)).toBe(false)
+  })
+
+  if (!resized) {
+    // Given reduced motion (the project default)
+    // When the scenes are ready
+    // Then they are still, with every character drawn
+    test('reduced motion: still scenes, every character kept', async () => {
+      await showWeek(page, '2027-06-14')
+      await expect.poll(() => sceneState(page)).toBe('still')
+      const hellfest = stagesOf(await sceneStages(page), festivals.hellfest.id)
+      expect(hellfest.map((s) => [s.characters, s.active])).toEqual([[2, false], [0, false]])
+    })
+
+    // Given the phone project (375 px), scenes on every width since T129 (FR-032)
+    // When the calendar has loaded
+    // Then the engine is requested, one canvas draws, Hellfest's three-day segment carries the cast and its
+    // one-day segment (about 53 px, under MIN_CAST_WIDTH) shows the decor only
+    test('phone: scenes draw, narrow segments keep the decor only', { tag: '@phone' }, async ({}, testInfo) => {
+      test.skip(testInfo.project.name !== 'phone', 'phone-only contract')
+      await showWeek(page, '2027-06-14')
+      await expect(overlay(page)).toHaveAttribute('aria-hidden', 'true')
+      await expect(page.getByTestId('scene-canvas')).toHaveCount(1)
+      expect(engineRequests.length).toBeGreaterThan(0)
+      const hellfest = stagesOf(await sceneStages(page), festivals.hellfest.id)
+      expect(hellfest.map((s) => [s.segment, s.cast, s.characters])).toEqual([
+        [0, true, 2],
+        [1, false, 0],
+      ])
+      expect(hellfest[1].box.width).toBeLessThan(90)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    })
+
+    // Given a 1280×800 window zoomed to 160 % (800×500 CSS px)
+    // When the June weeks are shown
+    // Then the stages still match the top bars and stay inside their cells
+    test('160 % zoom keeps stages in their cells', async ({}, testInfo) => {
+      skipUnlessDesktop(testInfo.project.name, ONE_SIZE)
+      await atViewport(page, { width: 800, height: 500 }, async () => {
+        await showWeek(page, '2027-06-14')
+        expect(stagesOf(await sceneStages(page), festivals.hellfest.id).length).toBeGreaterThan(0)
+      })
+    })
+
+    // Given a 1280×800 window zoomed to 200 % (640×400 CSS px, the old 768 px breakpoint is gone, T129)
+    // When the June weeks are shown
+    // Then scenes still draw and their stages stay inside their cells
+    test('200 % zoom keeps the scenes on', async ({}, testInfo) => {
+      skipUnlessDesktop(testInfo.project.name, ONE_SIZE)
+      await atViewport(page, { width: 640, height: 400 }, async () => {
+        await showWeek(page, '2027-06-14')
+        await expect(overlay(page)).not.toHaveAttribute('data-scene-state', /off|unsupported/)
+        expect(stagesOf(await sceneStages(page), festivals.hellfest.id).length).toBeGreaterThan(0)
+      })
+    })
+  }
+
+  // Given the scenes of the June weeks
+  // When the page is reloaded and the same week shown
+  // Then every marker carries the same attributes and box
+  test('reload gives identical stages', async () => {
+    await showWeek(page, '2027-06-14')
+    const before = (await sceneStages(page)).map(stableMarker)
+    expect(before.length).toBeGreaterThan(0)
+    await page.reload()
+    await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+    await showWeek(page, '2027-06-14')
+    expect((await sceneStages(page)).map(stableMarker)).toEqual(before)
   })
 }
 
@@ -382,17 +462,6 @@ test.describe('motion allowed', () => {
   })
 })
 
-// Given reduced motion (the project default)
-// When the scenes are ready
-// Then they are still, with every character drawn
-test('reduced motion: still scenes, every character kept', async ({ page }) => {
-  await openApp(page)
-  await showWeek(page, '2027-06-14')
-  await expect.poll(() => sceneState(page)).toBe('still')
-  const hellfest = stagesOf(await sceneStages(page), festivals.hellfest.id)
-  expect(hellfest.map((s) => [s.characters, s.active])).toEqual([[2, false], [0, false]])
-})
-
 // Spec edge case "while dragging": the moved festival's stage hides during the drag, then follows it.
 test.describe('scenes follow edits', () => {
   test.beforeEach(async ({ page }, testInfo) => {
@@ -466,66 +535,30 @@ test.describe('scenes on a 2× screen', () => {
   })
 })
 
-test.describe('scenes at 160 % zoom', () => {
-  test.use({ viewport: { width: 800, height: 500 } })
-
-  // Given a 1280×800 window zoomed to 160 % (800×500 CSS px)
-  // When the June weeks are shown
-  // Then the stages still match the top bars and stay inside their cells
-  test('160 % zoom keeps stages in their cells', async ({ page }, testInfo) => {
-    skipUnlessDesktop(testInfo.project.name, ONE_SIZE)
-    await openApp(page)
-    await showWeek(page, '2027-06-14')
-    expect(stagesOf(await sceneStages(page), festivals.hellfest.id).length).toBeGreaterThan(0)
-  })
+// One festival per scene key, all stored with that choice (the first one is Hellfest, across two weeks).
+const STORED_SCENES = SCENE_KEYS.map((scene, i) => {
+  const [startDate, endDate] = [
+    ['2027-06-18', '2027-06-21'],
+    ['2027-06-14', '2027-06-15'],
+    ['2027-06-16', '2027-06-17'],
+    ['2027-06-22', '2027-06-23'],
+    ['2027-06-24', '2027-06-25'],
+    ['2027-06-26', '2027-06-27'],
+    ['2027-06-29', '2027-06-30'],
+  ][i]
+  const f = i === 0 ? festivals.hellfest : festival({ id: `f-scene-${scene}`, name: `Scène ${scene}`, startDate, endDate })
+  return { ...f, scene }
 })
 
-test.describe('scenes at 200 % zoom', () => {
-  test.use({ viewport: { width: 640, height: 400 } })
-
-  // Given a 1280×800 window zoomed to 200 % (640×400 CSS px, the old 768 px breakpoint is gone, T129)
-  // When the June weeks are shown
-  // Then scenes still draw and their stages stay inside their cells
-  test('200 % zoom keeps the scenes on', async ({ page }, testInfo) => {
-    skipUnlessDesktop(testInfo.project.name, ONE_SIZE)
-    await openApp(page)
-    await showWeek(page, '2027-06-14')
-    await expect(overlay(page)).not.toHaveAttribute('data-scene-state', /off|unsupported/)
-    expect(stagesOf(await sceneStages(page), festivals.hellfest.id).length).toBeGreaterThan(0)
-  })
-})
-
-// Given the phone project (375 px), scenes on every width since T129 (FR-032)
-// When the calendar has loaded
-// Then the engine is requested, one canvas draws, Hellfest's three-day segment carries the cast and its
-// one-day segment (about 53 px, under MIN_CAST_WIDTH) shows the decor only
-test('phone: scenes draw, narrow segments keep the decor only', { tag: '@phone' }, async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'phone-only contract')
-  const requests = trackSceneEngineRequests(page)
-  await openApp(page)
-  await showWeek(page, '2027-06-14')
-  await expect(overlay(page)).toHaveAttribute('aria-hidden', 'true')
-  await expect(page.getByTestId('scene-canvas')).toHaveCount(1)
-  expect(requests.length).toBeGreaterThan(0)
-  const hellfest = stagesOf(await sceneStages(page), festivals.hellfest.id)
-  expect(hellfest.map((s) => [s.segment, s.cast, s.characters])).toEqual([
-    [0, true, 2],
-    [1, false, 0],
-  ])
-  expect(hellfest[1].box.width).toBeLessThan(90)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-})
-
-// Given Hellfest alone, stored with each of the seven scene keys in turn
-// When the calendar shows its week
-// Then its stages carry exactly that key (the stored choice wins over Automatique)
-test.describe('stored scene choice', () => {
-  for (const scene of SCENE_KEYS) {
-    test(`${scene} on every stage of the festival`, async ({ page }) => {
-      const data = { ...hellfestOnlyData, version: 3, festivals: hellfestOnlyData.festivals.map((f) => ({ ...f, scene })) }
-      await openApp(page, { data })
-      await showWeek(page, '2027-06-14')
-      const stages = stagesOf(await sceneStages(page), festivals.hellfest.id)
+// Given one festival stored with each of the seven scene keys (Hellfest across two weeks)
+// When the calendar shows each festival's week
+// Then every stage of each festival carries exactly its key (the stored choice wins over Automatique)
+test('stored scene choice: each key on every stage of its festival', async ({ page }) => {
+  await openApp(page, { data: { ...hellfestOnlyData, version: 3, festivals: STORED_SCENES } })
+  for (const { id, scene, startDate } of STORED_SCENES) {
+    await test.step(`${scene} on every stage of the festival`, async () => {
+      await showWeek(page, startOfWeek(startDate))
+      const stages = stagesOf(await sceneStages(page), id)
       expect(stages.length).toBeGreaterThan(0)
       expect(stages.map((s) => s.scene)).toEqual(stages.map(() => scene))
     })

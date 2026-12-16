@@ -220,3 +220,18 @@ Touched specs only, `--workers=3`, shared dev server on 5183, other lanes runnin
 | Wall, 3 specs | both | | 177 s | 111 s |
 
 Engine starts saved per `npm run e2e` (desktop): f3-robust 10 (6 reduced motion to 1, 5 motion allowed to 1, `:193` removed; dark theme opens without WebGL), f3-card 2 (3 loads to 1), f3-offline 1.
+
+## D. Lane A times
+
+Lane A (T3) removed no test: every check of `f6-scenes` and `f6-ambiance` is kept (expect count 66 → 66 and 32 → 34).
+Touched specs only, `--workers=3`, shared dev server on 5183, other runs on the machine (load average about 25 for d50e3bd, about 11 for the after run): ratios are rough, absolute times are not meaningful. Sum of test durations in s, per run (beforeAll time is counted in the first test of a serial describe).
+
+| Spec | Project | Baseline c6ba606 (6 workers, alone) | d50e3bd (before T3) | After T3 |
+|---|---|---|---|---|
+| f6-scenes | desktop | 250.0 | 553.5 | 116.4 |
+| f6-scenes | phone | 110.8 | 92.6 | 22.7 |
+| f6-ambiance | desktop | 116.5 | 158.9 | 73.6 |
+| f6-ambiance | phone | 90.3 | 0 (T2) | 0 |
+| Wall, 2 specs | both | | 287 s (1 run) | 165 s (2 runs, `--repeat-each=2`) |
+
+Page loads saved per `npm run e2e`: f6-scenes desktop 21 (1280×800 block with reduced motion, 160 % and 200 % zoom: 10 to 1; 1920×1080 block: 7 to 1; stored scene choice: 7 to 1), phone 5 (6 to 1); f6-ambiance desktop 5 new pages (6 to 1, reached by 2 reloads for the other dates). Kept apart: `f6-scenes` "ambiance and cast segment follow today" (folding it into f6-ambiance needs its own date, so it would save no load), drag and stretch, motion allowed, 2× screen.
