@@ -276,3 +276,81 @@ Traces (`--trace on`, desktop): the « Qui vient » test (« … give the same d
 - Opening both devices at once (`Promise.all`): under load, 7 of 9 `f4-sync` tests then missed the 5 s `sync-status` wait.
 
 The cost is inherent: one or two cold page loads of the dev build per test (one per device context, as two contexts are needed to keep two `localStorage`s). Both specs are left as they are. A production build for e2e (`E2E_PREVIEW=1`) would load faster; that is a CI choice, not a spec change.
+
+## E. Final gate (Task 7b)
+
+HEAD fe12b91, dev server on port 5183. The machine was NOT quiet: load average 15 to 21 during every run (other worktrees and an unrelated browser app), against a baseline taken at low load. Treat the e2e timings and the failures below as load-contaminated, not as a clean measurement.
+
+### Unit and types
+- `npm run typecheck`: pass, 2.1 s. `npm run test`: pass, 100 files / 2292 tests, 49 s wall.
+
+### Full e2e (6 workers, without @screenshots @perf @bench @scenes @gallery @pwa)
+| | Baseline | Run A | Run B |
+|---|---|---|---|
+| Wall | 11.2 min | 10.6 min (638.8 s) | 11.9 min (712.8 s) |
+| Test time (sum of durations) | 66 min (3963 s) | 60.5 min (3629 s) | 65.8 min (3947 s) |
+| Desktop / phone test time | 36 / 30 min | 47 / 13.5 min | 53 / 12.8 min |
+| Passed / failed / skipped | 573 / 9 / 102 | 376 / 7 / 34 | 362 / 19 / 36 (2 did not run) |
+
+Green twice: NOT met. Both runs had failures; the failing set differs between runs (load-dependent), only f3-robust.spec.ts:311 (phone) fails in both.
+Phone time dropped from 30 to about 13 min because phone-redundant tests were removed from the phone project; desktop grew because of load and the tests that moved.
+
+Run A failures (all phone; first error line is `expect(locator).toBeVisible()/toBeAttached() failed`):
+- f2-fullpage.spec.ts:71, :99 (`[data-date="2027-06-01"]` not visible)
+- f3-identity.spec.ts:205 (`festival-bar f-hellfest`), :275
+- f3-robust.spec.ts:311, :473 (toBeAttached)
+- f6-cast.spec.ts:74 (toBeAttached)
+
+Run B failures:
+- phone: f2-fullpage:82, f3-identity:205, f3-robust:311, polish:39, polish:57 (toHaveText), shell:4, us1-scroll:44
+- desktop: f3-identity:275, f3-motion:256 (30 s timeout), f3-robust:294, :311, :329, :535 (30 s timeout), f3-scenes-input:109, f4-code-changed:80, :112, f4-code-screen:141, :232, f6-scenes:429 (toEqual)
+- No flaky (retry-passed) tests in either run.
+
+### Screenshots
+- `--grep @screenshots --list`: branch 220 (desktop 110 / phone 110), origin/main 220 (110 / 110); the lists are identical (no difference).
+- `npm run screenshots`: 607.9 s, exit 1: 178 passed, 12 skipped, remaining 30 failed or did not run (the failure count line was cut off by my output tail; not re-run). 376 PNG files in test-results/screenshots/ (more than 220 because several tests write more than one PNG).
+
+### Per-file seconds, before (baseline-e2e.json) vs after (run A)
+| File | Base desktop | Base phone | Base total | After desktop | After phone | After total |
+|---|---|---|---|---|---|---|
+| a11y.spec.ts | 19 | 30 | 49 | 39 | 0 | 39 |
+| cross-tab.spec.ts | 16 | 28 | 44 | 37 | 0 | 37 |
+| f10-top-scene.spec.ts | 26 | 126 | 152 | 53 | 58 | 111 |
+| f12-skin.spec.ts | 8 | 25 | 33 | 18 | 15 | 33 |
+| f2-edit-drag.spec.ts | 95 | 10 | 105 | 203 | 16 | 219 |
+| f2-fullpage.spec.ts | 25 | 26 | 51 | 53 | 33 | 86 |
+| f2-participants.spec.ts | 31 | 48 | 79 | 82 | 0 | 82 |
+| f3-card.spec.ts | 26 | 39 | 65 | 34 | 13 | 47 |
+| f3-identity.spec.ts | 48 | 50 | 98 | 94 | 23 | 117 |
+| f3-motion.spec.ts | 41 | 58 | 99 | 81 | 36 | 117 |
+| f3-offline.spec.ts | 7 | 15 | 22 | 11 | 0 | 11 |
+| f3-robust.spec.ts | 159 | 190 | 349 | 125 | 24 | 149 |
+| f3-scenes-input.spec.ts | 70 | 18 | 88 | 31 | 9 | 40 |
+| f3-webgl-smoke.spec.ts | 0 | 0 | 0 | 0 | 0 | 0 |
+| f4-code-changed.spec.ts | 19 | 18 | 37 | 29 | 0 | 29 |
+| f4-code-screen.spec.ts | 27 | 30 | 57 | 47 | 4 | 51 |
+| f4-local-only.spec.ts | 15 | 15 | 30 | 21 | 0 | 21 |
+| f4-offline.spec.ts | 121 | 82 | 203 | 115 | 22 | 137 |
+| f4-sync.spec.ts | 134 | 86 | 220 | 144 | 0 | 144 |
+| f6-ambiance.spec.ts | 116 | 90 | 206 | 121 | 0 | 121 |
+| f6-cast.spec.ts | 66 | 67 | 133 | 94 | 22 | 116 |
+| f6-click.spec.ts | 136 | 63 | 199 | 101 | 39 | 140 |
+| f6-scene-choice.spec.ts | 25 | 20 | 45 | 39 | 0 | 39 |
+| f6-scenes.spec.ts | 250 | 110 | 360 | 203 | 36 | 239 |
+| f7-identity.spec.ts | 24 | 24 | 48 | 45 | 0 | 45 |
+| f7-invite.spec.ts | 33 | 32 | 65 | 64 | 0 | 64 |
+| f7-outfit-scenes.spec.ts | 31 | 27 | 58 | 35 | 0 | 35 |
+| f7-picker.spec.ts | 51 | 48 | 99 | 98 | 49 | 147 |
+| f7-sync.spec.ts | 27 | 21 | 48 | 43 | 0 | 43 |
+| f9-shirt-dot-legacy.spec.ts | 15 | 13 | 28 | 17 | 0 | 17 |
+| f9-shirt-dot-scenes.spec.ts | 141 | 130 | 271 | 196 | 248 | 444 |
+| f9-shirt-dot.spec.ts | 93 | 81 | 174 | 150 | 35 | 185 |
+| polish.spec.ts | 17 | 23 | 40 | 36 | 29 | 65 |
+| seed-clock.spec.ts | 0 | 0 | 0 | 9 | 9 | 18 |
+| shell.spec.ts | 14 | 10 | 24 | 23 | 13 | 36 |
+| us1-scroll.spec.ts | 21 | 12 | 33 | 26 | 6 | 32 |
+| us2-add.spec.ts | 59 | 31 | 90 | 82 | 23 | 105 |
+| us3-card.spec.ts | 32 | 24 | 56 | 53 | 15 | 68 |
+| us4-attendance.spec.ts | 25 | 17 | 42 | 38 | 6 | 44 |
+| us5-people.spec.ts | 43 | 32 | 75 | 66 | 15 | 81 |
+| us6-edit-delete.spec.ts | 30 | 20 | 50 | 48 | 0 | 48 |
