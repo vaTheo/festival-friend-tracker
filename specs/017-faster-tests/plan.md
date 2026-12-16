@@ -41,11 +41,11 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
 - Create: `specs/017-faster-tests/baseline-e2e.json` (copy of `/home/tvincent/.claude/jobs/37e51923/tmp/rows.json`)
 - Modify: `specs/017-faster-tests/research.md` (new section "C. Measurements")
 
-- [ ] **Step 1:** `npm ci` in the worktree.
-- [ ] **Step 2:** `npx vitest run --reporter=json --outputFile=/home/tvincent/.claude/jobs/37e51923/tmp/unit.json`. Record the wall time and the 15 slowest files (duration from `testResults[].endTime - startTime`), plus any failure.
-- [ ] **Step 3:** `FFT_DEV_PORT=5183 npx playwright test --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa" --workers=8 --reporter=dot`, then the same with `--workers=10`. Record wall time, failures and timeouts for each. The machine must be otherwise idle (`uptime` load < 2 before starting).
-- [ ] **Step 4:** Write section C: the unit table, the 6/8/10 worker table, and a one-line call on the local default (raise it only if 8 or 10 is faster with no new failure).
-- [ ] **Step 5:** Commit `specs/017-faster-tests/research.md specs/017-faster-tests/baseline-e2e.json` with the message "017 T1: unit and worker-count measurements".
+- [x] **Step 1:** `npm ci` in the worktree.
+- [x] **Step 2:** `npx vitest run --reporter=json --outputFile=/home/tvincent/.claude/jobs/37e51923/tmp/unit.json`. Record the wall time and the 15 slowest files (duration from `testResults[].endTime - startTime`), plus any failure.
+- [x] **Step 3:** `FFT_DEV_PORT=5183 npx playwright test --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa" --workers=8 --reporter=dot`, then the same with `--workers=10`. Record wall time, failures and timeouts for each. The machine must be otherwise idle (`uptime` load < 2 before starting).
+- [x] **Step 4:** Write section C: the unit table, the 6/8/10 worker table, and a one-line call on the local default (raise it only if 8 or 10 is faster with no new failure).
+- [x] **Step 5:** Commit `specs/017-faster-tests/research.md specs/017-faster-tests/baseline-e2e.json` with the message "017 T1: unit and worker-count measurements".
 
 ### Task 2: `@phone` tag (implementer: Opus; reviewer before Tasks 3–5 start)
 
@@ -57,86 +57,86 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
 **Interfaces:**
 - Produces: tag `@phone`, given as `{ tag: '@phone' }` in the `test` or `test.describe` options. The phone project runs a test when its title or tags match `/@phone|@screenshots|@gallery|@scenes|@perf|@bench|@pwa/`.
 
-- [ ] **Step 1: Save the phone lists before.** `npx playwright test --list --project=phone` once with no grep, then once each with `--grep @screenshots`, `@scenes`, `@perf`, `@pwa` and `@bench`. Save them under `/home/tvincent/.claude/jobs/37e51923/tmp/phone-before-*.txt`.
-- [ ] **Step 2: Config.** In the phone project, set `grep: /@phone|@screenshots|@gallery|@scenes|@perf|@bench|@pwa/`, with a 1-line comment saying why: phone runs only where layout or touch differs, and other suites keep their phone runs. If research C (Task 1) calls for a higher local worker count, set it here and update the comment above `workers`.
-- [ ] **Step 3: Tags.** Add `{ tag: '@phone' }` to each PHONE-NEEDED and UNSURE test in research A. Tag the describe for phone-only describes (`f10-top-scene`, the `f6-click` tap block, the `f3-robust` phone block). Also tag any test whose body branches on `testInfo.project.name` for phone checks (`f2-fullpage:71`, `f3-robust:299`, `f6-scenes:325`, `:347`).
-- [ ] **Step 4: Check it fails, then passes.** Write `/home/tvincent/.claude/jobs/37e51923/tmp/phone-check.mjs`. It reads the before and after `--list` outputs and fails when:
+- [x] **Step 1: Save the phone lists before.** `npx playwright test --list --project=phone` once with no grep, then once each with `--grep @screenshots`, `@scenes`, `@perf`, `@pwa` and `@bench`. Save them under `/home/tvincent/.claude/jobs/37e51923/tmp/phone-before-*.txt`.
+- [x] **Step 2: Config.** In the phone project, set `grep: /@phone|@screenshots|@gallery|@scenes|@perf|@bench|@pwa/`, with a 1-line comment saying why: phone runs only where layout or touch differs, and other suites keep their phone runs. If research C (Task 1) calls for a higher local worker count, set it here and update the comment above `workers`.
+- [x] **Step 3: Tags.** Add `{ tag: '@phone' }` to each PHONE-NEEDED and UNSURE test in research A. Tag the describe for phone-only describes (`f10-top-scene`, the `f6-click` tap block, the `f3-robust` phone block). Also tag any test whose body branches on `testInfo.project.name` for phone checks (`f2-fullpage:71`, `f3-robust:299`, `f6-scenes:325`, `:347`).
+- [x] **Step 4: Check it fails, then passes.** Write `/home/tvincent/.claude/jobs/37e51923/tmp/phone-check.mjs`. It reads the before and after `--list` outputs and fails when:
   - (a) a test from a tagged-suite list (screenshots, scenes, perf, pwa, bench) is missing after;
   - (b) a test that skips desktop is missing from the phone list after (grep `project.name !== 'phone'` and `=== 'desktop'` skips in the specs);
   - (c) a PHONE-NEEDED or UNSURE title from research A is missing.
   Run it before Step 3's tags are complete to see it fail on (c). Then run it on the finished tags: PASS.
-- [ ] **Step 5:** `npm run typecheck`, then `FFT_DEV_PORT=5183 npx playwright test --project=phone --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa"` passes. Record the phone test count in research C (expected about 75).
-- [ ] **Step 6: Docs.**
+- [x] **Step 5:** `npm run typecheck`, then `FFT_DEV_PORT=5183 npx playwright test --project=phone --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa"` passes. Record the phone test count in research C (expected about 75).
+- [x] **Step 6: Docs.**
   - Add a rule line to `tests/AGENTS.md`: a test runs on phone only with `@phone`; tag it when it checks phone layout (375 px, sheet vs dialog, header wrap, sizes), touch or tap, the phone scene boost, or a `testInfo.project.name` branch.
   - Update the phone mentions in `book/src/specs/dev-guide/003-testing.md` and the e2e skill.
-- [ ] **Step 7:** Commit the config, specs and docs with the message "017 T2: phone project runs only @phone tests".
+- [x] **Step 7:** Commit the config, specs and docs with the message "017 T2: phone project runs only @phone tests".
 
 ### Task 3: Scene specs share page loads, lane A (implementer: Opus)
 
 **Files:** `tests/e2e/f6-scenes.spec.ts`, `tests/e2e/f6-ambiance.spec.ts`
 
-- [ ] **Step 1: f6-scenes `calendarScenarios()`.** Turn the 7 tests into one shared-page serial describe per size. Open with `openApp` (webgl, seedData) once in `beforeAll`, using the `perf-scenes.spec.ts` pattern. Keep "reload gives identical stages" (`:271`) last. Fold in `:386`, `:467`, `:481` and `:500`, which only change the viewport (`page.setViewportSize`, then `scenesReady`).
-- [ ] **Step 2: f6-scenes `:520-531`.** Replace the 7 loads (one per scene key) with one document holding seven festivals, one per key, each in a week that's visible or reached with `scrollToWeek`. Assert `data-scene` on each. The cross-check is the unit test `tests/unit/scene-pick.test.ts:132`.
-- [ ] **Step 3: f6-ambiance.**
+- [x] **Step 1: f6-scenes `calendarScenarios()`.** Turn the 7 tests into one shared-page serial describe per size. Open with `openApp` (webgl, seedData) once in `beforeAll`, using the `perf-scenes.spec.ts` pattern. Keep "reload gives identical stages" (`:271`) last. Fold in `:386`, `:467`, `:481` and `:500`, which only change the viewport (`page.setViewportSize`, then `scenesReady`).
+- [x] **Step 2: f6-scenes `:520-531`.** Replace the 7 loads (one per scene key) with one document holding seven festivals, one per key, each in a week that's visible or reached with `scrollToWeek`. Assert `data-scene` on each. The cross-check is the unit test `tests/unit/scene-pick.test.ts:132`.
+- [x] **Step 3: f6-ambiance.**
   - Merge `:44`, `:60`, `:87` and `:105` onto one page.
   - Check whether `:87` and `:105` need WebGL. They read only `card-stage data-ambiance`; if they don't, drop `webgl: true` from them.
   - Fold the "ambiance follows today" part of `f6-scenes:325` in only if both files stay in this lane.
 - [ ] **Step 4:** For each spec, run `FFT_DEV_PORT=5184 npx playwright test <spec> --repeat-each=2 --workers=3` on both projects: green. Record time before and after, per file.
-- [ ] **Step 5:** Run the expect-count check: the `expect(`/`expect.poll(` count per spec, before (on `origin/main`) and after, must not drop, except where research § "Removed tests" says so.
-- [ ] **Step 6:** Commit the two specs and `research.md` with the message "017 T3: f6 scene specs share page loads".
+- [x] **Step 5:** Run the expect-count check: the `expect(`/`expect.poll(` count per spec, before (on `origin/main`) and after, must not drop, except where research § "Removed tests" says so.
+- [x] **Step 6:** Commit the two specs and `research.md` with the message "017 T3: f6 scene specs share page loads".
 
 ### Task 4: Scene specs share page loads, lane B (implementer: Opus)
 
 **Files:** `tests/e2e/f3-robust.spec.ts`, `tests/e2e/f3-offline.spec.ts`, `tests/e2e/f3-card.spec.ts`, `tests/e2e/f3-motion.spec.ts`
 
-- [ ] **Step 1: f3-robust under reduced motion** (`:142`, `:171`, `:233`, `:250`, `:271`, `:299`, `:575`). Make one shared page, in this order: still, a11y tree, hidden tab, context loss and restore, print, loader never seen. The engine-request listener (`:271`) and `watchLoader` (`:575`) are init-script tests: they stay separate tests, or become the first test of the describe before the page loads.
-- [ ] **Step 2: f3-robust with motion allowed** (`:333`, `:349`, `:363`, `:385`, `:406`). Make one shared page, with the slow-frames test last (it wraps `performance.now`).
-- [ ] **Step 3: f3-robust dark theme** (`:311`). It only reads `--background`, so open it without WebGL.
-- [ ] **Step 4: Removals, recorded in research.** Delete `f3-robust:193` (covered by `:204`), `f3-robust:441` (covered by `:142`) and `f3-motion:162` (covered by `f6-cast:155-178`). Confirm first that no FR/SC is cited only there.
-- [ ] **Step 5: Merges.** Merge `f3-offline` `:39` with `:49` (fonts read inside the request-recording test). Merge `f3-card` `:92` with `:141` (two festivals, one load).
+- [x] **Step 1: f3-robust under reduced motion** (`:142`, `:171`, `:233`, `:250`, `:271`, `:299`, `:575`). Make one shared page, in this order: still, a11y tree, hidden tab, context loss and restore, print, loader never seen. The engine-request listener (`:271`) and `watchLoader` (`:575`) are init-script tests: they stay separate tests, or become the first test of the describe before the page loads.
+- [x] **Step 2: f3-robust with motion allowed** (`:333`, `:349`, `:363`, `:385`, `:406`). Make one shared page, with the slow-frames test last (it wraps `performance.now`).
+- [x] **Step 3: f3-robust dark theme** (`:311`). It only reads `--background`, so open it without WebGL.
+- [x] **Step 4: Removals, recorded in research.** Delete `f3-robust:193` (covered by `:204`), `f3-robust:441` (covered by `:142`) and `f3-motion:162` (covered by `f6-cast:155-178`). Confirm first that no FR/SC is cited only there.
+- [x] **Step 5: Merges.** Merge `f3-offline` `:39` with `:49` (fonts read inside the request-recording test). Merge `f3-card` `:92` with `:141` (two festivals, one load).
 - [ ] **Step 6: Verify.** Run the same check as Task 3, steps 4–5, with `FFT_DEV_PORT=5185`.
-- [ ] **Step 7: Commit** with the message "017 T4: f3 scene specs share page loads, duplicates removed".
+- [x] **Step 7: Commit** with the message "017 T4: f3 scene specs share page loads, duplicates removed".
 
 ### Task 5: Scene and sync specs, lane C (implementer: Opus)
 
 **Files:** `tests/e2e/f6-click.spec.ts`, `tests/e2e/f3-scenes-input.spec.ts`, `tests/e2e/f6-cast.spec.ts`, `tests/e2e/f10-top-scene.spec.ts`, `tests/e2e/f9-shirt-dot.spec.ts`, `tests/e2e/f9-shirt-dot-scenes.spec.ts`, `tests/e2e/f9-shirt-dot-legacy.spec.ts`, `tests/e2e/f7-outfit-scenes.spec.ts`, `tests/e2e/f4-sync.spec.ts`, `tests/e2e/f4-offline.spec.ts`, `tests/e2e/helpers.ts`, `tests/e2e/supabase-mock.ts`
 
-- [ ] **Step 1: Merges from research B list 1.**
+- [x] **Step 1: Merges from research B list 1.**
   - f6-click: `:79`/`:121`/`:169`/`:201`/`:236` share one page. Merge `:309`/`:340`/`:352` together, and `:421`/`:442` together. Move `:291` into `openStage`.
   - f3-scenes-input: merge `:54`–`:148`, with delete last. Merge `:170` with `:181`.
   - f6-cast: merge `:98` with `:111`.
   - f10-top-scene: run `:111`–`:251` and `:292`, `:309` on one phone page, with slow frames last.
-- [ ] **Step 2: Removals, recorded in research.**
+- [x] **Step 2: Removals, recorded in research.**
   - `f9-shirt-dot-legacy` cast 'b' (same dots as 'a').
   - `f7-outfit-scenes` `:64` and `:78` (covered by `f9-shirt-dot` `:242`, `:269`), unless one of them is the only test citing an FR/SC.
   - `f3-scenes-input:86` (covered by `f6-scenes:404`).
-- [ ] **Step 3: Heavy tests.**
+- [x] **Step 3: Heavy tests.**
   - `f9-shirt-dot:276`: 37 clicks becomes 23 (one lap of 22 choices plus one, to prove the wrap).
   - `f9-shirt-dot-scenes`: 4 tests take 271 s, about 34 s each. Trace one (`--trace on`), find where the time goes, and cut the work (shared page, less data, `fastForward`).
-- [ ] **Step 4: f4-sync and f4-offline** (12 s per test on average, no WebGL). Trace two tests. Cut the cost at its cause: `openJoined` setup, the second-device context, or real waits where an observable condition exists. Record the cause in research.
+- [x] **Step 4: f4-sync and f4-offline** (12 s per test on average, no WebGL). Trace two tests. Cut the cost at its cause: `openJoined` setup, the second-device context, or real waits where an observable condition exists. Record the cause in research.
 - [ ] **Step 5: Verify.** Run the same check as Task 3, steps 4–5, with `FFT_DEV_PORT=5186`.
-- [ ] **Step 6: Commit** with the message "017 T5: click, cast, top-scene, shirt-dot and sync specs cut".
+- [x] **Step 6: Commit** with the message "017 T5: click, cast, top-scene, shirt-dot and sync specs cut".
 
 ### Task 6: CI (implementer: Opus), in parallel with Tasks 3–5
 
 **Files:** `.github/workflows/ci.yml`; `playwright.config.ts` (reporter in CI only)
 
-- [ ] **Step 1: Jobs.**
+- [x] **Step 1: Jobs.**
   - `check` (typecheck, unit, SQL) stays as it is.
   - New `build` job on every event: build, then `node scripts/check-bundle.mjs`. Upload the Pages artifact only on a push to main.
   - `deploy` stays as it is. It needs `build` and runs only on a push to main.
-- [ ] **Step 2: e2e job.**
+- [x] **Step 2: e2e job.**
   - Matrix `shard: [1, 2, 3, 4]`, `fail-fast: false`.
   - Steps: `npm ci`; cache `~/.cache/ms-playwright`, keyed on the Playwright version from `package-lock.json`; `npx playwright install --with-deps chromium`; `sudo locale-gen fr_FR.UTF-8`.
   - Run `npx playwright test --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa" --shard=${{ matrix.shard }}/4`.
   - Upload `blob-report/` as `blob-<shard>`.
-- [ ] **Step 3: Report job.** Add `e2e-report`, with `if: always()` and `needs: e2e`. It runs `npx playwright merge-reports --reporter html ./all-blob-reports` and uploads `playwright-report`, kept 14 days.
-- [ ] **Step 4: Config.** In `playwright.config.ts`, set `reporter: process.env.CI ? [['blob'], ['github']] : <current>`.
-- [ ] **Step 5: Concurrency.**
+- [x] **Step 3: Report job.** Add `e2e-report`, with `if: always()` and `needs: e2e`. It runs `npx playwright merge-reports --reporter html ./all-blob-reports` and uploads `playwright-report`, kept 14 days.
+- [x] **Step 4: Config.** In `playwright.config.ts`, set `reporter: process.env.CI ? [['blob'], ['github']] : <current>`.
+- [x] **Step 5: Concurrency.**
   - At the workflow level: `group: ci-${{ github.ref }}` and `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
   - Move the Pages group (`pages`, `cancel-in-progress: false`) to the `deploy` job.
-- [ ] **Step 6: Run it.** Push the branch and open a draft PR. Watch the run (`gh run watch`). Fix env failures at their cause, per Review Focus 4. Pick the shard count so the slowest shard takes under 10 min. Record the shard times in research C.
-- [ ] **Step 7: Commit** with the message "017 T6: e2e on every pull request, sharded; build on pull requests".
+- [x] **Step 6: Run it.** Push the branch and open a draft PR. Watch the run (`gh run watch`). Fix env failures at their cause, per Review Focus 4. Pick the shard count so the slowest shard takes under 10 min. Record the shard times in research C.
+- [x] **Step 7: Commit** with the message "017 T6: e2e on every pull request, sharded; build on pull requests".
 
 ### Task 7: Unit check, full verification, review, docs, merge (runner: Sonnet; reviewer: Opus)
 
@@ -155,3 +155,9 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
   - `README.md` points to CI if it lists the commands.
   - Backlog memory: item 13 done; flakes found go to item 15.
 - [ ] **Step 6: PR and merge.** Mark the PR ready, with the body following `.github/pull_request_template.md` and the before/after table. Merge after CI is green (owner's standing OK).
+
+### Task 8: fix f2-participants:46 (added during execution)
+
+- [x] **Symptom:** « the card picker sets exactly the ticked people » failed on both projects in CI run 49513799291 (first try and retry) and in a local 6-worker run: the dot titles read after `page.reload()` were `[]`.
+- [x] **Cause:** test race, not app: the calendar mounts lazily after `reload` resolves, and `dotTitles()` read with `evaluateAll` (no auto-wait) before any bar existed; the reads now wait with `locator.waitFor()`, and a held chunk request proves the wait.
+- [x] **Commits:** f8dea11, 8b5b081.
