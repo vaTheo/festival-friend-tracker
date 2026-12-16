@@ -7,7 +7,7 @@ on:
   # "Run workflow" button in the Actions tab: a clean full run (check, build, e2e, deploy).
   workflow_dispatch:
 
-# A new push to a pull request cancels its older run; main runs queue instead (deploy below).
+# A new push to a pull request cancels its older run; on main the running run finishes and only the newest push waits (deploy below).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -77,19 +77,26 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      # The runner's Microsoft apt source is unused here and once answered 403, failing apt-get update (run 49773196393).
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       # Still run on a cache hit: it installs the system libraries, which the cache does not hold.
-      - run: npx playwright install --with-deps chromium
+      # Three tries for an apt mirror blip: an infra retry, never a test retry.
+      - run: for i in 1 2 3; do npx playwright install --with-deps chromium && exit 0; sleep 20; done; exit 1
       # Date and time inputs follow the browser process locale (LANG=fr_FR.UTF-8 in the config).
       - run: sudo locale-gen fr_FR.UTF-8
-      - run: npx playwright test --grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa" --shard=${{ matrix.shard }}/4
+      # The npm script holds the tag exclusion, so CI and local runs cannot drift.
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: blob-${{ matrix.shard }}
           path: blob-report/
           retention-days: 1
+          # A shard that failed before its tests (install step) has no blob: not a second error.
+          if-no-files-found: ignore
 
   # One HTML report for all shards, flaky tests included (retries: 1 in CI hides them otherwise).
+  # Uploaded on green runs too: a flaky test passes on retry, so only this report shows it.
   e2e-report:
     if: ${{ !cancelled() }}
     needs: e2e
@@ -106,8 +113,11 @@ jobs:
           pattern: blob-*
           path: all-blob-reports
           merge-multiple: true
-      - run: npx playwright merge-reports --reporter html ./all-blob-reports
-      - uses: actions/upload-artifact@v7
+      # No blob at all (every shard failed before its tests): nothing to merge.
+      - if: hashFiles('all-blob-reports/*') != ''
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - if: hashFiles('all-blob-reports/*') != ''
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/

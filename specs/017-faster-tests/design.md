@@ -49,7 +49,7 @@ tests so a pull request proves itself.
 
 1. **Sharded e2e job on pull requests and main** (chosen): `playwright test --shard=i/N`
    across N parallel runners, Playwright browsers cached, blob reports merged into one HTML
-   report uploaded on failure, `retries: 1` (already set for CI) with flaky tests surfaced.
+   report uploaded on every run (amended in the final review: on a green run too, since a flaky test passes on retry and only the report shows it), `retries: 1` (already set for CI) with flaky tests surfaced.
    Build + `check-bundle` also on pull requests. Stale pull-request runs cancelled
    (concurrency per ref, cancel only for pull requests; Pages deploy keeps queueing).
 2. Single e2e job: simpler, but 4-core runners with SwiftShader would take far longer.

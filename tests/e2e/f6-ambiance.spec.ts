@@ -191,7 +191,7 @@ async function openDriven(page: Page) {
   await driveUntil(page, () => cardStage(page).getAttribute('data-scenes-ready'), 'true')
 }
 
-// T125 review: the 0.3 s cross-fade seen from outside the engine (calendar markers, both projects since T129).
+// T125 review: the 0.3 s cross-fade seen from outside the engine (calendar markers; desktop since 017: nothing phone-specific).
 test.describe('Feature 006 US4: the cross-fade', () => {
   test.describe('motion allowed', () => {
     test.use({ reducedMotion: 'no-preference' })

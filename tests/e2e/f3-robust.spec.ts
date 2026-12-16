@@ -146,7 +146,7 @@ async function addFestivalSaves(page: Page) {
   expect((await storedData(page)).festivals.map((f) => f.name)).toContain('Garorock')
 }
 
-// Both projects since T129 (FR-032): scenes run at every width.
+// Desktop since 017: scenes run at every width (FR-032, T129), but only the print test checks a phone layout (@phone).
 test.describe('robust scenes (reduced motion)', () => {
 
   // 017: these checks share one page load, in this order: the two that watch from navigation first,

@@ -40,7 +40,9 @@ const barDots = (page: Page, festivalId: string): Promise<Colours> =>
 const cardDots = (page: Page): Promise<Colours> =>
   dialog(page).getByRole('listitem').evaluateAll((items) => Object.fromEntries(items.flatMap((item) => {
     const dot = item.querySelector('span[aria-hidden="true"].rounded-full')
-    return dot ? [[item.textContent?.trim() ?? '', getComputedStyle(dot).backgroundColor]] : []
+    // The name is the item's own text node: an sr-only span or a badge added later must not change the key.
+    const name = [...item.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim()
+    return dot ? [[name, getComputedStyle(dot).backgroundColor]] : []
   })))
 
 /** `data-outfits` as person id → look-key shirt. */

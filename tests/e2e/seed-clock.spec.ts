@@ -18,6 +18,8 @@ test.describe('seed() installs a clock paused at now', () => {
     expect(await pageNow(page)).toBe(now.getTime())
   })
 
+  // @phone: the phone project opens its context with `isMobile` and touch, a different page setup the
+  // clock install and replay must also survive.
   // Given a `now` years in the past, on desktop and phone
   // When the app opens on the installed clock, then reloads
   // Then the page reads exactly `now` each time: the seconds a reload takes do not move the clock

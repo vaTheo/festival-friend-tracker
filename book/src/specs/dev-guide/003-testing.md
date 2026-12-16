@@ -100,7 +100,7 @@ navigateur sur un `FakeSupabase` du processus de test.
 ## Tests de bout en bout (Playwright)
 
 ```bash
-npm run e2e          # desktop 1280×800, phone 375×812 pour les tests @phone ; sans @screenshots, @perf, @bench, @scenes ni @pwa
+npm run e2e          # desktop 1280×800, phone 375×812 pour les tests @phone ; sans @screenshots, @perf, @bench, @scenes, @gallery ni @pwa
 npm run pwa          # build avec variables de synchro e2e, check-bundle, puis @pwa sur le build servi en 4173, 2 workers
 npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server, un worker ; gros plans sous /tmp/ratatouille/bootstrap-fft-t/006/
 ```
@@ -118,6 +118,11 @@ npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server,
   projet : rétablir le mouvement par `page.emulateMedia`) et se ferme dans `afterAll`. Un `beforeAll`
   en échec saute tout le bloc ; les tests qui changent l'état (horloge, `performance.now`, survol)
   passent en dernier. Modèles : `perf-scenes`, `f3-robust`, `f6-ambiance` ; règle dans `tests/AGENTS.md`.
+- Un test qui affirme `running`, `active`, `smooth`, 30 images par seconde ou `data-scene-detail="0"`
+  avec le mouvement autorisé tourne sur l'horloge installée en pause (`seed(page, { clock: 'install' })`
+  et `driveUntil`), jamais sur l'horloge réelle : sur une machine chargée, les images en retard font
+  passer le gouverneur en `still`, et il ne remonte jamais (`governor.ts`) pendant toute la vie de la
+  page ; sur une page partagée, chaque test suivant en hérite (feature 017, `f6-scenes`, rouge en CI).
 - Données et date figées par `seed()` (`tests/e2e/fixtures.ts`, aujourd'hui = 1 juin 2027).
   `seed(page, { clock: 'install' })` installe à la place une fausse horloge en pause, qui pilote
   aussi rAF et `performance.now` (`page.clock.runFor` / `fastForward`) pour les scènes animées.
@@ -299,14 +304,16 @@ On baisse le parallélisme plutôt que d'augmenter les délais.
 
 - `check` : `typecheck`, tests unitaires, tests SQL ; puis `build` (build et
   `scripts/check-bundle.mjs` à chaque fois, envoi vers Pages seulement sur `main`).
-- `e2e` : la commande de `npm run e2e` (mêmes exclusions de tags, projets desktop et phone `@phone`)
-  répartie sur 4 machines (`--shard=N/4`, `fail-fast: false`), navigateur Chromium en cache, locale
-  `fr_FR.UTF-8` générée. En CI, `retries: 1` et un rapport `blob` par shard.
+- `e2e` : `npm run e2e -- --shard=N/4` (le script garde seul les exclusions de tags, projets desktop
+  et phone `@phone`) sur 4 machines (`fail-fast: false`), navigateur Chromium en cache, locale
+  `fr_FR.UTF-8` générée. La source apt Microsoft du runner, inutile ici, est retirée avant
+  `playwright install --with-deps` (elle a répondu 403), et l'installation a trois essais : une
+  reprise d'infrastructure, jamais d'un test. En CI, `retries: 1` et un rapport `blob` par shard.
 - `e2e-report` (même si un shard échoue) : fusionne les rapports en un seul HTML, artefact
-  `playwright-report` gardé 14 jours. Un test passé au second essai y figure comme flaky : le noter,
-  ne pas l'ignorer.
+  `playwright-report` gardé 14 jours, aussi quand tout est vert : un test passé au second essai n'y
+  figure que comme flaky. Le noter, ne pas l'ignorer.
 - `deploy` attend `build` et `e2e` : une suite de navigateur rouge ne publie pas le site.
-- Un nouveau push sur une pull request annule son ancien passage ; les passages de `main` font la queue.
+- Un nouveau push sur une pull request annule son ancien passage ; sur `main`, le passage en cours va au bout et seul le plus récent en attente le suit (GitHub n'en garde qu'un par groupe).
 
 ## Performance
 

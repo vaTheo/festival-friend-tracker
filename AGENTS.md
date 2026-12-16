@@ -55,7 +55,7 @@ npm run dev          # Vite dev server on http://localhost:5173
 npm run typecheck    # tsc -b, no errors expected
 npm run test         # Vitest unit tests (tests/unit)
 npm run test:sql     # SQL tests, postgres:17 container on port 54329
-npm run e2e          # Playwright desktop, phone only for @phone tests; without @screenshots and @perf
+npm run e2e          # Playwright desktop, phone only for @phone tests; without @screenshots @perf @bench @scenes @gallery @pwa
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
 npm run pwa          # production build + check-bundle + @pwa (offline launch, install, update once idle)
