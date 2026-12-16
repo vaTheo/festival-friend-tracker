@@ -72,3 +72,17 @@ files from git, calls it and runs the commands. Test fixes go through one helper
 - [ ] **Step 1:** `npm run typecheck`, `npm run test`, `npm run e2e` (laptop quiet; 6 workers).
 - [ ] **Step 2:** push, PR with the template, CI green, merge (owner's standing OK); main run deploys.
 - [ ] **Step 3:** backlog memory: item 13 follow-up and item 16 done.
+
+### Task 4: Test-writing rules for new features (owner request, 2026-12-16)
+
+"Make sure to create test creation rules so tests will be done by Claude correctly for new features."
+
+**Files:** Modify `tests/AGENTS.md`, `AGENTS.md`, `book/src/specs/dev-guide/003-testing.md`; create `.agents/skills/test-creation/SKILL.md`, `tests/unit/e2e-links.test.ts`.
+
+**Interfaces:** Consumes the pure selection module of Task 2 (`scripts/quick-select.mjs`); read its exports before writing the guard.
+
+- [x] **Step 1:** `tests/AGENTS.md`: a short ordered checklist at the top, « Créer les tests d'une nouvelle fonctionnalité » (≤ 25 lines, French, each line points to the existing detailed rule below it instead of repeating it): unit test or e2e (pure logic → Vitest; user path → Playwright); reuse `fixtures.ts` / `helpers.ts` (`seed`, `calendarReady`, `scenesReady`, `driveUntil`, `holdCalendar`…), never rewrite them; every element an e2e test reads has a `data-testid` in the feature's folder, listed in `contracts/ui.md` (otherwise `npm run quick` cannot link the spec); `@phone` only when the phone layout or touch matters; scenes: `webgl: true`, paused clock + `driveUntil` for running/active, the ~15 s budget; shared page in a serial `describe` for tests that open the same page; first lazy mount by `calendarReady`; no real network (`FakeSupabase`, `page.route`); no timeouts, sleeps or retries; Given/When/Then block; red before green; 1 bug = 2 tests; screenshots for any visual change; docs to update (the inventory paragraphs of this file, `003-testing.md`).
+- [x] **Step 2:** skill `.agents/skills/test-creation/SKILL.md` (front matter `name`, `description` that triggers on writing or adding tests for a feature or bug): the procedure in steps, plus two skeletons — a new e2e spec file and a new unit test file — that follow every rule (imports from fixtures/helpers, Given/When/Then, `@phone` example, `calendarReady`). Check the skeleton e2e compiles by `tsc -b` if placed in a temp spec, then delete it.
+- [x] **Step 3 (red then green):** `tests/unit/e2e-links.test.ts`: every `tests/e2e/*.spec.ts` is linked by Task 2's selection to at least one app area (a test id defined under `src/`, a `src/` import, or a helper with such test ids), except a short allow-list with a reason each (e.g. `seed-clock`, `perf`). Show it red by a temp spec that reaches the page only by role, then delete it.
+- [x] **Step 4:** root `AGENTS.md` Testing Guidelines: one line "before writing a test, follow the checklist at the top of `tests/AGENTS.md` (skill `test-creation`)"; list the skill in « Reusable Workflows ».
+- [x] **Step 5:** `npm run typecheck`, `npx vitest run tests/unit/e2e-links.test.ts`; commit `018 T4: test-writing rules, skill and link guard`.

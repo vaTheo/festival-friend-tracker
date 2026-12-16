@@ -38,6 +38,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - Les procédures réutilisables sont externalisées dans `.agents/skills/**` (`.claude/skills` est un lien symbolique vers ce dossier ; le conserver) :
   - `global-rules` : comportement de l'agent, arbitrage AGENTS vs SKILL, maintenance des skills et de la doc.
   - `e2e-test-execution` : lancer Playwright ici (projets desktop/phone, tags `@screenshots` / `@perf`, locale fr, override de plateforme).
+  - `test-creation` : écrire les tests d'une fonctionnalité ou d'un correctif (procédure, squelettes e2e et unitaire conformes à `tests/AGENTS.md`).
   - `speckit-*` : cycle spec-kit (`specify`, `clarify`, `plan`, `tasks`, `analyze`, `checklist`, `implement`, `converge`, `constitution`).
 
 ## Architecture First
@@ -85,12 +86,13 @@ npm run preview      # serve dist/ on http://localhost:4173
 ## Testing Guidelines
 
 - Lire `tests/AGENTS.md` avant de créer ou modifier un test.
+- Avant d'écrire un test, suivre la liste en tête de `tests/AGENTS.md` (« Créer les tests d'une nouvelle fonctionnalité », skill `test-creation`).
 - Une régression doit échouer avant la correction (rouge avant vert).
 - Règle bugfix : `1 bug = 2 nouveaux tests minimum` (un test de non-régression qui reproduit le bug, un test de robustesse : cas limite, volume, autre largeur d'écran).
 - Ne pas stabiliser un test en augmentant un timeout, en ajoutant un sleep ou en relançant jusqu'au vert ; attendre une condition observable.
 - **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer les e2e (`npm run e2e`), prendre des captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
 - Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
-- Lancer `npm run quick` avant chaque commit qui touche `src/` ou `tests/` (vérification des types, tests unitaires liés, specs e2e liées aux fichiers changés ; règles dans `book/src/specs/dev-guide/003-testing.md`, « Passage rapide »). Avant d'ouvrir ou de fusionner la PR : `npm run e2e` complet, et la CI verte sur la PR.
+- Lancer `npm run quick` avant chaque commit qui touche `src/` ou `tests/` (vérification des types, tests unitaires liés, specs e2e liées aux fichiers changés ; règles dans `book/src/specs/dev-guide/003-testing.md`, « Passage rapide »). Avant d'ouvrir ou de fusionner la PR : `npm run typecheck`, `npm run test`, `npm run e2e` complet, et la CI verte sur la PR (constitution).
 
 ## Commit & Pull Request Guidelines
 

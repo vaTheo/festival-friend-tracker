@@ -3,6 +3,9 @@
 Les obligations vivent dans `AGENTS.md` et `tests/AGENTS.md`. Le skill
 `.agents/skills/e2e-test-execution/SKILL.md` est le raccourci opératoire Playwright,
 pas une politique concurrente.
+Pour écrire les tests d'une nouvelle fonctionnalité : la liste en tête de `tests/AGENTS.md`
+(« Créer les tests d'une nouvelle fonctionnalité ») et le skill `.agents/skills/test-creation/SKILL.md`
+(procédure et squelettes e2e et unitaire).
 
 ## Tests unitaires (Vitest)
 
@@ -146,8 +149,13 @@ complet plutôt que d'échouer sur « No tests found ».
 En pratique, presque tout `src/domain/` est importé par le store et donne un passage complet ; une
 feature ne lance que ses specs et celles des features qui la dessinent. La règle 3 ne voit que les test
 ids : une spec qui n'atteint un écran que par rôle ou libellé (`getByRole('dialog')`, `getByLabel`,
-comme `us2-add` pour `FestivalForm`) n'est pas liée ; `npm run e2e` avant la PR la rattrape. Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente
-ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
+comme `us2-add` pour `FestivalForm`) n'est pas liée ; `npm run e2e` avant la PR la rattrape.
+`tests/unit/e2e-links.test.ts` garde le minimum : chaque spec de `tests/e2e/` doit être choisie pour au
+moins une zone de l'app (un dossier de feature, un fichier de `src/` hors passage complet), sauf une
+courte liste admise avec sa raison (`shell`, dont tout changement lance déjà le passage complet ;
+`f3-webgl-smoke`, qui vérifie le navigateur sur une page vide). Une nouvelle spec qui ne lit la page que
+par rôle le fait échouer : lire ses éléments par un `data-testid` écrit dans le dossier de la feature.
+Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
 
 ## Tests de bout en bout (Playwright)
 
