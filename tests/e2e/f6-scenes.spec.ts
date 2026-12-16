@@ -7,6 +7,7 @@ import {
   bars,
   dayCell,
   drag,
+  driveUntil,
   hoverStage,
   onBar,
   sameSpotIn,
@@ -427,18 +428,22 @@ test.describe('motion allowed', () => {
   // When the scenes are ready
   // Then the stages with friends animate (running), the decor-only segment and the empty festival stay still
   test('friends animate without hover, empty stages stay still even hovered', { tag: '@phone' }, async ({ page }, testInfo) => {
-    await openApp(page)
+    // Paused clock: on a real clock a busy runner's late frames send the governor to still for good (CI, 017).
+    await openApp(page, { clock: 'install' })
     await page.mouse.move(1, 1)
-    await showWeek(page, '2027-06-14')
-    await expect.poll(async () => stagesOf(await sceneStages(page), festivals.hellfest.id).map((s) => s.active)).toEqual([true, false])
-    expect(await sceneState(page)).toBe('running')
+    await scrollToWeek(page, '2027-06-14')
+    await driveUntil(page, () => stageProblems(page), [])
+    await driveUntil(page, async () => stagesOf(await sceneStages(page), festivals.hellfest.id).map((s) => s.active), [true, false])
+    await driveUntil(page, () => sceneState(page), 'running')
+    await expect(page.getByTestId('scene-canvas')).toHaveAttribute('data-scene-detail', '0')
 
-    await showWeek(page, '2027-07-05')
+    await scrollToWeek(page, '2027-07-05')
     const jazz = festivals.jazzAVienne.id
+    await driveUntil(page, async () => stagesOf(await sceneStages(page), jazz).length > 0 && (await stageProblems(page)).length === 0, true)
     await hoverStage(page, jazz)
     // Phone: the one-day stage is decor only (R12), still a stage that never animates.
     const cast = testInfo.project.name !== 'phone'
-    await expect.poll(async () => stagesOf(await sceneStages(page), jazz).map((s) => [s.cast, s.characters, s.active])).toEqual([[cast, 0, false]])
+    await driveUntil(page, async () => stagesOf(await sceneStages(page), jazz).map((s) => [s.cast, s.characters, s.active]), [[cast, 0, false]])
   })
 
   // Given Hellfest alone, its stage animated under the pointer
