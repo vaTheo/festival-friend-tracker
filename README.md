@@ -52,6 +52,8 @@ The site installs like an app on a laptop or phone (the browser's own install, o
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve `dist/` on port 4173 |
 
+CI (`.github/workflows/ci.yml`) runs the checks, the build and `npm run e2e` on 4 shards for every pull request and push to `main`; details in `book/src/specs/dev-guide/003-testing.md` (« CI »).
+
 ## Project structure
 
 ```text

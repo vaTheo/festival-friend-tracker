@@ -81,7 +81,7 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
   - Merge `:44`, `:60`, `:87` and `:105` onto one page.
   - Check whether `:87` and `:105` need WebGL. They read only `card-stage data-ambiance`; if they don't, drop `webgl: true` from them.
   - Fold the "ambiance follows today" part of `f6-scenes:325` in only if both files stay in this lane.
-- [ ] **Step 4:** For each spec, run `FFT_DEV_PORT=5184 npx playwright test <spec> --repeat-each=2 --workers=3` on both projects: green. Record time before and after, per file.
+- [x] **Step 4:** For each spec, run `FFT_DEV_PORT=5184 npx playwright test <spec> --repeat-each=2 --workers=3` on both projects: green. Record time before and after, per file. (Times recorded in research D under load; the green gate is superseded by the green CI run 49778968376, final review triage.)
 - [x] **Step 5:** Run the expect-count check: the `expect(`/`expect.poll(` count per spec, before (on `origin/main`) and after, must not drop, except where research § "Removed tests" says so.
 - [x] **Step 6:** Commit the two specs and `research.md` with the message "017 T3: f6 scene specs share page loads".
 
@@ -92,9 +92,9 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
 - [x] **Step 1: f3-robust under reduced motion** (`:142`, `:171`, `:233`, `:250`, `:271`, `:299`, `:575`). Make one shared page, in this order: still, a11y tree, hidden tab, context loss and restore, print, loader never seen. The engine-request listener (`:271`) and `watchLoader` (`:575`) are init-script tests: they stay separate tests, or become the first test of the describe before the page loads.
 - [x] **Step 2: f3-robust with motion allowed** (`:333`, `:349`, `:363`, `:385`, `:406`). Make one shared page, with the slow-frames test last (it wraps `performance.now`).
 - [x] **Step 3: f3-robust dark theme** (`:311`). It only reads `--background`, so open it without WebGL.
-- [x] **Step 4: Removals, recorded in research.** Delete `f3-robust:193` (covered by `:204`), `f3-robust:441` (covered by `:142`) and `f3-motion:162` (covered by `f6-cast:155-178`). Confirm first that no FR/SC is cited only there.
+- [x] **Step 4: Removals, recorded in research.** Delete `f3-robust:193` (covered by `:204`), `f3-robust:441` (covered by `:142`) and `f3-motion:162` (covered by `f6-cast:155-178`). Confirm first that no FR/SC is cited only there. (Amended: only `f3-robust:193` was removed; `f3-robust:441` and `f3-motion:162` were kept by the controller's ruling, see research « Removed tests ».)
 - [x] **Step 5: Merges.** Merge `f3-offline` `:39` with `:49` (fonts read inside the request-recording test). Merge `f3-card` `:92` with `:141` (two festivals, one load).
-- [ ] **Step 6: Verify.** Run the same check as Task 3, steps 4–5, with `FFT_DEV_PORT=5185`.
+- [x] **Step 6: Verify.** Run the same check as Task 3, steps 4–5, with `FFT_DEV_PORT=5185`. (Expect counts checked; the green gate is superseded by CI run 49778968376.)
 - [x] **Step 7: Commit** with the message "017 T4: f3 scene specs share page loads, duplicates removed".
 
 ### Task 5: Scene and sync specs, lane C (implementer: Opus)
@@ -113,8 +113,8 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
 - [x] **Step 3: Heavy tests.**
   - `f9-shirt-dot:276`: 37 clicks becomes 23 (one lap of 22 choices plus one, to prove the wrap).
   - `f9-shirt-dot-scenes`: 4 tests take 271 s, about 34 s each. Trace one (`--trace on`), find where the time goes, and cut the work (shared page, less data, `fastForward`).
-- [x] **Step 4: f4-sync and f4-offline** (12 s per test on average, no WebGL). Trace two tests. Cut the cost at its cause: `openJoined` setup, the second-device context, or real waits where an observable condition exists. Record the cause in research.
-- [ ] **Step 5: Verify.** Run the same check as Task 3, steps 4–5, with `FFT_DEV_PORT=5186`.
+- [x] **Step 4: f4-sync and f4-offline** (12 s per test on average, no WebGL). Trace two tests. Cut the cost at its cause: `openJoined` setup, the second-device context, or real waits where an observable condition exists. Record the cause in research. (Amended: both specs left unchanged; the cost is the cold dev-build load per device, two cuts tried and reverted, research D « f4-sync and f4-offline ».)
+- [x] **Step 5: Verify.** Run the same check as Task 3, steps 4–5, with `FFT_DEV_PORT=5186`. (Expect counts checked; the green gate is superseded by CI run 49778968376.)
 - [x] **Step 6: Commit** with the message "017 T5: click, cast, top-scene, shirt-dot and sync specs cut".
 
 ### Task 6: CI (implementer: Opus), in parallel with Tasks 3–5
@@ -140,16 +140,16 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
 
 ### Task 7: Unit check, full verification, review, docs, merge (runner: Sonnet; reviewer: Opus)
 
-- [ ] **Step 1: Unit tests.** If Task 1 shows a unit file over 10 s, or a load-sensitive timeout (`tests/unit/app.test.tsx`, the sync-merge timing), cut its work. Don't raise its timeout. Otherwise, record "no change" in research C.
-- [ ] **Step 2: Full gate.** Run `npm run typecheck`, `npm run test`, then `FFT_DEV_PORT=5183 npx playwright test --grep-invert "…" --reporter=dot,json` with JSON output to `/home/tvincent/.claude/jobs/37e51923/tmp/e2e-after.json`.
+- [x] **Step 1: Unit tests.** (T7a: `app.test.tsx` stubs the grid, 3.3 s → 0.45 s, research C.) If Task 1 shows a unit file over 10 s, or a load-sensitive timeout (`tests/unit/app.test.tsx`, the sync-merge timing), cut its work. Don't raise its timeout. Otherwise, record "no change" in research C.
+- [x] **Step 2: Full gate.** (Done differently: the laptop was shared, load 15–21, so both local runs were load-contaminated (research E, Task 7b); CI on isolated runners is the clean gate: run 49778968376 green, 0 flaky, research E « Clean gate ».) Run `npm run typecheck`, `npm run test`, then `FFT_DEV_PORT=5183 npx playwright test --grep-invert "…" --reporter=dot,json` with JSON output to `/home/tvincent/.claude/jobs/37e51923/tmp/e2e-after.json`.
   - Write a before/after table per file in research C (wall time and test time).
   - Expected: wall time under 6 min at 6 workers, and no failure beyond the known flakes, listed apart.
-- [ ] **Step 3: Screenshots.** Run `FFT_DEV_PORT=5183 npm run screenshots`. Expected: the same number of PNG files in `test-results/screenshots/` as on main (count them on main first).
-- [ ] **Step 4: Review.** An Opus reviewer reads `git diff origin/main` and research § "Removed tests" and checks:
+- [ ] **Step 3: Screenshots.** (Partial: the `@screenshots` list is identical to main, 220 = 220; the local run under load had 30 failed or not run, and screenshots are not in CI.) Run `FFT_DEV_PORT=5183 npm run screenshots`. Expected: the same number of PNG files in `test-results/screenshots/` as on main (count them on main first).
+- [x] **Step 4: Review.** (Final whole-branch review, then one fix wave: C1, I1–I3 and the minors, commits 5b861b0, dcfb3dc.) An Opus reviewer reads `git diff origin/main` and research § "Removed tests" and checks:
   - every removed or merged `expect` is accounted for;
   - Review Focus 1–3 hold.
   Fix what it finds.
-- [ ] **Step 5: Docs.**
+- [x] **Step 5: Docs.** (tests/AGENTS.md, the testing guide, README CI line; backlog memory kept by the controller.)
   - `tests/AGENTS.md`: spec descriptions where tests were merged, removed or tagged; the shared-page pattern.
   - `book/src/specs/dev-guide/003-testing.md`: CI, shards, report artifact, `@phone`.
   - `README.md` points to CI if it lists the commands.

@@ -354,3 +354,26 @@ Run B failures:
 | us4-attendance.spec.ts | 25 | 17 | 42 | 38 | 6 | 44 |
 | us5-people.spec.ts | 43 | 32 | 75 | 66 | 15 | 81 |
 | us6-edit-delete.spec.ts | 30 | 20 | 50 | 48 | 0 | 48 |
+
+### Clean gate: CI run 49778968376 (fix wave, HEAD dcfb3dc)
+
+The laptop was shared during Task 7b, so CI on isolated runners is the clean measure (final review I3). Run <https://github.com/vaTheo/festival-friend-tracker/actions/runs/49778968376>: every job green on the first try, no re-run.
+
+| Job | First CI run 49513799291 (21a852c, untrimmed suite) | Run 49778968376 (dcfb3dc) |
+|---|---|---|
+| e2e shard 1 | 8m40 (failed) | 2m57 |
+| e2e shard 2 | 5m46 | 5m10 |
+| e2e shard 3 | 7m19 (failed) | 4m18 |
+| e2e shard 4 | 6m19 | 4m45 |
+| check | 1m30 | 1m36 |
+| build | 18 s | 18 s |
+| e2e-report | 17 s | 21 s |
+| Whole run (first start to last end) | 9m01 | 5m39 |
+
+Merged report: 421 tests, 385 passed (desktop 296, phone 89), 36 skipped, 0 failed, **0 flaky**. `f3-robust:311` (phone), which failed in both Task 7b local runs, passed on its first try. Sum of test durations: 1634 s (desktop 1255, phone 379), on 2 workers per shard.
+
+The first run also carried failed tests and their retries (f2-participants, fixed in Task 8), so part of its 8m40 is retries. Shard 1 is now the lightest (2m57 against 5m10): Playwright splits by test order, not by time; balanced enough, the slowest shard is well under the 10 min target.
+
+Per-file seconds on CI (sum of test durations, desktop / phone / total), for the re-measure the review asked about `f9-shirt-dot-scenes` (M7): 80 / 95 / 175. The 444 s of Task 7b run A was load: on CI the file is under the laptop baseline (271 s, not the same machine, so a direction, not a ratio). Other heavy files: f6-scenes 92 / 19 / 111, f6-click 67 / 20 / 87, f4-sync 85 / 0 / 85, f4-offline 68 / 10 / 78, f9-shirt-dot 60 / 16 / 76, f3-robust 56 / 16 / 73, f2-edit-drag 65 / 8 / 72.
+
+Flaky list: empty. Backlog: nothing to add from this run; `f3-robust:311` (phone) stays noted from the Task 7b load runs only.
