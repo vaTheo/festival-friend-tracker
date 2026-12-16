@@ -105,9 +105,12 @@ navigateur sur un `FakeSupabase` du processus de test.
 Avant chaque commit qui touche `src/` ou `tests/` ; `npm run e2e` complet et la CI restent la porte de
 la fusion. `scripts/quick-test.mjs` prend les fichiers changés depuis la base commune avec `origin/main`
 (`git diff --name-only --no-renames <base>`, commités ou non : un renommage compte l'ancien chemin comme
-supprimé) plus les fichiers non suivis, puis lance `tsc -b`, `vitest related --run` sur les fichiers de
-code changés qui existent encore (sauté s'il n'y en a aucun) et Playwright avec le filtre de tags de
-`npm run e2e` sur les specs choisies, ou `npm run e2e` complet. Il s'arrête au premier échec.
+supprimé) plus les fichiers non suivis, puis lance `tsc -b`, les tests unitaires et Playwright avec le
+filtre de tags de `npm run e2e` sur les specs choisies, ou `npm run e2e` complet. Tests unitaires : toute
+la suite (`vitest run`) quand l'e2e est complet ; sinon `vitest related --run` sur les fichiers de code
+changés qui existent encore, plus la garde `tests/unit/e2e-links.test.ts` dès qu'une spec ou un fichier
+de `src/features/` change (elle lit les specs par `fs`, `related` ne la trouverait pas) ; sautés s'il
+n'y a rien (choix dans `unitArgs` de `scripts/quick-select.mjs`). Il s'arrête au premier échec.
 
 ```bash
 npm run quick -- --list               # le choix et une raison par spec, sans rien lancer
@@ -157,8 +160,9 @@ lance déjà le passage complet ; `f3-webgl-smoke`, qui vérifie le navigateur s
 échoue pour une spec qui ne lit la page que par rôle sans aucun helper à test id, mais une spec qui
 appelle `calendarReady` est déjà liée au calendrier : il ne prouve donc pas que la spec suit sa propre
 feature. Pour cela, une nouvelle spec lit au moins un élément de sa feature par `getByTestId` (id écrit
-dans `src/features/<feature>/`), et `npm run quick -- --list` sur un changement d'un fichier de la
-feature seul (spec déjà commitée) doit la lister avec la raison `… (test id …)`, pas « spec changed ».
+dans `src/features/<feature>/`) ; preuve : spec commitée, toucher un fichier de la feature seul, puis
+`npm run quick -- --list --base HEAD` (base `HEAD` : la spec et les autres fichiers de la branche sortent
+du diff) doit la lister avec la raison `… (test id …)`, pas « spec changed ».
 Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
 
 ## Tests de bout en bout (Playwright)

@@ -24,8 +24,9 @@ squelettes conformes. En cas de doute, `tests/AGENTS.md` tranche.
    implémenter jusqu'au vert.
 6. Prouver le lien de la spec à sa feature : une spec changée est toujours choisie (« spec changed »),
    donc une fois la spec commitée, toucher un fichier de `src/features/<feature>/` seul et lancer
-   `npm run quick -- --list` : la spec doit apparaître avec la raison `src/features/<feature>/… (test id
-   …)`. `npx vitest run tests/unit/e2e-links.test.ts` ne garde que le minimum (chaque spec liée à une
+   `npm run quick -- --list --base HEAD` (sans `--base HEAD`, la spec reste dans le diff de la branche, et
+   un fichier en passage complet sur la branche masque toute raison) : la spec doit apparaître avec la
+   raison `src/features/<feature>/… (test id …)`. Annuler la retouche ensuite. `npx vitest run tests/unit/e2e-links.test.ts` ne garde que le minimum (chaque spec liée à une
    zone de l'app, ids des helpers compris : `calendarReady` suffit).
 7. Changement visible : ajouter l'état dans `tests/e2e/screenshots.spec.ts`, lancer
    `npm run screenshots`, ouvrir les captures desktop et phone (skill `e2e-test-execution`).

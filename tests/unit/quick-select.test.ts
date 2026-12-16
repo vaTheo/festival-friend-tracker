@@ -1,6 +1,6 @@
 // 018: which e2e specs `npm run quick` runs for a set of changed files (design.md, rules 1 to 6, in order).
 import { describe, expect, test } from 'vitest'
-import { selectE2e } from '../../scripts/quick-select.mjs'
+import { selectE2e, unitArgs } from '../../scripts/quick-select.mjs'
 
 // A small tree: two features with their test ids, a scenes engine, domain modules and four specs.
 const TREE: Record<string, string> = {
@@ -174,5 +174,35 @@ describe('018 quick-select', () => {
 
   test('an empty change runs nothing', () => {
     expect(select([]).mode).toBe('none')
+  })
+
+  // Given a full e2e decision (here package.json changed)
+  // When the unit step is chosen
+  // Then the whole unit suite runs, not only the tests related to the changed files
+  test('unit step: a full run runs every unit test', () => {
+    expect(unitArgs({ changed: ['package.json'], mode: 'full', exists: () => true })).toEqual(['vitest', 'run'])
+  })
+
+  // Given a changed spec or feature file, which the link guard reads with fs and not by import
+  // When the unit step is chosen
+  // Then the guard joins the related run, and a deleted path is left out
+  test('unit step: a spec or feature change adds the e2e link guard, deleted paths skipped', () => {
+    const exists = (file: string) => !file.includes('Gone')
+    expect(unitArgs({ changed: ['tests/e2e/new.spec.ts'], mode: 'some', exists })).toEqual(
+      ['vitest', 'related', '--run', '--passWithNoTests', 'tests/e2e/new.spec.ts', 'tests/unit/e2e-links.test.ts'],
+    )
+    expect(unitArgs({ changed: ['src/features/people/Gone.tsx', 'src/domain/dates.ts'], mode: 'some', exists })).toEqual(
+      ['vitest', 'related', '--run', '--passWithNoTests', 'src/domain/dates.ts', 'tests/unit/e2e-links.test.ts'],
+    )
+  })
+
+  // Given only docs, or only a non-code file outside specs and features
+  // When the unit step is chosen
+  // Then no unit test runs
+  test('unit step: no code change runs no unit test', () => {
+    expect(unitArgs({ changed: ['book/src/x.md'], mode: 'none', exists: () => true })).toBeNull()
+    expect(unitArgs({ changed: ['src/domain/dates.ts'], mode: 'some', exists: () => true })).toEqual(
+      ['vitest', 'related', '--run', '--passWithNoTests', 'src/domain/dates.ts'],
+    )
   })
 })

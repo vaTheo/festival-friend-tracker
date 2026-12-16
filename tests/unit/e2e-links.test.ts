@@ -1,7 +1,7 @@
 // 018 T4: every e2e spec is reachable by `npm run quick`, so a new spec that reads the page only by
 // role (no test id of src/, no src/ import) fails here instead of being skipped by every quick run.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { selectE2e } from '../../scripts/quick-select.mjs'
 
@@ -14,9 +14,10 @@ const ALLOWED: Record<string, string> = {
     'checks the browser (SwiftShader flag of playwright.config.ts, a full-run file) on a blank page, no app screen',
 }
 
+// A tracked file deleted but not yet staged is still listed by git: left out, not read.
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'tests'], {
   encoding: 'utf8',
-}).trim().split('\n')
+}).trim().split('\n').filter((f) => existsSync(f))
 const srcFiles = files.filter((f) => f.startsWith('src/'))
 // Same pattern as quick-select's SPEC: Playwright also runs specs in subfolders of tests/e2e.
 const specFiles = files.filter((f) => /^tests\/e2e\/.*\.spec\.ts$/.test(f))

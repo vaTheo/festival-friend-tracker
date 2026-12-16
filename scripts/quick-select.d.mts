@@ -12,3 +12,9 @@ export function selectE2e(input: {
   readFile: (file: string) => string
   listSrc: () => string[]
 }): Decision
+
+export function unitArgs(input: {
+  changed: string[]
+  mode: Decision['mode']
+  exists: (file: string) => boolean
+}): string[] | null

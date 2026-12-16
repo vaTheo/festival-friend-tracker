@@ -26,7 +26,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - Source de vérité données et stockage : `specs/001-festival-calendar-ui/data-model.md` + `specs/001-festival-calendar-ui/contracts/storage.md`.
 - Source de vérité UI (libellés français, rôles, `data-testid`) : `specs/001-festival-calendar-ui/contracts/ui.md`.
 - Source de vérité principes : `.specify/memory/constitution.md` ; vocabulaire métier : `.specify/memory/glossary.md`.
-- Source de vérité tests : obligations dans `tests/AGENTS.md`, exécution dans `book/src/specs/dev-guide/003-testing.md`, commandes opératoires dans `.agents/skills/e2e-test-execution/SKILL.md`.
+- Source de vérité tests : obligations dans `tests/AGENTS.md`, exécution dans `book/src/specs/dev-guide/003-testing.md`, commandes opératoires dans `.agents/skills/e2e-test-execution/SKILL.md`, procédure d'écriture dans `.agents/skills/test-creation/SKILL.md`.
 - Source de vérité scènes vivantes et tenues : `specs/006-living-scenes/` (spec, `scenes.md`, `contracts/ui.md`, `performance.md`) et `specs/007-character-outfits/`, `book/src/specs/architecture/050-scene-overlay.md`, l'ADR-0009 et l'ADR-0010 : jamais de résolution abaissée pour gagner de la puissance (on dessine moins souvent, pas moins bien) ; toute optimisation se mesure avant/après sur une vraie carte graphique et se vérifie à l'œil en 2x.
 - Source de vérité architecture : `book/src/specs/architecture/` (pages + ADR) et le code effectif sous `src/`.
 - `README.md` reste un point d'entrée vers ces sources, pas une copie.
@@ -56,7 +56,7 @@ npm run dev          # Vite dev server on http://localhost:5173
 npm run typecheck    # tsc -b, no errors expected
 npm run test         # Vitest unit tests (tests/unit)
 npm run test:sql     # SQL tests, postgres:17 container on port 54329
-npm run quick        # tsc -b + vitest related + e2e specs linked to the files changed since origin/main (-- --list: choice only)
+npm run quick        # tsc -b + unit tests (related, or all on a full run) + e2e specs linked to the files changed since origin/main (-- --list: choice only)
 npm run e2e          # Playwright desktop, phone only for @phone tests; without @screenshots @perf @bench @scenes @gallery @pwa
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
@@ -90,7 +90,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 - Une régression doit échouer avant la correction (rouge avant vert).
 - Règle bugfix : `1 bug = 2 nouveaux tests minimum` (un test de non-régression qui reproduit le bug, un test de robustesse : cas limite, volume, autre largeur d'écran).
 - Ne pas stabiliser un test en augmentant un timeout, en ajoutant un sleep ou en relançant jusqu'au vert ; attendre une condition observable.
-- **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer les e2e (`npm run e2e`), prendre des captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
+- **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer `npm run quick` à chaque commit (specs liées aux fichiers changés, ou passage complet), pour un changement visible prendre des captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre ; `npm run e2e` complet et la CI une fois, avant la PR. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
 - Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
 - Lancer `npm run quick` avant chaque commit qui touche `src/` ou `tests/` (vérification des types, tests unitaires liés, specs e2e liées aux fichiers changés ; règles dans `book/src/specs/dev-guide/003-testing.md`, « Passage rapide »). Avant d'ouvrir ou de fusionner la PR : `npm run typecheck`, `npm run test`, `npm run e2e` complet, et la CI verte sur la PR (constitution).
 

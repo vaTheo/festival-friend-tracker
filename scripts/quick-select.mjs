@@ -298,3 +298,15 @@ export function selectE2e({ changed, specFiles, readFile, listSrc }) {
   const sorted = Object.fromEntries(specs.map((spec) => [spec, reasons[spec]]))
   return specs.length > 0 ? { mode: 'some', specs, reasons: sorted } : { mode: 'none', specs: [], reasons: {} }
 }
+
+const UNIT_RELATED = /\.(ts|tsx|mts|mjs)$/
+// Reads every spec with fs, so `vitest related` never reaches it from a changed spec or feature file.
+const LINK_GUARD = 'tests/unit/e2e-links.test.ts'
+
+/** Vitest arguments of the unit step, or null: the whole suite with a full e2e run, else the related tests. */
+export function unitArgs({ changed, mode, exists }) {
+  if (mode === 'full') return ['vitest', 'run']
+  const related = changed.filter((file) => UNIT_RELATED.test(file) && exists(file))
+  if (changed.some((file) => SPEC.test(file) || featureFolder(file)) && !related.includes(LINK_GUARD)) related.push(LINK_GUARD)
+  return related.length > 0 ? ['vitest', 'related', '--run', '--passWithNoTests', ...related] : null
+}

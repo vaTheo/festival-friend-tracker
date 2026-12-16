@@ -15,17 +15,18 @@ description: Run the Playwright end-to-end tests of festival-friend-tracker (pro
 ## Boucle de vérification frontend (obligatoire)
 
 Pour tout changement frontend (règle de `AGENTS.md`, « Testing Guidelines ») :
-1. `npm run e2e` : tout doit passer.
-2. `npm run screenshots` : captures de chaque écran et état touchés en desktop (1280×800 et 1920×1080) et téléphone (375×812). Si un état touché n'a pas de capture, l'ajouter dans `tests/e2e/screenshots.spec.ts`.
+1. `npm run quick` à chaque commit : specs liées aux fichiers changés (ou passage complet), tout doit passer.
+2. Changement visible : `npm run screenshots`, captures de chaque écran et état touchés en desktop (1280×800 et 1920×1080) et téléphone (375×812). Si un état touché n'a pas de capture, l'ajouter dans `tests/e2e/screenshots.spec.ts`.
 3. Ouvrir chaque capture concernée (outil Read) : mise en page, débordement à 375 px, libellés français, focus, lisibilité.
 4. Corriger ce qui ne va pas et recommencer depuis l'étape 1 jusqu'à ce que ce soit propre.
+5. Une fois, avant la PR : `npm run e2e` complet et la CI verte.
 
 Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement à la fin.
 
 ## Commandes disponibles
 
 ### `npm run quick` - passage rapide avant un commit (feature 018)
-`tsc -b`, `vitest related --run` sur les fichiers de code changés, puis Playwright (même filtre de tags que `npm run e2e`, desktop et phone) sur les seules specs liées aux fichiers changés depuis la base commune avec `origin/main` (commités ou non, plus les fichiers non suivis). Un fichier qui touche tout (store, coquille, `fixtures.ts`, `helpers.ts`, configs, lockfile) ou un fichier de `src/` sans spec liée lance `npm run e2e` complet ; un changement de docs seul ne lance aucun e2e. Règles : `book/src/specs/dev-guide/003-testing.md`, « Passage rapide ».
+`tsc -b`, `vitest related --run` sur les fichiers de code changés (plus la garde `e2e-links` si une spec ou un fichier de feature change ; toute la suite unitaire en passage complet), puis Playwright (même filtre de tags que `npm run e2e`, desktop et phone) sur les seules specs liées aux fichiers changés depuis la base commune avec `origin/main` (commités ou non, plus les fichiers non suivis). Un fichier qui touche tout (store, coquille, `fixtures.ts`, `helpers.ts`, configs, lockfile) ou un fichier de `src/` sans spec liée lance `npm run e2e` complet ; un changement de docs seul ne lance aucun e2e. Règles : `book/src/specs/dev-guide/003-testing.md`, « Passage rapide ».
 ```bash
 npm run quick -- --list               # affiche le choix et la raison de chaque spec, sans rien lancer
 FFT_DEV_PORT=5185 npm run quick       # dans un second worktree, comme npm run e2e

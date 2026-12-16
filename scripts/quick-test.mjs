@@ -1,15 +1,15 @@
-// 018: `npm run quick [-- --list] [-- --base <ref>]`: type check, related unit tests, then the e2e specs linked to
+// 018: `npm run quick [-- --list] [-- --base <ref>]`: type check, related unit tests (all of them with a
+// full e2e run), then the e2e specs linked to
 // the files changed since the merge base with origin/main (committed or not, plus untracked). The full
 // `npm run e2e` and CI still gate the merge.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { selectE2e } from './quick-select.mjs'
+import { selectE2e, unitArgs } from './quick-select.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 // Same filter as `npm run e2e` in package.json.
 const TAGS = '@screenshots|@perf|@bench|@scenes|@gallery|@pwa'
-const UNIT_RELATED = /\.(ts|tsx|mts|mjs)$/
 // Rule 6: types and unit tests run only when code or a config changed.
 const CHECKED = /\.(ts|tsx|mts|mjs|js|json)$/
 
@@ -88,8 +88,8 @@ if (list) process.exit(0)
 
 if (changed.some((file) => CHECKED.test(file))) run('npx', ['tsc', '-b'])
 else console.log('\ntypes: no changed code file, skipped')
-const related = changed.filter((file) => UNIT_RELATED.test(file) && existsSync(path.join(root, file)))
-if (related.length > 0) run('npx', ['vitest', 'related', '--run', '--passWithNoTests', ...related])
+const vitest = unitArgs({ changed, mode: decision.mode, exists: (file) => existsSync(path.join(root, file)) })
+if (vitest) run('npx', vitest)
 else console.log('\nunit: no changed code file, skipped')
 if (decision.mode === 'full') run('npm', ['run', 'e2e'])
 else if (decision.mode === 'some') run('npx', ['playwright', 'test', '--grep-invert', TAGS, ...decision.specs])

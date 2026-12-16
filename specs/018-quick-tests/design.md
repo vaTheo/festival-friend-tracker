@@ -62,6 +62,11 @@ Claude's call while building (Task 2 and its review, 2026-12-16):
   the file (`fixtures.ts`, `tests/support/**`) leads to the specs that import it, not to a full run.
   A feature reached with no linked spec gives a full run (rule 5 per importer).
 - Runner: specs whose tests are all tagged out give a full run, not Playwright's "No tests found".
+- Final review: rule 4 follows importers transitively through `src/domain`, `src/sync` and test modules
+  (not only direct importers); rule 6 checks types and unit tests on any `.ts .tsx .mts .mjs .js .json`
+  change. Unit step (`unitArgs`): the whole suite on a full run (the owner asked for "unit tests", the
+  word "only" was about e2e), else `vitest related` plus the `e2e-links` guard when a spec or feature
+  file changes; deleted paths skipped.
 
 Same tag filter as `npm run e2e` (no `@screenshots|@perf|@bench|@scenes|@gallery|@pwa`); both projects, so the
 phone runs only its `@phone` tests as in the full run.
