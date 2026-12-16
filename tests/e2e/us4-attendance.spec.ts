@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, calendarReady, holdCalendar, scrollToWeek, storedData } from './helpers'
+import { bars, calendarReady, readAfterLateReload, scrollToWeek, storedData } from './helpers'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const jazz = festivals.jazzAVienne
@@ -10,28 +10,11 @@ const jazz = festivals.jazzAVienne
 async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
   const bar = bars(page, festivalId).first()
   // `evaluateAll` does not wait: after a `goto`/`reload` the lazy calendar may have no bar yet, and the
-  // read would return [] under load. Wait for the mounted bar first (test budget, like `calendarReady`).
+  // read would return [] under load. Wait for the mounted bar first (test budget, as in `calendarReady`).
   await bar.waitFor()
   return bar
     .locator('[data-testid="attendee-dot"]')
     .evaluateAll((dots) => dots.map((d) => d.getAttribute('title') ?? ''))
-}
-
-/** Reloads with the calendar held, reads a festival's dots, and proves the read waited for the bar. */
-async function dotTitlesAfterLateReload(page: Page, festivalId: string): Promise<string[]> {
-  const calendar = await holdCalendar(page)
-  await page.reload({ waitUntil: 'commit' })
-  await calendar.caught
-  let settled = false
-  const reading = dotTitles(page, festivalId).finally(() => {
-    settled = true
-  })
-  // A page call queued after the read: once it answers (no bar while held), a read that does not
-  // wait for the bar has answered too.
-  expect(await bars(page, festivalId).evaluateAll((nodes) => nodes.length)).toBe(0)
-  expect(settled, 'the dot read must wait for the calendar').toBe(false)
-  await calendar.release()
-  return reading
 }
 
 async function openJazz(page: Page) {
@@ -131,7 +114,7 @@ test.describe('Story 4: Je viens and attendee dots', () => {
     await page.goto('/')
     await bars(page, festivals.hellfest.id).first().waitFor()
 
-    expect(await dotTitlesAfterLateReload(page, festivals.hellfest.id)).toEqual(['Théo', 'Sam'])
+    expect(await readAfterLateReload(page, festivals.hellfest.id, dotTitles)).toEqual(['Théo', 'Sam'])
   })
 
   // Given Théo unmarks himself from Hellfest on a phone, then reloads with the calendar slow to load
@@ -146,7 +129,7 @@ test.describe('Story 4: Je viens and attendee dots', () => {
     await closePanel(page)
     await expect(bars(page, festivals.hellfest.id).first().locator('[data-testid="attendee-dot"]')).toHaveCount(1)
 
-    expect(await dotTitlesAfterLateReload(page, festivals.hellfest.id)).toEqual(['Sam'])
+    expect(await readAfterLateReload(page, festivals.hellfest.id, dotTitles)).toEqual(['Sam'])
   })
 
   test('many people: as many dots as fit, then "+N"', { tag: '@phone' }, async ({ page }) => {

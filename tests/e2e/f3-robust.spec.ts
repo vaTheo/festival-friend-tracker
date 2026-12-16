@@ -41,6 +41,35 @@ async function openApp(page: Page, webgl = true) {
   await calendarReady(page)
 }
 
+/** `work` with its outcome as text (never rejects) and whether it has settled yet. */
+function tracked(work: Promise<unknown>): { outcome: Promise<string>; settled: () => boolean } {
+  let settled = false
+  const outcome = work
+    .then(
+      () => 'done',
+      (error: Error) => `failed: ${error.message}`,
+    )
+    .finally(() => {
+      settled = true
+    })
+  return { outcome, settled: () => settled }
+}
+
+/**
+ * With the calendar held (`caught`), waits 7 s of page time past the held request and the page's `load`
+ * (where a mount wait after `goto`/`reload` starts), then checks `wait` is still waiting: a wait on
+ * the 5 s `expect` default has given up by then, with 2 s to spare for a loaded machine.
+ */
+async function outlastExpectDefault(page: Page, caught: Promise<void>, wait: { settled: () => boolean }) {
+  await caught
+  await page.waitForLoadState('load')
+  // `seed` freezes `Date`, not `performance.now`: the page's own clock counts the hold.
+  const since = await page.evaluate(() => performance.now())
+  await page.waitForFunction((start) => performance.now() > start + 7_000, since)
+  expect(wait.settled(), 'the mount wait must outlast the 5 s expect default').toBe(false)
+  await expect(page.locator('[data-testid="festival-bar"]')).toHaveCount(0)
+}
+
 /** Puts `monday`'s week on top and waits until the overlay has stage markers again. */
 async function showStagedWeek(page: Page, monday: string) {
   await scrollToWeek(page, monday)
@@ -323,23 +352,23 @@ test.describe('robust scenes (reduced motion)', () => {
   // Then the open still waits for the first bar, and finishes once the calendar arrives (018 item 16)
   test('opening waits for a calendar that takes more than 5 s to mount', { tag: '@phone' }, async ({ page }) => {
     const calendar = await holdCalendar(page)
-    let settled = false
-    const opening = openApp(page, false).then(
-      () => 'opened',
-      (error: Error) => `failed: ${error.message}`,
-    ).finally(() => {
-      settled = true
-    })
-    await calendar.caught
-    // `openApp`'s mount wait starts when `goto` resolves, at `load`. Hold 5.5 s past it on the page's own
-    // clock (`seed` freezes `Date`, not `performance.now`): a wait on the 5 s `expect` default gave up.
-    await page.waitForLoadState('load')
-    const loaded = await page.evaluate(() => performance.now())
-    await page.waitForFunction((since) => performance.now() > since + 5_500, loaded)
-    expect(settled, 'the open must still wait for the calendar').toBe(false)
-    await expect(bars(page, festivals.hellfest.id)).toHaveCount(0)
+    const opening = tracked(openApp(page, false))
+    await outlastExpectDefault(page, calendar.caught, opening)
     await calendar.release()
-    expect(await opening).toBe('opened')
+    expect(await opening.outcome).toBe('done')
+  })
+
+  // Given the app open, then reloaded with the calendar screen held past the 5 s `expect` default
+  // When the mount wait runs again on the new document
+  // Then it still waits, and the bars come back once the calendar arrives
+  test('after a reload, the mount wait outlasts a calendar slower than 5 s', async ({ page }) => {
+    await openApp(page, false)
+    const calendar = await holdCalendar(page)
+    const reopening = tracked(page.reload().then(() => calendarReady(page)))
+    await outlastExpectDefault(page, calendar.caught, reopening)
+    await calendar.release()
+    expect(await reopening.outcome).toBe('done')
+    await expect(bars(page, festivals.hellfest.id)).toHaveCount(2)
   })
 
   // Given scenes and the header mandala on screen

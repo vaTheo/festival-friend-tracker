@@ -1,7 +1,7 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, readAfterLateReload, storedData } from './helpers'
 
 // Feature 002, Story 2: several participants per festival (FR-004 to FR-007).
 
@@ -29,46 +29,6 @@ async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
     .locator('[data-testid="attendee-dot"]')
     .evaluateAll((dots) => dots.map((d) => d.getAttribute('title') ?? ''))
   return titles.sort()
-}
-
-/**
- * Holds the lazily loaded calendar screen (`CalendarApp`, dev module or built chunk) until `release`:
- * after a reload the page then has no bar yet, as on a loaded CI runner. `held` counts caught requests.
- */
-async function holdCalendar(page: Page): Promise<{ held: () => number; release: () => Promise<void> }> {
-  const held: Route[] = []
-  let caught = 0
-  let released = false
-  await page.route(/CalendarApp/, async (route) => {
-    caught += 1
-    if (released) await route.continue()
-    else held.push(route)
-  })
-  return {
-    held: () => caught,
-    release: async () => {
-      released = true
-      await Promise.all(held.splice(0).map((route) => route.continue()))
-    },
-  }
-}
-
-/** Reloads with the calendar held, reads a festival's dots, and proves the read waited for the bar. */
-async function dotTitlesAfterLateReload(page: Page, festivalId: string): Promise<string[]> {
-  const calendar = await holdCalendar(page)
-  await page.reload({ waitUntil: 'commit' })
-  // The hold must catch the chunk request: a renamed chunk would otherwise make the calendar never late.
-  await expect.poll(calendar.held).toBeGreaterThan(0)
-  let settled = false
-  const reading = dotTitles(page, festivalId).finally(() => {
-    settled = true
-  })
-  // A same-world page call queued after the read: once it answers (still no bar while held), a read
-  // that does not wait for the bar has answered too.
-  expect(await bars(page, festivalId).evaluateAll((nodes) => nodes.length)).toBe(0)
-  expect(settled, 'the dot read must wait for the calendar').toBe(false)
-  await calendar.release()
-  return reading
 }
 
 async function openCard(page: Page, festivalId: string, name: string) {
@@ -124,7 +84,7 @@ test.describe('Story 2 (002): several participants', () => {
     await page.goto('/')
     await bars(page, hellfest.id).first().waitFor()
 
-    expect(await dotTitlesAfterLateReload(page, hellfest.id)).toEqual(['Sam', 'Théo'])
+    expect(await readAfterLateReload(page, hellfest.id, dotTitles)).toEqual(['Sam', 'Théo'])
   })
 
   // Given Hellfest with nobody coming, and the calendar screen slow to load after a reload
@@ -136,7 +96,7 @@ test.describe('Story 2 (002): several participants', () => {
     await page.goto('/')
     await bars(page, hellfest.id).first().waitFor()
 
-    expect(await dotTitlesAfterLateReload(page, hellfest.id)).toEqual([])
+    expect(await readAfterLateReload(page, hellfest.id, dotTitles)).toEqual([])
     await expect(bars(page, hellfest.id).first()).toBeVisible()
   })
 
