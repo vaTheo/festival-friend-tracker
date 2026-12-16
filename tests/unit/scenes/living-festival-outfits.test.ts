@@ -47,8 +47,8 @@ const SEED = 'fest-1'
 
 const rngOf = (label: string) => mulberry32(fnv1a(`living-festival:${SEED}:${label}`))
 const castOf = (n: number): CastMember[] => Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
-const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item, skin: null })
-const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length], skin: null })
+const wearing = (item: ItemKey) => (): ResolvedOutfit => ({ shirt: SHIRT, item, skin: null, hair: null })
+const inTurn = (personId: string): ResolvedOutfit => ({ shirt: SHIRT, item: TALL[Number(personId.slice(1)) % TALL.length], skin: null, hair: null })
 
 interface Direct {
   bounds: Bounds

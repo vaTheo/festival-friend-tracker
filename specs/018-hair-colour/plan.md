@@ -47,16 +47,16 @@
   - `ResolvedOutfit.hair: string | null`; `resolveOutfit` fills it with `hairOf(outfit.hair)`.
   - `lookKey`: unchanged when `hair` is null; otherwise `shirt|item|<skin or ''>|<hair>`. `outfitOfLook` reads the optional 4th segment through `hairOf` (an empty 3rd segment gives `skin: null`).
 
-- [ ] **Step 1: Write the failing tests** in `tests/unit/hair.test.ts`:
+- [x] **Step 1: Write the failing tests** in `tests/unit/hair.test.ts`:
   - `SCENE_HAIR_CHOICES` has 11 distinct values and contains every `SCENE_HAIR` value; `HAIR_NAMES` has 11 distinct names equal to the Global Constraints list in order.
   - Each of the 4 new colours is at least 60 apart (Euclidean RGB) from every other choice.
   - `defaultHair(id)` for 300 ids `p0..p299` equals the hair `chibi` draws today: `const r = looksRng(id); pick(r, SCENE_SKIN_DRAW); pick(r, SCENE_HAIR)`.
   - `hairOf('#5a3825') === '#5A3825'`; `hairOf('pink')`, `hairOf('')`, `hairOf(undefined)` are null.
   - In `outfit.test.ts`: `resolveOutfit(...)`.hair is null without `hair`, `'#FF6FAE'` (or the T4 Rose) with `hair: '#ff6fae'`. `lookKey({ shirt: '#16A34A', item: 'elf-hat', skin: null, hair: null })` is `'#16A34A|elf-hat'`; with hair Rose only `'#16A34A|elf-hat||<Rose>'`; with skin and hair `'#16A34A|elf-hat|<skin>|<Rose>'`. `outfitOfLook` round-trips every item × (skin null or `SCENE_SKIN[7]`) × (hair null or each choice). Update existing `toEqual` expectations to carry `hair: null`.
-- [ ] **Step 2: Run** `npx vitest run tests/unit/hair.test.ts tests/unit/outfit.test.ts`: expected FAIL (missing exports).
-- [ ] **Step 3: Implement** the interfaces above; one-line comment on `SCENE_HAIR_CHOICES` (every seeded colour stays choosable so the row can always name it).
-- [ ] **Step 4: Run** the same command, then `npm run typecheck`: expected PASS (fix callers' types only).
-- [ ] **Step 5: Commit** `018 T1: eleven hair colours and the chosen-hair reading`.
+- [x] **Step 2: Run** `npx vitest run tests/unit/hair.test.ts tests/unit/outfit.test.ts`: expected FAIL (missing exports).
+- [x] **Step 3: Implement** the interfaces above; one-line comment on `SCENE_HAIR_CHOICES` (every seeded colour stays choosable so the row can always name it).
+- [x] **Step 4: Run** the same command, then `npm run typecheck`: expected PASS (fix callers' types only).
+- [x] **Step 5: Commit** `018 T1: eleven hair colours and the chosen-hair reading`.
 
 ### Task 2: Characters wear the chosen hair
 

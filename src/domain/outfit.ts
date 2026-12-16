@@ -4,7 +4,7 @@
  * 009: the shirt colour is the person colour; the dot is white while topless.
  */
 import { contrast } from './contrast'
-import { BARE_DOT, SCENE_SKIN, SCENE_SKIN_DRAW, WHITE } from './golden-hour'
+import { BARE_DOT, SCENE_HAIR, SCENE_HAIR_CHOICES, SCENE_SKIN, SCENE_SKIN_DRAW, WHITE } from './golden-hour'
 import { COLOR_NAMES, PERSON_COLORS, type PersonColor } from './palette'
 import { looksRng, pick } from './seed'
 import type { Outfit } from './types'
@@ -91,6 +91,8 @@ export interface ResolvedOutfit {
   item: ItemKey | 'none'
   /** The chosen tone of `SCENE_SKIN`, or null for the seeded one (012). */
   skin: string | null
+  /** The chosen colour of `SCENE_HAIR_CHOICES`, or null for the seeded one (018). */
+  hair: string | null
 }
 
 /** The tone a person without a chosen skin gets, drawn from their seeded looks stream. */
@@ -99,6 +101,35 @@ export const defaultSkin = (personId: string): string => pick(looksRng(personId)
 /** A stored skin read as one of the eight tones (canonical case); anything else is not a choice. */
 export const skinOf = (value: string | undefined): string | null =>
   SCENE_SKIN.find((tone) => tone.toLowerCase() === value?.toLowerCase()) ?? null
+
+/** The hair colour names, in `SCENE_HAIR_CHOICES` order. */
+export const HAIR_NAMES: readonly string[] = [
+  'Noir',
+  'Brun foncé',
+  'Châtain',
+  'Roux',
+  'Roux clair',
+  'Blond',
+  'Gris',
+  'Rose',
+  'Prune',
+  'Bleu',
+  'Vert',
+]
+
+/** The hair a person without a chosen one gets: the draw after the skin in their seeded looks stream. */
+export const defaultHair = (personId: string): string => {
+  const rng = looksRng(personId)
+  pick(rng, SCENE_SKIN_DRAW)
+  return pick(rng, SCENE_HAIR)
+}
+
+/** A stored hair read as one of the eleven colours (canonical case); anything else is not a choice. */
+export const hairOf = (value: string | undefined): string | null =>
+  SCENE_HAIR_CHOICES.find((hex) => hex.toLowerCase() === value?.toLowerCase()) ?? null
+
+/** A choice's name; empty for a colour outside the list (callers pass a shown value, always in it). */
+export const hairName = (hex: string): string => HAIR_NAMES[SCENE_HAIR_CHOICES.indexOf(hairOf(hex) ?? '')] ?? ''
 
 /** What a person without a stored outfit wears, and the picker's starting draft (FR-012). */
 export const NO_OUTFIT: Outfit = { shirt: SHIRT_WORN, item: 'none' }
@@ -163,24 +194,29 @@ export const dotColour = (person: { color: string; outfit?: Outfit }): string =>
 export const needsDotEdge = (colour: string): boolean => contrast(colour, WHITE) < 3
 
 export function resolveOutfit(person: { color: string; outfit?: Outfit }): ResolvedOutfit {
-  const { shirt, item: stored, skin } = person.outfit ?? NO_OUTFIT
+  const { shirt, item: stored, skin, hair } = person.outfit ?? NO_OUTFIT
   return {
     shirt: shirt === SHIRT_BARE ? null : (paletteHex(shirt) ?? person.color),
     item: isItemKey(stored) ? stored : 'none',
     skin: skinOf(skin),
+    hair: hairOf(hair),
   }
 }
 
 /** Compared by `sameCast` and the card stage to redraw a character only when its look changed. */
-export const lookKey = (resolved: ResolvedOutfit): string =>
-  `${resolved.shirt ?? 'bare'}|${resolved.item}${resolved.skin ? `|${resolved.skin}` : ''}`
+export const lookKey = (resolved: ResolvedOutfit): string => {
+  const base = `${resolved.shirt ?? 'bare'}|${resolved.item}`
+  if (resolved.hair) return `${base}|${resolved.skin ?? ''}|${resolved.hair}`
+  return resolved.skin ? `${base}|${resolved.skin}` : base
+}
 
 /** The resolved outfit of a look key (the cast carries the key only); anything unknown reads as plain. */
 export function outfitOfLook(look: string, colour: string): ResolvedOutfit {
-  const [shirt = '', stored = '', skin] = look.split('|')
+  const [shirt = '', stored = '', skin, hair] = look.split('|')
   return {
     shirt: shirt === 'bare' ? null : (paletteHex(shirt) ?? colour),
     item: isItemKey(stored) ? stored : 'none',
     skin: skinOf(skin),
+    hair: hairOf(hair),
   }
 }
