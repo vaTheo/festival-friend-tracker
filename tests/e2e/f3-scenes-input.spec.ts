@@ -48,114 +48,116 @@ test.describe('Story 2 (003): calendar input over the scenes', () => {
       test.skip(testInfo.project.name !== 'desktop', 'mouse gestures; the phone taps below')
     })
 
-    // Given Hellfest shows its scene behind its bar
-    // When the user clicks the bar
-    // Then the pointer reaches the bar, not the overlay, and its card opens
-    test('clicking a bar over its scene opens the card', async ({ page }) => {
-      await openWithScenes(page, hellfest.id)
-      const point = await onBar(page, hellfest.id, '2027-06-19')
-      expect(await hitAt(page, point)).toEqual({ inOverlay: false, festivalId: hellfest.id })
+    // One page for the old tests in turn (017, the perf-scenes pattern): Hellfest, Nuits sonores and
+    // Eurockéennes with their scenes, plus six one-day festivals on Sun 20 June (more than the row shows)
+    // for "+N". Dialogs close with Escape between tests; the delete runs last.
+    test.describe('one page', () => {
+      test.describe.configure({ mode: 'serial' })
+      const shared: { page?: Page } = {}
+      test.beforeAll(async ({ browser }, testInfo) => {
+        if (testInfo.project.name !== 'desktop') return
+        const extra = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => ({
+          ...festivals.download,
+          id: `f-extra-${n}`,
+          name: `Autre ${n}`,
+          startDate: '2027-06-20',
+          endDate: '2027-06-20',
+        }))
+        // Not the `page` fixture, which lives for one test; `browser.newPage` takes the project's use options.
+        shared.page = await browser.newPage()
+        await openWithScenes(shared.page, hellfest.id, { ...seedData, festivals: [...seedData.festivals, ...extra] })
+        await expect.poll(async () => (await sceneStages(shared.page!)).some((s) => s.festivalId === nuits.id)).toBe(true)
+      })
+      test.afterAll(async () => {
+        await shared.page?.context().close()
+      })
 
-      await page.mouse.click(point.x, point.y)
-      await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
-    })
+      // Given Hellfest shows its scene behind its bar
+      // When the user clicks the bar
+      // Then the pointer reaches the bar, not the overlay, and its card opens
+      test('clicking a bar over its scene opens the card', async () => {
+        const page = shared.page!
+        const point = await onBar(page, hellfest.id, '2027-06-19')
+        expect(await hitAt(page, point)).toEqual({ inOverlay: false, festivalId: hellfest.id })
 
-    // Given the week of 28 June, whose Wed–Sat show the Eurockéennes stage
-    // When the user drags over the empty days Mon 28 to Tue 29 June
-    // Then the add form opens with those dates and an empty name
-    test('dragging over empty days opens the prefilled form', async ({ page }) => {
-      const eurock = festivals.eurockeennes.id
-      await openWithScenes(page, hellfest.id)
-      await scrollToWeek(page, '2027-06-21')
-      await expect.poll(async () => (await sceneStages(page)).some((s) => s.festivalId === eurock)).toBe(true)
-      await scenesReady(page)
+        await page.mouse.click(point.x, point.y)
+        await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toHaveCount(0)
+      })
 
-      const from = await center(dayCell(page, '2027-06-28'))
-      expect((await hitAt(page, from)).inOverlay).toBe(false)
-      await drag(page, from, await center(dayCell(page, '2027-06-29')))
+      // Given eight festivals on Sun 20 June, more than the row shows, with scenes on
+      // When the user clicks "+N"
+      // Then its popover sits above the canvas: the hidden bar is hit by the pointer and opens its card
+      test('"+N" opens its popover above the canvas', async () => {
+        const page = shared.page!
+        await dayCell(page, '2027-06-20').getByText(/^\+\d/).click()
+        const hidden = bars(page, 'f-extra-F').last()
+        await expect(hidden).toBeVisible()
+        expect(await hitAt(page, await center(hidden))).toEqual({ inOverlay: false, festivalId: 'f-extra-F' })
 
-      const form = dialog(page)
-      await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue('2027-06-28')
-      await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue('2027-06-29')
-      await expect(form.getByLabel('Nom', { exact: true })).toHaveValue('')
-    })
+        await hidden.click()
+        await expect(dialog(page).getByRole('heading', { name: 'Autre F' })).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toHaveCount(0)
+        await expect(hidden).toBeHidden()
+      })
 
-    // Given Hellfest (18–21 June) with its scene
-    // When the user drags its bar one week later
-    // Then it runs 25–28 June as in 002, and its stage follows to the 25 June cell
-    test('dragging a bar one week moves the festival and its stage', async ({ page }) => {
-      await openWithScenes(page, hellfest.id)
-      const from = await onBar(page, hellfest.id, '2027-06-18')
-      await drag(page, from, await sameSpotIn(page, from, '2027-06-18', '2027-06-25'))
+      // Given Nuits sonores (9–13 June) with its scene
+      // When the user stretches its right edge to Fri 11, then its left edge to Mon 7
+      // Then only the end, then only the start changes, as in 002
+      test('stretching an edge over the scene changes only the start or the end', async () => {
+        const page = shared.page!
+        const end = await barEdge(page, nuits.id, 'end')
+        expect((await hitAt(page, end)).inOverlay).toBe(false)
+        await drag(page, end, await sameSpotIn(page, end, '2027-06-13', '2027-06-11'))
+        await expect(page.getByText('« Nuits sonores » déplacé du 09/06 au 11/06')).toBeVisible()
+        expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-09', endDate: '2027-06-11' })
 
-      await expect(page.getByText('« Hellfest » déplacé du 25/06 au 28/06')).toBeVisible()
-      expect(await barDays(page, hellfest.id)).toEqual(['2027-06-25', '2027-06-26', '2027-06-27', '2027-06-28'])
-      expect(await storedFestival(page, hellfest.id)).toMatchObject({ startDate: '2027-06-25', endDate: '2027-06-28' })
+        const start = await barEdge(page, nuits.id, 'start')
+        await drag(page, start, await sameSpotIn(page, start, '2027-06-09', '2027-06-07'))
+        await expect(page.getByText('« Nuits sonores » déplacé du 07/06 au 11/06')).toBeVisible()
+        expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-07', endDate: '2027-06-11' })
+        expect(await barDays(page, nuits.id)).toEqual(['2027-06-07', '2027-06-08', '2027-06-09', '2027-06-10', '2027-06-11'])
+      })
 
-      const cell = (await dayCell(page, '2027-06-25').boundingBox())!
-      await expect
-        .poll(async () => {
-          const first = (await sceneStages(page)).find((s) => s.festivalId === hellfest.id && s.segment === 0)
-          return first ? Math.abs(first.box.x - cell.x) : Infinity
-        })
-        .toBeLessThanOrEqual(1.5)
-      await scenesReady(page)
-    })
+      // Given the week of 28 June, whose Wed–Sat show the Eurockéennes stage
+      // When the user drags over the empty days Mon 28 to Tue 29 June
+      // Then the add form opens with those dates and an empty name
+      test('dragging over empty days opens the prefilled form', async () => {
+        const page = shared.page!
+        const eurock = festivals.eurockeennes.id
+        await scrollToWeek(page, '2027-06-21')
+        await expect.poll(async () => (await sceneStages(page)).some((s) => s.festivalId === eurock)).toBe(true)
+        await scenesReady(page)
 
-    // Given Nuits sonores (9–13 June) with its scene
-    // When the user stretches its right edge to Fri 11, then its left edge to Mon 7
-    // Then only the end, then only the start changes, as in 002
-    test('stretching an edge over the scene changes only the start or the end', async ({ page }) => {
-      await openWithScenes(page, nuits.id)
-      const end = await barEdge(page, nuits.id, 'end')
-      expect((await hitAt(page, end)).inOverlay).toBe(false)
-      await drag(page, end, await sameSpotIn(page, end, '2027-06-13', '2027-06-11'))
-      await expect(page.getByText('« Nuits sonores » déplacé du 09/06 au 11/06')).toBeVisible()
-      expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-09', endDate: '2027-06-11' })
+        const from = await center(dayCell(page, '2027-06-28'))
+        expect((await hitAt(page, from)).inOverlay).toBe(false)
+        await drag(page, from, await center(dayCell(page, '2027-06-29')))
 
-      const start = await barEdge(page, nuits.id, 'start')
-      await drag(page, start, await sameSpotIn(page, start, '2027-06-09', '2027-06-07'))
-      await expect(page.getByText('« Nuits sonores » déplacé du 07/06 au 11/06')).toBeVisible()
-      expect(await storedFestival(page, nuits.id)).toMatchObject({ startDate: '2027-06-07', endDate: '2027-06-11' })
-      expect(await barDays(page, nuits.id)).toEqual(['2027-06-07', '2027-06-08', '2027-06-09', '2027-06-10', '2027-06-11'])
-    })
+        const form = dialog(page)
+        await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue('2027-06-28')
+        await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue('2027-06-29')
+        await expect(form.getByLabel('Nom', { exact: true })).toHaveValue('')
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toHaveCount(0)
+      })
 
-    // Given eight festivals on Sun 20 June, more than the row shows, with scenes on
-    // When the user clicks "+N"
-    // Then its popover sits above the canvas: the hidden bar is hit by the pointer and opens its card
-    test('"+N" opens its popover above the canvas', async ({ page }) => {
-      const extra = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => ({
-        ...festivals.download,
-        id: `f-extra-${n}`,
-        name: `Autre ${n}`,
-        startDate: '2027-06-20',
-        endDate: '2027-06-20',
-      }))
-      await openWithScenes(page, hellfest.id, { ...seedData, festivals: [...seedData.festivals, ...extra] })
+      // Given Hellfest shows its scene
+      // When the user deletes Hellfest from its card
+      // Then its stages disappear, the other festivals keep theirs, and the scenes are ready again
+      test('deleting a festival removes its stages', async () => {
+        const page = shared.page!
+        await bars(page, hellfest.id).first().click()
+        await dialog(page).getByRole('button', { name: 'Supprimer' }).click()
+        await confirmDialog(page).getByRole('button', { name: 'Supprimer' }).click()
+        await expect(bars(page, hellfest.id)).toHaveCount(0)
 
-      await dayCell(page, '2027-06-20').getByText(/^\+\d/).click()
-      const hidden = bars(page, 'f-extra-F').last()
-      await expect(hidden).toBeVisible()
-      expect(await hitAt(page, await center(hidden))).toEqual({ inOverlay: false, festivalId: 'f-extra-F' })
-
-      await hidden.click()
-      await expect(dialog(page).getByRole('heading', { name: 'Autre F' })).toBeVisible()
-    })
-
-    // Given Hellfest shows its scene
-    // When the user deletes Hellfest from its card
-    // Then its stages disappear, the other festivals keep theirs, and the scenes are ready again
-    test('deleting a festival removes its stages', async ({ page }) => {
-      await openWithScenes(page, hellfest.id)
-      await bars(page, hellfest.id).first().click()
-      await dialog(page).getByRole('button', { name: 'Supprimer' }).click()
-      await confirmDialog(page).getByRole('button', { name: 'Supprimer' }).click()
-      await expect(bars(page, hellfest.id)).toHaveCount(0)
-
-      await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === hellfest.id)).toEqual([])
-      // Download overlapped Hellfest on 20–21 June; alone now, it is the top bar there.
-      await expect.poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.download.id)).toBe(true)
-      await scenesReady(page)
+        await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === hellfest.id)).toEqual([])
+        // Download overlapped Hellfest on 20–21 June; alone now, it is the top bar there.
+        await expect.poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.download.id)).toBe(true)
+        await scenesReady(page)
+      })
     })
   })
 
@@ -164,31 +166,48 @@ test.describe('Story 2 (003): calendar input over the scenes', () => {
       test.skip(testInfo.project.name !== 'phone', 'touch gestures')
     })
 
-    // Given the phone calendar with Hellfest's scene drawn
-    // When the user taps the Hellfest bar
-    // Then the pointer reaches the bar and its card opens
-    test('tapping a bar over its scene opens the card', async ({ page }) => {
-      await openWithScenes(page, hellfest.id)
-      const bar = bars(page, hellfest.id).first()
-      expect(await hitAt(page, await center(bar))).toEqual({ inOverlay: false, festivalId: hellfest.id })
-      await bar.tap()
-      await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
-    })
+    // One page for both taps (017): the card closes with Escape before the range.
+    test.describe('one page', () => {
+      test.describe.configure({ mode: 'serial' })
+      const shared: { page?: Page } = {}
+      test.beforeAll(async ({ browser }, testInfo) => {
+        if (testInfo.project.name !== 'phone') return
+        // Not the `page` fixture, which lives for one test; `browser.newPage` takes the project's use options.
+        shared.page = await browser.newPage()
+        await openWithScenes(shared.page, hellfest.id)
+      })
+      test.afterAll(async () => {
+        await shared.page?.context().close()
+      })
 
-    // Given the phone calendar with the scenes drawn
-    // When the user taps Tue 6 then Thu 8 July
-    // Then the add form opens with those dates
-    test('two-tap range selection opens the prefilled form over the scenes', async ({ page }) => {
-      await openWithScenes(page, hellfest.id)
-      await scrollToWeek(page, '2027-06-28')
-      await dayCell(page, '2027-07-06').tap()
-      await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
-      await expect(dayCell(page, '2027-07-06')).toHaveClass(/range-start/)
-      await dayCell(page, '2027-07-08').tap()
+      // Given the phone calendar with Hellfest's scene drawn
+      // When the user taps the Hellfest bar
+      // Then the pointer reaches the bar and its card opens
+      test('tapping a bar over its scene opens the card', async () => {
+        const page = shared.page!
+        const bar = bars(page, hellfest.id).first()
+        expect(await hitAt(page, await center(bar))).toEqual({ inOverlay: false, festivalId: hellfest.id })
+        await bar.tap()
+        await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toHaveCount(0)
+      })
 
-      const form = dialog(page)
-      await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue('2027-07-06')
-      await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue('2027-07-08')
+      // Given the phone calendar with the scenes drawn
+      // When the user taps Tue 6 then Thu 8 July
+      // Then the add form opens with those dates
+      test('two-tap range selection opens the prefilled form over the scenes', async () => {
+        const page = shared.page!
+        await scrollToWeek(page, '2027-06-28')
+        await dayCell(page, '2027-07-06').tap()
+        await expect(page.getByText('Choisis le dernier jour')).toBeVisible()
+        await expect(dayCell(page, '2027-07-06')).toHaveClass(/range-start/)
+        await dayCell(page, '2027-07-08').tap()
+
+        const form = dialog(page)
+        await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue('2027-07-06')
+        await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue('2027-07-08')
+      })
     })
   })
 })

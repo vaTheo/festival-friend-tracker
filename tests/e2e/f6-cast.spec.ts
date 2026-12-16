@@ -83,29 +83,14 @@ test.describe('cast at rest (reduced motion)', () => {
     expect(seen).toEqual(SIZES.map((n) => [[0, true, n, n, null, false]]))
   })
 
-  // Given a festival on three week rows (2, 7 and 2 days), two friends coming
-  // When the scenes are ready
-  // Then exactly one segment, the widest, carries the two characters; the others show decor only (FR-005)
-  test('a festival on three rows has exactly one cast segment', { tag: '@phone' }, async ({ page }) => {
-    await seed(page, { webgl: true, data: castData([longFestival], [2]) })
-    await page.goto('/')
-    await scenesReady(page)
-    await expect.poll(async () => stagesOf(await sceneStages(page), longFestival.id).length).toBe(3)
-    await scenesReady(page)
-    const long = stagesOf(await sceneStages(page), longFestival.id)
-    expect(long.map((s) => [s.segment, s.cast, s.characters, s.attendeeCharacters])).toEqual([
-      [0, false, 0, 0],
-      [1, true, 2, 2],
-      [2, false, 0, 0],
-    ])
-  })
-
-  // Given Théo topless with an elf hat, Léa who never chose an outfit, Sam (orange) with a 007 red shirt and a totem
-  // When the scenes of their three-row festival are ready, then its card is open
-  // Then the cast segment and the card stage list each drawn character's look key in cast order;
+  // Given a festival on three week rows (2, 7 and 2 days): Théo topless with an elf hat, Léa who never
+  // chose an outfit, Sam (orange) with a 007 red shirt and a totem; one page load for both old tests (017)
+  // When the scenes are ready, then its card is open
+  // Then exactly one segment, the widest, carries the three characters; the others show decor only
+  // (FR-005). The cast segment and the card stage list each drawn character's look key in cast order;
   // Léa is plain: her own colour, no item (FR-012); Sam's dot is red, read from the legacy shirt (009 R3),
   // Théo's is white; decor-only segments carry no outfits
-  test('data-outfits: the look key of each drawn character', { tag: '@phone' }, async ({ page }) => {
+  test('a festival on three rows: one cast segment, and the look key of each drawn character', { tag: '@phone' }, async ({ page }) => {
     const data: AppData = {
       ...castData([longFestival], [3]),
       version: 4,
@@ -123,13 +108,26 @@ test.describe('cast at rest (reduced motion)', () => {
     await expect.poll(async () => stagesOf(await sceneStages(page), longFestival.id).length).toBe(3)
     await scenesReady(page)
     const stages = await sceneStages(page)
-    expect(stagesOf(stages, longFestival.id).map((s) => s.outfits)).toEqual([null, expected, null])
-    const dot = (name: string) => bars(page, longFestival.id).locator(`[data-testid="attendee-dot"][title="${name}"]`).first()
-    await expect(dot('Sam')).toHaveCSS('background-color', 'rgb(220, 38, 38)')
-    await expect(dot('Théo')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-    await expect(dot('Léa')).toHaveCSS('background-color', 'rgb(22, 163, 74)')
-    await openCard(page, longFestival.name)
-    await expect(dialog(page).getByTestId('card-stage')).toHaveAttribute('data-outfits', expected)
+
+    await test.step('a festival on three rows has exactly one cast segment', async () => {
+      // Three friends since the merge (two before): the rule checked is one cast segment, the widest.
+      const long = stagesOf(stages, longFestival.id)
+      expect(long.map((s) => [s.segment, s.cast, s.characters, s.attendeeCharacters])).toEqual([
+        [0, false, 0, 0],
+        [1, true, 3, 3],
+        [2, false, 0, 0],
+      ])
+    })
+
+    await test.step('data-outfits: the look key of each drawn character', async () => {
+      expect(stagesOf(stages, longFestival.id).map((s) => s.outfits)).toEqual([null, expected, null])
+      const dot = (name: string) => bars(page, longFestival.id).locator(`[data-testid="attendee-dot"][title="${name}"]`).first()
+      await expect(dot('Sam')).toHaveCSS('background-color', 'rgb(220, 38, 38)')
+      await expect(dot('Théo')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      await expect(dot('Léa')).toHaveCSS('background-color', 'rgb(22, 163, 74)')
+      await openCard(page, longFestival.name)
+      await expect(dialog(page).getByTestId('card-stage')).toHaveAttribute('data-outfits', expected)
+    })
   })
 })
 
