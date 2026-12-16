@@ -97,6 +97,48 @@ navigateur sur un `FakeSupabase` du processus de test.
   code refusé, nouveau code : sauvegarde `fft:data:backup-*` puis envoi des deux modifications ;
   avis et file gardés après un rechargement).
 
+## Passage rapide (`npm run quick`, feature 018)
+
+Avant chaque commit qui touche `src/` ou `tests/` ; `npm run e2e` complet et la CI restent la porte de
+la fusion. `scripts/quick-test.mjs` prend les fichiers changés depuis la base commune avec `origin/main`
+(`git diff --name-only --no-renames <base>`, commités ou non : un renommage compte l'ancien chemin comme
+supprimé) plus les fichiers non suivis, puis lance `tsc -b`, `vitest related --run` sur les fichiers de
+code changés qui existent encore (sauté s'il n'y en a aucun) et Playwright avec le filtre de tags de
+`npm run e2e` sur les specs choisies, ou `npm run e2e` complet. Il s'arrête au premier échec.
+
+```bash
+npm run quick -- --list               # le choix et une raison par spec, sans rien lancer
+npm run quick -- --base <ref>         # autre base que origin/main
+```
+
+Le choix est fait par `scripts/quick-select.mjs` (pur, testé dans `tests/unit/quick-select.test.ts`),
+règles dans l'ordre (`specs/018-quick-tests/design.md`) :
+
+1. une spec changée sous `tests/e2e/` se lance elle-même (supprimée, elle ne lance rien) ;
+2. passage complet pour `src/storage/**`, `src/App.tsx`, `src/main.tsx`, `src/index.css`,
+   `src/features/shell/**`, `src/components/**`, `src/lib/**`, `tests/e2e/fixtures.ts`,
+   `tests/e2e/helpers.ts`, `tests/e2e/supabase-mock.ts`, `tests/support/**`, les configs
+   (`playwright`, `vite`, `pwa`, `tsconfig*.json`), `index.html`, `package.json` et `package-lock.json` ;
+3. un fichier de `src/features/<feature>/` lance les specs qui utilisent un `data-testid` écrit dans ce
+   dossier (`scenes` compte en entier : moteur et scénarios partagent les test ids de la scène) ; côté
+   source, `data-testid="…"`, `data-testid={'…'}`, le préfixe fixe d'un gabarit et les props `…TestId="…"`,
+   jamais un sélecteur `[data-testid="…"]` (lecture de l'élément d'une autre feature) ; côté spec,
+   `getByTestId('…')` et `[data-testid="…"]` ;
+4. un fichier de `src/domain/` ou `src/sync/` suit ses importeurs (de proche en proche dans `domain`,
+   `sync` et les modules de test) : la règle 3 pour chaque feature atteinte, plus les specs qui
+   l'importent ; un importeur de `src/` en passage complet (règle 2, par exemple le store) donne un
+   passage complet. Un module de test qui l'importe ne mène qu'aux specs qui l'utilisent ;
+5. tout autre fichier de `src/` sans spec trouvée, et tout chemin non classé hors docs (par exemple
+   `public/`), donne un passage complet, avec sa raison : jamais un passage vide pour un changement de l'app ;
+6. docs seules (`book/`, `specs/`, `*.md`, `.agents/`, `.github/`), ainsi que `tests/unit/`,
+   `tests/sql/`, `supabase/` et `scripts/` : aucun e2e ; types et unitaires tournent quand même.
+
+En pratique, presque tout `src/domain/` est importé par le store et donne un passage complet ; une
+feature isolée (`people`, `festival`, `sync`, `scenes`) ne lance que ses specs. Une spec qui n'atteint
+un élément que par un helper (`bars()`, `dayCell()`) n'est pas vue par la règle 3 : `npm run e2e` avant
+la PR la rattrape. Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente
+ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
+
 ## Tests de bout en bout (Playwright)
 
 ```bash

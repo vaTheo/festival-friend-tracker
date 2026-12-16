@@ -50,7 +50,7 @@ files from git, calls it and runs the commands. Test fixes go through one helper
 - `selectE2e({ changed: string[], specFiles: string[], readFile: (p) => string, listSrc: () => string[] }) => { mode: 'none' | 'some' | 'full', specs: string[], reasons: Record<string, string>, fullReason?: string }` — pure, rules 1–6 of the design, in that order.
 - `quick-test.mjs [--list] [--base <ref>]`: changed = `git diff --name-only <merge-base>` + `git ls-files --others --exclude-standard`; `--base` defaults to `origin/main`.
 
-- [ ] **Step 1 (red):** `tests/unit/quick-select.test.ts`, a small in-memory tree (fake `readFile`/`listSrc`), one test per rule:
+- [x] **Step 1 (red):** `tests/unit/quick-select.test.ts`, a small in-memory tree (fake `readFile`/`listSrc`), one test per rule:
   - spec changed → itself;
   - `src/storage/store.ts` → full;
   - `src/features/people/X.tsx` → the specs using a test id defined under `src/features/people/`;
@@ -60,12 +60,12 @@ files from git, calls it and runs the commands. Test fixes go through one helper
   - a `src/` file with no linked spec → full with a reason;
   - `book/x.md` only → none;
   - a deleted file path → no crash.
-- [ ] **Step 2:** implement `selectE2e`. Test ids: `data-testid="..."` and `data-testid={'...'}` / template literals' static prefix in `src`; uses in specs: `getByTestId('...')` and `[data-testid="..."]`. Imports: `from '@/...'` and relative.
-- [ ] **Step 3:** `quick-test.mjs`: prints the changed files count, the decision and one reason per spec; runs `tsc -b`, then `vitest related --run <changed ts/tsx>` (skip when none), then `playwright test --grep-invert <tags> <specs>` (or the full `npm run e2e`); exits non-zero on the first failure. `--list` prints and exits 0. Missing base ref → error naming `git fetch origin`.
-- [ ] **Step 4:** `package.json`: `"quick": "node scripts/quick-test.mjs"`.
-- [ ] **Step 5:** docs: `AGENTS.md` commit rule (`npm run quick` before each commit touching `src/` or `tests/`; full `npm run e2e` + CI before the PR/merge), `README.md` command list, `003-testing.md` section "Quick run" with the rules, the skill.
-- [ ] **Step 6:** check by hand: on this branch `npm run quick -- --list` (expects T1's specs), and with a temp change to a people file (`--list`, then revert).
-- [ ] **Step 7:** commit `018 T2: npm run quick runs the tests linked to the changed files`.
+- [x] **Step 2:** implement `selectE2e`. Test ids: `data-testid="..."` and `data-testid={'...'}` / template literals' static prefix in `src`; uses in specs: `getByTestId('...')` and `[data-testid="..."]`. Imports: `from '@/...'` and relative.
+- [x] **Step 3:** `quick-test.mjs`: prints the changed files count, the decision and one reason per spec; runs `tsc -b`, then `vitest related --run <changed ts/tsx>` (skip when none), then `playwright test --grep-invert <tags> <specs>` (or the full `npm run e2e`); exits non-zero on the first failure. `--list` prints and exits 0. Missing base ref → error naming `git fetch origin`.
+- [x] **Step 4:** `package.json`: `"quick": "node scripts/quick-test.mjs"`.
+- [x] **Step 5:** docs: `AGENTS.md` commit rule (`npm run quick` before each commit touching `src/` or `tests/`; full `npm run e2e` + CI before the PR/merge), `README.md` command list, `003-testing.md` section "Quick run" with the rules, the skill.
+- [x] **Step 6:** check by hand: on this branch `npm run quick -- --list` (expects T1's specs), and with a temp change to a people file (`--list`, then revert).
+- [x] **Step 7:** commit `018 T2: npm run quick runs the tests linked to the changed files`.
 
 ### Task 3: Gate, PR, merge
 

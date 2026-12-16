@@ -55,6 +55,7 @@ npm run dev          # Vite dev server on http://localhost:5173
 npm run typecheck    # tsc -b, no errors expected
 npm run test         # Vitest unit tests (tests/unit)
 npm run test:sql     # SQL tests, postgres:17 container on port 54329
+npm run quick        # tsc -b + vitest related + e2e specs linked to the files changed since origin/main (-- --list: choice only)
 npm run e2e          # Playwright desktop, phone only for @phone tests; without @screenshots @perf @bench @scenes @gallery @pwa
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
@@ -89,7 +90,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 - Ne pas stabiliser un test en augmentant un timeout, en ajoutant un sleep ou en relançant jusqu'au vert ; attendre une condition observable.
 - **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer les e2e (`npm run e2e`), prendre des captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
 - Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
-- Lancer `npm run typecheck`, `npm run test` et `npm run e2e` avant chaque commit qui touche `src/` ou `tests/`.
+- Lancer `npm run quick` avant chaque commit qui touche `src/` ou `tests/` (vérification des types, tests unitaires liés, specs e2e liées aux fichiers changés ; règles dans `book/src/specs/dev-guide/003-testing.md`, « Passage rapide »). Avant d'ouvrir ou de fusionner la PR : `npm run e2e` complet, et la CI verte sur la PR.
 
 ## Commit & Pull Request Guidelines
 

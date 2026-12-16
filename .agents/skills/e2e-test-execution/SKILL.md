@@ -24,7 +24,16 @@ Faire attention à l'UI et à l'UX pendant tout le développement, pas seulement
 
 ## Commandes disponibles
 
-### `npm run e2e` - suite fonctionnelle (à préférer avant un commit)
+### `npm run quick` - passage rapide avant un commit (feature 018)
+`tsc -b`, `vitest related --run` sur les fichiers de code changés, puis Playwright (même filtre de tags que `npm run e2e`, desktop et phone) sur les seules specs liées aux fichiers changés depuis la base commune avec `origin/main` (commités ou non, plus les fichiers non suivis). Un fichier qui touche tout (store, coquille, `fixtures.ts`, `helpers.ts`, configs, lockfile) ou un fichier de `src/` sans spec liée lance `npm run e2e` complet ; un changement de docs seul ne lance aucun e2e. Règles : `book/src/specs/dev-guide/003-testing.md`, « Passage rapide ».
+```bash
+npm run quick -- --list               # affiche le choix et la raison de chaque spec, sans rien lancer
+FFT_DEV_PORT=5185 npm run quick       # dans un second worktree, comme npm run e2e
+npm run quick -- --base <ref>         # autre base que origin/main
+```
+Base absente (`origin/main` inconnue dans le worktree) : la commande s'arrête et demande `git fetch origin`.
+
+### `npm run e2e` - suite fonctionnelle (avant la PR et la fusion)
 Tous les tests sauf `@screenshots`, `@perf`, `@bench`, `@scenes`, `@gallery` et `@pwa`, projet `desktop` (1280×800) ; le projet `phone` (375×812) ne passe que les tests tagués `@phone` (son `grep` dans `playwright.config.ts` garde aussi les suites taguées). Taguer `@phone` un test de mise en page phone, de toucher, du boost tactile ou qui branche sur `testInfo.project.name` (règle dans `tests/AGENTS.md`).
 ```bash
 npm run e2e
@@ -71,7 +80,8 @@ npm run pwa
 | Situation | Commande |
 |-----------|----------|
 | TDD / debug d'un test précis | `npx playwright test <fichier> --project=desktop` |
-| Avant un commit | `npm run e2e` |
+| Avant un commit | `npm run quick` |
+| Avant d'ouvrir ou de fusionner la PR | `npm run e2e` (et la CI verte) |
 | Changement visible d'UI | `npm run screenshots` + relecture des images |
 | Performance, 50 festivals / 10 personnes | `npm run perf` |
 | Worker, manifeste, icônes, hors ligne | `npm run pwa` |
