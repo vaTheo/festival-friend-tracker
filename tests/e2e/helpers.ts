@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, type Route } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 
 export { disableWebGL } from './fixtures'
@@ -11,6 +11,38 @@ export const dayCell = (page: Page, date: string) =>
 
 export const bars = (page: Page, festivalId: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${festivalId}"]`)
+
+/**
+ * Waits for the first festival bar after a `goto` or `reload`. `waitFor` has the test budget: under load
+ * the lazy `CalendarApp` chunk can take more than the 5 s `expect` default to mount (018 item 16).
+ */
+export async function calendarReady(page: Page): Promise<void> {
+  await page.locator('[data-testid="festival-bar"]').first().waitFor()
+}
+
+/**
+ * Holds the lazily loaded calendar screen (`CalendarApp`, dev module or built chunk) until `release`,
+ * so a test meets the late mount of a loaded machine every time. `caught` settles on the first held
+ * request: await it (test budget), a renamed chunk would otherwise make the calendar never late.
+ */
+export async function holdCalendar(page: Page): Promise<{ caught: Promise<void>; release: () => Promise<void> }> {
+  const held: Route[] = []
+  let released = false
+  let onCaught = () => {}
+  const caught = new Promise<void>((done) => (onCaught = done))
+  await page.route(/CalendarApp/, async (route) => {
+    if (released) return route.continue()
+    held.push(route)
+    onCaught()
+  })
+  return {
+    caught,
+    release: async () => {
+      released = true
+      await Promise.all(held.splice(0).map((route) => route.continue()))
+    },
+  }
+}
 
 /** The stored document, as the app last saved it. */
 export async function storedData(page: Page): Promise<AppData> {

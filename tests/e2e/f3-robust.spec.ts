@@ -3,8 +3,10 @@ import { SAND } from '../../src/domain/golden-hour'
 import { festivals, seed } from './fixtures'
 import {
   bars,
+  calendarReady,
   disableWebGL,
   driveUntil,
+  holdCalendar,
   hoverStage,
   isSceneEngineRequest,
   loseContext,
@@ -36,7 +38,7 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [conten
 async function openApp(page: Page, webgl = true) {
   await seed(page, { webgl })
   await page.goto('/')
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
 }
 
 /** Puts `monday`'s week on top and waits until the overlay has stage markers again. */
@@ -93,7 +95,7 @@ async function openDriven(page: Page) {
   await page.goto('/')
   // The calendar chunk arrives in real time (T062), not in page time: driving the clock to wait for
   // it spent the 50 steps before the fetch ended. Bars render without frames, so wait in real time.
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
 }
 
 /**
@@ -314,6 +316,30 @@ test.describe('robust scenes (reduced motion)', () => {
     await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
     await scenesReady(page)
     expect(await cellsShowingPixels(page)).toEqual([])
+  })
+
+  // Given the calendar screen held past the 5 s `expect` default, as on a loaded machine
+  // When the app opens through `openApp`
+  // Then the open still waits for the first bar, and finishes once the calendar arrives (018 item 16)
+  test('opening waits for a calendar that takes more than 5 s to mount', { tag: '@phone' }, async ({ page }) => {
+    const calendar = await holdCalendar(page)
+    let settled = false
+    const opening = openApp(page, false).then(
+      () => 'opened',
+      (error: Error) => `failed: ${error.message}`,
+    ).finally(() => {
+      settled = true
+    })
+    await calendar.caught
+    // `openApp`'s mount wait starts when `goto` resolves, at `load`. Hold 5.5 s past it on the page's own
+    // clock (`seed` freezes `Date`, not `performance.now`): a wait on the 5 s `expect` default gave up.
+    await page.waitForLoadState('load')
+    const loaded = await page.evaluate(() => performance.now())
+    await page.waitForFunction((since) => performance.now() > since + 5_500, loaded)
+    expect(settled, 'the open must still wait for the calendar').toBe(false)
+    await expect(bars(page, festivals.hellfest.id)).toHaveCount(0)
+    await calendar.release()
+    expect(await opening).toBe('opened')
   })
 
   // Given scenes and the header mandala on screen
