@@ -76,7 +76,7 @@ test.describe('Story 5: people screen', () => {
     await expect(page.locator('[data-testid="attendee-dot"][title="Sam"]')).toHaveCount(0)
   })
 
-  test('the 21 swatches fit the screen, no horizontal scroll (FR-005)', async ({ page }) => {
+  test('the 21 swatches fit the screen, no horizontal scroll (FR-005)', { tag: '@phone' }, async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPeople(page)
@@ -93,7 +93,7 @@ test.describe('Story 5: people screen', () => {
   })
 
   // 009 FR-014: a light swatch on the white form draws the ink edge of its dot; a dark one does not.
-  test('light swatches keep an ink edge on the form, desktop and phone', async ({ page }) => {
+  test('light swatches keep an ink edge on the form, desktop and phone', { tag: '@phone' }, async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await openPeople(page)

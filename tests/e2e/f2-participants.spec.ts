@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, readAfterLateReload, storedData } from './helpers'
 
 // Feature 002, Story 2: several participants per festival (FR-004 to FR-007).
 
@@ -20,8 +20,12 @@ async function storedAttendees(page: Page, festivalId: string): Promise<string[]
 
 /** Titles of the dots on the first segment of a festival's bar, sorted. */
 async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
-  const titles = await bars(page, festivalId)
-    .first()
+  const bar = bars(page, festivalId).first()
+  // The calendar screen loads lazily after `goto`/`reload`: read the dots off a mounted bar, else
+  // `evaluateAll` (no auto-wait) returns [] under load (CI run 49513799291). `waitFor`, like
+  // `scenesReady`: a first mount can outlast the 5 s expect budget on a loaded machine.
+  await bar.waitFor()
+  const titles = await bar
     .locator('[data-testid="attendee-dot"]')
     .evaluateAll((dots) => dots.map((d) => d.getAttribute('title') ?? ''))
   return titles.sort()
@@ -68,8 +72,32 @@ test.describe('Story 2 (002): several participants', () => {
     expect((await storedData(page)).attendance).toContainEqual({ festivalId: festivals.download.id, personId: people.sam.id, updatedAt: stamp })
 
     await page.reload()
-    // The calendar chunk loads after the reload (T062): a one-shot read could find no bar yet.
-    await expect.poll(() => dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
+    // dotTitles waits for the bar of the lazily loaded calendar (T062): a one-shot read is safe.
+    expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
+  })
+
+  // Given Hellfest with Théo and Sam coming, and the calendar screen slow to load after a reload
+  // When the dots are read while no bar is on the page yet
+  // Then the read waits for the calendar and finds Sam and Théo (CI run 49513799291 read none)
+  test('after a reload, the dots are read once the late calendar is there', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await bars(page, hellfest.id).first().waitFor()
+
+    expect(await readAfterLateReload(page, hellfest.id, dotTitles)).toEqual(['Sam', 'Théo'])
+  })
+
+  // Given Hellfest with nobody coming, and the calendar screen slow to load after a reload
+  // When the dots are read while no bar is on the page yet
+  // Then "no dots" is read off the mounted bar, not off an empty page
+  test('after a reload, "nobody coming" is read off the bar, not off a calendar still loading', async ({ page }) => {
+    const nobody: AppData = { ...seedData, attendance: seedData.attendance.filter((a) => a.festivalId !== hellfest.id) }
+    await seed(page, { data: nobody })
+    await page.goto('/')
+    await bars(page, hellfest.id).first().waitFor()
+
+    expect(await readAfterLateReload(page, hellfest.id, dotTitles)).toEqual([])
+    await expect(bars(page, hellfest.id).first()).toBeVisible()
   })
 
   // Given the picker open with a change ticked

@@ -36,10 +36,17 @@ async function reaction(page: Page): Promise<string | null> {
   return (await sceneStages(page)).find((s) => s.festivalId === clickFest.id && s.cast)?.reaction ?? null
 }
 
-/** Opens the calendar with `coming` on the stage and waits until their characters are drawn. */
+/**
+ * Opens the calendar with `coming` on the stage and waits until their characters are drawn. Also the
+ * check "sceneHeads reads no head before the canvas exists": read inside `driveUntil` on the paused
+ * clock, the heads hook must answer at once before the canvas exists, or the clock never moves to the
+ * idle load and the measure that create it.
+ */
 async function openStage(page: Page, coming: readonly { id: string }[]) {
   await seed(page, { clock: 'install', webgl: true, data: clickData(coming) })
   await page.goto('/')
+  await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
+  expect(await sceneHeads(page)).toEqual([])
   await driveUntil(page, async () => (await sceneStages(page)).find((s) => s.festivalId === clickFest.id && s.cast)?.active ?? false, true)
   await driveUntil(page, async () => (await sceneHeads(page)).length, coming.length)
 }
@@ -73,17 +80,99 @@ function skipUnlessDesktop(projectName: string) {
 test.describe('click on a character (desktop)', () => {
   test.beforeEach(({}, testInfo) => skipUnlessDesktop(testInfo.project.name))
 
-  // Given Léa alone on the Fête des clics stage
-  // When the user clicks her head
-  // Then her reaction plays (data-reaction = her id) and nothing opens: no card, no add form
-  test('clicking a character plays its reaction and opens nothing', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const lea = await headOf(page, people.lea.id)
-    expect(await scenePick(page, lea)).toEqual({ festivalId: clickFest.id, personId: people.lea.id })
+  // One page for five checks on Léa alone (017, the perf-scenes pattern). The miss click, which wants
+  // no reaction, runs first: a reaction stays on the marker for 9 s of page time.
+  test.describe('Léa alone, one page', () => {
+    test.describe.configure({ mode: 'serial' })
+    const shared: { page?: Page } = {}
+    test.beforeAll(async ({ browser }, testInfo) => {
+      if (testInfo.project.name !== 'desktop') return
+      // Not the `page` fixture, which lives for one test; `browser.newPage` takes the project's use options.
+      shared.page = await browser.newPage()
+      await openStage(shared.page, [people.lea])
+    })
+    test.afterAll(async () => {
+      await shared.page?.context().close()
+    })
 
-    await page.mouse.click(lea.x, lea.y)
-    await driveUntil(page, () => reaction(page), people.lea.id)
-    await expect(dialog(page)).toHaveCount(0)
+    // Given Léa on the stage
+    // When the user clicks a spot of the stage no character covers
+    // Then the calendar gets it as before: that day is selected and the add form opens with it
+    test('a click elsewhere on the stage selects the day as before', async () => {
+      const page = shared.page!
+      const miss = await missOnStage(page)
+      await page.mouse.click(miss.x, miss.y)
+
+      const form = dialog(page)
+      await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue(miss.date)
+      await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue(miss.date)
+      expect(await reaction(page)).toBeNull()
+      await page.keyboard.press('Escape')
+      await expect(dialog(page)).toHaveCount(0)
+    })
+
+    // Given Léa alone on the Fête des clics stage
+    // When the user clicks her head
+    // Then her reaction plays (data-reaction = her id) and nothing opens: no card, no add form
+    test('clicking a character plays its reaction and opens nothing', async () => {
+      const page = shared.page!
+      const lea = await headOf(page, people.lea.id)
+      expect(await scenePick(page, lea)).toEqual({ festivalId: clickFest.id, personId: people.lea.id })
+
+      await page.mouse.click(lea.x, lea.y)
+      await driveUntil(page, () => reaction(page), people.lea.id)
+      await expect(dialog(page)).toHaveCount(0)
+    })
+
+    // Given Léa alone on the stage
+    // When the user clicks her
+    // Then a bubble with her name shows, over her head, readable and out of the accessibility tree
+    test('clicking a character shows its name bubble above its head', async () => {
+      const page = shared.page!
+      const lea = await headOf(page, people.lea.id)
+      await page.mouse.click(lea.x, lea.y)
+      const bubble = page.getByTestId('scene-name-bubble')
+      await expect(bubble).toHaveText(people.lea.name)
+      await expect(bubble).toBeVisible()
+      const box = (await bubble.boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(lea.y)
+      expect(Math.abs(box.x + box.width / 2 - lea.x)).toBeLessThan(2)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      expect(await page.getByText(people.lea.name, { exact: true }).evaluateAll((els) => els.every((el) => el.closest('[aria-hidden=true]')))).toBe(true)
+    })
+
+    // Given Léa on the stage
+    // When the page scrolls and she moves with the stage
+    // Then the bubble stays over her head
+    test('the bubble follows the head when the calendar scrolls', async () => {
+      const page = shared.page!
+      const lea = await headOf(page, people.lea.id)
+      await page.mouse.click(lea.x, lea.y)
+      await expect(page.getByTestId('scene-name-bubble')).toBeVisible()
+      await page.mouse.move(2, 2)
+      await page.locator('[data-calendar-scroller]').evaluate((el) => el.scrollBy(0, 30))
+      // The click bubble lasts 3 s of page time: wait for the scroll to reach the pose in at most 1.5 s.
+      await driveUntil(page, async () => (await headOf(page, people.lea.id)).y < lea.y - 10, true, 15)
+      const moved = await headOf(page, people.lea.id)
+      expect(moved.y).toBeLessThan(lea.y)
+      const box = (await page.getByTestId('scene-name-bubble').boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - moved.x)).toBeLessThan(2)
+      expect(box.y + box.height).toBeLessThanOrEqual(moved.y)
+    })
+
+    // Given Léa's bubble shown by a click
+    // When the user presses a spot of the stage no character covers
+    // Then the bubble leaves and the calendar gets the press as before
+    test('a press elsewhere clears the bubble', async () => {
+      const page = shared.page!
+      const lea = await headOf(page, people.lea.id)
+      await page.mouse.click(lea.x, lea.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+      const miss = await missOnStage(page)
+      await page.mouse.click(miss.x, miss.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+      await expect(dialog(page)).toBeVisible()
+    })
   })
 
   // Given Léa alone on the stage
@@ -113,20 +202,6 @@ test.describe('click on a character (desktop)', () => {
     await page.mouse.click(sam.x, sam.y)
     await driveUntil(page, () => reaction(page), people.sam.id)
     await expect(dialog(page)).toHaveCount(0)
-  })
-
-  // Given Léa on the stage
-  // When the user clicks a spot of the stage no character covers
-  // Then the calendar gets it as before: that day is selected and the add form opens with it
-  test('a click elsewhere on the stage selects the day as before', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const miss = await missOnStage(page)
-    await page.mouse.click(miss.x, miss.y)
-
-    const form = dialog(page)
-    await expect(form.getByLabel('Date de début', { exact: true })).toHaveValue(miss.date)
-    await expect(form.getByLabel('Date de fin', { exact: true })).toHaveValue(miss.date)
-    expect(await reaction(page)).toBeNull()
   })
 
   // Given Léa on the stage
@@ -163,23 +238,6 @@ test.describe('click on a character (desktop)', () => {
     await expect(dialog(page).getByRole('heading', { name: clickFest.name })).toBeVisible()
   })
 
-  // Given Léa alone on the stage
-  // When the user clicks her
-  // Then a bubble with her name shows, over her head, readable and out of the accessibility tree
-  test('clicking a character shows its name bubble above its head', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const lea = await headOf(page, people.lea.id)
-    await page.mouse.click(lea.x, lea.y)
-    const bubble = page.getByTestId('scene-name-bubble')
-    await expect(bubble).toHaveText(people.lea.name)
-    await expect(bubble).toBeVisible()
-    const box = (await bubble.boundingBox())!
-    expect(box.y + box.height).toBeLessThanOrEqual(lea.y)
-    expect(Math.abs(box.x + box.width / 2 - lea.x)).toBeLessThan(2)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    expect(await page.getByText(people.lea.name, { exact: true }).evaluateAll((els) => els.every((el) => el.closest('[aria-hidden=true]')))).toBe(true)
-  })
-
   // Given Léa on the stage with the mouse away
   // When the mouse hovers her head, then leaves the calendar
   // Then the bubble shows while hovering and is gone after, with no reaction and nothing opened
@@ -193,20 +251,6 @@ test.describe('click on a character (desktop)', () => {
     expect(await reaction(page)).toBeNull()
     await page.mouse.move(2, 2)
     await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
-  })
-
-  // Given Léa's bubble shown by a click
-  // When the user presses a spot of the stage no character covers
-  // Then the bubble leaves and the calendar gets the press as before
-  test('a press elsewhere clears the bubble', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const lea = await headOf(page, people.lea.id)
-    await page.mouse.click(lea.x, lea.y)
-    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
-    const miss = await missOnStage(page)
-    await page.mouse.click(miss.x, miss.y)
-    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
-    await expect(dialog(page)).toBeVisible()
   })
 
   // Given a press on Léa that the browser turns into a native pan (pointercancel, as a touch scroll does)
@@ -228,25 +272,6 @@ test.describe('click on a character (desktop)', () => {
     await page.mouse.click(miss.x, miss.y)
     await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
     await expect(dialog(page).getByLabel('Date de début', { exact: true })).toHaveValue(miss.date)
-  })
-
-  // Given Léa on the stage
-  // When the page scrolls and she moves with the stage
-  // Then the bubble stays over her head
-  test('the bubble follows the head when the calendar scrolls', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const lea = await headOf(page, people.lea.id)
-    await page.mouse.click(lea.x, lea.y)
-    await expect(page.getByTestId('scene-name-bubble')).toBeVisible()
-    await page.mouse.move(2, 2)
-    await page.locator('[data-calendar-scroller]').evaluate((el) => el.scrollBy(0, 30))
-    // The click bubble lasts 3 s of page time: wait for the scroll to reach the pose in at most 1.5 s.
-    await driveUntil(page, async () => (await headOf(page, people.lea.id)).y < lea.y - 10, true, 15)
-    const moved = await headOf(page, people.lea.id)
-    expect(moved.y).toBeLessThan(lea.y)
-    const box = (await page.getByTestId('scene-name-bubble').boundingBox())!
-    expect(Math.abs(box.x + box.width / 2 - moved.x)).toBeLessThan(2)
-    expect(box.y + box.height).toBeLessThanOrEqual(moved.y)
   })
 
   // Given Léa on a running stage, motion allowed at load
@@ -282,41 +307,70 @@ test.describe('click on a character (desktop)', () => {
   })
 })
 
-// The heads hook is read inside `driveUntil` on the paused clock: it must answer at once, also
-// before the canvas exists, or the clock never moves to the idle load and the measure that create it.
-test.describe('scene heads before the canvas', () => {
-  // Given Léa coming, the page just loaded on the paused clock (no engine chunk, no canvas yet)
-  // When the test reads the heads, then drives the clock until her head is drawn
-  // Then the first read is empty instead of waiting for a canvas, and her head comes
-  test('sceneHeads reads no head before the canvas exists', async ({ page }) => {
-    await seed(page, { clock: 'install', webgl: true, data: clickData([people.lea]) })
-    await page.goto('/')
-    await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
-    expect(await sceneHeads(page)).toEqual([])
-    await driveUntil(page, async () => (await sceneHeads(page)).length, 1)
-  })
-})
-
-test.describe('tap on a character (phone)', () => {
+test.describe('tap on a character (phone)', { tag: '@phone' }, () => {
   test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== 'phone', 'phone tap path'))
 
   /** The two-tap range hint, read on the paused clock (FullCalendar answers a tap from a timer). */
   const hintShown = (page: Page) => driveUntil(page, () => page.getByText('Choisis le dernier jour').count(), 1, 10)
 
-  // Given Léa alone on the Fête des clics stage, on a phone
-  // When the user taps her head
-  // Then her reaction plays, her name shows above her head and nothing opens (FR-019, FR-020)
-  test('tapping a character plays its reaction, shows its name and opens nothing', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const lea = await headOf(page, people.lea.id)
-    await page.touchscreen.tap(lea.x, lea.y)
-    await driveUntil(page, () => reaction(page), people.lea.id)
-    const bubble = page.getByTestId('scene-name-bubble')
-    await expect(bubble).toHaveText(people.lea.name)
-    const box = (await bubble.boundingBox())!
-    expect(box.y + box.height).toBeLessThanOrEqual(lea.y)
-    await expect(dialog(page)).toHaveCount(0)
-    await expect(page.getByText('Choisis le dernier jour')).toHaveCount(0)
+  // One page for three checks on Léa alone (017): the free tap, which wants no reaction, runs first
+  // and ends its range with the hint's « Annuler », so the next taps start from a clean calendar.
+  test.describe('Léa alone, one page', () => {
+    test.describe.configure({ mode: 'serial' })
+    const shared: { page?: Page } = {}
+    test.beforeAll(async ({ browser }, testInfo) => {
+      if (testInfo.project.name !== 'phone') return
+      // Not the `page` fixture, which lives for one test; `browser.newPage` takes the project's use options.
+      shared.page = await browser.newPage()
+      await openStage(shared.page, [people.lea])
+    })
+    test.afterAll(async () => {
+      await shared.page?.context().close()
+    })
+
+    // Given Léa on the stage
+    // When the user taps a spot of the stage no character covers
+    // Then the two-tap range starts on that day as before (FR-021), with no reaction
+    test('tapping elsewhere on the stage starts the range as before', async () => {
+      const page = shared.page!
+      const miss = await missOnStage(page)
+      await page.touchscreen.tap(miss.x, miss.y)
+      await hintShown(page)
+      await expect(page.locator(`[role=cell][data-date="${miss.date}"]`)).toHaveClass(/range-start/)
+      expect(await reaction(page)).toBeNull()
+      await page.getByRole('status').filter({ hasText: 'Choisis le dernier jour' }).getByRole('button', { name: 'Annuler' }).tap()
+      await expect(page.getByText('Choisis le dernier jour')).toHaveCount(0)
+    })
+
+    // Given Léa alone on the Fête des clics stage, on a phone
+    // When the user taps her head
+    // Then her reaction plays, her name shows above her head and nothing opens (FR-019, FR-020)
+    test('tapping a character plays its reaction, shows its name and opens nothing', async () => {
+      const page = shared.page!
+      const lea = await headOf(page, people.lea.id)
+      await page.touchscreen.tap(lea.x, lea.y)
+      await driveUntil(page, () => reaction(page), people.lea.id)
+      const bubble = page.getByTestId('scene-name-bubble')
+      await expect(bubble).toHaveText(people.lea.name)
+      const box = (await bubble.boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(lea.y)
+      await expect(dialog(page)).toHaveCount(0)
+      await expect(page.getByText('Choisis le dernier jour')).toHaveCount(0)
+    })
+
+    // Given Léa's name shown by a tap
+    // When the user taps a spot no character covers
+    // Then the name leaves and the calendar gets the tap
+    test('a tap elsewhere clears the name bubble', async () => {
+      const page = shared.page!
+      const lea = await headOf(page, people.lea.id)
+      await page.touchscreen.tap(lea.x, lea.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+      const miss = await missOnStage(page)
+      await page.touchscreen.tap(miss.x, miss.y)
+      await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
+      await hintShown(page)
+    })
   })
 
   // Given Léa and Sam on the stage
@@ -332,32 +386,6 @@ test.describe('tap on a character (phone)', () => {
     await driveUntil(page, () => reaction(page), people.sam.id)
     await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.sam.name)
     await expect(dialog(page)).toHaveCount(0)
-  })
-
-  // Given Léa on the stage
-  // When the user taps a spot of the stage no character covers
-  // Then the two-tap range starts on that day as before (FR-021), with no reaction
-  test('tapping elsewhere on the stage starts the range as before', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const miss = await missOnStage(page)
-    await page.touchscreen.tap(miss.x, miss.y)
-    await hintShown(page)
-    await expect(page.locator(`[role=cell][data-date="${miss.date}"]`)).toHaveClass(/range-start/)
-    expect(await reaction(page)).toBeNull()
-  })
-
-  // Given Léa's name shown by a tap
-  // When the user taps a spot no character covers
-  // Then the name leaves and the calendar gets the tap
-  test('a tap elsewhere clears the name bubble', async ({ page }) => {
-    await openStage(page, [people.lea])
-    const lea = await headOf(page, people.lea.id)
-    await page.touchscreen.tap(lea.x, lea.y)
-    await expect(page.getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
-    const miss = await missOnStage(page)
-    await page.touchscreen.tap(miss.x, miss.y)
-    await expect(page.getByTestId('scene-name-bubble')).toHaveCount(0)
-    await hintShown(page)
   })
 
   // Given Léa on the stage
@@ -415,43 +443,62 @@ test.describe('click or tap on a character of the card stage', () => {
     else await page.mouse.click(at.x, at.y)
   }
 
-  // Given Léa and Sam coming, their card open
-  // When the user clicks (desktop) or taps (phone) Léa on the card stage, then Sam
-  // Then Léa reacts and her name shows over her head in the card; then Sam's press wins
-  test('a press on a card character plays its reaction and shows its name', async ({ page }) => {
-    await openStage(page, [people.lea, people.sam])
-    await openCard(page, 2)
-    const lea = (await cardHeads(page)).find((h) => h.personId === people.lea.id)!
-    await press(page, lea)
-    await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), people.lea.id)
-    const bubble = cardStage(page).getByTestId('scene-name-bubble')
-    await expect(bubble).toHaveText(people.lea.name)
-    await expect(bubble).toBeVisible()
-    expect((await bubble.boundingBox())!.y).toBeLessThan(lea.y)
-    const sam = (await cardHeads(page)).find((h) => h.personId === people.sam.id)!
-    await press(page, sam)
-    await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), people.sam.id)
-    await expect(bubble).toHaveText(people.sam.name)
-    await expect(dialog(page)).toHaveCount(1)
-  })
+  // One page, Léa and Sam coming with their card open, for both card checks (017).
+  test.describe('Léa and Sam on the card stage, one page', { tag: '@phone' }, () => {
+    test.describe.configure({ mode: 'serial' })
+    const shared: { page?: Page } = {}
+    test.beforeAll(async ({ browser }) => {
+      // Not the `page` fixture, which lives for one test; `browser.newPage` takes the project's use options.
+      shared.page = await browser.newPage()
+      await openStage(shared.page, [people.lea, people.sam])
+      await openCard(shared.page, 2)
+    })
+    test.afterAll(async () => {
+      await shared.page?.context().close()
+    })
 
-  // Given Léa on the card stage
-  // When the user presses the card sky (its top right corner, no character), then Léa, then the sky
-  // Then the first press plays nothing; Léa's name shows, and the next press on the sky clears it;
-  // the card stays open
-  test('a press on the card sky plays nothing and clears the name', async ({ page }) => {
-    await openStage(page, [people.lea])
-    await openCard(page, 1)
-    const box = (await cardStage(page).boundingBox())!
-    const sky = { x: box.x + box.width - 12, y: box.y + 12 }
-    await press(page, sky)
-    await page.clock.runFor(100)
-    expect(await cardStage(page).getAttribute('data-reaction')).toBeNull()
-    await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
-    await press(page, (await cardHeads(page))[0])
-    await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
-    await press(page, sky)
-    await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
-    await expect(dialog(page)).toHaveCount(1)
+    // Given Léa and Sam coming, their card open
+    // When the user clicks (desktop) or taps (phone) Léa on the card stage, then Sam
+    // Then Léa reacts and her name shows over her head in the card; then Sam's press wins
+    test('a press on a card character plays its reaction and shows its name', async () => {
+      const page = shared.page!
+      const lea = (await cardHeads(page)).find((h) => h.personId === people.lea.id)!
+      await press(page, lea)
+      await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), people.lea.id)
+      const bubble = cardStage(page).getByTestId('scene-name-bubble')
+      await expect(bubble).toHaveText(people.lea.name)
+      await expect(bubble).toBeVisible()
+      expect((await bubble.boundingBox())!.y).toBeLessThan(lea.y)
+      const sam = (await cardHeads(page)).find((h) => h.personId === people.sam.id)!
+      await press(page, sam)
+      await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), people.sam.id)
+      await expect(bubble).toHaveText(people.sam.name)
+      await expect(dialog(page)).toHaveCount(1)
+    })
+
+    // Given Léa (and Sam) on the card stage, the last press's reaction over
+    // When the user presses the card sky (its top right corner, no character), then Léa, then the sky
+    // Then the first press plays nothing; Léa's name shows, and the next press on the sky clears it;
+    // the card stays open
+    test('a press on the card sky plays nothing and clears the name', async () => {
+      const page = shared.page!
+      // A click stays on the scene for CLICK_KEEP_S (9 s) of scene time: jump past the previous test's,
+      // as a fresh card had none. The mouse leaves Sam first, or his hover name would stay (desktop).
+      if (test.info().project.name !== 'phone') await page.mouse.move(2, 2)
+      await page.clock.fastForward(9_500)
+      await driveUntil(page, () => cardStage(page).getAttribute('data-reaction'), null)
+      await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
+      const box = (await cardStage(page).boundingBox())!
+      const sky = { x: box.x + box.width - 12, y: box.y + 12 }
+      await press(page, sky)
+      await page.clock.runFor(100)
+      expect(await cardStage(page).getAttribute('data-reaction')).toBeNull()
+      await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
+      await press(page, (await cardHeads(page)).find((h) => h.personId === people.lea.id)!)
+      await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveText(people.lea.name)
+      await press(page, sky)
+      await expect(cardStage(page).getByTestId('scene-name-bubble')).toHaveCount(0)
+      await expect(dialog(page)).toHaveCount(1)
+    })
   })
 })

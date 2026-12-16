@@ -1,5 +1,32 @@
 <!--
 Sync Impact Report
+- Version change: 3.3.0 -> 3.4.0
+  - 3.4.0 (MINOR): the commit gate of "Delivery Workflow & Quality Gates" changes:
+    before a commit touching `src/` or `tests/`, `npm run quick` (type check, related
+    unit tests, e2e specs linked to the changed files) MUST pass; the full
+    `npm run typecheck`, `npm run test`, `npm run e2e` and green CI MUST pass before a
+    pull request is opened or merged (feature 018-quick-tests, owner decision of
+    2026-12-16: "a quick run before each commit; the full run still gates the merge")
+- Modified principles:
+  - None (section "Delivery Workflow & Quality Gates" only)
+- Rationale: the full e2e (10+ min on the laptop) no longer fits between commits.
+  Nothing reaches `main` without the full suite: it moves from each commit to the PR,
+  where CI already runs it on every pull request. MINOR, not PATCH: a MUST gate is
+  redefined, not reworded; not MAJOR: no principle is removed or redefined and the
+  merge is guarded as before.
+- Added sections:
+  - None
+- Removed sections:
+  - None
+- Templates requiring updates:
+  - ✅ `.specify/templates/plan-template.md` (generic "Constitution Check" gate; no change needed)
+  - ✅ `.specify/templates/spec-template.md` (no change needed)
+  - ✅ `.specify/templates/tasks-template.md` (no change needed)
+  - ✅ `AGENTS.md` (CLAUDE.md symlink): commit rule already names `npm run quick` (018 T2)
+- Follow-up TODOs:
+  - None. Plans from 018 on name the quick gate; specs 006-017 are history.
+
+Previous report (3.3.0, feature 016-pwa-offline-install):
 - Version change: 3.2.0 -> 3.3.0
   - 3.3.0 (MINOR): principle I materially expanded: the app MAY keep its own built
     files on the device through a service worker so it installs and opens offline
@@ -200,8 +227,10 @@ code. Every task MUST trace to a story or requirement.
 
 - Order: `spec.md` -> `plan.md` -> `tasks.md` -> implementation, each task committed
   with its id (`T0NN: ...`) and ticked in `tasks.md`.
-- Before a commit touching `src/` or `tests/`: `npm run typecheck`, `npm run test`,
-  `npm run e2e` MUST pass; `npm run build` MUST pass before a feature is closed.
+- Before a commit touching `src/` or `tests/`: `npm run quick` MUST pass (type check,
+  related unit tests, e2e specs linked to the changed files).
+- Before a pull request is opened or merged: `npm run typecheck`, `npm run test`, the
+  full `npm run e2e` and CI MUST pass; `npm run build` MUST pass before a feature is closed.
 - Before a commit touching `supabase/` or `tests/sql/`: `npm run test:sql` MUST pass.
 - UI changes add the screenshot review (principle IV).
 
@@ -221,4 +250,4 @@ Amendment policy:
   - PATCH: clarifications and wording.
 - Compliance is checked in the plan's "Constitution Check" gate and in PR review.
 
-**Version**: 3.3.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-14
+**Version**: 3.4.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-16

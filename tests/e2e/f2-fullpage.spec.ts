@@ -68,7 +68,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     ['empty', emptyData],
     ['seeded', undefined],
   ] as const) {
-    test(`the grid reaches the bottom of the window, ${name}`, async ({ page }, testInfo) => {
+    test(`the grid reaches the bottom of the window, ${name}`, { tag: '@phone' }, async ({ page }, testInfo) => {
       // Given the app at the project size (1280×800 or 375×812)
       // When it opens
       // Then the grid touches the bottom of the window, rows within the limits, no horizontal scroll
@@ -79,7 +79,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     })
   }
 
-  test('a taller weekday header (web font swap) refits the rows', async ({ page }, testInfo) => {
+  test('a taller weekday header (web font swap) refits the rows', { tag: '@phone' }, async ({ page }, testInfo) => {
     // Given the calendar laid out, then the weekday header grows without the window changing (003 T019:
     // Bricolage Grotesque loads after the first layout and its line box is taller than the fallback's)
     // When the header is 20 px taller
@@ -96,7 +96,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     expect(Math.abs(g.topOffset - before.topOffset)).toBeLessThanOrEqual(1)
   })
 
-  test('a header that grows then shrinks back refits the rows both times', async ({ page }, testInfo) => {
+  test('a header that grows then shrinks back refits the rows both times', { tag: '@phone' }, async ({ page }, testInfo) => {
     // Given the weekday header grew a lot (worst case of a font swap, phone and desktop)
     // When the extra height is removed again
     // Then the rows refit after each change, with no gap under the grid

@@ -41,7 +41,7 @@ async function wheelDown(page: Page, rows: number) {
 }
 
 test.describe('Story 1: rolling scroll calendar', () => {
-  test('opens on the week of today, highlighted, with about 4 weeks visible (3 on phone)', async ({ page }, testInfo) => {
+  test('opens on the week of today, highlighted, with about 4 weeks visible (3 on phone)', { tag: '@phone' }, async ({ page }, testInfo) => {
     await seed(page, { data: emptyData, me: null })
     await page.goto('/')
     const calendar = page.getByTestId('calendar')

@@ -192,7 +192,7 @@ test.describe('Story 2: add a festival', () => {
     expect(await form.getByLabel('Date de fin', { exact: true }).inputValue() > '2027-07-18').toBe(true)
   })
 
-  test('phone: tapping 10 then 12 July pre-fills the dates; "Annuler" cancels', async ({ page }, testInfo) => {
+  test('phone: tapping 10 then 12 July pre-fills the dates; "Annuler" cancels', { tag: '@phone' }, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'two taps is the phone gesture')
     await seed(page, { data: onlyTheo })
     await page.goto('/')
@@ -227,7 +227,7 @@ test.describe('Story 2: add a festival', () => {
     expect(await barDays(page, id)).toEqual(['2027-07-10', '2027-07-11', '2027-07-12'])
   })
 
-  test('overlapping festivals stack; when they do not fit, "+N" opens the rest', async ({ page }) => {
+  test('overlapping festivals stack; when they do not fit, "+N" opens the rest', { tag: '@phone' }, async ({ page }) => {
     const third = { ...festivals.download, id: 'f-third', name: 'Troisième', startDate: '2027-06-20', endDate: '2027-06-20' }
     // Rows grow with the window (4 weeks): enough one-day festivals to overflow even the tallest row.
     const others = ['A', 'B', 'C', 'D', 'E'].map((n) => ({ ...third, id: `f-other-${n}`, name: `Autre ${n}` }))

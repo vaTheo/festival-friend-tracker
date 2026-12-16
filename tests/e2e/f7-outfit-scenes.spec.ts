@@ -7,6 +7,8 @@ import { bars, driveUntil, sceneHeads, sceneStages, scenesReady } from './helper
 // person colour): a save shows on every stage of that person without reload, friends in the same colour
 // are told apart by their names, a swatch moves the shirt and the dot together, topless keeps a white dot.
 // Read from the `scene-stage` markers, the attendance dots and the name bubble, never from canvas pixels. Both festivals lie in the rows shown at load (1 June 2027).
+// The picker save on every stage within 1 s, without reload, and a second save replacing the first are
+// `f9-shirt-dot.spec.ts` « save a colour » (017: the two item-save tests here were the same flow).
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
 const line = (page: Page, name: string) => sheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
@@ -47,43 +49,7 @@ async function openPeople(page: Page) {
   await expect(sheet(page)).toBeVisible()
 }
 
-/** Dresses `name` through the picker: `presses` clicks on "Accessoire : suivant", then "Enregistrer". */
-async function dress(page: Page, name: string, presses: number) {
-  await line(page, name).getByRole('button', { name: 'Personnage' }).click()
-  const picker = page.getByTestId('outfit-picker')
-  await expect(picker).toBeVisible()
-  for (let i = 0; i < presses; i++) await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
-  await picker.getByRole('button', { name: 'Enregistrer' }).click()
-  await expect(picker).toHaveCount(0)
-}
-
 test.describe('007 outfits in the scenes', () => {
-  // Given Léa and Sam coming to two festivals, both drawn, nobody dressed
-  // When Léa saves an elf hat in her picker
-  // Then every stage of hers shows it within a second, Sam's look is untouched, and nothing reloaded
-  test('a save shows on every stage of that person within 1 s, without reload', async ({ page }) => {
-    await openStages(page, sceneData([people.lea, people.sam], [first, second]))
-    expect(await looks(page, first, second)).toEqual(Array(2).fill('p-lea=#16A34A|none p-sam=#EA580C|none'))
-    await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true))
-    await openPeople(page)
-    await dress(page, 'Léa', 1)
-    const expected = 'p-lea=#16A34A|elf-hat p-sam=#EA580C|none'
-    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual([expected, expected])
-    expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true)
-  })
-
-  // Given the same save, then a second one (topless, another item) on the same person
-  // When each is saved
-  // Then the stages follow every time and never fall back to the older look (robustness)
-  test('a second save replaces the first on all stages', async ({ page }) => {
-    await openStages(page, sceneData([people.lea], [first, second]))
-    await openPeople(page)
-    await dress(page, 'Léa', 1)
-    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#16A34A|elf-hat'))
-    await dress(page, 'Léa', 1)
-    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#16A34A|mushroom-hat'))
-  })
-
   // Given Théo and Sam, both saved in red with the totem, on the same stage
   // When the scenes run
   // Then their looks and red dots are equal (009 R3), and each name bubble carries its own name (SC-006)

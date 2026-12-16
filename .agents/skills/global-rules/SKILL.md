@@ -36,7 +36,7 @@ description: Apply the collaboration rules for festival-friend-tracker. Use when
 ## Commands
 
 - Exécuter les commandes indépendantes en parallèle ou en un seul appel quand c'est possible.
-- Pour tout changement frontend, faire la boucle de vérification Playwright : `npm run e2e`, captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) avec `npm run screenshots`, ouvrir chaque capture, corriger et recommencer jusqu'à ce que ce soit propre (procédure : skill `e2e-test-execution`).
+- Pour tout changement frontend, faire la boucle de vérification Playwright : `npm run quick` à chaque commit, pour un changement visible captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) avec `npm run screenshots`, ouvrir chaque capture, corriger et recommencer jusqu'à ce que ce soit propre ; `npm run e2e` complet et la CI une fois, avant la PR (procédure : skill `e2e-test-execution`).
 - Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
 
 ## Code & Tests

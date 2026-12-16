@@ -197,7 +197,7 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
   // Given the code screen, pointer resting on the eye after pressing it from the keyboard
   // When the eye has the focus
   // Then its box is vertically centred in the field and stays inside it (ring included)
-  test('the focused, hovered eye stays centred inside the field', async ({ page }) => {
+  test('the focused, hovered eye stays centred inside the field', { tag: '@phone' }, async ({ page }) => {
     const fake = groupServer()
     await openConfigured(page, fake)
     const eye = page.getByRole('button', { name: 'Afficher le code' })
@@ -216,7 +216,7 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
   // Given the code screen with an error message on a 375 px phone (and on desktop)
   // When the page is measured
   // Then nothing overflows horizontally
-  test('no horizontal scroll, error message included', async ({ page }) => {
+  test('no horizontal scroll, error message included', { tag: '@phone' }, async ({ page }) => {
     const fake = groupServer()
     await openConfigured(page, fake)
     fake.offline = true

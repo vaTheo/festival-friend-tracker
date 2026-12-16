@@ -14,7 +14,8 @@ export default defineConfig({
   workers: process.env.CI ? undefined : 6,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // CI shards each write a blob that the e2e-report job merges into one HTML report.
+  reporter: process.env.CI ? [['blob'], ['github']] : [['list'], ['html', { open: 'never' }]],
   // One artifact folder per port: two runs in one worktree otherwise wipe each other's traces
   // (ENOENT on .playwright-artifacts) and a --grep run no longer clears test-results/screenshots/.
   outputDir: `test-results/pw-${port}`,
@@ -39,6 +40,8 @@ export default defineConfig({
     },
     {
       name: 'phone',
+      // Phone reruns only what differs there (layout, touch, @phone); the other suites keep their phone runs.
+      grep: /@phone|@screenshots|@gallery|@scenes|@perf|@bench|@pwa/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 375, height: 812 },

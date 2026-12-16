@@ -3,8 +3,10 @@ import { SAND } from '../../src/domain/golden-hour'
 import { festivals, seed } from './fixtures'
 import {
   bars,
+  calendarReady,
   disableWebGL,
   driveUntil,
+  holdCalendar,
   hoverStage,
   isSceneEngineRequest,
   loseContext,
@@ -17,7 +19,9 @@ import {
   setTabHidden,
   storedData,
   trackSceneEngineRequests,
+  type SceneEngineRequest,
 } from './helpers'
+import { newDevice } from './supabase-mock'
 
 // T056 (003 Story 4): calm and robust scenes (FR-023 to FR-027, SC-010). States are read on the
 // `scene-overlay` root (data-model.md "Runtime state"), never on the canvas pixels.
@@ -31,10 +35,39 @@ const HELLFEST_WEEK = '2027-06-14'
 const EMPTY_WEEK = '2028-03-06'
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]'
 
-async function openApp(page: Page) {
-  await seed(page, { webgl: true })
+async function openApp(page: Page, webgl = true) {
+  await seed(page, { webgl })
   await page.goto('/')
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
+}
+
+/** `work` with its outcome as text (never rejects) and whether it has settled yet. */
+function tracked(work: Promise<unknown>): { outcome: Promise<string>; settled: () => boolean } {
+  let settled = false
+  const outcome = work
+    .then(
+      () => 'done',
+      (error: Error) => `failed: ${error.message}`,
+    )
+    .finally(() => {
+      settled = true
+    })
+  return { outcome, settled: () => settled }
+}
+
+/**
+ * With the calendar held (`caught`), waits 7 s of page time past the held request and the page's `load`
+ * (where a mount wait after `goto`/`reload` starts), then checks `wait` is still waiting: a wait on
+ * the 5 s `expect` default has given up by then, with 2 s to spare for a loaded machine.
+ */
+async function outlastExpectDefault(page: Page, caught: Promise<void>, wait: { settled: () => boolean }) {
+  await caught
+  await page.waitForLoadState('load')
+  // `seed` freezes `Date`, not `performance.now`: the page's own clock counts the hold.
+  const since = await page.evaluate(() => performance.now())
+  await page.waitForFunction((start) => performance.now() > start + 7_000, since)
+  expect(wait.settled(), 'the mount wait must outlast the 5 s expect default').toBe(false)
+  await expect(page.locator('[data-testid="festival-bar"]')).toHaveCount(0)
 }
 
 /** Puts `monday`'s week on top and waits until the overlay has stage markers again. */
@@ -91,7 +124,7 @@ async function openDriven(page: Page) {
   await page.goto('/')
   // The calendar chunk arrives in real time (T062), not in page time: driving the clock to wait for
   // it spent the 50 steps before the fetch ended. Bars render without frames, so wait in real time.
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
 }
 
 /**
@@ -144,18 +177,127 @@ async function addFestivalSaves(page: Page) {
   expect((await storedData(page)).festivals.map((f) => f.name)).toContain('Garorock')
 }
 
-// Both projects since T129 (FR-032): scenes run at every width.
+// Desktop since 017: scenes run at every width (FR-032, T129), but only the print test checks a phone layout (@phone).
 test.describe('robust scenes (reduced motion)', () => {
 
-  // Given the browser asks for reduced motion (config default)
-  // When the calendar shows Hellfest's week
-  // Then scenes are still and ready, and the header mandala does not turn
-  test('reduced motion gives still scenes and a still mandala', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    expect(await sceneState(page)).toBe('still')
-    await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
-    await expect.poll(() => runningMandalaAnimations(page)).toBe(0)
+  // 017: these checks share one page load, in this order: the two that watch from navigation first,
+  // the accessibility one last (its oracle removes the overlay). Serial, on a page made in `beforeAll`
+  // by `newDevice` (the project's viewport, locale, zone and reduced motion): the `page` fixture lives
+  // for one test only.
+  test.describe('on one page load', () => {
+    test.describe.configure({ mode: 'serial' })
+    let page: Page
+    let requests: SceneEngineRequest[] = []
+    // Stamped node-side like `startedAt`: the page clock is faked by seed(), and its fake
+    // `performance` has no resource timing to compare with.
+    let firstBarAt: number | null = null
+
+    test.beforeAll(async ({ browser }, testInfo) => {
+      page = await (await newDevice(browser, testInfo)).newPage()
+      requests = trackSceneEngineRequests(page)
+      await page.exposeFunction('__fftBarVisible', () => {
+        firstBarAt ??= Date.now()
+      })
+      await page.addInitScript(() => {
+        const win = window as Window & { __fftBarVisible?: () => void }
+        const observer = new MutationObserver(() => {
+          const bar = document.querySelector('[data-testid="festival-bar"]')
+          if (!bar?.checkVisibility({ visibilityProperty: true })) return
+          observer.disconnect()
+          win.__fftBarVisible?.()
+        })
+        observer.observe(document, { childList: true, subtree: true, attributes: true })
+      })
+      await watchLoader(page)
+      await openApp(page)
+    })
+
+    test.afterAll(async () => {
+      await page?.context().close()
+    })
+
+    // Given the engine requests are tracked from navigation
+    // When the calendar opens
+    // Then the first engine request starts after the first festival bar is visible (R11)
+    test('the engine loads after the first festival bar is visible', async () => {
+      await scenesReady(page)
+      expect(firstBarAt).not.toBeNull()
+      expect(requests.length).toBeGreaterThan(0)
+      expect(requests[0].startedAt).toBeGreaterThanOrEqual(firstBarAt!)
+    })
+
+    // Given reduced motion (config default), desktop
+    // When the app opens and the scenes are ready
+    // Then the loader never entered the DOM and nothing is busy
+    test('reduced motion never shows the loader', async () => {
+      await scenesReady(page)
+      expect(await loaderSeen(page)).toBe(false)
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+    })
+
+    // Given the browser asks for reduced motion (config default)
+    // When the calendar shows Hellfest's week
+    // Then scenes are still and ready, and the header mandala does not turn
+    test('reduced motion gives still scenes and a still mandala', async () => {
+      await showStagedWeek(page, HELLFEST_WEEK)
+      expect(await sceneState(page)).toBe('still')
+      await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
+      await expect.poll(() => runningMandalaAnimations(page)).toBe(0)
+    })
+
+    // Given still scenes on Hellfest's week (T059)
+    // When the tab is hidden, then shown again
+    // Then the overlay reads paused, then still and ready with the same stages
+    test('a hidden tab pauses the still scenes and showing it brings them back', async () => {
+      expect(await sceneState(page)).toBe('still')
+      const before = await stageKeys(page)
+
+      await setTabHidden(page, true)
+      await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
+      await setTabHidden(page, false)
+      await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
+      await scenesReady(page)
+      expect(await stageKeys(page)).toEqual(before)
+    })
+
+    // Given still scenes on Hellfest's week
+    // When the WebGL context is lost, then restored
+    // Then the overlay reads lost without stages, then still and ready with the same stages, no reload
+    test('context loss hides scenes and restore brings them back without reload', async () => {
+      const before = await stageKeys(page)
+      // A reload would drop this marker: it proves the scenes came back in the same document.
+      await page.evaluate(() => ((window as Window & { __fftNoReload?: boolean }).__fftNoReload = true))
+
+      await loseContext(page)
+      await expect(overlay(page)).toHaveAttribute('data-scene-state', 'lost')
+      await expect(stageMarkers(page)).toHaveCount(0)
+
+      await restoreContext(page)
+      await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
+      await scenesReady(page)
+      const after = await stageKeys(page)
+      expect(after).toEqual(before)
+      expect(await page.evaluate(() => (window as Window & { __fftNoReload?: boolean }).__fftNoReload)).toBe(true)
+    })
+
+    // Given scenes drawn on Hellfest's week
+    // When assistive technologies read the calendar
+    // Then the scene elements are aria-hidden, hold nothing focusable and add no accessibility node
+    test('scenes stay out of the accessibility tree', async () => {
+      for (const id of ['scene-overlay', 'card-stage']) {
+        const el = page.getByTestId(id)
+        // The card stage arrives with Story 5; until then there is nothing to check.
+        if ((await el.count()) === 0) continue
+        await expect(el).toHaveAttribute('aria-hidden', 'true')
+        await expect(el.locator(FOCUSABLE)).toHaveCount(0)
+      }
+      const calendar = page.getByTestId('calendar')
+      const withScenes = await calendar.ariaSnapshot()
+      expect(withScenes).not.toMatch(/scene|canvas|presentation/i)
+      // Oracle: removing the overlay must not change what assistive technologies read.
+      await overlay(page).evaluate((el) => el.remove())
+      expect(await calendar.ariaSnapshot()).toBe(withScenes)
+    })
   })
 
   // Given a browser without WebGL
@@ -176,42 +318,9 @@ test.describe('robust scenes (reduced motion)', () => {
     await expect(page.getByTestId('scene-canvas')).toHaveCount(0)
   })
 
-  // Given still scenes on Hellfest's week
-  // When the WebGL context is lost, then restored
-  // Then the overlay reads lost without stages, then still and ready with the same stages, no reload
-  test('context loss hides scenes and restore brings them back without reload', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    const before = await stageKeys(page)
-    // A reload would drop this marker: it proves the scenes came back in the same document.
-    await page.evaluate(() => ((window as Window & { __fftNoReload?: boolean }).__fftNoReload = true))
-
-    await loseContext(page)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'lost')
-    await expect(stageMarkers(page)).toHaveCount(0)
-
-    await restoreContext(page)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
-    await scenesReady(page)
-    const after = await stageKeys(page)
-    expect(after).toEqual(before)
-    expect(await page.evaluate(() => (window as Window & { __fftNoReload?: boolean }).__fftNoReload)).toBe(true)
-  })
-
-  // Given still scenes
-  // When the calendar scrolls to a week far from any festival
-  // Then the overlay reads paused and ready
-  test('a week without festival pauses the still scenes', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    await scrollToWeek(page, EMPTY_WEEK)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
-    await expect(overlay(page)).toHaveAttribute('data-scenes-ready', 'true')
-  })
-
   // Given still scenes drawn on Hellfest's week (T078 regression: ghost scenes on empty weeks)
   // When the calendar scrolls to a week far from any festival
-  // Then no day cell shows a picture: the canvas is cleared, not left with the last scenes
+  // Then the overlay reads paused and ready, and no day cell shows a picture: the canvas is cleared, not left with the last scenes
   test('a week without festival shows no leftover scene', async ({ page }) => {
     await openApp(page)
     await showStagedWeek(page, HELLFEST_WEEK)
@@ -238,76 +347,34 @@ test.describe('robust scenes (reduced motion)', () => {
     expect(await cellsShowingPixels(page)).toEqual([])
   })
 
-  // Given still scenes on Hellfest's week (T059)
-  // When the tab is hidden, then shown again
-  // Then the overlay reads paused, then still and ready with the same stages
-  test('a hidden tab pauses the still scenes and showing it brings them back', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    expect(await sceneState(page)).toBe('still')
-    const before = await stageKeys(page)
-
-    await setTabHidden(page, true)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'paused')
-    await setTabHidden(page, false)
-    await expect(overlay(page)).toHaveAttribute('data-scene-state', 'still')
-    await scenesReady(page)
-    expect(await stageKeys(page)).toEqual(before)
+  // Given the calendar screen held past the 5 s `expect` default, as on a loaded machine
+  // When the app opens through `openApp`
+  // Then the open still waits for the first bar, and finishes once the calendar arrives (018 item 16)
+  test('opening waits for a calendar that takes more than 5 s to mount', { tag: '@phone' }, async ({ page }) => {
+    const calendar = await holdCalendar(page)
+    const opening = tracked(openApp(page, false))
+    await outlastExpectDefault(page, calendar.caught, opening)
+    await calendar.release()
+    expect(await opening.outcome).toBe('done')
   })
 
-  // Given scenes drawn on Hellfest's week
-  // When assistive technologies read the calendar
-  // Then the scene elements are aria-hidden, hold nothing focusable and add no accessibility node
-  test('scenes stay out of the accessibility tree', async ({ page }) => {
-    await openApp(page)
-    await showStagedWeek(page, HELLFEST_WEEK)
-    for (const id of ['scene-overlay', 'card-stage']) {
-      const el = page.getByTestId(id)
-      // The card stage arrives with Story 5; until then there is nothing to check.
-      if ((await el.count()) === 0) continue
-      await expect(el).toHaveAttribute('aria-hidden', 'true')
-      await expect(el.locator(FOCUSABLE)).toHaveCount(0)
-    }
-    const calendar = page.getByTestId('calendar')
-    const withScenes = await calendar.ariaSnapshot()
-    expect(withScenes).not.toMatch(/scene|canvas|presentation/i)
-    // Oracle: removing the overlay must not change what assistive technologies read.
-    await overlay(page).evaluate((el) => el.remove())
-    expect(await calendar.ariaSnapshot()).toBe(withScenes)
-  })
-
-  // Given the engine requests are tracked from navigation
-  // When the calendar opens
-  // Then the first engine request starts after the first festival bar is visible (R11)
-  test('the engine loads after the first festival bar is visible', async ({ page }) => {
-    const requests = trackSceneEngineRequests(page)
-    // Stamped node-side like `startedAt`: the page clock is faked by seed(), and its fake
-    // `performance` has no resource timing to compare with.
-    let firstBarAt: number | null = null
-    await page.exposeFunction('__fftBarVisible', () => {
-      firstBarAt ??= Date.now()
-    })
-    await page.addInitScript(() => {
-      const win = window as Window & { __fftBarVisible?: () => void }
-      const observer = new MutationObserver(() => {
-        const bar = document.querySelector('[data-testid="festival-bar"]')
-        if (!bar?.checkVisibility({ visibilityProperty: true })) return
-        observer.disconnect()
-        win.__fftBarVisible?.()
-      })
-      observer.observe(document, { childList: true, subtree: true, attributes: true })
-    })
-    await openApp(page)
-    await scenesReady(page)
-    expect(firstBarAt).not.toBeNull()
-    expect(requests.length).toBeGreaterThan(0)
-    expect(requests[0].startedAt).toBeGreaterThanOrEqual(firstBarAt!)
+  // Given the app open, then reloaded with the calendar screen held past the 5 s `expect` default
+  // When the mount wait runs again on the new document
+  // Then it still waits, and the bars come back once the calendar arrives
+  test('after a reload, the mount wait outlasts a calendar slower than 5 s', async ({ page }) => {
+    await openApp(page, false)
+    const calendar = await holdCalendar(page)
+    const reopening = tracked(page.reload().then(() => calendarReady(page)))
+    await outlastExpectDefault(page, calendar.caught, reopening)
+    await calendar.release()
+    expect(await reopening.outcome).toBe('done')
+    await expect(bars(page, festivals.hellfest.id)).toHaveCount(2)
   })
 
   // Given scenes and the header mandala on screen
   // When the page is printed
   // Then neither the scene overlay nor the mandala is shown
-  test('print hides the scenes and the mandala', async ({ page }, testInfo) => {
+  test('print hides the scenes and the mandala', { tag: '@phone' }, async ({ page }, testInfo) => {
     await openApp(page)
     await scenesReady(page)
     await expect(overlay(page)).toBeVisible()
@@ -326,7 +393,8 @@ test.describe('robust scenes (reduced motion)', () => {
     // When the app opens
     // Then the Golden Hour sand background stays (no dark variant in 003)
     test('keeps the sand background', async ({ page }) => {
-      await openApp(page)
+      // Reads a CSS token only: no scene engine to start (017).
+      await openApp(page, false)
       const background = await page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue('--background').trim().toUpperCase(),
       )
@@ -338,12 +406,27 @@ test.describe('robust scenes (reduced motion)', () => {
 test.describe('robust scenes (motion allowed)', () => {
   test.use({ reducedMotion: 'no-preference' })
 
+  // 017: the five checks share one page load (Hellfest's stage running under the pointer), the
+  // slow-frames one last (it wraps `performance.now`). Serial, on a page made by `newDevice`, which
+  // passes the project's `reducedMotion: 'reduce'` explicitly: motion is allowed again by `emulateMedia`.
+  test.describe.configure({ mode: 'serial' })
+  let page: Page
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    page = await (await newDevice(browser, testInfo)).newPage()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await openDriven(page)
+    await showHoveredWeek(page)
+  })
+
+  test.afterAll(async () => {
+    await page?.context().close()
+  })
+
   // Given Hellfest's stage running under the pointer
   // When the tab is hidden, then shown again
   // Then the overlay reads paused, then running with the very same stages (resumes where it was)
-  test('a hidden tab pauses the scenes and showing it resumes them', async ({ page }) => {
-    await openDriven(page)
-    await showHoveredWeek(page)
+  test('a hidden tab pauses the scenes and showing it resumes them', async () => {
     await driveUntil(page, () => sceneState(page), 'running')
     await boostSettled(page)
     const before = await sceneStages(page)
@@ -358,9 +441,7 @@ test.describe('robust scenes (motion allowed)', () => {
   // Given Hellfest's stage running under the pointer
   // When the calendar scrolls to a week without festival, then back (the pointer stays put)
   // Then the overlay reads paused, then running again
-  test('a week without festival pauses the running scenes', async ({ page }) => {
-    await openDriven(page)
-    await showHoveredWeek(page)
+  test('a week without festival pauses the running scenes', async () => {
     await driveUntil(page, () => sceneState(page), 'running')
 
     await scrollToWeek(page, EMPTY_WEEK)
@@ -372,9 +453,7 @@ test.describe('robust scenes (motion allowed)', () => {
   // Given Hellfest's stage running under the pointer (T059, SC-010)
   // When the system asks for reduced motion while the page is open, then stops asking
   // Then the scenes turn still and back to running, on the same canvas and with the same stages
-  test('a live reduced-motion change turns the scenes still and back without a new context', async ({ page }) => {
-    await openDriven(page)
-    await showHoveredWeek(page)
+  test('a live reduced-motion change turns the scenes still and back without a new context', async () => {
     await driveUntil(page, () => sceneState(page), 'running')
     const before = await stageKeys(page)
     // A new canvas (hence a new WebGL context) would not carry this marker.
@@ -394,9 +473,7 @@ test.describe('robust scenes (motion allowed)', () => {
   // Given a stage running under the pointer (T059, SC-010)
   // When the tab is hidden, or the system asks for reduced motion
   // Then the engine requests no animation frame at all, not only reports paused or still
-  test('paused and still scenes request no animation frame', async ({ page }) => {
-    await openDriven(page)
-    await showHoveredWeek(page)
+  test('paused and still scenes request no animation frame', async () => {
     await driveUntil(page, () => sceneState(page), 'running')
     // Control: the counter does see the running loop.
     expect(await rafCallsOver500ms(page)).toBeGreaterThan(0)
@@ -415,9 +492,11 @@ test.describe('robust scenes (motion allowed)', () => {
   // Given a hovered stage running at 30, every draw costing more than its 13 ms budget (006 R8)
   // When the governor has seen about two seconds of slow frames
   // Then the scenes go still (level 2) at once: no 3-character level any more (FR-001)
-  test('slow frames turn the scenes still, with every character kept', async ({ page }) => {
-    await openDriven(page)
-    await showHoveredWeek(page)
+  test('slow frames turn the scenes still, with every character kept', async () => {
+    // The test before left the system asking for reduced motion; the empty-week scroll may have
+    // moved the stage from under the pointer, so hover it again (the governor test needs 30 fps).
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await hoverStage(page, festivals.hellfest.id, 0)
     await driveUntil(page, () => sceneState(page), 'running')
     const canvas = page.getByTestId('scene-canvas')
     await expect(canvas).toHaveAttribute('data-scene-detail', '0')
@@ -442,7 +521,7 @@ test.describe('robust scenes (motion allowed)', () => {
   })
 })
 
-test.describe('robust calendar on phone', () => {
+test.describe('robust calendar on phone', { tag: '@phone' }, () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'phone-only contract')
   })
@@ -577,18 +656,5 @@ test.describe('festive page loader (motion allowed)', () => {
     await expect(pageLoader(page)).toHaveCount(0)
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
     await cardOpensFromBar(page)
-  })
-})
-
-test.describe('festive page loader stays away', () => {
-  // Given reduced motion (config default), desktop or phone
-  // When the app opens and the scenes are ready
-  // Then the loader never entered the DOM and nothing is busy
-  test('reduced motion never shows the loader', async ({ page }) => {
-    await watchLoader(page)
-    await openApp(page)
-    await scenesReady(page)
-    expect(await loaderSeen(page)).toBe(false)
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
   })
 })

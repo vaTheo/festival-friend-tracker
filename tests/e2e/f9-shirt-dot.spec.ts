@@ -87,7 +87,7 @@ test.describe('swatches (FR-015)', () => {
     await expect(picker(page)).toBeVisible()
   }
 
-  test('22 swatches of 44 × 44 px, no horizontal scroll, footer in view', async ({ page }) => {
+  test('22 swatches of 44 × 44 px, no horizontal scroll, footer in view', { tag: '@phone' }, async ({ page }) => {
     await openPicker(page)
     const all = picker(page).getByTestId('shirt-swatch')
     await expect(all).toHaveCount(22)
@@ -237,8 +237,8 @@ const rawOf = (page: Page) => page.evaluate(() => ({ data: localStorage.getItem(
 
 test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
   // Given Léa (green, me) and Théo on two festivals, all drawn
-  // When Léa moves "Haut" to Orange and saves
-  // Then every look key, bar dot, her People line and her identity dot are orange within 1 s, no reload
+  // When Léa moves "Haut" to Orange, picks the first accessory (elf hat) and saves
+  // Then every look key (colour and accessory), bar dot, her People line and her identity dot follow within 1 s, no reload
   test('every dot and every data-outfits follow within 1 s, without reload', async ({ page }) => {
     await openStages(page, sceneData([people.lea, people.theo], [first, second]), people.lea.id)
     expect(await looks(page, first, second)).toEqual(Array(2).fill('p-lea=#16A34A|none p-theo=#2563EB|none'))
@@ -248,9 +248,11 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     // Green is five places after Rouge: three steps back reach Orange.
     for (let i = 0; i < 3; i++) await picker(page).getByRole('button', { name: 'Haut : précédent' }).click()
     await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Orange')
+    // The accessory reaches the stages too (007 FR-008, SC-003; was f7-outfit-scenes:64).
+    await picker(page).getByRole('button', { name: 'Accessoire : suivant' }).click()
     await saveInPicker(page)
 
-    const expected = 'p-lea=#EA580C|none p-theo=#2563EB|none'
+    const expected = 'p-lea=#EA580C|elf-hat p-theo=#2563EB|none'
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual([expected, expected])
     const within = { timeout: SAVE_WITHIN_MS }
     await expect(line(page, 'Léa').locator('span[aria-hidden="true"].rounded-full').first()).toHaveCSS('background-color', ORANGE, within)
@@ -263,7 +265,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true)
   })
 
-  // Given two saves in a row: Orange, then 37 "Haut : suivant" presses (more than one lap of the 22 choices)
+  // Given two saves in a row: Orange, then 23 "Haut : suivant" presses (one lap of the 22 choices plus one)
   // When each is saved
   // Then dots and look keys follow every time and never fall back to the older colour (robustness)
   test('a second save replaces the first on the dots and the stages', async ({ page }) => {
@@ -273,13 +275,14 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await saveInPicker(page)
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#EA580C|none'))
     await openPickerOf(page, 'Léa')
-    for (let i = 0; i < 37; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
-    // 37 steps on 22 choices land 15 places after Orange (Orange is second): the 17th colour, Bleu ciel.
-    await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Bleu ciel')
+    // 23 presses (017, 37 before): a full lap through "Torse nu" and back to Rouge proves the wrap.
+    for (let i = 0; i < 23; i++) await picker(page).getByRole('button', { name: 'Haut : suivant' }).click()
+    // 23 steps on 22 choices land one place after Orange (Orange is second): the third colour, Moutarde.
+    await expect(picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Moutarde')
     await saveInPicker(page)
-    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#68A7EA|none'))
+    await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#CA8A04|none'))
     await page.keyboard.press('Escape')
-    await expect(dotsOf(page, first, 'Léa')).toHaveCSS('background-color', 'rgb(104, 167, 234)', { timeout: SAVE_WITHIN_MS })
+    await expect(dotsOf(page, first, 'Léa')).toHaveCSS('background-color', 'rgb(202, 138, 4)', { timeout: SAVE_WITHIN_MS })
   })
 })
 
@@ -287,7 +290,7 @@ test.describe('cancel paths (US1-2, FR-004)', () => {
   // Given a picker moved by arrow, swatch and "Au hasard"
   // When it is left by "Annuler", Escape, "Fermer" or a click outside
   // Then `fft:data` and `fft:sync` are byte for byte what they were, and the bar dot keeps its colour
-  test('every way out but "Enregistrer" leaves the stored document unchanged', async ({ page }) => {
+  test('every way out but "Enregistrer" leaves the stored document unchanged', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { data: sceneData([people.lea, people.sam], [first]) })
     await page.goto('/')
     await expect(bars(page, first.id).first()).toBeVisible()
@@ -388,7 +391,7 @@ test.describe('three taps on a phone (SC-001)', () => {
   // Given a phone and "me" without outfit
   // When the invitation, the Rouge swatch and "Enregistrer" are tapped, and nothing else
   // Then the identity dot, the stored colour and the stored shirt are red
-  test('invitation, swatch, "Enregistrer"', async ({ page }) => {
+  test('invitation, swatch, "Enregistrer"', { tag: '@phone' }, async ({ page }) => {
     test.skip(test.info().project.name !== 'phone', 'the tap budget is a phone rule')
     await seed(page)
     await page.goto('/')
