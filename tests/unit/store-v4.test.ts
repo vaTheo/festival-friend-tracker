@@ -186,7 +186,7 @@ describe('setOutfit', () => {
     expect(queued(storage)).toHaveLength(1)
   })
 
-  // 018 T3: the chosen hair is one more outfit key (contracts/storage.md "hair").
+  // 019 T3: the chosen hair is one more outfit key (contracts/storage.md "hair").
   // Given a dressed person
   // When only the hair changes, then the same hair is saved again
   // Then one write and one queued change, and the second save returns the same document

@@ -293,7 +293,7 @@ describe('chosen skin (012)', () => {
   })
 })
 
-describe('chosen hair (018)', () => {
+describe('chosen hair (019)', () => {
   const rose = SCENE_HAIR_CHOICES[7]
 
   // Given a stored hair

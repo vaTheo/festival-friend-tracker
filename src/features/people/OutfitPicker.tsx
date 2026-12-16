@@ -1,4 +1,4 @@
-// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, 012, 018, contracts/ui.md "Outfit picker"): a
+// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, 012, 019, contracts/ui.md "Outfit picker"): a
 // live preview, the 8 "Peau" swatches, and three rows, "Cheveux" (the 11 hair colours), "Haut" (the 21
 // colours then "Torse nu", also as swatches) and "Accessoire", each stepped with wrap-around arrows. The
 // draft lives here (009 data-model "Picker draft") and reaches the store only through "Enregistrer";
@@ -42,7 +42,7 @@ interface OutfitPickerProps {
 
 /**
  * 009 data-model "Picker draft": `shirt` stays null until the "Haut" row is touched, so it follows the live
- * colour; `skin` (012) stays null until a "Peau" swatch is picked and `hair` (018) until the "Cheveux" row
+ * colour; `skin` (012) stays null until a "Peau" swatch is picked and `hair` (019) until the "Cheveux" row
  * is stepped, so an untouched row writes nothing.
  */
 interface Draft {
@@ -159,13 +159,13 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
   }
   const random = () => {
     const look = randomLook(shown)
-    // Neither the skin (012) nor the hair (018) is drawn: the draft keeps them.
+    // Neither the skin (012) nor the hair (019) is drawn: the draft keeps them.
     setDraft({ ...draft, outfit: { ...draft.outfit, item: look.item }, shirt: look.shirt })
     setSaid(`Tenue au hasard : ${choiceName('shirt', look.shirt, person.color)}, ${choiceName('item', look.item)}`)
   }
   // An untouched "Haut" row saves the live stored shirt back, as shown (R9); the store turns a picked
   // colour into `color` + 'own' (R4). Untouched "Peau" and "Cheveux" rows keep whatever `skin` and `hair`
-  // the outfit holds, even outside the lists (012, 018).
+  // the outfit holds, even outside the lists (012, 019).
   const save = () => {
     const outfit: Outfit = { ...draft.outfit, shirt: draft.shirt ?? (person.outfit ?? NO_OUTFIT).shirt }
     if (draft.skin !== null) outfit.skin = draft.skin

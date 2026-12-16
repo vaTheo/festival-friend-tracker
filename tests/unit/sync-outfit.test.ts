@@ -204,11 +204,11 @@ describe('two devices on one server', () => {
     expect(personOf(a, p)).toMatchObject({ updatedAt: personOf(b, p)!.updatedAt, outfit: { shirt: 'own', item: 'chai', skin: SCENE_SKIN[6] } })
   })
 
-  // 018 T3 (Review Focus 2): same path as the skin above, for the hair key.
+  // 019 T3 (Review Focus 2): same path as the skin above, for the hair key.
   // Given A chooses a hair colour and syncs, B pulls it
   // When B saves its own item change through its picker (which spreads the stored outfit) and syncs
   // Then A pulls B's save back and still has the hair
-  test('018: a hair colour survives another device\'s later item save', async () => {
+  test('019: a hair colour survives another device\'s later item save', async () => {
     const p = uuid()
     const data = doc(person(p))
     const a = joined({ data })

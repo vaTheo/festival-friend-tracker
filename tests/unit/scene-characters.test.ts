@@ -190,7 +190,7 @@ describe('chosen skin (012)', () => {
   })
 })
 
-describe('chosen hair (018)', () => {
+describe('chosen hair (019)', () => {
   const BLEU = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Bleu')]
   const ROSE = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Rose')]
   const hexOf = (node: THREE.Object3D | undefined) =>

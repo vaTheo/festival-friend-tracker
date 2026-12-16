@@ -91,7 +91,7 @@ export interface ResolvedOutfit {
   item: ItemKey | 'none'
   /** The chosen tone of `SCENE_SKIN`, or null for the seeded one (012). */
   skin: string | null
-  /** The chosen colour of `SCENE_HAIR_CHOICES`, or null for the seeded one (018). */
+  /** The chosen colour of `SCENE_HAIR_CHOICES`, or null for the seeded one (019). */
   hair: string | null
 }
 

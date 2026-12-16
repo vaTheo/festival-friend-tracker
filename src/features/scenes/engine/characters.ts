@@ -26,7 +26,7 @@ import type { Character, CharacterOptions, DressState, Side } from './scenario'
 
 /**
  * What a chibi wears: the shirt colour (null: topless, research R11), the chosen skin (feature 012) and
- * the chosen hair colour (feature 018), each null for the seeded one; its item is added by `wear`.
+ * the chosen hair colour (feature 019), each null for the seeded one; its item is added by `wear`.
  */
 interface ChibiLooks {
   shirt: string | null
@@ -297,7 +297,7 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 /**
  * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
  * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order. Skin and hair are
- * always drawn, even when chosen, so what follows keeps its draw (012, 018).
+ * always drawn, even when chosen, so what follows keeps its draw (012, 019).
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const drawn = pick(rng, SCENE_SKIN_DRAW)

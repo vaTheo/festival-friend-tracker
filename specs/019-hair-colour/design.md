@@ -1,4 +1,4 @@
-# 018 — Choisir la couleur de ses cheveux : design
+# 019 — Choisir la couleur de ses cheveux : design
 
 Validé avec la propriétaire du projet le 2026-12-16 (backlog, point 12), noms et liste des 11 couleurs compris. Le plan et les tâches viennent ensuite dans ce même dossier.
 

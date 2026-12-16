@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SCENE_HAIR_CHOICES } from '../../src/domain/golden-hour'
 import { HAIR_NAMES } from '../../src/domain/outfit'
 import { festivals, hellfestOnlyData, people, seed } from './fixtures'
-import { bars, sceneStages, scenesReady, storedData } from './helpers'
+import { calendarReady, sceneStages, scenesReady, storedData } from './helpers'
 
-// 018 (specs/018-hair-colour/design.md): a hair colour stepped to in « Mon personnage » reaches the
+// 019 (specs/019-hair-colour/design.md): a hair colour stepped to in « Mon personnage » reaches the
 // calendar stage (`data-outfits` gains `|<hex>`), survives a reload, and the « Cheveux » row keeps the
 // phone picker whole: « Enregistrer » in view, the preview at least 12 rem (192 px) high.
 
@@ -33,14 +33,14 @@ async function boxOf(locator: Locator) {
   return box
 }
 
-test.describe('018 hair colour', () => {
+test.describe('019 hair colour', () => {
   // Given Théo on Hellfest, drawn, with no chosen hair
   // When « Mon personnage » opens, « Cheveux : suivant » is stepped to Rose and saved
   // Then Théo's look key on the stage ends in Rose's hex, and a reload keeps it
   test('a stepped hair colour reaches the stage and survives a reload', async ({ page }) => {
     await seed(page, { webgl: true, data: hellfestOnlyData })
     await page.goto('/')
-    await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+    await calendarReady(page)
     await scenesReady(page)
     await expect.poll(() => theoLook(page)).not.toBeNull()
     expect(await theoLook(page)).not.toContain(ROSE)
@@ -64,7 +64,7 @@ test.describe('018 hair colour', () => {
   // Given the full-screen picker on a phone (375 × 812) with the « Cheveux » row
   // When its boxes are measured, before and after the hair is stepped
   // Then « Enregistrer » sits inside the viewport without scrolling and the preview stays at least 192 px high
-  test('phone: the « Cheveux » row leaves « Enregistrer » in view and the preview at 12 rem', async ({ page }) => {
+  test('phone: the « Cheveux » row leaves « Enregistrer » in view and the preview at 12 rem', { tag: '@phone' }, async ({ page }) => {
     test.skip(test.info().project.name !== 'phone', 'full-screen layout below 640 px only')
     await seed(page, { webgl: true })
     await page.goto('/')

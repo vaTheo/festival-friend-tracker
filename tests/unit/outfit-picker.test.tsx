@@ -488,7 +488,7 @@ describe('OutfitPicker « Peau » row (012)', () => {
   })
 })
 
-describe('OutfitPicker « Cheveux » row (018)', () => {
+describe('OutfitPicker « Cheveux » row (019)', () => {
   const savedOutfit = (onSave: ReturnType<typeof vi.fn>) => onSave.mock.calls[0][1] as Outfit
   const VERT = SCENE_HAIR_CHOICES[10]
   const NOIR = SCENE_HAIR_CHOICES[0]

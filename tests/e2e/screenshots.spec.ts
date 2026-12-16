@@ -612,7 +612,7 @@ test.describe('screenshots @screenshots', () => {
     await shoot(page, '61b-picker-skin-680')
   })
 
-  // 018 T4: the picker with its « Cheveux » row, stepped to Rose (the preview wears it); desktop two
+  // 019 T4: the picker with its « Cheveux » row, stepped to Rose (the preview wears it); desktop two
   // columns, phone full screen with « Enregistrer » still in view.
   test('63 hair row in the picker', async ({ page }) => {
     await openApp(page)
@@ -977,7 +977,7 @@ test.describe('screenshots @screenshots', () => {
       }
     })
 
-    // 018 T4: eleven friends, one per hair colour in row order, three of them in a hat, on the card
+    // 019 T4: eleven friends, one per hair colour in row order, three of them in a hat, on the card
     // stage at twice the pixels, by day and at night: each reads as hair, the four new ones apart.
     test.describe('hair colours', () => {
       test.use({ deviceScaleFactor: 2 })

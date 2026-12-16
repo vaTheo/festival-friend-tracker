@@ -27,7 +27,7 @@ export interface ShownLook {
   item: string
   /** The shown tone (012): the chosen one, else the person's seeded one; always a hex. */
   skin: string
-  /** The shown hair colour (018): the chosen one, else the person's seeded one; always a hex. */
+  /** The shown hair colour (019): the chosen one, else the person's seeded one; always a hex. */
   hair: string
 }
 

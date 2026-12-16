@@ -72,9 +72,9 @@ Added by feature 012 (`specs/012-skin-tone/design.md`). The first row of the pic
   and a 375 px phone. Where the dialog column is narrower (viewports of about 640 to 720 px wide), the
   8 swatches wrap onto two lines; nothing scrolls sideways.
 
-### Cheveux (added by 018)
+### Cheveux (added by 019)
 
-Added by feature 018 (`specs/018-hair-colour/design.md`). An arrow row between "Peau" and "Haut":
+Added by feature 019 (`specs/019-hair-colour/design.md`). An arrow row between "Peau" and "Haut":
 
 - A `ChoiceRow` like "Accessoire": `<div role="group" data-testid="outfit-row" data-place="hair"
   data-value="<hex>">` labelled by its visible label "Cheveux", buttons "Cheveux : précédent" and
@@ -92,7 +92,7 @@ Added by feature 018 (`specs/018-hair-colour/design.md`). An arrow row between "
 
 ### Rows
 
-Three arrow rows: « Cheveux » (above, 018), then the two below, in this order, each `<div role="group" data-testid="outfit-row" data-place="…" data-value="…">`
+Three arrow rows: « Cheveux » (above, 019), then the two below, in this order, each `<div role="group" data-testid="outfit-row" data-place="…" data-value="…">`
 labelled by its visible label:
 
 | `data-place` | Label | Choices, in arrow order |
@@ -143,14 +143,14 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
   8. "Enregistrer"
   9. "Fermer"
   10. (012) the checked "Peau" swatch (first in the DOM, but focus opens on "Haut : précédent")
-  11. (018) "Cheveux : précédent"
-  12. (018) "Cheveux : suivant" (both before "Haut" in the DOM, so after "Fermer" in the cycle, like the swatch)
+  11. (019) "Cheveux : précédent"
+  12. (019) "Cheveux : suivant" (both before "Haut" in the DOM, so after "Fermer" in the cycle, like the swatch)
 - Enter and Space press the focused button. Escape cancels.
 - Focus on close: back to the control that opened it ("Personnage", "Habille ton personnage"), or to
   the identity button when opened from "Mon personnage" or when the opener is gone.
 - Every picker control (arrows, footer buttons, "Fermer") is at least 44 × 44 px. No horizontal scroll at
   375 × 812 or 1280 × 800; at 375 × 812 the preview, both rows and the footer are visible without
-  vertical scroll (018: with the "Peau" and "Cheveux" rows too, "Enregistrer" stays on screen and the
+  vertical scroll (019: with the "Peau" and "Cheveux" rows too, "Enregistrer" stays on screen and the
   preview stays at least 192 px tall). Focus ring as the other buttons.
 
 ## Calendar and card stages
@@ -159,7 +159,7 @@ One visually hidden `<p role="status" aria-live="polite" data-testid="outfit-ann
   `data-outfits` = `<personId>=<look key>` for each drawn character, in cast order, joined by spaces
   (look key: resolved shirt hex or `bare`, `|`, item key or `none`, e.g. `p1=bare|elf-hat`; feature 012 adds
   a third segment `|<tone hex>` only when one of the 8 `SCENE_SKIN` tones is chosen, e.g.
-  `p1=bare|elf-hat|#3C251A`; feature 018 adds a fourth segment `|<hair hex>` only when a hair colour is
+  `p1=bare|elf-hat|#3C251A`; feature 019 adds a fourth segment `|<hair hex>` only when a hair colour is
   chosen, the skin segment then empty when no tone is, e.g. `p1=bare|elf-hat||#FF6FAE`).
   It changes within one second of a save (FR-008).
 - Characters wear the resolved outfit in every scene, ambiance and stage size. A person without outfit

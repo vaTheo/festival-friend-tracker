@@ -257,7 +257,7 @@ export const SCENE_HAIR = [
   '#F2A541',
 ] as const
 
-// 018: the eleven choosable hair colours in row order; every seeded colour stays choosable so the row can always name it.
+// 019: the eleven choosable hair colours in row order; every seeded colour stays choosable so the row can always name it.
 export const SCENE_HAIR_CHOICES: readonly string[] = [
   '#1B1B1B',
   '#2B1B17',
