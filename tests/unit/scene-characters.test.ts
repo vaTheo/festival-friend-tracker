@@ -195,7 +195,7 @@ describe('chosen hair (018)', () => {
   const ROSE = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Rose')]
   const hexOf = (node: THREE.Object3D | undefined) =>
     node instanceof THREE.Mesh && node.material instanceof THREE.MeshToonMaterial ? '#' + node.material.color.getHexString().toUpperCase() : null
-  const hairOfChar = (c: ReturnType<typeof createCharacter>) => hexOf(c.head.children[1])
+  const hairOfChar = (c: ReturnType<typeof createCharacter>) => hexOf(c.head.getObjectByName('hair')!)
 
   // Given a member whose look carries Bleu hair and no chosen skin
   // When the character is made

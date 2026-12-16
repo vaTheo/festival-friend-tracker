@@ -301,7 +301,9 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
   draw a batch one instance at a time (Firefox: 35 → 101 calls), so the stage falls back to the
   003 instancing below. Sources move to layer 1; a hidden source or one whose material the batch
   cannot draw goes out of the batch (the latter back to its own draw). A cast change rebuilds
-  only this drawer; decor stays in the still picture.
+  only this drawer; decor stays in the still picture. On the fallback path (instances grouped by
+  geometry and material, `batching.ts`), a cast can hold up to 11 distinct hair materials instead
+  of 7 (feature 018), so up to about 4 more draws; the multi-draw path is unchanged.
 - **Character instancing.** `createCharacterInstances(root)` collects every mesh under a
   `character` group whose material is a plain opaque rim
   toon or ink `MeshBasicMaterial`, and groups them by (geometry, class) into `InstancedMesh`

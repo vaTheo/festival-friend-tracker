@@ -92,7 +92,7 @@ Added by feature 018 (`specs/018-hair-colour/design.md`). An arrow row between "
 
 ### Rows
 
-Two rows in this order (018: after the "Cheveux" row above, same markup), each `<div role="group" data-testid="outfit-row" data-place="…" data-value="…">`
+Three arrow rows: « Cheveux » (above, 018), then the two below, in this order, each `<div role="group" data-testid="outfit-row" data-place="…" data-value="…">`
 labelled by its visible label:
 
 | `data-place` | Label | Choices, in arrow order |

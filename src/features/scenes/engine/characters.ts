@@ -321,6 +321,7 @@ export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   body.add(head)
   head.add(mesh(G.head, toon(skin)))
   const hairMesh = mesh(G.hair, toon(hair), 0, 0.01, -0.012)
+  hairMesh.name = 'hair'
   hairMesh.rotation.x = -0.25
   head.add(hairMesh)
   const asleep = new THREE.Mesh(FACE_ASLEEP, faceMat)
