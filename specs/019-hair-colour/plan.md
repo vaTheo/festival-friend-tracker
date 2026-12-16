@@ -19,6 +19,7 @@
 - No hairstyle, no hair swatches, « Au hasard » never changes the hair, « Peau » unchanged.
 - An unchosen person looks exactly as before (skin, hair, pants).
 - Code style: 2 spaces, single quotes, no semicolons, `@/` imports, no `any`, 1-2 line "why" comments.
+- Tests follow the checklist at the top of `tests/AGENTS.md` (skill `test-creation`, 018); before a commit touching `src/` or `tests/`, `npm run quick` passes (constitution 3.4.0), the full `npm run e2e` and CI gate the merge.
 - Every task: red test first. Commit subjects `019 T<n>: …`, trailers `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01Rn4nTHobCupA5ycTv3Xn4s`. Tick the task here in the same commit.
 
 ## Review Focus
@@ -112,4 +113,5 @@
 - [x] **Step 1:** `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run scenes`, `npm run build`: all green (rerun any failure alone and on main before blaming the branch).
 - [x] **Step 2:** Whole-branch review (opus) against `design.md` and this plan; fix what it confirms.
 - [x] **Step 3:** Merge `origin/main` if it moved, rerun typecheck, unit and the touched e2e; push; PR from `.github/pull_request_template.md` with test counts and captures; wait for the checks; `gh pr merge --merge`. (Merged origin/main with the quick test run, which is also numbered 018, so this feature became 019.)
+- [x] **Step 3b:** Audit the branch against the 018 test rules (`tests/AGENTS.md` checklist, skill `test-creation`): Given/When/Then on the new screenshot states, module headers, inventory lines for `hair` and `f19-hair`, `npm run quick` selects `f19-hair` for a picker change (a `src/domain/outfit.ts` change is a full run, imported by the store). Commit `019: follow the quick-run test rules from 018`.
 - [ ] **Step 4:** Mark item 12 done in the backlog memory; switch the checkout back to an up-to-date `main` and delete the branch.

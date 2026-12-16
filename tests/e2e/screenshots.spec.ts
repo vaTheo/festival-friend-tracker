@@ -614,6 +614,9 @@ test.describe('screenshots @screenshots', () => {
 
   // 019 T4: the picker with its « Cheveux » row, stepped to Rose (the preview wears it); desktop two
   // columns, phone full screen with « Enregistrer » still in view.
+  // Given Théo's « Mon personnage » picker with its WebGL preview
+  // When « Cheveux : suivant » is stepped until the row shows Rose
+  // Then the capture shows the « Cheveux » row on Rose and the preview wearing it
   test('63 hair row in the picker', async ({ page }) => {
     await openApp(page)
     await page.getByRole('banner').getByRole('button', { name: /Je suis : Théo/ }).click()
@@ -985,6 +988,9 @@ test.describe('screenshots @screenshots', () => {
       const HATS: Record<number, string> = { 0: 'top-hat', 3: 'led-cat-ears', 8: 'led-cat-ears' }
 
       for (const [button, ambiance] of AMBIANCE_RADIOS.filter(([, a]) => a !== 'before')) {
+        // Given eleven friends on a festival under way, one per hair colour in row order, three in a hat
+        // When the card opens on the `during` or `after` ambiance and its stage is drawn
+        // Then the page and the card stage at 2x are captured, every hair colour on the stage
         test(`64 hair colours ${ambiance}`, async ({ page }) => {
           const people = SCENE_HAIR_CHOICES.map((hair, i) => ({
             id: `p-h${i}`,

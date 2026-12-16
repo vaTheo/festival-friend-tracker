@@ -1,3 +1,5 @@
+// 019: the eleven choosable hair colours, their names and the chosen-hair reading
+// (specs/019-hair-colour/design.md, specs/007-character-outfits/data-model.md).
 import { describe, expect, it } from 'vitest'
 import { SCENE_HAIR, SCENE_HAIR_CHOICES, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
 import { HAIR_NAMES, defaultHair, hairName, hairOf } from '@/domain/outfit'

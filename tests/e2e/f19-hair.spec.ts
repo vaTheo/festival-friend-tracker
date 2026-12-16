@@ -1,13 +1,14 @@
+// 019 (specs/019-hair-colour/design.md): a hair colour stepped to in « Mon personnage » reaches the
+// calendar stage (`data-outfits` gains `|<hex>`), survives a reload, and the « Cheveux » row keeps the
+// phone picker whole: « Enregistrer » in view, the preview at least 12 rem (192 px) high.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SCENE_HAIR_CHOICES } from '../../src/domain/golden-hour'
 import { HAIR_NAMES } from '../../src/domain/outfit'
 import { festivals, hellfestOnlyData, people, seed } from './fixtures'
 import { calendarReady, sceneStages, scenesReady, storedData } from './helpers'
 
-// 019 (specs/019-hair-colour/design.md): a hair colour stepped to in « Mon personnage » reaches the
-// calendar stage (`data-outfits` gains `|<hex>`), survives a reload, and the « Cheveux » row keeps the
-// phone picker whole: « Enregistrer » in view, the preview at least 12 rem (192 px) high.
-
+// `outfit-picker` / `outfit-row` are written under src/features/people/ and listed in 007 contracts/ui.md:
+// they link this spec to the picker for `npm run quick`.
 const picker = (page: Page) => page.getByTestId('outfit-picker')
 const hairRow = (page: Page) => picker(page).locator('[data-testid="outfit-row"][data-place="hair"]')
 const theo = () => people.theo.id
