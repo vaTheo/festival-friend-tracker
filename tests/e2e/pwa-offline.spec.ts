@@ -152,58 +152,78 @@ test.describe('Feature 016 @pwa: the app can be installed', () => {
   })
 })
 
-/** With a new sw.js published: the open page keeps its version, the next launch runs the new one. */
-async function publishedUpdate(page: Page, context: BrowserContext) {
-  const before = await storedData(page)
-  await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration()
-    await registration?.update()
-  })
-  await expect.poll(() => page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration()
-    return registration?.waiting?.state ?? registration?.installing?.state ?? null
-  })).toBe('installed')
-  expect(await page.evaluate(() => (window as Window & { __fftMarker?: number }).__fftMarker)).toBe(1)
-  await context.setOffline(true)
-  const oldEngine = await page.evaluate(async (engine) => (await fetch(engine)).status, engineChunk())
-  expect(oldEngine, 'the open page still gets a scene it never loaded').toBe(200)
-  await context.setOffline(false)
+type Marked = Window & { __fftMarker?: number }
 
-  // FR-010: the new version runs at the latest on the second launch after every window closed.
-  let open = page
-  for (let launch = 1; launch <= 2; launch++) {
-    await open.close()
-    open = await context.newPage()
-    await open.goto('/')
-    if (!(await stillWaiting(open))) break
+/** A deploy as the preview server sees it: sw.js changes on disk (the browser's update check bypasses routes). */
+async function withPublishedVersion(run: () => Promise<void>) {
+  const swPath = path.join(dist, 'sw.js')
+  const current = readFileSync(swPath, 'utf8')
+  writeFileSync(swPath, `${current}\n// 016 e2e: next version\n`)
+  try {
+    await run()
+  } finally {
+    writeFileSync(swPath, current)
   }
-  expect(await stillWaiting(open), 'the new version runs by the second launch').toBe(false)
-  expect(await storedData(open)).toEqual(before)
 }
 
-function stillWaiting(page: Page): Promise<boolean> {
-  return page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)
+/** The browser looks for a new version now (a launch or the app shown again does the same). */
+async function checkForUpdate(page: Page) {
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.getRegistration())?.update()
+  })
 }
 
-test.describe('Feature 016 @pwa: a new version waits', () => {
-  // Given l'app ouverte et une nouvelle version publiée
-  // When le navigateur la récupère
-  // Then la page ne se recharge pas, l'ancienne version sert encore ses scènes, et la suivante tourne au prochain lancement
-  test('a new version never reloads an open page and runs on the next launch', async ({ page, context }, testInfo) => {
+const scriptUrl = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.scriptURL ?? null)
+const nothingWaiting = (page: Page) => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration())?.waiting)
+const marker = (page: Page) => page.evaluate(() => (window as Marked).__fftMarker ?? null)
+
+test.describe('Feature 016 @pwa: a new version runs once the page is idle', () => {
+  test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'one sw.js on disk for both projects; the update does not depend on the screen')
-    const fake = groupServer()
-    await openJoinedOnline(page, fake)
+  })
+
+  // Given l'app ouverte, rien d'ouvert, et une nouvelle version publiée (owner 2026-12-15)
+  // When le navigateur la récupère
+  // Then la page se recharge d'elle-même une fois sur la nouvelle version, données intactes
+  test('an idle page reloads once onto the new version', async ({ page }) => {
+    await openJoinedOnline(page, groupServer())
+    const before = await storedData(page)
     await page.evaluate(() => {
-      ;(window as Window & { __fftMarker?: number }).__fftMarker = 1
+      ;(window as Marked).__fftMarker = 1
     })
-    // A deploy as the preview server sees it: sw.js changes on disk (the browser's update check bypasses routes).
-    const swPath = path.join(dist, 'sw.js')
-    const current = readFileSync(swPath, 'utf8')
-    writeFileSync(swPath, `${current}\n// 016 e2e: next version\n`)
-    try {
-      await publishedUpdate(page, context)
-    } finally {
-      writeFileSync(swPath, current)
-    }
+    await withPublishedVersion(async () => {
+      await checkForUpdate(page)
+      // The reload drops the marker: the page did it by itself.
+      await expect.poll(() => marker(page).catch(() => 1), { timeout: 15_000 }).toBe(null)
+      await expect(bars(page, hellfest.id).first()).toBeVisible()
+      await expect.poll(() => nothingWaiting(page)).toBe(true)
+    })
+    expect(await scriptUrl(page)).toContain('sw.js')
+    expect(await storedData(page)).toEqual(before)
+  })
+
+  // Given le formulaire d'ajout ouvert avec un nom tapé, et une nouvelle version publiée
+  // When le navigateur la récupère
+  // Then rien ne bouge tant que le formulaire est ouvert ; fermé, la page se recharge sur la nouvelle version
+  test('an open form holds the reload until it closes', async ({ page }) => {
+    await openJoinedOnline(page, groupServer())
+    await page.getByRole('button', { name: 'Ajouter un festival' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel('Nom', { exact: true }).fill('Garorock')
+    await page.evaluate(() => {
+      ;(window as Marked).__fftMarker = 1
+    })
+    await withPublishedVersion(async () => {
+      await checkForUpdate(page)
+      await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state ?? null)).toBe('installed')
+      // An absence over time: two of the page's idle checks (one per second) pass with the form open.
+      // Not a stabilising sleep: nothing is awaited here, the reload must NOT happen.
+      expect(await page.evaluate(() => new Promise((done) => setTimeout(() => done((window as Marked).__fftMarker), 2_100)))).toBe(1)
+      expect(await nothingWaiting(page)).toBe(false)
+      await expect(form.getByLabel('Nom', { exact: true })).toHaveValue('Garorock')
+      await form.getByRole('button', { name: 'Annuler' }).click()
+      await expect.poll(() => marker(page).catch(() => 1), { timeout: 15_000 }).toBe(null)
+      await expect.poll(() => nothingWaiting(page)).toBe(true)
+    })
   })
 })

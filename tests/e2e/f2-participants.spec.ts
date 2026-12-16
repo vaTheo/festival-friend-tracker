@@ -112,6 +112,7 @@ test.describe('Story 2 (002): several participants', () => {
     expect((await storedData(page)).attendance).toContainEqual({ festivalId: festivals.download.id, personId: people.sam.id, updatedAt: stamp })
 
     await page.reload()
+    // dotTitles waits for the bar of the lazily loaded calendar (T062): a one-shot read is safe.
     expect(await dotTitles(page, hellfest.id)).toEqual(['Léa', 'Théo'])
   })
 

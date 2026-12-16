@@ -146,7 +146,7 @@ function fireNap(L: Marks): Act {
           }
           if (t > 0.8 && t < 3.4) c.reach('L', 0.75 + Math.sin(t * 9) * 0.08).reach('R', 0.75 - Math.sin(t * 9) * 0.08)
           if (t > 4.2 && t < 6.6) {
-            c.squash(Math.sin(t * 3) * 0.05)
+            c.eyesClosed().squash(Math.sin(t * 3) * 0.05)
             // Two z rising in turn above the sleeper.
             for (const off of [0, 0.6]) {
               const u = wrap((t - 4.2) / 1.2 + off, 1)

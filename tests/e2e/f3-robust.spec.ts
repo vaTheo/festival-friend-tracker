@@ -91,7 +91,18 @@ async function runningMandalaAnimations(page: Page): Promise<number> {
 async function openDriven(page: Page) {
   await seed(page, { webgl: true, clock: 'install' })
   await page.goto('/')
-  await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+  // The calendar chunk arrives in real time (T062), not in page time: driving the clock to wait for
+  // it spent the 50 steps before the fetch ended. Bars render without frames, so wait in real time.
+  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+}
+
+/**
+ * On a touch device the boost (010) lands 300 ms of page time after the last layout: wait for it
+ * before a snapshot of the stages, or the snapshot can be taken before it and differ later.
+ */
+async function boostSettled(page: Page) {
+  if ((await overlay(page).getAttribute('data-boost-mode')) !== 'touch') return
+  await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.boosted), true)
 }
 
 /** `showStagedWeek` on the paused clock: the measure pass and the draws need frames to run. */
@@ -362,6 +373,7 @@ test.describe('robust scenes (motion allowed)', () => {
   // Then the overlay reads paused, then running with the very same stages (resumes where it was)
   test('a hidden tab pauses the scenes and showing it resumes them', async () => {
     await driveUntil(page, () => sceneState(page), 'running')
+    await boostSettled(page)
     const before = await sceneStages(page)
 
     await setTabHidden(page, true)

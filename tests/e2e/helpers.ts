@@ -26,6 +26,23 @@ export async function scrollToWeek(page: Page, monday: string) {
   }, monday)
 }
 
+/**
+ * Sets the calendar's `scrollTop` and resolves with the page time of the scroll event that follows.
+ * Chromium delivers that event on a real frame, not on `page.clock`: count "N ms after the scroll"
+ * from here, never from the write. Registered after the app's listener, so the app has already seen it.
+ */
+export async function scrollAndAwait(page: Page, top: number): Promise<number> {
+  return scroller(page).evaluate((el, y) => {
+    const target = Math.max(0, Math.min(y, el.scrollHeight - el.clientHeight))
+    // No change, no event: the promise below would never settle.
+    if (Math.round(el.scrollTop) === Math.round(target)) throw new Error(`scrollTop is already ${target}`)
+    return new Promise<number>((done) => {
+      el.addEventListener('scroll', () => done(performance.now()), { once: true })
+      el.scrollTop = y
+    })
+  }, top)
+}
+
 export type Point = { x: number; y: number }
 
 /** The stored festival `id`. */

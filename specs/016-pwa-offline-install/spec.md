@@ -20,6 +20,10 @@
 
 - Q: The 2026-12-07 rule "nothing load before code is written" keeps the calendar and scene files from downloading at the code screen; keeping every file for offline use on the first visit would download them there. Keep the rule (only the code screen kept until the code is accepted) or keep everything on the first visit? → A: Keep everything on the first visit (option B). The owner clarified that the rule is about the sync with the database: no group data may load before the right code; the app's own files may.
 
+### Session 2026-12-15 (owner, after trying the installed app on Android)
+
+- Revises "a new version arrives quietly": reopening the app once only downloaded the new version, which then waited for every window to close. The owner wants the new version applied as soon as it is downloaded: the page reloads once by itself, with no notice, but never while a dialog, a picker or a text field is in use; until that is closed the old version keeps running. FR-009, FR-010 and User Story 3 are rewritten accordingly.
+
 ### Session 2026-12-14 (session calls, the owner may revisit)
 
 - At browser-tab size (16 to 32 px) the icon uses a simplified drawing of the same scene (heads in front of the sun, no raised arms), because the full drawing turns to mush that small. The owner approves both drawings on captures before merge.
@@ -64,16 +68,16 @@ On her phone, Léa taps "Ajouter à l'écran d'accueil" in her browser. An icon 
 
 ### User Story 3 - A new version arrives without bothering anyone (Priority: P2)
 
-The owner publishes a new version. Léa has the app open on her phone, editing a festival. Nothing reloads under her fingers and no banner pops up. The next time she launches the app, she gets the new version, with all her data.
+The owner publishes a new version. Léa opens the app on her phone: a few seconds later the page reloads once and she is on the new version, with all her data, and no banner. Had she been editing a festival, nothing would reload under her fingers: the reload waits until the form is closed (revised 2026-12-15).
 
 **Why this priority**: updates must reach people, but never at the cost of a lost edit or a broken screen.
 
-**Independent Test**: serve version 1, open the app, publish version 2 while the page stays open: the open page keeps working (including loading a scene it had not shown yet) and does not reload; close every window of the app and open it again: version 2 runs and the data is intact.
+**Independent Test**: serve version 1, open the app, publish version 2 while the page stays open and idle: the page reloads once onto version 2 with the data intact. Again with the festival form open: nothing reloads until the form is closed, then the page reloads onto version 2.
 
 **Acceptance Scenarios**:
 
-1. **Given** the app is open and a new version is published, **When** the person keeps using it, **Then** the page never reloads by itself, shows no update notice, and every screen and scene still opens.
-2. **Given** a new version was published while the person was away, **When** they launch the app once all its windows were closed, **Then** the new version runs, at the latest on the launch after the one that fetched it.
+1. **Given** the app is open with nothing in use and a new version is fetched, **When** it has finished downloading, **Then** the page reloads once by itself onto the new version, with no update notice.
+2. **Given** a dialog, a picker or a text field is in use when a new version is fetched, **When** the person keeps using it, **Then** nothing reloads; once it is closed, the page reloads onto the new version.
 3. **Given** any update, **When** the new version opens, **Then** every festival, person, identity and sync setting saved on the device is still there.
 
 ---
@@ -115,8 +119,8 @@ The purple lightning bolt is gone. The browser tab, the install dialog, the home
 - **FR-006**: The app MUST describe itself to browsers so that a supporting browser offers to install it, with: the name "Festivals entre copaines", a short name that fits under a home-screen icon, the calendar as its start page, a full-screen window without address bar, Golden Hour colours for the window bar and the launch screen, and its icons at the sizes laptops and phones ask for (including a version safe for launchers that crop icons, and a dedicated iPhone home-screen icon).
 - **FR-007**: The start page and the scope of the installed app MUST follow the address the site is published under (today a sub-folder of the hosting site), so the same build works under that sub-folder and at a site root.
 - **FR-008**: The app MUST NOT show any install button, banner or prompt of its own.
-- **FR-009**: When a new version is published, an open app MUST NOT reload by itself or show any notice, and MUST keep every screen and scene of the version it started with working until it is closed.
-- **FR-010**: A new version MUST be fetched in the background and MUST be the one that runs at the latest on the second launch after it was published while online, once all the app's windows were closed in between.
+- **FR-009** (revised 2026-12-15): When a new version has been fetched, the open app MUST switch to it by reloading once, with no notice, but MUST NOT reload while a dialog, a picker or a text field is in use; until then it MUST keep every screen and scene of the version it started with working.
+- **FR-010** (revised 2026-12-15): A new version MUST be looked for on every launch and every time the app comes back on screen, fetched in the background, and applied as FR-009 says; a version fetched but not yet applied MUST be applied on the next launch, before anything is open.
 - **FR-011**: No update or installation MAY change, move or delete the data saved on the device; the stored data format and its version stay as they are.
 - **FR-012**: The default icon of the build tool MUST be removed and replaced everywhere (browser tab, install offer, home screen, app switcher) by the chosen "Copaines at sunset" icon in the Golden Hour colours, with a simplified drawing for sizes of 32 px and below.
 - **FR-013**: The icon's colours MUST come from the Golden Hour palette of the app (constitution V); no colour outside it.

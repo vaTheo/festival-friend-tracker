@@ -51,10 +51,10 @@ describe('016 app description', () => {
 describe('016 worker options', () => {
   // Given une nouvelle version publiée pendant qu'une fenêtre est ouverte
   // When le worker s'installe
-  // Then il attend : pas de rechargement forcé, pas de bandeau (FR-009, R4)
-  test('waits for every window to close before a new version runs', () => {
+  // Then il ne prend pas la main seul : c'est la page qui le lui demande une fois libre (app-update.ts)
+  test('never takes over by itself: the page asks once idle', () => {
     expect(pwaOptions.registerType).toBe('prompt')
-    expect(pwaOptions.injectRegister).toBe('script')
+    expect(pwaOptions.injectRegister).toBe(false)
     expect(pwaOptions.workbox?.skipWaiting).not.toBe(true)
     expect(pwaOptions.workbox?.clientsClaim).not.toBe(true)
   })

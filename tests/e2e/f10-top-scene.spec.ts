@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festival, people, seed, stamp } from './fixtures'
-import { driveUntil, hoverStage, rafCallsOver500ms, sceneHeads, sceneStages, sceneState, scroller, setTabHidden, type SceneStageMarker } from './helpers'
+import { driveUntil, hoverStage, rafCallsOver500ms, sceneHeads, sceneStages, sceneState, scrollAndAwait, scroller, setTabHidden, type SceneStageMarker } from './helpers'
 
 // 010 T195 (US1, FR-001 to FR-005, FR-007 to FR-009): on a touch screen the topmost fully visible
 // stage runs at the smooth rate, chosen 300 ms after the last scroll, resize or card change. The
@@ -64,23 +64,60 @@ async function oracle(page: Page): Promise<string[]> {
   return whole.length ? [key(whole[0])] : []
 }
 
-/** Scrolls to `top` and lets 400 ms of page time pass: past the 300 ms settle. */
+/** Scrolls to `top` and lets 400 ms of page time pass after the scroll event: past the 300 ms settle. */
 async function scrollAndSettle(page: Page, top: number) {
-  await scroller(page).evaluate((el, y) => { el.scrollTop = y }, top)
+  // Already there: no scroll event will come, and nothing to settle from.
+  if (Math.round(await scroller(page).evaluate((el) => el.scrollTop)) !== Math.round(top)) await scrollAndAwait(page, top)
   await page.clock.runFor(400)
+}
+
+/** Records the page time at which each stage gains `data-boosted`; returns the reader. */
+async function watchBoostTimes(page: Page): Promise<() => Promise<{ key: string; at: number }[]>> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __boostAt: { key: string; at: number }[]; __boostObserver?: MutationObserver }
+    // The page is shared (017): a second watcher would log each boost twice.
+    w.__boostObserver?.disconnect()
+    w.__boostAt = []
+    w.__boostObserver = new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as HTMLElement
+        if (el.dataset.boosted === 'true') w.__boostAt.push({ key: `${el.dataset.festivalId}:${el.dataset.segment}`, at: performance.now() })
+      }
+    })
+    w.__boostObserver.observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted'] })
+  })
+  return () => page.evaluate(() => (window as unknown as { __boostAt: { key: string; at: number }[] }).__boostAt)
+}
+
+/**
+ * The boost lands 300 ms after the scroll event the app received, plus at most one 16 ms animation
+ * frame for the measure pass that arms the timer (useStages).
+ */
+async function expectBoostAfter(page: Page, boostTimes: () => Promise<{ key: string; at: number }[]>, key: string, scrolledAt: number) {
+  await page.clock.runFor(296)
+  expect(await marked(page, 'boosted'), 'nothing moves before 300 ms').not.toContain(key)
+  await driveUntil(page, () => marked(page, 'boosted'), [key], 7)
+  const landed = (await boostTimes()).filter((b) => b.key === key)
+  expect(landed, `one boost of ${key}`).toHaveLength(1)
+  const wait = landed[0].at - scrolledAt
+  expect(wait).toBeGreaterThanOrEqual(300)
+  expect(wait).toBeLessThanOrEqual(316)
 }
 
 /** Logs every `data-boosted` and `data-smooth` change as `festivalId:attribute`; returns the reader. */
 async function watchMarks(page: Page): Promise<() => Promise<string[]>> {
   await page.evaluate(() => {
-    const w = window as unknown as { __marks: string[] }
+    const w = window as unknown as { __marks: string[]; __marksObserver?: MutationObserver }
+    // The page is shared (017): a second watcher would log each change twice.
+    w.__marksObserver?.disconnect()
     w.__marks = []
-    new MutationObserver((records) => {
+    w.__marksObserver = new MutationObserver((records) => {
       for (const r of records) {
         const el = r.target as HTMLElement
         w.__marks.push(`${el.dataset.festivalId}:${r.attributeName}`)
       }
-    }).observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted', 'data-smooth'] })
+    })
+    w.__marksObserver.observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted', 'data-smooth'] })
   })
   return () => page.evaluate(() => (window as unknown as { __marks: string[] }).__marks)
 }
@@ -166,19 +203,60 @@ test.describe('topmost whole stage runs smooth (phone)', { tag: '@phone' }, () =
 
   // Given the first row scrolled under the header, so the second row is boosted
   // When the user scrolls the first row back into view (both rows keep a marker)
-  // Then nothing changes before 300 ms and the first row is boosted at 400 ms
+  // Then nothing changes before 300 ms after the scroll event and the first row is boosted by 316 ms
   test('settle: the boost moves 300 ms after the scroll, not before', async () => {
     const { page, base } = { page: shared.page!, base: shared.base }
     await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
     await scrollAndSettle(page, base + ROW)
     expect(await oracle(page)).toEqual(['b:0'])
     await driveUntil(page, () => marked(page, 'boosted'), ['b:0'], 5)
-    await scroller(page).evaluate((el, y) => { el.scrollTop = y }, base)
-    await page.clock.runFor(200)
-    expect(await marked(page, 'boosted')).toEqual(['b:0'])
-    await page.clock.runFor(200)
+    const boostTimes = await watchBoostTimes(page)
+    const scrolledAt = await scrollAndAwait(page, base)
+    await expectBoostAfter(page, boostTimes, 'a:0', scrolledAt)
     expect(await oracle(page)).toEqual(['a:0'])
-    expect(await marked(page, 'boosted')).toEqual(['a:0'])
+  })
+
+  // Given the second row boosted and a browser that delivers the next scroll event 120 ms late
+  // When the user scrolls the first row back into view
+  // Then the 300 ms count starts at the event the app received, not at the scrollTop write
+  test('settle counts from the scroll the app received, even when the browser delivers it late', async () => {
+    const { page, base } = { page: shared.page!, base: shared.base }
+    await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+    await scrollAndSettle(page, base + ROW)
+    await driveUntil(page, () => marked(page, 'boosted'), ['b:0'], 5)
+    const boostTimes = await watchBoostTimes(page)
+    // A capture listener on the target runs before the app's: it hides the browser's event, which
+    // the test hands over later, as a frame delivered late under load would (useStages listens to 'scroll').
+    await scroller(page).evaluate((el, y) => {
+      el.addEventListener('scroll', (e) => e.stopImmediatePropagation(), { capture: true, once: true })
+      el.scrollTop = y
+    }, base)
+    await page.clock.runFor(120)
+    expect(await marked(page, 'boosted'), 'the app has not seen the scroll yet').toEqual(['b:0'])
+    const scrolledAt = await scroller(page).evaluate((el) => {
+      el.dispatchEvent(new Event('scroll'))
+      return performance.now()
+    })
+    await expectBoostAfter(page, boostTimes, 'a:0', scrolledAt)
+  })
+
+  // Given the second row boosted
+  // When the user scrolls half a row, then 200 ms later back to the first row
+  // Then the second scroll restarts the wait: the boost moves once, 300 ms after the last scroll
+  test('settle: a second scroll inside the wait restarts the 300 ms', async () => {
+    const { page, base } = { page: shared.page!, base: shared.base }
+    await expect(overlay(page)).toHaveAttribute('data-boost-mode', 'touch')
+    await scrollAndSettle(page, base + ROW)
+    await driveUntil(page, () => marked(page, 'boosted'), ['b:0'], 5)
+    const boostTimes = await watchBoostTimes(page)
+    const log = await watchMarks(page)
+    await scrollAndAwait(page, base + ROW / 2)
+    await page.clock.runFor(200)
+    const lastAt = await scrollAndAwait(page, base)
+    await expectBoostAfter(page, boostTimes, 'a:0', lastAt)
+    const changes = await log()
+    expect(changes.filter((c) => c === 'a:data-boosted')).toHaveLength(1)
+    expect(changes.filter((c) => c === 'b:data-boosted')).toHaveLength(1)
   })
 
   // Given the first two rows scrolled under the header, so the third row is boosted
@@ -193,8 +271,8 @@ test.describe('topmost whole stage runs smooth (phone)', { tag: '@phone' }, () =
     expect(from, 'test data: the third row is the first whole one').toEqual(['c:0'])
     await driveUntil(page, () => marked(page, 'smooth'), from, 5)
     const log = await watchMarks(page)
-    for (let i = 0; i < 8; i++) {
-      await scroller(page).evaluate((el) => el.scrollBy(0, -30))
+    for (let i = 1; i <= 8; i++) {
+      await scrollAndAwait(page, base + (8 - i) * 30)
       await page.clock.runFor(100)
     }
     expect(await log(), 'nothing moves during the flick').toEqual([])
