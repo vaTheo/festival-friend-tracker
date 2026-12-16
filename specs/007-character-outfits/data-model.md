@@ -71,14 +71,18 @@ keep theirs); since feature 018 the hair is the person's chosen colour when ther
 drawn, so the pants keep theirs); every face is the same, ink with a white catchlight in each eye (012 T4b).
 
 ### Resolved outfit
-`resolveOutfit(person): ResolvedOutfit` = `{ shirt: string | null, item: ItemKey | 'none', skin: string | null }` where
+`resolveOutfit(person): ResolvedOutfit` = `{ shirt: string | null, item: ItemKey | 'none', skin: string | null, hair: string | null }` where
 `shirt` is a hex (`'own'` → `person.color`, a palette hex → itself, unknown → `person.color`) or `null`
 for topless, and `item` is a known item key or `'none'` (unknown → `'none'`). Input is
-`person.outfit ?? NO_OUTFIT`. `skin` (feature 012) is one of the 8 `SCENE_SKIN` tones, or `null` for the seeded tone.
+`person.outfit ?? NO_OUTFIT`. `skin` (feature 012) is one of the 8 `SCENE_SKIN` tones, or `null` for the seeded tone;
+`hair` (feature 018) is one of the 11 `SCENE_HAIR_CHOICES` colours, or `null` for the seeded colour.
 
 ### Look key
 `lookKey(resolved)`: the resolved shirt (hex or `bare`) and item joined by `|`, for example
-`#16A34A|elf-hat` or `bare|none`; a third segment `|<tone hex>` (feature 012) is present only when a tone is chosen, e.g. `#16A34A|elf-hat|#3C251A`. `CastMember.look` carries it; `sameCast` and `CardStage` compare it
+`#16A34A|elf-hat` or `bare|none`; a third segment `|<tone hex>` (feature 012) is present only when a tone is chosen, e.g. `#16A34A|elf-hat|#3C251A`.
+A fourth segment (feature 018) is present only when a hair colour is chosen: `shirt|item|<skin or ''>|<hair>`,
+e.g. `#16A34A|elf-hat||#FF6FAE` (hair only, empty skin segment) or `#16A34A|elf-hat|#3C251A|#FF6FAE`;
+skin-only keys keep three segments, so every key without a chosen hair is unchanged. `CastMember.look` carries it; `sameCast` and `CardStage` compare it
 (R18). The `data-outfits` stage marker exposes it to tests; the preview's `data-outfit` shows the
 draft's raw values in the same order (contracts/ui.md).
 

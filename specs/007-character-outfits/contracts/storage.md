@@ -26,6 +26,11 @@ Only the differences are listed.
     document version, no migration, and a device without 012 carries it through its own saves. An
     absent value, or one outside the 8 (read case-insensitively), shows the seeded tone (`defaultSkin`)
     and is saved back unchanged while the row is untouched.
+  - `hair` (added by 018, optional): the hex of one of the 11 colours of `SCENE_HAIR_CHOICES`, written
+    only when the person steps the "Cheveux" row. It is an extra key, so `keepOutfitExtras` keeps it: no
+    new document version, no migration, and a device without 018 carries it through its own saves. An
+    absent value, or one outside the 11 (read case-insensitively), shows the seeded colour (`defaultHair`)
+    and is saved back unchanged while the row is untouched.
   - Writers MUST write both known keys when they write an outfit, MUST carry unknown extra keys read
     from the stored outfit through unchanged, and MUST omit `outfit` when the person has none (no
     `null`, no explicit `undefined`).

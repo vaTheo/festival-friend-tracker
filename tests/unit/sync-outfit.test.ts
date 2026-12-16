@@ -2,7 +2,7 @@
 // `data`, survives the queue and the wire schema, and the latest save wins on the whole person.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppData, Person } from '@/domain/types'
-import { SCENE_SKIN } from '@/domain/golden-hour'
+import { SCENE_HAIR_CHOICES, SCENE_SKIN } from '@/domain/golden-hour'
 import { dotColour } from '@/domain/outfit'
 import { diffChanges } from '@/sync/diff'
 import { mergePulled } from '@/sync/merge'
@@ -202,6 +202,27 @@ describe('two devices on one server', () => {
     await b.engine.syncNow()
     await a.engine.syncNow()
     expect(personOf(a, p)).toMatchObject({ updatedAt: personOf(b, p)!.updatedAt, outfit: { shirt: 'own', item: 'chai', skin: SCENE_SKIN[6] } })
+  })
+
+  // 018 T3 (Review Focus 2): same path as the skin above, for the hair key.
+  // Given A chooses a hair colour and syncs, B pulls it
+  // When B saves its own item change through its picker (which spreads the stored outfit) and syncs
+  // Then A pulls B's save back and still has the hair
+  test('018: a hair colour survives another device\'s later item save', async () => {
+    const p = uuid()
+    const data = doc(person(p))
+    const a = joined({ data })
+    const b = joined({ data })
+    a.store.setOutfit(p, { shirt: 'own', item: 'none', hair: SCENE_HAIR_CHOICES[9] })
+    await a.engine.syncNow()
+    vi.advanceTimersByTime(1000)
+    await b.engine.syncNow()
+    expect(personOf(b, p)?.outfit).toEqual({ shirt: 'own', item: 'none', hair: SCENE_HAIR_CHOICES[9] })
+    vi.advanceTimersByTime(1000)
+    b.store.setOutfit(p, { ...personOf(b, p)!.outfit!, item: 'chai' })
+    await b.engine.syncNow()
+    await a.engine.syncNow()
+    expect(personOf(a, p)).toMatchObject({ updatedAt: personOf(b, p)!.updatedAt, outfit: { shirt: 'own', item: 'chai', hair: SCENE_HAIR_CHOICES[9] } })
   })
 
   // Given an outfit queued offline and a reload

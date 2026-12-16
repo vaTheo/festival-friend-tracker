@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { SCENE_SKIN } from '@/domain/golden-hour'
-import { defaultSkin, SHIRT_CHOICES } from '@/domain/outfit'
+import { SCENE_HAIR_CHOICES, SCENE_SKIN } from '@/domain/golden-hour'
+import { defaultHair, defaultSkin, hairName, SHIRT_CHOICES } from '@/domain/outfit'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import type { Outfit, Person } from '@/domain/types'
 import { OutfitPicker } from '@/features/people/OutfitPicker'
@@ -27,8 +27,8 @@ function open(person: Person | undefined = lea, onSave = vi.fn((_id: string, _o:
 }
 
 const dialog = () => screen.getByRole('dialog', { name: 'Personnage de Léa' })
-const rowOf = (label: 'Haut' | 'Accessoire') => within(dialog()).getByRole('group', { name: label })
-const choiceOf = (label: 'Haut' | 'Accessoire') => within(rowOf(label)).getByTestId('outfit-choice')
+const rowOf = (label: 'Cheveux' | 'Haut' | 'Accessoire') => within(dialog()).getByRole('group', { name: label })
+const choiceOf = (label: 'Cheveux' | 'Haut' | 'Accessoire') => within(rowOf(label)).getByTestId('outfit-choice')
 const arrow = (name: string) => within(dialog()).getByRole('button', { name })
 const announce = () => screen.getByTestId('outfit-announce')
 const preview = () => screen.getByTestId('outfit-preview')
@@ -48,12 +48,12 @@ function Opener({ onSave }: { onSave(personId: string, outfit: Outfit): boolean 
 }
 
 describe('OutfitPicker', () => {
-  test('opens on the person\'s look: title, two rows in order, the colour\'s name, focus on "Haut : précédent"', () => {
+  test('opens on the person\'s look: title, arrow rows in order, the colour\'s name, focus on "Haut : précédent"', () => {
     open()
     expect(dialog()).toHaveAttribute('data-testid', 'outfit-picker')
     expect(dialog()).toHaveAttribute('data-person-id', 'p-lea')
     const rows = within(dialog()).getAllByTestId('outfit-row')
-    expect(rows.map((r) => r.dataset.place)).toEqual(['shirt', 'item'])
+    expect(rows.map((r) => r.dataset.place)).toEqual(['hair', 'shirt', 'item'])
     expect(choiceOf('Haut')).toHaveTextContent('Vert')
     expect(rowOf('Haut')).toHaveAttribute('data-value', '#16A34A')
     expect(choiceOf('Accessoire')).toHaveTextContent('Rien')
@@ -485,5 +485,87 @@ describe('OutfitPicker « Peau » row (012)', () => {
   test('a stored tone in lower case checks its swatch', () => {
     open({ ...lea, outfit: { shirt: 'own', item: 'none', skin: SCENE_SKIN[6].toLowerCase() } })
     expect(checkedTones()).toEqual([tone(7)])
+  })
+})
+
+describe('OutfitPicker « Cheveux » row (018)', () => {
+  const savedOutfit = (onSave: ReturnType<typeof vi.fn>) => onSave.mock.calls[0][1] as Outfit
+  const VERT = SCENE_HAIR_CHOICES[10]
+  const NOIR = SCENE_HAIR_CHOICES[0]
+
+  // Given the picker opens on Léa
+  // When the rows are read in DOM order
+  // Then Peau, Cheveux, Haut, Accessoire; Cheveux is an arrow row without dot or radios; focus on "Haut : précédent"
+  test('an arrow row between "Peau" and "Haut", no dot, no swatches, focus unchanged', () => {
+    open()
+    const skin = within(dialog()).getByTestId('skin-row')
+    const order = [skin, rowOf('Cheveux'), rowOf('Haut'), rowOf('Accessoire')]
+    order.slice(1).forEach((row, i) => expect(order[i].compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
+    expect(rowOf('Cheveux')).toHaveAttribute('data-place', 'hair')
+    expect(within(rowOf('Cheveux')).queryByTestId('outfit-dot')).toBeNull()
+    expect(within(dialog()).queryByRole('radiogroup', { name: 'Cheveux' })).toBeNull()
+    expect(arrow('Cheveux : précédent')).toBeInTheDocument()
+    expect(arrow('Haut : précédent')).toHaveFocus()
+  })
+
+  // Given a person who never chose a hair colour
+  // When the picker opens, then "Enregistrer" with the row untouched
+  // Then the row shows the seeded colour and its name, and no hair key is saved
+  test('an unchosen person shows their seeded colour; an untouched row saves no hair key', async () => {
+    const { user, onSave } = open()
+    expect(rowOf('Cheveux')).toHaveAttribute('data-value', defaultHair(lea.id))
+    expect(choiceOf('Cheveux')).toHaveTextContent(hairName(defaultHair(lea.id)))
+    expect(hairName(defaultHair(lea.id))).not.toBe('')
+    await user.click(arrow('Enregistrer'))
+    expect('hair' in savedOutfit(onSave)).toBe(false)
+  })
+
+  // Given a person with green hair (last of the 11)
+  // When "Cheveux : suivant", then "Enregistrer"
+  // Then the row wraps to Noir, announces it, and saves its hex
+  test('"Cheveux : suivant" wraps from Vert to Noir, announces it, and "Enregistrer" saves it', async () => {
+    const { user, onSave } = open({ ...lea, outfit: { shirt: 'own', item: 'none', hair: VERT } })
+    expect(choiceOf('Cheveux')).toHaveTextContent('Vert')
+    await user.click(arrow('Cheveux : suivant'))
+    expect(rowOf('Cheveux')).toHaveAttribute('data-value', NOIR)
+    expect(choiceOf('Cheveux')).toHaveTextContent('Noir')
+    expect(announce()).toHaveTextContent('Cheveux : Noir')
+    expect(onSave).not.toHaveBeenCalled()
+    await user.click(arrow('Cheveux : précédent'))
+    await user.click(arrow('Cheveux : précédent'))
+    expect(choiceOf('Cheveux')).toHaveTextContent('Bleu')
+    await user.click(arrow('Enregistrer'))
+    expect(onSave).toHaveBeenCalledWith('p-lea', { shirt: 'own', item: 'none', hair: SCENE_HAIR_CHOICES[9] })
+  })
+
+  // Given the hair row was stepped
+  // When "Au hasard", then "Enregistrer" (and, on a fresh picker, "Annuler")
+  // Then the random draw keeps the hair; "Annuler" saves nothing
+  test('"Au hasard" after a step keeps the hair; "Annuler" after a step saves nothing', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const { user, onSave, view } = open({ ...lea, outfit: { shirt: 'own', item: 'none', hair: VERT } })
+    await user.click(arrow('Cheveux : suivant'))
+    await user.click(arrow('Au hasard'))
+    expect(choiceOf('Cheveux')).toHaveTextContent('Noir')
+    await user.click(arrow('Enregistrer'))
+    expect(savedOutfit(onSave).hair).toBe(NOIR)
+    view.unmount()
+    const again = open()
+    await again.user.click(arrow('Cheveux : suivant'))
+    await again.user.click(arrow('Annuler'))
+    expect(again.onSave).not.toHaveBeenCalled()
+  })
+
+  // Given a stored hair outside the 11 (junk from a newer app)
+  // When the picker opens and another row is changed, then "Enregistrer"
+  // Then the row shows the seeded colour's name and the stored value is saved back unchanged
+  test('a stored hair outside the 11 shows the seeded name and is saved back unchanged when untouched', async () => {
+    const outfit: Outfit = { shirt: 'own', item: 'none', hair: 'pink' }
+    const { user, onSave } = open({ ...lea, outfit })
+    expect(rowOf('Cheveux')).toHaveAttribute('data-value', defaultHair(lea.id))
+    expect(choiceOf('Cheveux')).toHaveTextContent(hairName(defaultHair(lea.id)))
+    await user.click(arrow('Accessoire : suivant'))
+    await user.click(arrow('Enregistrer'))
+    expect(onSave).toHaveBeenCalledWith('p-lea', { ...outfit, item: 'elf-hat' })
   })
 })
