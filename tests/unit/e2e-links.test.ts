@@ -18,7 +18,8 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
   encoding: 'utf8',
 }).trim().split('\n')
 const srcFiles = files.filter((f) => f.startsWith('src/'))
-const specFiles = files.filter((f) => /^tests\/e2e\/[^/]+\.spec\.ts$/.test(f))
+// Same pattern as quick-select's SPEC: Playwright also runs specs in subfolders of tests/e2e.
+const specFiles = files.filter((f) => /^tests\/e2e\/.*\.spec\.ts$/.test(f))
 const texts = new Map<string, string>()
 
 function readFile(file: string): string {
@@ -28,7 +29,8 @@ function readFile(file: string): string {
 
 // One file per feature folder is enough (the folder's test ids link all its files alike), plus every
 // src/ file outside the features and the feature files a test module imports by path: one selection
-// per src/ file took ~2 s.
+// per src/ file took ~2 s. Candidates are a subset of src/, so a miss here (a folder index import, a
+// per-file rule 3 in quick-select) can only turn the guard red, never green: then scan every src/ file.
 function candidates(): string[] {
   const testModules = files.filter((f) => /^tests\/(e2e|support)\/.*\.ts$/.test(f)).map(readFile).join('\n')
   const folders = new Set<string>()

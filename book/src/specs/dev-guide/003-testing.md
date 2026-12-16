@@ -151,10 +151,14 @@ feature ne lance que ses specs et celles des features qui la dessinent. La règl
 ids : une spec qui n'atteint un écran que par rôle ou libellé (`getByRole('dialog')`, `getByLabel`,
 comme `us2-add` pour `FestivalForm`) n'est pas liée ; `npm run e2e` avant la PR la rattrape.
 `tests/unit/e2e-links.test.ts` garde le minimum : chaque spec de `tests/e2e/` doit être choisie pour au
-moins une zone de l'app (un dossier de feature, un fichier de `src/` hors passage complet), sauf une
-courte liste admise avec sa raison (`shell`, dont tout changement lance déjà le passage complet ;
-`f3-webgl-smoke`, qui vérifie le navigateur sur une page vide). Une nouvelle spec qui ne lit la page que
-par rôle le fait échouer : lire ses éléments par un `data-testid` écrit dans le dossier de la feature.
+moins une zone de l'app (un dossier de feature, un fichier de `src/` hors passage complet), ids des
+helpers importés compris, sauf une courte liste admise avec sa raison (`shell`, dont tout changement
+lance déjà le passage complet ; `f3-webgl-smoke`, qui vérifie le navigateur sur une page vide). Il
+échoue pour une spec qui ne lit la page que par rôle sans aucun helper à test id, mais une spec qui
+appelle `calendarReady` est déjà liée au calendrier : il ne prouve donc pas que la spec suit sa propre
+feature. Pour cela, une nouvelle spec lit au moins un élément de sa feature par `getByTestId` (id écrit
+dans `src/features/<feature>/`), et `npm run quick -- --list` sur un changement d'un fichier de la
+feature seul (spec déjà commitée) doit la lister avec la raison `… (test id …)`, pas « spec changed ».
 Ports : comme `npm run e2e` (`FFT_DEV_PORT` dans un second worktree). Base absente ou sans base commune : arrêt avec un message qui demande `git fetch origin`, jamais un passage vide.
 
 ## Tests de bout en bout (Playwright)

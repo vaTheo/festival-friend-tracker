@@ -12,16 +12,17 @@ Liste à suivre dans l'ordre (procédure et squelettes : skill `.agents/skills/t
 2. Rouge avant vert ; un bug = 2 tests (« Règles », deux premières lignes).
 3. Bloc Given / When / Then de 3 lignes avant chaque `test(...)` (« Règles »).
 4. Réutiliser `fixtures.ts` (`seed`, `people`, `festivals`, `hellfestOnlyData`, `SEED_NOW`) et `helpers.ts` (`calendarReady`, `scenesReady`, `driveUntil`, `holdCalendar`…), jamais les réécrire ; un nouveau helper partagé va dans `helpers.ts` (« Organisation des dossiers »).
-5. Lire la page par rôle et libellé, et chaque élément propre à la fonctionnalité par un `data-testid` écrit dans son dossier `src/features/<feature>/` et listé dans `contracts/ui.md` : sans lui, `npm run quick` ne lie pas la spec et `tests/unit/e2e-links.test.ts` échoue (« Règles », sélection ; `003-testing.md`, « Passage rapide »).
-6. Premier montage du calendrier par `calendarReady` ; scènes par `scenesReady` après un `goto` (« Règles », premier montage).
-7. `@phone` seulement pour la mise en page phone, le toucher ou un branchement sur le projet (« Règles », projet `phone`).
-8. Scènes : `seed(page, { webgl: true })`, horloge installée en pause + `driveUntil` pour `running` / `active`, budget de ~15 s par test desktop (« Règles », mouvement et budget).
-9. Plusieurs tests sur la même page : `describe` en série, page ouverte dans `beforeAll` (« Règles », page partagée).
-10. Aucun réseau réel : `FakeSupabase` + `mockSupabase` en e2e, `fakeTransport` en unitaire, `page.route` pour retenir un fichier (« Règles », serveur de synchro).
-11. Ni `waitForTimeout`, ni timeout gonflé, ni relance : attendre une condition observable (« Règles »).
-12. Changement visible : capture dans `screenshots.spec.ts`, desktop et phone, ouverte et relue (« Captures », boucle de `AGENTS.md` racine).
-13. Lancer `npm run quick` avant le commit ; `npm run typecheck`, `npm run test`, `npm run e2e` complet et la CI avant la PR.
-14. Mettre à jour la doc dans le même commit : paragraphes d'inventaire de « Organisation des dossiers », `book/src/specs/dev-guide/003-testing.md` si une commande ou une règle change.
+5. Lire la page par rôle et libellé ; une nouvelle spec e2e lit en plus au moins un élément de sa propre fonctionnalité par `getByTestId`, id écrit dans `src/features/<feature>/` et listé dans `contracts/ui.md` : c'est ce qui fait lancer la spec par `npm run quick` quand le code de la feature change. `tests/unit/e2e-links.test.ts` ne vérifie que le minimum, chaque spec liée à au moins une zone de l'app, ids des helpers compris (`calendarReady` suffit) (« Règles », sélection ; `003-testing.md`, « Passage rapide »).
+6. Ids et compteurs : clés de `fixtures.ts` (`people.theo.id`, `festivals.<clé>.id`), jamais d'id en dur ni de compte global sur un jeu que le test n'a pas construit (« Règles »).
+7. Premier montage du calendrier par `calendarReady` ; scènes par `scenesReady` après un `goto` sur horloge non installée, et sur horloge installée par `driveUntil` jusqu'à `data-scenes-ready` (« Règles », premier montage).
+8. `@phone` seulement pour la mise en page phone, le toucher ou un branchement sur le projet (« Règles », projet `phone`).
+9. Scènes : `seed(page, { webgl: true })` ; pour affirmer `running` / `active`, mouvement réactivé par `test.use({ reducedMotion: 'no-preference' })` (ou `page.emulateMedia` sur une page `newDevice`), horloge installée en pause (`seed(page, { webgl: true, clock: 'install' })`) + `driveUntil`, jamais l'horloge réelle ; budget de ~15 s par test desktop (« Règles », mouvement réduit, horloge, budget).
+10. Plusieurs tests sur la même page : `describe` en série, page ouverte dans `beforeAll` (« Règles », page partagée).
+11. Aucun réseau réel : `FakeSupabase` + `mockSupabase` en e2e, `fakeTransport` en unitaire, `page.route` pour retenir un fichier (« Règles », serveur de synchro).
+12. Ni `waitForTimeout`, ni timeout gonflé, ni relance : attendre une condition observable (« Règles »).
+13. Changement visible : capture dans `screenshots.spec.ts`, desktop et phone, ouverte et relue (« Captures », boucle de `AGENTS.md` racine).
+14. Lancer `npm run quick` avant le commit ; `npm run typecheck`, `npm run test`, `npm run e2e` complet et la CI avant la PR.
+15. Mettre à jour la doc dans le même commit : paragraphes d'inventaire de « Organisation des dossiers », `book/src/specs/dev-guide/003-testing.md` si une commande ou une règle change.
 
 ## Objectif
 - Prouver chaque story et chaque exigence de `specs/001-festival-calendar-ui/spec.md` par un test qui échoue sans le code.

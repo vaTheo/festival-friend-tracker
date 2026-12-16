@@ -22,8 +22,11 @@ squelettes conformes. En cas de doute, `tests/AGENTS.md` tranche.
    Un bug : un test qui le reproduit et un test de robustesse (limite, volume, 375 px, deux onglets).
 5. Les voir rouges pour la bonne raison (avant le code, ou code de correction retiré), puis
    implémenter jusqu'au vert.
-6. `npm run quick -- --list` : la nouvelle spec doit apparaître pour un fichier de la feature ;
-   `npx vitest run tests/unit/e2e-links.test.ts` le vérifie pour toutes les specs.
+6. Prouver le lien de la spec à sa feature : une spec changée est toujours choisie (« spec changed »),
+   donc une fois la spec commitée, toucher un fichier de `src/features/<feature>/` seul et lancer
+   `npm run quick -- --list` : la spec doit apparaître avec la raison `src/features/<feature>/… (test id
+   …)`. `npx vitest run tests/unit/e2e-links.test.ts` ne garde que le minimum (chaque spec liée à une
+   zone de l'app, ids des helpers compris : `calendarReady` suffit).
 7. Changement visible : ajouter l'état dans `tests/e2e/screenshots.spec.ts`, lancer
    `npm run screenshots`, ouvrir les captures desktop et phone (skill `e2e-test-execution`).
 8. `npm run quick` avant le commit ; `npm run typecheck`, `npm run test`, `npm run e2e` complet et la
@@ -43,13 +46,17 @@ import { bars, calendarReady } from './helpers'
 test.describe('NNN <sujet>', () => {
   // Given le calendrier seedé, Hellfest visible au chargement
   // When Théo ouvre la carte du Hellfest
-  // Then la carte montre son nom
+  // Then la carte montre son nom et le choix d'ambiance
   test('the Hellfest card opens from its bar', async ({ page }) => {
     await seed(page)
     await page.goto('/')
     await calendarReady(page)
     await bars(page, festivals.hellfest.id).first().click()
-    await expect(page.getByRole('dialog').getByRole('heading', { name: festivals.hellfest.name })).toBeVisible()
+    const card = page.getByRole('dialog')
+    await expect(card.getByRole('heading', { name: festivals.hellfest.name })).toBeVisible()
+    // Id écrit sous src/features/festival/ et listé dans contracts/ui.md : il lie la spec à sa feature
+    // pour `npm run quick` (calendarReady ne la lie qu'au calendrier).
+    await expect(card.getByTestId('ambiance-switch')).toBeVisible()
   })
 
   // Given le calendrier seedé, sur desktop et sur phone (375 px)
@@ -61,7 +68,7 @@ test.describe('NNN <sujet>', () => {
     await calendarReady(page)
     await bars(page, festivals.hellfest.id).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 })
 ```
@@ -69,9 +76,13 @@ test.describe('NNN <sujet>', () => {
 - `@phone` seulement quand la mise en page phone ou le toucher compte : le test tourne alors sur
   desktop et sur phone (sans lui, desktop seul) ; un geste propre au phone (`tap`) branche sur
   `testInfo.project.name`, jamais un `test.skip` du desktop sans `@phone`.
-- Élément propre à la feature : `page.getByTestId('<id>')`, id écrit sous `src/features/<feature>/`.
-- Scènes : `seed(page, { webgl: true })`, puis `scenesReady(page)` ; pour `running` / `active`,
-  `seed(page, { webgl: true, clock: 'install' })` et `driveUntil(page, lecture, attendu)`.
+- Élément propre à la feature : au moins un `page.getByTestId('<id>')` par spec, id écrit sous
+  `src/features/<feature>/`.
+- Scènes : `seed(page, { webgl: true })`, puis `scenesReady(page)` (horloge non installée). Pour
+  affirmer `running` / `active` : le navigateur est en `prefers-reduced-motion: reduce` par défaut, donc
+  `test.use({ reducedMotion: 'no-preference' })` (ou `page.emulateMedia({ reducedMotion:
+  'no-preference' })` sur une page `newDevice`), `seed(page, { webgl: true, clock: 'install' })` et
+  `driveUntil(page, lecture, attendu)` (prêt compris : `data-scenes-ready`), jamais l'horloge réelle.
 - Synchro : `enableSync`, `mockSupabase(page, fake)` et `openJoined` de `supabase-mock.ts`.
 - Plusieurs tests sur la même page : `test.describe.configure({ mode: 'serial' })`, page ouverte dans
   `beforeAll`, fermée dans `afterAll` (modèle : `f3-robust`).
