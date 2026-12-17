@@ -36,7 +36,7 @@ Then write the step record in `specs/020-codebase-tidy-up/steps.md` (format in c
 
 **Branch**: `020-w0-baseline`
 
-- [ ] T001 Create `specs/020-codebase-tidy-up/steps.md` (heading and the record format), `specs/020-codebase-tidy-up/exceptions.md` (the two empty tables of data-model.md, Exception list) and `specs/020-codebase-tidy-up/baseline/`; add `.tidy-baseline/` to `.gitignore`
+- [x] T001 Create `specs/020-codebase-tidy-up/steps.md` (heading and the record format), `specs/020-codebase-tidy-up/exceptions.md` (the two empty tables of data-model.md, Exception list) and `specs/020-codebase-tidy-up/baseline/`; add `.tidy-baseline/` to `.gitignore`
 - [ ] T002 [US2] Write `scripts/compare-captures.mjs` with the subcommands `save <dir>`, `classify <run1> <run2>` and `check <dir>` per research R2 (hash first, in-page decode of differing files as in `tests/support/pixels.ts`, report as JSON and Markdown, non-zero exit when an allowance is exceeded, missing or extra capture is a failure); no new dependency
 - [ ] T003 [US2] Prove T002: it reports zero differences on two copies of one capture set, and reports a planted one-pixel change with its position; record both outputs in `steps.md`
 - [ ] T004 [P] [US1] Write the pose record in `tests/unit/scenes/pose-record.ts` (+ a runner under `scripts/` or a Vitest config, whichever is shorter) and the npm script `poses` (check by default, `-- --write` to write) per research R3: seven scenes × cast 1, 2, 5, 8 × three ambiances × fixed times including a click reaction and a goodbye; positions, rotations and limb angles rounded to 1e-4; mesh and triangle counts per stage; excluded from `npm run test`
