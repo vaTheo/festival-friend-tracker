@@ -51,3 +51,13 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Kept as is**: the four scene harnesses (one scenario and `during` only; the living stage covers all scenes and ambiances with less code); `portrait` not recorded (the people-screen preview, not one of the seven stages); one stage width (510 px) and the instancing draw path (no `multiDraw`)
 **Evidence**: `npm run quick` ✔ (full run: package.json changed; 393 e2e passed) · `npm run poses -- --write` then `npm run poses` → `poses: equal`; `npx vitest list --filesOnly` (the `npm run test` set, 104 files) does not contain `pose-record.ts`; every (scene, cast, ambiance) has a leaver at t = 40.8 and n + 1 characters at t = 21.5; with the click removed every (scene, cast, ambiance) differs from t = 12.6 on (84/84); proof of exactness in T005
 **Removed tests**: none
+
+### T005 — Prove the pose record  (class T)
+**Searched**: the easings of `src/domain/motion.ts` (`smoothstep`, used by `easeInOut` and the scenes' walks, settles and reactions)
+**Changed**: `baseline/poses.json` written on this branch's unchanged scene code (`8967427` + T004, no `src/` change since `main`) and committed, so T007 has nothing left to write; the planted change was never committed
+**Kept as is**: nothing
+**Evidence**:
+- two writes identical: `npm run poses -- --write` twice → sha256 `f8551d0f502f11191ec75d64ef912e7b8398c2148f45f9b68a2ff7bf529b380d` both times (1 030 701 bytes, 672 samples); then `npm run poses` → `poses: equal`
+- planted change `u * u * (3 - 2 * u)` → `u * u * (3.001 - 2.001 * u)` in `smoothstep` (same ends 0 and 1, at most 1.5e-4 inside): `npm run poses` exits 1, `poses: 1496 values differ`, first lines `camp/1/after/t=1.graph: "63b5b70f" -> "da052f0e"`, `camp/1/before/t=14.p0.armL.3: 0.0853 -> 0.0852`, `camp/1/before/t=14.p0.root.3: -0.3241 -> -0.3239`
+- `git checkout -- src/domain/motion.ts` → `npm run poses` → `poses: equal`; `git status` clean under `src/`
+**Removed tests**: none
