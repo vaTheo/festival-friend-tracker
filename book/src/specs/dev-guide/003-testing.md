@@ -17,6 +17,16 @@ npx vitest run tests/unit/store.test.ts   # un fichier
 - Domaine, schémas, store et calendrier sans navigateur ; le stockage est un `FakeStorage` injecté.
 - Configuration : bloc `test` de `vite.config.ts`, setup `tests/unit/setup.ts`.
 
+## Relevé des poses (`npm run poses`, feature 020)
+
+```bash
+npm run poses              # compare avec specs/020-codebase-tidy-up/baseline/poses.json : « poses: equal » ou les 20 premières valeurs qui diffèrent (sortie 1)
+npm run poses -- --write   # réécrit le relevé (sur le code de référence seulement)
+```
+
+- `tests/unit/scenes/pose-record.ts` (config `vitest.poses.config.ts`, lancé par `scripts/poses.mjs`), hors de `npm run test` : garde de refactorisation, pas un test de comportement ; il change à chaque modification voulue d'une scène.
+- Les sept scènes sur une scène vivante sans renderer (510 px, graine `fest-1`), distributions 1, 2, 5, 8, les trois ambiances, huit instants (installation, boucle, clic sur `p0` à 12 s, arrivée d'un ami à 20 s, son départ à 40 s). Par personnage (partants compris) : position monde, rotation et échelle de la racine, visibilité, position, rotation et échelle de chaque membre, arrondies à 1e-4 ; par scène : maillages, maillages instanciés, triangles dessinés et une empreinte de tout le graphe vivant.
+
 ## Tests SQL (`npm run test:sql`, feature 004)
 
 ```bash
