@@ -28,3 +28,18 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Kept as is**: `tests/support/pixels.ts` (typed for Playwright tests, a 12-step threshold; the script needs its own copy of the decode, with a 1-step threshold and no colour conversion)
 **Evidence**: `npm run typecheck` ✔; behaviour proved in T003
 **Removed tests**: none
+
+### T003 — Prove the comparison script  (class T)
+**Searched**: a capture set: 4 real captures of `test-results/screenshots/` (desktop, phone, desktop-1920, one gallery stage), copied twice (`run-1`, `run-2`) into a scratch folder
+**Changed**: nothing in the repository; the one-pixel change was planted by decoding a capture in a browser canvas, changing the red channel of pixel (640, 400) by 128, and re-encoding it to PNG
+**Kept as is**: nothing
+**Evidence**:
+- two copies of one set → zero differences:
+  `classify run-1 run-2` → `4 captures: 4 stable, 0 noisy, 0 in one run only` (exit 0);
+  `check run-2` → `4 captures, 0 differ, 0 failed, 0 missing, 0 extra` (exit 0)
+- planted one-pixel change → reported with its position:
+  `check fresh` → `4 captures, 2 differ, 1 failed, 0 missing, 0 extra` (exit 1); report row
+  `| 01-empty-calendar-desktop.png | stable | over allowance | 1 | 128 | 0 / 0 | 1×1 at (640, 400) |`;
+  the second differing file, re-encoded with no pixel change, is `within allowance` (0 pixels, delta 0)
+- a change of 1 on one channel of a stable capture fails (`over allowance`, 0 pixels, max delta 1); a missing and an extra capture → `3 captures, 0 differ, 0 failed, 1 missing, 1 extra` (exit 1); `classify` names files present in one run only and exits 1
+**Removed tests**: none
