@@ -111,13 +111,19 @@ async function classify(run1, run2) {
   const manifest = rows.map((row) => {
     const diff = noisy.get(row.file)
     if (!diff) return { ...row, class: 'stable', allowance: { pixels: 0, maxDelta: 0 } }
-    return { ...row, class: 'noisy', allowance: { pixels: diff.pixels, maxDelta: diff.maxDelta }, cause: '' }
+    // A size change is not noise: its whole-image allowance would accept any later change (check fails it anyway).
+    return { ...row, class: 'noisy', allowance: { pixels: diff.pixels, maxDelta: diff.maxDelta }, cause: diff.size ? `size differs: ${diff.size}` : '' }
   })
+  const resized = manifest.filter((row) => row.cause?.startsWith('size differs'))
   console.log(JSON.stringify(manifest, null, 2))
   for (const file of onlyFirst) console.error(`only in ${run1}: ${file}`)
   for (const file of onlySecond) console.error(`only in ${run2}: ${file}`)
-  console.error(`${manifest.length} captures: ${manifest.length - noisy.size} stable, ${noisy.size} noisy, ${onlyFirst.length + onlySecond.length} in one run only`)
-  if (onlyFirst.length + onlySecond.length > 0) process.exitCode = 1
+  for (const row of resized) console.error(`${row.cause}: ${row.file}`)
+  console.error(`${manifest.length} captures: ${manifest.length - noisy.size} stable, ${noisy.size} noisy, ${onlyFirst.length + onlySecond.length} in one run only, ${resized.length} with a size change`)
+  if (onlyFirst.length + onlySecond.length + resized.length > 0) {
+    console.error('manifest incomplete: do not commit it; fix the runs and classify again')
+    process.exitCode = 1
+  }
 }
 
 async function check(dir, baselinePath, imagesDir) {
@@ -140,9 +146,9 @@ async function check(dir, baselinePath, imagesDir) {
   toDecode.forEach((row, i) => {
     Object.assign(row, diffs[i])
     const over = row.pixels > row.allowance.pixels || row.maxDelta > row.allowance.maxDelta
-    row.status = over ? 'over allowance' : 'within allowance'
+    row.status = row.size ? 'size differs' : over ? 'over allowance' : 'within allowance'
   })
-  const failed = rows.filter((row) => row.status === 'over allowance' || row.status === 'no reference image')
+  const failed = rows.filter((row) => row.status !== 'identical' && row.status !== 'within allowance')
   const differ = rows.filter((row) => row.status !== 'identical')
   const summary = { captures: shared.length, differ: differ.length, failed: failed.length, missing: missing.length, extra: extra.length }
   const line = `${summary.captures} captures, ${summary.differ} differ, ${summary.failed} failed, ${summary.missing} missing, ${summary.extra} extra`
@@ -171,7 +177,10 @@ function markdown(line, differ, missing, extra) {
 /** Value of `--name <value>` in `args`, or `fallback`. */
 function option(args, name, fallback) {
   const at = args.indexOf(name)
-  return at === -1 ? fallback : path.resolve(args[at + 1])
+  if (at === -1) return fallback
+  const value = args[at + 1]
+  if (value === undefined || value.startsWith('--')) throw new Error(`${name} needs a value (usage: check <dir> [--baseline <file>] [--images <dir>])`)
+  return path.resolve(value)
 }
 
 const [command, ...args] = process.argv.slice(2)

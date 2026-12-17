@@ -27,6 +27,7 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Changed**: new `scripts/compare-captures.mjs`: `save <dir>`, `classify <run1> <run2>`, `check <dir> [--baseline] [--images]`; hash first, differing files decoded in one headless Chromium; report in `test-results/compare-report.{json,md}`; exit 1 on a capture over allowance, missing, extra or without its reference image; no new dependency
 **Kept as is**: `tests/support/pixels.ts` (typed for Playwright tests, a 12-step threshold; the script needs its own copy of the decode, with a 1-step threshold and no colour conversion)
 **Evidence**: `npm run typecheck` ✔; behaviour proved in T003
+**Fix (review round 1)**: a size change fails `check` whatever the allowance; `classify` names it on stderr (`cause: "size differs: AxB vs CxD"`), says the manifest is incomplete and exits 1; a flag without a value is a usage error. Proved on the T003 fixture (size-mismatch pair, allowance 1e9/255 still fails)
 **Removed tests**: none
 
 ### T003 — Prove the comparison script  (class T)
