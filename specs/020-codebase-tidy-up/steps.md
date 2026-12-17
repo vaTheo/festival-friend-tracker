@@ -21,3 +21,10 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Kept as is**: nothing
 **Evidence**: no source or test touched; `git check-ignore .tidy-baseline/run-1` ✔
 **Removed tests**: none
+
+### T002 — Capture comparison script  (class T)
+**Searched**: `pixelmatch`, `pngjs`, `toHaveScreenshot`, `compare` under `scripts/` and `tests/` → no comparison tool; decode method in `tests/support/pixels.ts`; capture names in `tests/e2e/screenshots.spec.ts` (`shotPath`)
+**Changed**: new `scripts/compare-captures.mjs`: `save <dir>`, `classify <run1> <run2>`, `check <dir> [--baseline] [--images]`; hash first, differing files decoded in one headless Chromium; report in `test-results/compare-report.{json,md}`; exit 1 on a capture over allowance, missing, extra or without its reference image; no new dependency
+**Kept as is**: `tests/support/pixels.ts` (typed for Playwright tests, a 12-step threshold; the script needs its own copy of the decode, with a 1-step threshold and no colour conversion)
+**Evidence**: `npm run typecheck` ✔; behaviour proved in T003
+**Removed tests**: none
