@@ -25,7 +25,9 @@ npm run poses -- --write   # réécrit le relevé (sur le code de référence se
 ```
 
 - `tests/unit/scenes/pose-record.ts` (config `vitest.poses.config.ts`, lancé par `scripts/poses.mjs`), hors de `npm run test` : garde de refactorisation, pas un test de comportement ; il change à chaque modification voulue d'une scène.
-- Les sept scènes sur une scène vivante sans renderer (510 px, graine `fest-1`), distributions 1, 2, 5, 8, les trois ambiances, huit instants (installation, boucle, clic sur `p0` à 12 s, arrivée d'un ami à 20 s, son départ à 40 s). Par personnage (partants compris) : position monde, rotation et échelle de la racine, visibilité, position, rotation et échelle de chaque membre, arrondies à 1e-4 ; par scène : maillages, maillages instanciés, triangles dessinés et une empreinte de tout le graphe vivant.
+- Les sept scènes sur une scène vivante sans renderer (graine `fest-1`) à 170, 510 et 1190 px, distributions 1, 2, 5, 8, les trois ambiances, un test Vitest par scène (`pose record: <clé>`). À 510 px, huit instants (installation, boucle, clic sur `p0` à 12 s, arrivée d'une personne à 20 s, son départ à 40 s) ; à 170 et 1190 px, quatre (boucle, clic, arrivée, départ) ; la distribution de 5 rejouée avec le lot multi-draw (`/multi`).
+- Par personnage (partants compris) : position monde, rotation et échelle de la racine, visibilité, position, rotation et échelle de chaque membre, arrondies à 1e-4. Par instant : maillages, maillages instanciés, triangles dessinés ; une empreinte par enfant de premier niveau du graphe vivant (`live`) et de la partie fixe (`still` : géométrie, couleurs de sommet et de matériau, placement) ; une empreinte des tampons de chaque maillage instancié ou lot (`instances` : matrices, couleurs, visibilité), par chemin `index:nom`. Une fois par scène et ambiance à 510 px, une empreinte par maillage de la partie fixe (`<clé>/510/<ambiance>/still`).
+- Écrire et vérifier le relevé avec la même version majeure de Node : `Math.sin`, `cos` et `atan2` exacts dépendent de V8.
 
 ## Tests SQL (`npm run test:sql`, feature 004)
 
