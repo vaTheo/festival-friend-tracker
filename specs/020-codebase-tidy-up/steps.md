@@ -691,3 +691,31 @@ One text change: the `replaceOnce` error message now says `update draw-helpers.t
 **Kept as is**: `scene-engine.ts`, `living-stage.ts` over 400 (exceptions.md)
 **Evidence**: typecheck ✔ · unit 2343 ✔ · e2e 430 titles equal (`f3-offline:39`, `f3-identity:273` phone timed out at load 11–14, passed alone) · scenes 40 · check-bundle OK, sizes within 0.1 % · poses + material order equal (23 tests) · bench: 2 of 3 runs exact on R4 fields, 1 run with Fifty in `still` (governor) not compared · captures 600, 0 differ (evidence `.superpowers/sdd/tasks/w6-gate.md`)
 **Removed tests**: none
+
+### T058 — Reference build before wave 7  (class T)
+**Searched**: n/a
+**Changed**: `vite build` at 07de934, twice: 20 output files, identical sha256 both times (deterministic, no source maps) → `.superpowers/sdd/tasks/w7-dist-before.txt`
+**Kept as is**: n/a
+**Evidence**: the two hash lists equal
+**Removed tests**: none
+
+### T059–T062 — Comments in four folder groups  (class S)
+**Searched**: rule 10 pattern, headers over 2 lines, comment bodies naming tasks, requirements, research, decisions and features (lanes w7-core, w7-feat, w7-engine, w7-scen)
+**Changed**: 166 files (+598/−821), comments only: numbers removed with the why kept; headers cut to 1–2 lines (68 in the scenes lane); purpose comments added (schema.ts, types.ts, use-media-query.ts, range.ts, use-drag-auto-scroll.ts); displaced detail listed in the lane reports and placed in 010-source-layout.md by T066
+**Kept as is**: the GLSL "(T3)" inside the shader template string in engine/shaders.ts (shipped code: editing it changed the build hash, reverted); the "load first" import comments (material order)
+**Evidence**: dist hashes identical to T058 after every lane and after combining (controller rebuilt each lane)
+**Removed tests**: none
+
+### T063 — index.css comments  (class S)
+**Searched**: src/index.css for the same patterns
+**Changed**: comment numbers removed (864b23c)
+**Kept as is**: src/components/ui untouched
+**Evidence**: dist hashes identical
+**Removed tests**: none
+
+### T064 — Rule 10 live; wave 7 gate  (class T)
+**Searched**: rule 10 widened to feature references `(0NN)`, `feature 0NN`, perf-pass codes `PNN`, gate codes `G1–G9` (hex colours and decimals excluded); wave 7 review (sonnet): 2 Important (numbers left; 7 headers over 2 lines), 5 Minor
+**Changed**: every match fixed with the why kept; 7 headers cut; 3 whys restored (card-engine lease ignores the governor, hand-props -y convention, still-picture copied with its depth); rule 10 is a live test (861c947)
+**Kept as is**: deferred minors (join.ts and read.ts wording, SCENE.md pointers in scene headers, parade HAND_ACTS wrap, two long 2-line headers); detail cut from headers: hand-props "scale thrown ones by bounds.characterScale", palette history (12 colours, 8 nudged), dress.ts busyHands/itemMoment names — for the final audit (T079)
+**Evidence**: dist hashes identical (controller rebuilt at 861c947) · layout-rules 15/15 · typecheck ✔ · unit 2343 ✔ · e2e 391 + 37 skipped, 2 load timeouts (f3-offline:39, f2-edit-drag:426 phone) passed alone
+**Removed tests**: none
