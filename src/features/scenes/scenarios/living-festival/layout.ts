@@ -1,6 +1,6 @@
 // Le festival vivant, where things stand (spike scenarios/living-festival.ts): the village's
 // landmarks read from the stage bounds, and the ways in and out (a stage side, or the path behind
-// the cliff). Pure numbers, no three.js: the decor, the acts and the director place themselves here.
+// the cliff). Pure numbers: the decor, the acts and the director place themselves here.
 import { clamp, type Spot } from '@/domain/motion'
 import { EXIT_MARGIN } from '@/features/scenes/engine/kit'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
