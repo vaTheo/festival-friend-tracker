@@ -11,7 +11,7 @@ import { createBackground, type StageSize } from '@/features/scenes/engine/backg
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter } from '@/features/scenes/engine/characters'
 import { G, mesh, stretch, toon } from '@/features/scenes/engine/materials'
-import { flat } from '@/features/scenes/engine/props'
+import { flat } from '@/features/scenes/engine/prop-materials'
 import { STILL_TIME, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { overBars } from './outfit-checks'

@@ -17,7 +17,7 @@ import { G, mesh, stretch, toon } from './materials'
 import { dress } from './dress'
 import { disposeFarewell, poseFarewells, runningChained, type Farewell } from './farewells'
 import { characterTarget, type PickTarget } from './picking'
-import { flat } from './props'
+import { flat } from './prop-materials'
 import {
   MAX_ACCENTS,
   STILL_TIME,

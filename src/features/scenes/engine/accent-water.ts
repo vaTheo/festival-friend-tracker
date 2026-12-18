@@ -4,7 +4,7 @@ import { WATER_A, WATER_B, WHITE } from '@/domain/golden-hour'
 import { wrap } from '@/domain/motion'
 import { paint } from './accent-helpers'
 import { G } from './materials'
-import { flat } from './props'
+import { flat } from './prop-materials'
 import type { Accent } from './scenario'
 
 interface RiverOptions {

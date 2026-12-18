@@ -152,7 +152,9 @@ function lineCount(source: string): number {
 // a new basename (W6) updates its binding here.
 const SINGLETONS: Record<string, string> = {
   toonCache: 'materials.ts',
-  flatCache: 'props.ts',
+  flatCache: 'prop-materials.ts',
+  mappedCache: 'prop-materials.ts',
+  lycraCache: 'prop-materials.ts',
   instanceMaterials: 'batching.ts',
   stageMaterial: 'batching.ts',
   prepared: 'batching.ts',
