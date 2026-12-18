@@ -17,8 +17,8 @@ export interface Piece {
 export const WOOD = SCENE_HAIR[1]
 const PLUM = SCENE_PANTS[4]
 // Mock-up literals without a token: hot pink, lime and violet are decorative outfits.
-export const PINK = SCENE_OUTFITS[0]
-export const VIOLET = SCENE_OUTFITS[1]
+const PINK = SCENE_OUTFITS[0]
+const VIOLET = SCENE_OUTFITS[1]
 const LIME = SCENE_OUTFITS[3]
 export const GOLD = SCENE_OUTFITS[7]
 

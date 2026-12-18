@@ -104,7 +104,7 @@ function wayOf(g: Group, i: number, clicks: readonly TimedClick[]) {
   return { way, length, turn: Math.atan2(Math.sin(z.face - way), Math.cos(z.face - way)) }
 }
 
-export interface Walk extends Place {
+interface Walk extends Place {
   moving: boolean
   /** Walk-cycle phase and swing while walking to the new place. */
   stride: number

@@ -22,7 +22,7 @@ const FLIP_OUT = 1.15
 /** Seconds the others take to glide to where an early collapse's jumped act clock has them. */
 const WARP_EASE_S = 0.8
 
-export type Reaction =
+type Reaction =
   | { kind: 'throw'; i: number; j: number; t: number }
   | { kind: 'fumble'; i: number; t: number; off: number }
   | { kind: 'warp'; i: number; t: number; jump: number }

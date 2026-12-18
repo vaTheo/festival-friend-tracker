@@ -11,14 +11,14 @@ export const CLICK_LIMIT = 6
 const CLICK_MEMORY_S = 9
 
 /** A click on cast index `index` (-1: nobody in this cast) at scene time `time`. */
-export interface IndexedClick {
+interface IndexedClick {
   index: number
   time: number
 }
 
 type Kind = 'push' | 'slip' | 'dive' | 'flop' | 'fallback' | 'drop' | 'shake' | 'pusher'
 
-export interface Reaction {
+interface Reaction {
   who: number
   t0: number
   dur: number

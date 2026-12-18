@@ -16,7 +16,7 @@ export interface Detail {
   still: boolean
 }
 
-export interface Governor {
+interface Governor {
   /**
    * Records one animated frame: its draw time, the frame period in force and, within a running loop,
    * the ms since the previous animated frame (all in ms). Returns the level after it.

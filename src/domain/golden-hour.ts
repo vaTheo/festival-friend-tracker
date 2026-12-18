@@ -66,7 +66,7 @@ export const CSS_TOKENS: Record<string, string> = {
 }
 
 /** Canvas-only palettes below: no CSS token, a WebGL canvas cannot read CSS variables. */
-export interface Sky {
+interface Sky {
   top: string
   mid: string
   low: string

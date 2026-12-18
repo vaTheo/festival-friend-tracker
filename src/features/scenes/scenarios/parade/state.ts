@@ -40,7 +40,7 @@ export interface LiveDragon extends Dragon {
   loop: Loop
 }
 
-export interface Leaver {
+interface Leaver {
   c: Character
   /** Its index in the old cast. */
   was: number

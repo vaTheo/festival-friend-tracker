@@ -12,7 +12,7 @@ const RUN_SPEED = 3.2
 const WALK_IN_SPEED = 2.8
 
 /** A click on cast index `index` (-1: nobody in this cast) at scene time `time`. */
-export interface IndexedClick {
+interface IndexedClick {
   index: number
   time: number
 }
@@ -22,7 +22,7 @@ export function indexClicks(clicks: readonly TimedClick[], ids: readonly string[
 }
 
 /** A person who left: waves at its place in the old scene, then walks off the nearest side (kit `goodbye`). */
-export interface Leaver {
+interface Leaver {
   id: string
   from: Spot
   side: -1 | 1

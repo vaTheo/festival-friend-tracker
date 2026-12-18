@@ -21,7 +21,7 @@ export function stallXs(b: Bounds): number[] {
   return Array.from({ length: n }, (_, i) => -((n - 1) * step) / 2 + i * step)
 }
 
-export function landmarks(b: Bounds) {
+function landmarks(b: Bounds) {
   const half = b.width / 2
   return {
     half,

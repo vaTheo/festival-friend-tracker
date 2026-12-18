@@ -10,7 +10,7 @@ import type { Outfit, Person } from './types'
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const COLOR = /^#[0-9A-Fa-f]{6}$/
 
-export const messages = {
+const messages = {
   nameRequired: 'Le nom est obligatoire',
   festivalNameTooLong: 'Le nom ne doit pas dépasser 100 caractères',
   personNameTooLong: 'Le nom ne doit pas dépasser 40 caractères',

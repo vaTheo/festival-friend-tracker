@@ -183,7 +183,7 @@ function pairShower(L: Layout, S: ReturnType<typeof pairSpots>, i: number, t: nu
   return shower(me, t, (u - 0.58) / 0.42, i, -1)
 }
 
-export type ActKind = 'solo' | 'pair' | 'queue' | 'synchro'
+type ActKind = 'solo' | 'pair' | 'queue' | 'synchro'
 export const actOf = (n: number): ActKind => (n <= 1 ? 'solo' : n === 2 ? 'pair' : n <= 5 ? 'queue' : 'synchro')
 
 /** Base place, facing and act of person i of n at time t (no click, no change). */

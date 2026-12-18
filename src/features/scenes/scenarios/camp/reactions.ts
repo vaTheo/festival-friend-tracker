@@ -146,7 +146,7 @@ interface Reaction {
 }
 
 /** One frame's click context: reactions are worked out once per frame (pure recursion, cached). */
-export interface Clicks {
+interface Clicks {
   plan: Plan
   clicks: IndexedClick[]
   first: number

@@ -72,7 +72,7 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
   }
 }
 
-export function change(previous: readonly CastMember[], cast: readonly CastMember[], at: number, running: PeopleChange | null = null): PeopleChange {
+function change(previous: readonly CastMember[], cast: readonly CastMember[], at: number, running: PeopleChange | null = null): PeopleChange {
   const c = peopleChange(
     previous.map((m) => m.personId),
     cast.map((m) => m.personId),
