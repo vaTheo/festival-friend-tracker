@@ -5,11 +5,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 
 describe('newId', () => {
   test('uses crypto.randomUUID when available', () => {
-    expect(newId({ randomUUID: () => 'from-crypto' } as unknown as Crypto)).toBe('from-crypto')
+    expect(newId({ randomUUID: () => 'from-crypto-random-uuid-v4' })).toBe('from-crypto-random-uuid-v4')
   })
 
   test('falls back when randomUUID is missing (plain http on a LAN address)', () => {
-    const insecure = { getRandomValues: crypto.getRandomValues.bind(crypto) } as unknown as Crypto
+    const insecure = { getRandomValues: crypto.getRandomValues.bind(crypto) }
     const ids = new Set(Array.from({ length: 200 }, () => newId(insecure)))
     expect(ids.size).toBe(200)
     for (const id of ids) expect(id).toMatch(UUID)

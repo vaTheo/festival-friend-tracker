@@ -3,29 +3,10 @@
 // scene stages) then redid all their work on a "Je viens". Unchanged parts now keep their objects.
 import { describe, expect, test } from 'vitest'
 import { sameRecord } from '@/domain/document'
-import type { AppData, Festival } from '@/domain/types'
+import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, shareUnchanged } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
-
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
-
-const festival = (id: string, name = id): Festival => ({
-  id,
-  name,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: '2027-05-01T10:00:00.000Z',
-  updatedAt: '2027-05-01T10:00:00.000Z',
-})
+import { festival, NOW, OLD } from '../support/records'
 
 const data: AppData = {
   version: 2,
@@ -40,7 +21,7 @@ const data: AppData = {
   ],
 }
 
-const now = () => new Date('2027-06-01T08:00:00.000Z')
+const now = () => new Date(NOW)
 const storeWith = (doc: AppData) => {
   const storage = new FakeStorage({ [DATA_KEY]: JSON.stringify(doc), 'fft:me': 'p1' })
   return { storage, store: createAppStore(storage, now) }
@@ -66,7 +47,7 @@ describe('shareUnchanged', () => {
     expect(shared.people).toBe(data.people)
     expect(shared.festivals).not.toBe(data.festivals)
     expect(shared.festivals[0]).toBe(data.festivals[0])
-    expect(shared.festivals[1]).toEqual(festival('f2', 'Hellfest'))
+    expect(shared.festivals[1]).toEqual(festival('f2', { name: 'Hellfest' }))
     expect(shared.festivals[2]).toBe(data.festivals[2])
     expect(shared.attendance).toEqual([...data.attendance, { festivalId: 'f3', personId: 'p1', updatedAt: OLD }])
     expect(shared.attendance[0]).toBe(data.attendance[0])

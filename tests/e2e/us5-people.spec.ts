@@ -1,33 +1,24 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { festivals, people, seed, seedData } from './fixtures'
-import { bars, storedData } from './helpers'
-
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const row = (page: Page, name: string) =>
-  sheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
-
-async function openPeople(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-  await expect(sheet(page)).toBeVisible()
-}
+import { bars, openPeople, peopleSheet, personRow, storedData } from './helpers'
 
 test.describe('Story 5: people screen', () => {
   test('lists people; a person added with a name and a colour can be chosen as "who am I"', async ({ page }) => {
     await seed(page, { me: null })
     await page.goto('/')
     await openPeople(page)
-    await expect(sheet(page).getByRole('listitem')).toHaveCount(3)
+    await expect(peopleSheet(page).getByRole('listitem')).toHaveCount(3)
     for (const name of ['Théo', 'Léa', 'Sam']) {
-      await expect(row(page, name).getByRole('button', { name: 'Modifier' })).toBeVisible()
-      await expect(row(page, name).getByRole('button', { name: 'Supprimer' })).toBeVisible()
+      await expect(personRow(page, name).getByRole('button', { name: 'Modifier' })).toBeVisible()
+      await expect(personRow(page, name).getByRole('button', { name: 'Supprimer' })).toBeVisible()
     }
-    await expect(sheet(page).getByRole('radio')).toHaveCount(21)
+    await expect(peopleSheet(page).getByRole('radio')).toHaveCount(21)
 
-    await sheet(page).getByLabel('Nom').fill('  Zoé ')
-    await sheet(page).getByRole('radio', { name: 'Violet' }).check()
-    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
-    await expect(row(page, 'Zoé')).toBeVisible()
-    await expect(sheet(page).getByLabel('Nom')).toHaveValue('')
+    await peopleSheet(page).getByLabel('Nom').fill('  Zoé ')
+    await peopleSheet(page).getByRole('radio', { name: 'Violet' }).check()
+    await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(personRow(page, 'Zoé')).toBeVisible()
+    await expect(peopleSheet(page).getByLabel('Nom')).toHaveValue('')
 
     const zoe = (await storedData(page)).people.find((p) => p.name === 'Zoé')
     expect(zoe?.color).toBe('#7C3AED')
@@ -43,17 +34,17 @@ test.describe('Story 5: people screen', () => {
     await seed(page)
     await page.goto('/')
     await openPeople(page)
-    await sheet(page).getByLabel('Nom').fill(' léa ')
-    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
-    await expect(sheet(page).getByText('Ce nom existe déjà')).toBeVisible()
-    await expect(sheet(page).getByLabel('Nom')).toHaveAccessibleDescription('Ce nom existe déjà')
+    await peopleSheet(page).getByLabel('Nom').fill(' léa ')
+    await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(peopleSheet(page).getByText('Ce nom existe déjà')).toBeVisible()
+    await expect(peopleSheet(page).getByLabel('Nom')).toHaveAccessibleDescription('Ce nom existe déjà')
     expect((await storedData(page)).people).toHaveLength(3)
 
     // Same check when renaming someone to another person's name.
-    await row(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
-    await sheet(page).getByLabel('Nom').fill('THÉO')
-    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
-    await expect(sheet(page).getByText('Ce nom existe déjà')).toBeVisible()
+    await personRow(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
+    await peopleSheet(page).getByLabel('Nom').fill('THÉO')
+    await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(peopleSheet(page).getByText('Ce nom existe déjà')).toBeVisible()
     expect((await storedData(page)).people.map((p) => p.name)).toEqual(['Théo', 'Léa', 'Sam'])
   })
 
@@ -61,14 +52,14 @@ test.describe('Story 5: people screen', () => {
     await seed(page)
     await page.goto('/')
     await openPeople(page)
-    await row(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
-    await expect(sheet(page).getByLabel('Nom')).toHaveValue('Sam')
-    await expect(sheet(page).getByRole('radio', { name: 'Orange' })).toBeChecked()
-    await sheet(page).getByLabel('Nom').fill('Samuel')
-    await sheet(page).getByRole('radio', { name: 'Rose' }).check()
-    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
-    await expect(row(page, 'Samuel')).toBeVisible()
-    await expect(row(page, 'Sam')).toHaveCount(0)
+    await personRow(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
+    await expect(peopleSheet(page).getByLabel('Nom')).toHaveValue('Sam')
+    await expect(peopleSheet(page).getByRole('radio', { name: 'Orange' })).toBeChecked()
+    await peopleSheet(page).getByLabel('Nom').fill('Samuel')
+    await peopleSheet(page).getByRole('radio', { name: 'Rose' }).check()
+    await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(personRow(page, 'Samuel')).toBeVisible()
+    await expect(personRow(page, 'Sam')).toHaveCount(0)
     await page.keyboard.press('Escape')
 
     const dot = bars(page, festivals.hellfest.id).first().locator('[data-testid="attendee-dot"][title="Samuel"]')
@@ -81,7 +72,7 @@ test.describe('Story 5: people screen', () => {
     await page.goto('/')
     await openPeople(page)
     const viewport = page.viewportSize()!
-    const swatches = sheet(page).getByRole('radio')
+    const swatches = peopleSheet(page).getByRole('radio')
     await expect(swatches).toHaveCount(21)
     for (const one of await swatches.all()) {
       const box = (await one.locator('xpath=..').boundingBox())!
@@ -97,7 +88,7 @@ test.describe('Story 5: people screen', () => {
     await seed(page)
     await page.goto('/')
     await openPeople(page)
-    const disc = (name: string) => sheet(page).getByRole('radio', { name, exact: true }).locator('xpath=following-sibling::span')
+    const disc = (name: string) => peopleSheet(page).getByRole('radio', { name, exact: true }).locator('xpath=following-sibling::span')
     for (const name of ['Moutarde', 'Jaune', 'Bleu ciel', 'Menthe', 'Lime', 'Chartreuse']) {
       await expect(disc(name)).toHaveCSS('border-top-width', '1px')
       await expect(disc(name)).toHaveCSS('border-top-color', 'rgb(43, 15, 46)')
@@ -113,10 +104,10 @@ test.describe('Story 5: people screen', () => {
     await seed(page, { data: topless })
     await page.goto('/')
     await openPeople(page)
-    await row(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
-    await sheet(page).getByRole('radio', { name: 'Corail' }).check()
-    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
-    const dot = row(page, 'Sam').locator('span[aria-hidden="true"].rounded-full').first()
+    await personRow(page, 'Sam').getByRole('button', { name: 'Modifier' }).click()
+    await peopleSheet(page).getByRole('radio', { name: 'Corail' }).check()
+    await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    const dot = personRow(page, 'Sam').locator('span[aria-hidden="true"].rounded-full').first()
     await expect(dot).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     const sam = (await storedData(page)).people.find((p) => p.id === people.sam.id)
     expect(sam?.color).toBe('#F32451')
@@ -128,7 +119,7 @@ test.describe('Story 5: people screen', () => {
     await page.goto('/')
     await openPeople(page)
 
-    await row(page, 'Théo').getByRole('button', { name: 'Supprimer' }).click()
+    await personRow(page, 'Théo').getByRole('button', { name: 'Supprimer' }).click()
     const confirm = page.getByRole('alertdialog')
     await expect(confirm).toContainText('Supprimer Théo ?')
     await expect(confirm).toContainText('2 festivals')
@@ -136,9 +127,9 @@ test.describe('Story 5: people screen', () => {
     await expect(confirm).toHaveCount(0)
     expect((await storedData(page)).people).toHaveLength(3)
 
-    await row(page, 'Théo').getByRole('button', { name: 'Supprimer' }).click()
+    await personRow(page, 'Théo').getByRole('button', { name: 'Supprimer' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click()
-    await expect(row(page, 'Théo')).toHaveCount(0)
+    await expect(personRow(page, 'Théo')).toHaveCount(0)
     await page.keyboard.press('Escape')
 
     await expect(page.locator('[data-testid="attendee-dot"][title="Théo"]')).toHaveCount(0)
@@ -154,6 +145,6 @@ test.describe('Story 5: people screen', () => {
     await page.goto('/')
     await page.getByRole('button', { name: /Je suis : Théo/ }).click()
     await page.getByRole('button', { name: 'Gérer les personnes' }).click()
-    await expect(sheet(page)).toBeVisible()
+    await expect(peopleSheet(page)).toBeVisible()
   })
 })

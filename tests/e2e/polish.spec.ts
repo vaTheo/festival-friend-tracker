@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed } from './fixtures'
-import { bars, dayCell, scroller } from './helpers'
+import { bars, dayCell, dialog, scroller } from './helpers'
 
 // T047 fixes found in reviews and the screenshot loop.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 const scrollTop = (page: Page) => scroller(page).evaluate((el) => el.scrollTop)
 
@@ -16,6 +14,9 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
+// Optional: a cast from `window` needs it; `recordClosingPanel` sets it before the reader runs.
+type ClosingWindow = Window & { __closing?: string[] }
+
 /**
  * Records the panel title and whether its body is empty on every DOM change
  * while the panel is animating out, until `stop` is called.
@@ -23,7 +24,7 @@ async function expectNoHorizontalScroll(page: Page) {
 async function recordClosingPanel(page: Page) {
   await page.evaluate(() => {
     const seen: string[] = []
-    ;(window as unknown as { __closing: string[] }).__closing = seen
+    ;(window as ClosingWindow).__closing = seen
     new MutationObserver(() => {
       const closing = document.querySelector('[data-slot=sheet-content][data-state=closed]')
       if (!closing) return
@@ -32,7 +33,7 @@ async function recordClosingPanel(page: Page) {
       seen.push(`${title}|${body.length > 0 ? 'body' : 'empty'}`)
     }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
   })
-  return () => page.evaluate(() => (window as unknown as { __closing: string[] }).__closing)
+  return () => page.evaluate(() => (window as ClosingWindow).__closing!)
 }
 
 test.describe('polish', () => {

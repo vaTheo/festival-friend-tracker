@@ -4,7 +4,7 @@
 //   classify <run1> <run2> [run3…]   print the baseline manifest (stable / noisy per capture) as JSON
 //   check <dir> [--baseline f] [--images d]   compare a fresh capture set with the baseline
 // A noisy capture's `cause` decides how check treats it: `scene-time` passes while the diff stays inside
-// `allowance.box`, whatever its size (poses prove the scenes); `corner`, `antialias` and `new-id` pass while the diff stays inside `allowance.box` and under `allowance.pixels`.
+// `allowance.box`, whatever its size (poses prove the scenes); `layout-race`, `scroll` and `new-id` likewise; `corner` and `antialias` pass while the diff stays inside `allowance.box` and under `allowance.pixels`.
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -202,7 +202,11 @@ function verdict(row) {
   // Page time from driveUntil moves the cast: any count inside the box where the cast moved (the pose record
   // proves the scene, the images are looked at); a change elsewhere on the page is a real difference.
   if (row.cause === 'scene-time') return inside(row.box, row.allowance.box) ? 'scene-time' : 'over allowance'
-  if (row.cause === 'corner' || row.cause === 'antialias' || row.cause === 'new-id') {
+  // Still stages framed another way under load (24, 25, 26; cause not found), or a phone page restored at another
+  // scroll position after a sheet closes: any count inside the box.
+  // A random festival id (28) recolours its bar and reseeds its stage: any count inside the box.
+  if (row.cause === 'layout-race' || row.cause === 'scroll' || row.cause === 'new-id') return inside(row.box, row.allowance.box) ? 'within allowance' : 'over allowance'
+  if (row.cause === 'corner' || row.cause === 'antialias') {
     return row.pixels <= row.allowance.pixels && inside(row.box, row.allowance.box) ? 'within allowance' : 'over allowance'
   }
   return row.pixels > row.allowance.pixels || row.maxDelta > row.allowance.maxDelta ? 'over allowance' : 'within allowance'

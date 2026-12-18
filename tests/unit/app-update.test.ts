@@ -35,12 +35,14 @@ class FakeRegistration extends EventTarget {
 
 class FakeContainer extends EventTarget {
   registration = new FakeRegistration()
-  controller: object | null
-  constructor(controller: object | null) {
+  controller: ServiceWorker | null
+  constructor(controlled: boolean) {
     super()
-    this.controller = controller
+    // An empty stand-in: the code under test only checks that a controller exists.
+    this.controller = controlled ? ({} as ServiceWorker) : null
   }
   async register() {
+    // Cast: jsdom has no ServiceWorkerRegistration; the fake has the members startAppUpdates reads.
     return this.registration as unknown as ServiceWorkerRegistration
   }
 }
@@ -48,9 +50,9 @@ class FakeContainer extends EventTarget {
 const SKIP = { type: 'SKIP_WAITING' }
 
 async function start(controlled: boolean) {
-  const container = new FakeContainer(controlled ? {} : null)
+  const container = new FakeContainer(controlled)
   const reload = vi.fn()
-  await startAppUpdates({ container: container as unknown as ServiceWorkerContainer, document, reload, base: '/festival-friend-tracker/' })
+  await startAppUpdates({ container, document, reload, base: '/festival-friend-tracker/' })
   return { container, registration: container.registration, reload }
 }
 
@@ -87,11 +89,11 @@ describe('app update (016, owner 2026-12-15)', () => {
   // When the app starts
   // Then it is applied at once, before anything is open
   test('a version left waiting is applied at launch', async () => {
-    const container = new FakeContainer({})
+    const container = new FakeContainer(true)
     const waiting = new FakeWorker()
     waiting.state = 'installed'
     container.registration.waiting = waiting
-    await startAppUpdates({ container: container as unknown as ServiceWorkerContainer, document, reload: vi.fn(), base: '/' })
+    await startAppUpdates({ container, document, reload: vi.fn(), base: '/' })
     expect(waiting.messages).toEqual([SKIP])
   })
 

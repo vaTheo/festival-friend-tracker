@@ -1,28 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import type { AppData, Festival } from '@/domain/types'
+import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, toggleAttendance, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
-
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
-
-const festival = (id: string): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: '2027-05-01T10:00:00.000Z',
-  updatedAt: '2027-05-01T10:00:00.000Z',
-})
+import { festival, NOW, OLD } from '../support/records'
 
 const data: AppData = {
   version: 4,
@@ -34,7 +15,6 @@ const data: AppData = {
   attendance: [{ festivalId: 'f2', personId: 'p1', updatedAt: OLD }],
 }
 
-const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
 
 describe('toggleAttendance (pure)', () => {

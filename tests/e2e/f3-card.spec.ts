@@ -3,14 +3,12 @@ import { PERSON_COLORS } from '../../src/domain/palette'
 import { effectiveScene } from '../../src/domain/scene-pick'
 import type { AppData, Person } from '../../src/domain/types'
 import { festivals, hellfestOnlyData, people, seed, stamp } from './fixtures'
-import { bars, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, cardStage, dialog, disableWebGL, sceneStages, scenesReady, scrollToWeek } from './helpers'
 
 // T070 (003 Story 5): the festival card stage (FR-032, R15, contracts/ui-delta "Festival card
 // stage"). The 003 rare gags were removed by 006 T108 (research R2). Since 006 T129 the card stage is
 // 220 px with the whole cast on both projects (FR-032, FR-033, R18).
 
-const dialog = (page: Page) => page.getByRole('dialog')
-const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 const hellfest = festivals.hellfest
 
 /** Théo, Léa, Sam and twelve more friends, all coming to Hellfest: 15 attendees. */

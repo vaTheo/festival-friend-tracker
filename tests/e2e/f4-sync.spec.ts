@@ -1,52 +1,23 @@
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
-import { FakeSupabase } from '../support/fake-supabase'
-import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, drag, onBar, sameSpotIn, storedData } from './helpers'
-import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
+import { expect, test, type Page } from '@playwright/test'
+import type { FakeSupabase } from '../support/fake-supabase'
+import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, storedData } from './helpers'
+import { enableSync, fakeRows, festivalId, groupServer, mockSupabase, openJoined, personId, rpcCalls, shared, syncByFocus, twoDevices } from './supabase-mock'
 
 // Feature 004 US2 (FR-009–FR-016, SC-001, SC-002): two joined devices share one calendar; every
 // change on one shows on the other within one cycle, the latest save wins per item.
 
-const shared: AppData = withUuids(seedData)
-const festivalId = (name: string) => shared.festivals.find((f) => f.name === name)!.id
-const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
 const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 const DOWNLOAD = festivalId('Download Festival')
 
-const dialog = (page: Page) => page.getByRole('dialog')
-const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const personRow = (page: Page, name: string) =>
-  peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
-
 /** The group's server, holding `shared`; its clock sits after the pages' so no stamp is capped. */
-function groupServer(): FakeSupabase {
-  const fake = new FakeSupabase({ now: () => SEED_NOW.getTime() + 3_600_000 })
-  fake.changeCode(GROUP_CODE)
-  fillFake(fake, shared)
-  return fake
-}
 
 /** Device A (`page`, Théo) and device B (a second browser, Léa), both joined and showing `shared`. */
-async function twoDevices(page: Page, browser: Browser, testInfo: TestInfo, fake: FakeSupabase) {
-  const other = await newDevice(browser, testInfo)
-  const b = await other.newPage()
-  await openJoined(page, fake, { data: shared, me: personId('Théo') })
-  await openJoined(b, fake, { data: shared, me: personId('Léa') })
-  for (const device of [page, b]) await expect(bars(device, HELLFEST).first()).toBeVisible()
-  return { a: page, b, close: () => other.close() }
-}
 
 /** A's waiting changes reach the server, then B pulls them. */
 async function aThenB(a: Page, b: Page, fake: FakeSupabase) {
   await syncByFocus(a, fake)
   await syncByFocus(b, fake)
-}
-
-async function openCard(page: Page, id: string) {
-  await bars(page, id).first().click()
-  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
 }
 
 /** Titles of the dots on a festival's first bar segment, sorted. */
@@ -67,21 +38,6 @@ async function addFestival(page: Page, name: string, start: string, end: string)
   await form.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(dialog(page)).toBeHidden()
   return (await storedData(page)).festivals.find((f) => f.name === name)!.id
-}
-
-async function renameFestival(page: Page, id: string, name: string) {
-  await openCard(page, id)
-  await dialog(page).getByRole('button', { name: 'Modifier' }).click()
-  await dialog(page).getByLabel('Nom', { exact: true }).fill(name)
-  await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
-  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(dialog(page)).toBeHidden()
-}
-
-async function openPeople(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-  await expect(peopleSheet(page)).toBeVisible()
 }
 
 test.describe('Feature 004 US2: everyone sees the same calendar', () => {

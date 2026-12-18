@@ -9,7 +9,7 @@ import { mergePulled } from '@/sync/merge'
 import { changeSchema, pulledPersonSchema } from '@/sync/schema'
 import type { SyncEngine } from '@/sync/engine'
 import type { PulledRows } from '@/sync/types'
-import { device, emptyDoc, OLD, storedSync, T0, uuid, type DeviceOptions } from '../support/fake-browser'
+import { device, emptyDoc, NOW, OLD, storedSync, uuid, type DeviceOptions } from '../support/fake-browser'
 import { FakeSupabase } from '../support/fake-supabase'
 
 const NEW = '2027-06-01T09:00:00.000Z'
@@ -92,7 +92,7 @@ describe('two devices on one server', () => {
   let fake: FakeSupabase
   const engines: SyncEngine[] = []
   beforeEach(() => {
-    vi.useFakeTimers({ now: new Date(T0) })
+    vi.useFakeTimers({ now: new Date(NOW) })
     fake = new FakeSupabase({ now: () => Date.now() })
     fake.changeCode('soleil-de-juin')
   })

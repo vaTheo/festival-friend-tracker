@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Person } from '../../src/domain/types'
 import { castData, castFestival, castPeople, UNDER_WAY } from '../support/outfit-casts'
 import { seed } from './fixtures'
-import { bars, sceneStages, scenesReady } from './helpers'
+import { bars, calendarReady, rgbOf, sceneStages, scenesReady } from './helpers'
 
 // 009 US4 (FR-009, SC-005), "007 data": a document written by 007 (hex shirts, "own", "bare") is read as
 // colours without touching the device: `fft:data` stays byte for byte, no backup, nothing queued. The
@@ -12,10 +12,6 @@ import { bars, sceneStages, scenesReady } from './helpers'
 const SCENE = 'camp'
 const festivalId = castFestival(SCENE).id
 
-const rgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
-}
 const WHITE = 'rgb(255, 255, 255)'
 
 const dotsOf = (page: Page) => bars(page, festivalId).first().locator('[data-testid="attendee-dot"]')
@@ -23,7 +19,7 @@ const dotsOf = (page: Page) => bars(page, festivalId).first().locator('[data-tes
 async function open(page: Page, raw: string) {
   await seed(page, { webgl: true, rawData: raw, now: UNDER_WAY })
   await page.goto('/')
-  await expect(bars(page, festivalId).first()).toBeAttached()
+  await calendarReady(page)
   await scenesReady(page)
 }
 
@@ -51,7 +47,7 @@ test.describe('007 data', () => {
     const raw = JSON.stringify(castData(SCENE, who))
     await open(page, raw)
 
-    const expected = who.map((p) => (p.outfit?.shirt === 'bare' ? WHITE : rgb(p.outfit?.shirt === 'own' ? p.color : p.outfit!.shirt)))
+    const expected = who.map((p) => (p.outfit?.shirt === 'bare' ? WHITE : rgbOf(p.outfit?.shirt === 'own' ? p.color : p.outfit!.shirt)))
     await expect(dotsOf(page)).toHaveCount(who.length)
     for (const [i, colour] of expected.entries()) await expect(dotsOf(page).nth(i)).toHaveCSS('background-color', colour)
 
@@ -89,7 +85,7 @@ test.describe('007 data', () => {
       [green, `${green}|none`],
       [green, `${green}|none`],
       [green, `${green}|none`],
-    ].map(([dot, look]) => [dot.startsWith('#') ? rgb(dot) : dot, look])
+    ].map(([dot, look]) => [dot.startsWith('#') ? rgbOf(dot) : dot, look])
     await expect(dotsOf(page)).toHaveCount(people.length)
     for (const [i, [dot]] of rows.entries()) await expect(dotsOf(page).nth(i)).toHaveCSS('background-color', dot)
     expect(await castStageLooks(page)).toBe(people.map((p, i) => `${p.id}=${rows[i][1]}`).join(' '))

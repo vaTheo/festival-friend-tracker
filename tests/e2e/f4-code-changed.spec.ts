@@ -1,31 +1,19 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
 import type { SyncState } from '../../src/sync/types'
-import { FakeSupabase } from '../support/fake-supabase'
-import { SEED_NOW, seedData } from './fixtures'
-import { bars, storedData } from './helpers'
-import { fakeRows, fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
+import type { FakeSupabase } from '../support/fake-supabase'
+import { bars, dialog, storedData } from './helpers'
+import { fakeRows, festivalId, GROUP_CODE, groupServer, openJoined, rpcCalls, shared } from './supabase-mock'
 
 // Feature 004 US4 (FR-004, FR-006, SC-007): the owner changes the group code; a joined device that
 // comes back is asked for the new code, keeps its data and waiting changes, and sends them after.
 
 const NEW_CODE = 'nouveau-code-123'
-const shared: AppData = withUuids(seedData)
-const festivalId = (name: string) => shared.festivals.find((f) => f.name === name)!.id
 const THEO = shared.people.find((p) => p.name === 'Théo')!.id
 const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const status = (page: Page) => page.getByTestId('sync-status')
 const codeField = (page: Page) => page.getByLabel('Code du groupe')
-
-function groupServer(): FakeSupabase {
-  const fake = new FakeSupabase({ now: () => SEED_NOW.getTime() + 3_600_000 })
-  fake.changeCode(GROUP_CODE)
-  fillFake(fake, shared)
-  return fake
-}
 
 function storedSync(page: Page): Promise<SyncState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem('fft:sync') ?? 'null'))

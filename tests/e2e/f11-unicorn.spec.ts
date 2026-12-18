@@ -4,7 +4,7 @@ import type { AppData, Person } from '../../src/domain/types'
 import { castData, castFestival, UNDER_WAY } from '../support/outfit-casts'
 import { changedPixelsOf, type Png, type Tint } from '../support/pixels'
 import { people, seed } from './fixtures'
-import { bars, sceneStages, scenesReady } from './helpers'
+import { cardShot, personRow, sceneStages, scenesReady } from './helpers'
 
 // 011 SC-001 @scenes (opt-in with f7-pixels: `npm run scenes`). The unicorn backpack must read from the
 // front: its white head and yellow horn show beside the character's head, not only the violet straps.
@@ -37,13 +37,6 @@ async function stageShot(page: Page): Promise<Png> {
   return page.screenshot({ clip: stage.box })
 }
 
-async function cardShot(page: Page): Promise<Png> {
-  await bars(page, FESTIVAL).first().click()
-  const stage = page.getByRole('dialog').getByTestId('card-stage')
-  await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
-  return stage.screenshot()
-}
-
 const dataWith = (item: string): AppData => castData(SCENE, [lea(item)])
 
 test.describe('@scenes 011 unicorn backpack from the front', () => {
@@ -58,7 +51,7 @@ test.describe('@scenes 011 unicorn backpack from the front', () => {
     await seed(page, { webgl: true })
     await page.goto('/')
     await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-    const line = page.getByRole('dialog', { name: 'Personnes' }).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    const line = personRow(page, 'Léa')
     await line.getByRole('button', { name: 'Personnage' }).click()
     const preview = page.getByTestId('outfit-picker').getByTestId('outfit-preview')
     await expect(preview).toHaveAttribute('data-preview', 'webgl')
@@ -77,10 +70,10 @@ test.describe('@scenes 011 unicorn backpack from the front', () => {
   test('festival card scene: the unicorn head shows', async ({ page }) => {
     await seed(page, { webgl: true, data: dataWith('unicorn-backpack'), me: people.lea.id, now: UNDER_WAY })
     await page.goto('/')
-    const dressed = await cardShot(page)
+    const dressed = await cardShot(page, FESTIVAL)
     await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(dataWith('none')))
     await page.reload()
-    const bare = await cardShot(page)
+    const bare = await cardShot(page, FESTIVAL)
     expect(await changedPixelsOf(page, dressed, bare, UNICORN)).toBeGreaterThan(MIN_CARD)
   })
 

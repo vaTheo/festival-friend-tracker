@@ -77,7 +77,8 @@ interface BenchRead {
   realClock: boolean
 }
 
-type BenchWindow = Window & { __fftBench: { read(from: number): BenchRead; now(): number; wrapRaf(): void } }
+// Optional: a cast from `window` needs it; the init script sets it before any read.
+type BenchWindow = Window & { __fftBench?: { read(from: number): BenchRead; now(): number; wrapRaf(): void } }
 
 /** three's renderer.info, as the hook should return it (see the report: one getter in renderer.ts). */
 interface SceneInfo {
@@ -115,6 +116,7 @@ function instrumentPage(pin: boolean) {
   let longTaskMs = 0
 
   const getContext = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...a: unknown[]) => unknown
+  // `getContext` is overloaded per context id: no typed assignment accepts one wrapper for all of them.
   ;(HTMLCanvasElement.prototype as unknown as { getContext: typeof getContext }).getContext = function (...a) {
     const ctx = getContext.apply(this, a)
     if (ctx && a[0] === 'webgl2' && !ids.has(ctx as object)) {
@@ -124,6 +126,7 @@ function instrumentPage(pin: boolean) {
     return ctx
   }
 
+  // Wrapped by name: the prototype has no index signature, and its constants are not functions.
   const proto = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>
   const wrap = (name: string, count: (c: Counters, a: unknown[]) => void) => {
     const orig = proto[name]
@@ -238,7 +241,7 @@ function instrumentPage(pin: boolean) {
 
   const kindOf = (canvas: HTMLCanvasElement): ContextSnapshot['kind'] =>
     canvas.dataset.testid === 'scene-canvas' ? 'calendar' : canvas.closest('[data-testid="card-stage"]') ? 'card' : 'other'
-  ;(window as unknown as BenchWindow).__fftBench = {
+  ;(window as BenchWindow).__fftBench = {
     now,
     wrapRaf,
     read: (from) => ({
@@ -259,7 +262,7 @@ function instrumentPage(pin: boolean) {
 
 /** Second init script, registered after `seed()` installed page.clock. */
 function wrapAppClock() {
-  ;(window as unknown as BenchWindow).__fftBench.wrapRaf()
+  ;(window as BenchWindow).__fftBench!.wrapRaf()
 }
 
 // ---- Node side ---------------------------------------------------------------------------------
@@ -273,7 +276,7 @@ const quantile = (values: number[], q: number) => {
 }
 const median = (values: number[]) => quantile(values, 0.5)
 
-const read = (page: Page, from = 0) => page.evaluate((from) => (window as unknown as BenchWindow).__fftBench.read(from), from)
+const read = (page: Page, from = 0) => page.evaluate((from) => (window as BenchWindow).__fftBench!.read(from), from)
 
 /**
  * Opens a page with the bench instrumentation, seeded with `data` (date frozen at 1 June 2027); returns
@@ -536,7 +539,7 @@ async function toggleToPaint(page: Page, from: string, to: string): Promise<numb
   await page.evaluate((to) => {
     const dialog = document.querySelector('[role="dialog"]')!
     ;(window as ToggleTimer).toggleTimer = new Promise<number>((resolve) => {
-      const now = () => (window as unknown as BenchWindow).__fftBench.now()
+      const now = () => (window as BenchWindow).__fftBench!.now()
       let start = 0
       addEventListener('click', () => (start = now()), { capture: true, once: true })
       const done = () => [...dialog.querySelectorAll('button')].some((b) => b.textContent?.trim() === to)

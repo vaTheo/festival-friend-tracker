@@ -1,13 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, hellfestOnlyData, people, seed } from './fixtures'
-import { bars, center, disableWebGL, drag, driveUntil, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
+import { bars, center, dialog, disableWebGL, drag, driveUntil, onBar, sameSpotIn, sceneStages, scrollToWeek, storedData } from './helpers'
 
 // T064 (003 Story 3): micro-animations (FR-003, FR-021 to FR-023, research R14, contracts/ui-delta
 // "Motion"). CSS animations follow the document timeline, not `page.clock`: wait on `finished`.
 
 test.use({ reducedMotion: 'no-preference' })
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const addButton = (page: Page) => page.getByRole('button', { name: 'Ajouter un festival' })
 const hellfest = festivals.hellfest
 const jazz = festivals.jazzAVienne

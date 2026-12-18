@@ -6,28 +6,10 @@ import { diffChanges } from '@/sync/diff'
 import { mergePulled } from '@/sync/merge'
 import type { Change, FestivalData, PulledAttendance, PulledFestival, PulledPerson, PulledRows } from '@/sync/types'
 import { bigData } from '../support/big-data'
+import { festival, OLD } from '../support/records'
 
-const OLD = '2027-05-01T10:00:00.000Z'
 const PULLED = '2027-06-01T08:00:00.000Z'
 const LOCAL = '2027-06-01T09:00:00.000Z'
-
-const festival = (id: string, fields: Partial<Festival> = {}): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: OLD,
-  updatedAt: OLD,
-  ...fields,
-})
 
 const person = (id: string, fields: Partial<Person> = {}): Person => ({ id, name: id, color: '#2563EB', updatedAt: OLD, ...fields })
 

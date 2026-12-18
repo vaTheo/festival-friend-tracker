@@ -1,15 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, festivals, seed, seedData } from './fixtures'
-import { bars, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, calendarReady, cardStage, dialog, driveUntil, openCardTitled, sceneStages, scenesReady, scrollToWeek } from './helpers'
 import { fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // 006 T124 (US4, FR-023 to FR-026a): the ambiance follows today's date, the card's "Avant" / "Pendant" /
 // "Après" switch changes it for that festival on the card and the calendar, and the choice lives in
 // page memory only. Hellfest runs Fri 18 to Mon 21 June 2027 and crosses a week boundary.
 
-const dialog = (page: Page) => page.getByRole('dialog')
-const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 const radio = (page: Page, name: string) => dialog(page).getByRole('radiogroup', { name: 'Ambiance' }).getByRole('radio', { name })
 const hellfest = festivals.hellfest
 const WEEK = '2027-06-14'
@@ -20,10 +18,7 @@ const DATES = [
   { now: new Date(2027, 5, 25, 12), ambiance: 'after', button: 'Après' },
 ] as const
 
-async function openCard(page: Page) {
-  await bars(page, hellfest.id).first().click()
-  await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
-}
+const openCard = (page: Page) => openCardTitled(page, hellfest.id, 'Hellfest')
 
 /** Ambiances of every Hellfest stage on the calendar (every width since T129). */
 async function calendarAmbiances(page: Page): Promise<string[]> {
@@ -34,7 +29,7 @@ async function calendarAmbiances(page: Page): Promise<string[]> {
 async function openAt(page: Page, now: Date) {
   await page.clock.setFixedTime(now)
   await page.reload()
-  await expect(bars(page, hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
 }
 
 /** The card stage and the switch show `ambiance`, and so does the calendar (FR-023). */
@@ -63,7 +58,7 @@ test.describe('Feature 006 US4: the ambiance', () => {
     page = await browser.newPage()
     await seed(page, { webgl: true, now: DATES[0].now })
     await page.goto('/')
-    await expect(bars(page, hellfest.id).first()).toBeAttached()
+    await calendarReady(page)
   })
   test.afterAll(async () => {
     await page?.context().close()
@@ -97,7 +92,7 @@ test.describe('Feature 006 US4: the ambiance', () => {
     const others = (await sceneStages(page)).filter((s) => s.festivalId !== hellfest.id).map((s) => s.ambiance)
     expect(others).not.toContain('after')
     await page.reload()
-    await expect(bars(page, hellfest.id).first()).toBeAttached()
+    await calendarReady(page)
     await openCard(page)
     await expect(cardStage(page)).toHaveAttribute('data-ambiance', 'before')
     await expect(radio(page, 'Avant')).toHaveAttribute('aria-checked', 'true')

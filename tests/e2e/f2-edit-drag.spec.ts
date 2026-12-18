@@ -1,12 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData, Festival } from '../../src/domain/types'
 import { festivals, people, seed, seedData } from './fixtures'
-import { barDays, barEdge, bars, drag, onBar, sameSpotIn, scroller, storedData, storedFestival } from './helpers'
+import { barDays, barEdge, bars, dialog, drag, onBar, sameSpotIn, scroller, storedData, storedFestival } from './helpers'
 
 // Feature 002, Story 3: "Modifier" at the top of the card, and on desktop
 // drag a bar to move a festival or stretch its edges (FR-009, FR-009b).
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const hellfest = festivals.hellfest
 const nuits = festivals.nuitsSonores
 

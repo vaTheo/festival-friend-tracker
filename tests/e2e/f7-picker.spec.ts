@@ -1,16 +1,14 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { SCENE_SKIN } from '../../src/domain/golden-hour'
 import { defaultSkin } from '../../src/domain/outfit'
 import type { AppData } from '../../src/domain/types'
 import { people, seed, seedData } from './fixtures'
-import { storedData } from './helpers'
+import { boxOf, peopleSheet, personRow, picker, storedData } from './helpers'
 
 // 007 Story 1 (FR-004..006, FR-016..018, contracts/ui.md "Picker"), with the 009 "Haut" row (the 21
 // colours then "Torse nu", FR-001): the outfit picker opened from the People screen's "Personnage" button. WebGL is off (seed default): the preview is its text form,
 // except in the one WebGL test.
 
-const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const picker = (page: Page) => page.getByTestId('outfit-picker')
 const row = (page: Page, place: 'shirt' | 'item') => picker(page).locator(`[data-testid="outfit-row"][data-place="${place}"]`)
 const choice = (page: Page, place: 'shirt' | 'item') => row(page, place).getByTestId('outfit-choice')
 const arrow = (page: Page, label: 'Haut' | 'Accessoire', side: 'précédent' | 'suivant') =>
@@ -23,15 +21,9 @@ const stored = async (page: Page, id: string) => (await storedData(page)).people
 async function openPicker(page: Page, name = 'Léa') {
   await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
   await expect(peopleSheet(page)).toBeVisible()
-  const line = peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+  const line = personRow(page, name)
   await line.getByRole('button', { name: 'Personnage' }).click()
   await expect(page.getByRole('dialog', { name: `Personnage de ${name}` })).toBeVisible()
-}
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('no box')
-  return box
 }
 
 test.describe('007 picker', () => {
@@ -119,7 +111,7 @@ test.describe('007 picker', () => {
     await expect(peopleSheet(page)).toBeVisible()
     expect((await stored(page, lea()))?.outfit).toEqual({ shirt: 'bare', item: 'elf-hat' })
     // Focus goes back to the opener.
-    const line = peopleSheet(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    const line = personRow(page, 'Léa')
     await expect(line.getByRole('button', { name: 'Personnage' })).toBeFocused()
 
     await line.getByRole('button', { name: 'Personnage' }).click()
@@ -150,7 +142,7 @@ test.describe('007 picker', () => {
       await expect(picker(page), name).toHaveCount(0)
       await expect(peopleSheet(page), name).toBeVisible()
       expect((await stored(page, lea()))?.outfit, name).toBeUndefined()
-      const line = peopleSheet(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+      const line = personRow(page, 'Léa')
       await line.getByRole('button', { name: 'Personnage' }).click()
       // A new opening starts from the stored (plain) look: the draft was dropped.
       await expect(choice(page, 'item')).toHaveText('Rien')

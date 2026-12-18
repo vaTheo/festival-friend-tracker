@@ -28,7 +28,7 @@ export const LIMITS = {
 } as const
 
 export type FakeFunction = 'fft_check' | 'fft_pull' | 'fft_push'
-export type FakeAnswer = CheckResult | PullPayload | PushResult
+type FakeAnswer = CheckResult | PullPayload | PushResult
 
 /** What the SQL raises (PostgREST answers HTTP 400); the e2e mock maps it to a 400. */
 export class FakeRaise extends Error {}

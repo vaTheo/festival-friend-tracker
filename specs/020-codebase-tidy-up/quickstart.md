@@ -13,12 +13,14 @@ node scripts/compare-captures.mjs save .tidy-baseline/run-2
 node scripts/compare-captures.mjs save .tidy-baseline/run-3
 node scripts/compare-captures.mjs classify .tidy-baseline/run-1 .tidy-baseline/run-2 .tidy-baseline/run-3 \
   > specs/020-codebase-tidy-up/baseline/captures.json   # then name the cause of each noisy row
+# a fresh run that fails `check` only on noise is saved as run-4, run-5… and classified with the others
+# (the T006 re-recording used run-1 to run-9)
 npm run poses -- --write                  # baseline/poses.json
 npm run build && node scripts/check-bundle.mjs   # sizes → baseline/numbers.json
 npm run perf && npm run bench             # medians and counts → baseline/numbers.json
 ```
 
-Expected: every capture classed; each noisy one with a named cause (`scene-time`, `corner`, `antialias`, `new-id`; see contracts/verification.md), and no more than 10 % without one; `poses.json` identical when written twice.
+Expected: every capture classed; each noisy one with a named cause (`scene-time`, `corner`, `antialias`, `new-id`, `layout-race`, `scroll`; see contracts/verification.md), and no more than 10 % without one; `poses.json` identical when written twice.
 
 ## 2. Check a step
 

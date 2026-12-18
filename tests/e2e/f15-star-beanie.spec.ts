@@ -1,10 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { ITEM_KEYS } from '../../src/domain/outfit'
 import type { AppData, Person } from '../../src/domain/types'
 import { castData, castFestival, UNDER_WAY } from '../support/outfit-casts'
-import { changedPixelsOf, type Png, type Tint } from '../support/pixels'
+import { changedPixelsOf, type Tint } from '../support/pixels'
 import { people, seed } from './fixtures'
-import { bars } from './helpers'
+import { cardShot, personRow } from './helpers'
 
 // 015 SC-002 @scenes (opt-in with f7-pixels: `npm run scenes`). The star beanie must read from the front:
 // its white brim turning yellow and its three yellow points show on the head. Proved by DIFFERENCE at 2x
@@ -27,13 +27,6 @@ const FESTIVAL = castFestival(SCENE).id
 const lea = (item: string): Person => ({ ...people.lea, outfit: { shirt: 'own', item } })
 const dataWith = (item: string): AppData => castData(SCENE, [lea(item)])
 
-async function cardShot(page: Page): Promise<Png> {
-  await bars(page, FESTIVAL).first().click()
-  const stage = page.getByRole('dialog').getByTestId('card-stage')
-  await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
-  return stage.screenshot()
-}
-
 test.describe('@scenes 015 star beanie from the front', () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'desktop only: software GL is slow')
@@ -46,7 +39,7 @@ test.describe('@scenes 015 star beanie from the front', () => {
     await seed(page, { webgl: true })
     await page.goto('/')
     await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-    const line = page.getByRole('dialog', { name: 'Personnes' }).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    const line = personRow(page, 'Léa')
     await line.getByRole('button', { name: 'Personnage' }).click()
     const preview = page.getByTestId('outfit-picker').getByTestId('outfit-preview')
     await expect(preview).toHaveAttribute('data-preview', 'webgl')
@@ -67,10 +60,10 @@ test.describe('@scenes 015 star beanie from the front', () => {
   test('festival card scene: the star beanie shows', async ({ page }) => {
     await seed(page, { webgl: true, data: dataWith('star-beanie'), me: people.lea.id, now: UNDER_WAY })
     await page.goto('/')
-    const dressed = await cardShot(page)
+    const dressed = await cardShot(page, FESTIVAL)
     await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(dataWith('none')))
     await page.reload()
-    const bare = await cardShot(page)
+    const bare = await cardShot(page, FESTIVAL)
     expect(await changedPixelsOf(page, dressed, bare, BEANIE)).toBeGreaterThan(MIN_CARD)
   })
 })
