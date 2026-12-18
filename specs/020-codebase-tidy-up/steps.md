@@ -70,3 +70,10 @@ One record per step (task), in task order. Classes, required evidence and pass r
 - planted still-colour change (`golden-hour.ts` `FLOWER_STEM` `#3E722A` → `#3E722B`) → exit 1, every scene fails (771 to 1176 values), first lines `camp/1190/1/after/t=6.still.1:backdrop: "204cb6b" -> "f6a27931"`, no pose line
 - after each revert `npm run poses` → `poses: equal`; `baseline/poses.json` rewritten and committed with the fix, T007 still has nothing to write
 **Removed tests**: none
+
+### T007 — Pose baseline  (class T)
+**Searched**: `git log -- specs/020-codebase-tidy-up/baseline/poses.json` → written and committed in T004 review round 2 (`9f7ef3d`), on scene code equal to `main` 6bba543 (`git diff --stat 6bba543 -- src` empty)
+**Changed**: nothing written; the committed baseline is the T007 record
+**Kept as is**: `baseline/poses.json` as committed (sha256 `6e24e6f47eaf40bff33c275202cabbf1a7ae6fb17e9a97b2e7d9319aa97bdeee`, 1533 entries)
+**Evidence**: `npm run poses` → 22 tests passed, `poses: equal` (2026-12-18, load average ~6 to 29 during the run: another project's jest)
+**Removed tests**: none
