@@ -1,4 +1,4 @@
-// Background props (ports of the mock-up's sail, speaker, flag banner, mandala, hippie tent, festoon, campfire, tipi, bush...), reused
+// Background props (ports of the mock-up's speaker, flag banner, mandala, hippie tent, festoon, campfire, tipi, bush...), reused
 // by the scenery. Unit-sized shared geometries, materials cached by prop-materials.ts, so a stage owns almost no GPU resource.
 import * as THREE from 'three'
 import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA } from '@/domain/golden-hour'
@@ -22,22 +22,6 @@ export const VIOLET = SCENE_OUTFITS[1]
 const LIME = SCENE_OUTFITS[3]
 export const GOLD = SCENE_OUTFITS[7]
 
-/** Unit four-corner sail with concave edges (w = h = 1, scaled to each sail). */
-const SAIL = (() => {
-  const corners: [number, number][] = [[0, 0], [1, 0.3], [0.9, 1], [0.12, 0.7]]
-  const shape = new THREE.Shape()
-  shape.moveTo(...corners[0])
-  for (let i = 1; i <= 4; i++) {
-    const a = corners[i - 1]
-    const b = corners[i % 4]
-    const mx = (a[0] + b[0]) / 2
-    const my = (a[1] + b[1]) / 2
-    shape.quadraticCurveTo(lerp(mx, 0.5, 0.3), lerp(my, 0.5, 0.3), ...b)
-  }
-  // Centred on x so the mesh origin is the sail's middle, inside the stage even at its edges.
-  return new THREE.ShapeGeometry(shape, 10).translate(-0.5, 0, 0)
-})()
-
 const FLAG = (() => {
   const shape = new THREE.Shape()
   shape.moveTo(0, 0)
@@ -45,23 +29,6 @@ const FLAG = (() => {
   shape.quadraticCurveTo(0.06, 0.5, 0, 0)
   return new THREE.ShapeGeometry(shape, 8)
 })()
-
-/** Four-corner sail `w` × `h` centred on x at height `y`, on a pole at local `poleX` down to the ground. */
-export function lycraSail(w: number, h: number, y: number, poleX: number, color: string): Piece {
-  const group = new THREE.Group()
-  const sail = new THREE.Mesh(SAIL, lycra(color, 0.96))
-  sail.scale.set(w, h, 1)
-  sail.position.y = y
-  const pole = mesh(G.cyl, toon(WOOD), poleX, y / 2, 0.05)
-  pole.scale.set(0.018, y, 0.018)
-  group.add(sail, pole)
-  return {
-    obj: group,
-    update(time) {
-      sail.rotation.x = Math.sin(time * 0.9 + w) * 0.12
-    },
-  }
-}
 
 export function speaker(): THREE.Group {
   const group = new THREE.Group()

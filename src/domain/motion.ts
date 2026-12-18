@@ -70,14 +70,6 @@ export function arc<T extends Vec3>(out: T, a: Vec3, b: Vec3, height: number, u:
   return out
 }
 
-/** Point on a ground ellipse around (cx, cz); angle 0 is the front (+z, towards the camera). Writes into `out`. */
-export function circle<T extends Vec3>(out: T, cx: number, cz: number, rx: number, angle: number, rz = rx): T {
-  out.x = cx + Math.sin(angle) * rx
-  out.y = 0
-  out.z = cz + Math.cos(angle) * rz
-  return out
-}
-
 /** Where a looping sequence of steps is at `time`: step `index`, progress `u` in it, completed `loop`s. */
 export function timeline(time: number, durations: readonly number[]): { index: number; u: number; loop: number } {
   const total = durations.reduce((a, b) => a + b, 0)
@@ -90,10 +82,3 @@ export function timeline(time: number, durations: readonly number[]): { index: n
   }
   return { index: durations.length - 1, u: 1, loop }
 }
-
-/** Latest click on `id` at or before `time` (undefined if none). */
-export function lastClick(clicks: readonly TimedClick[], id: string, time: number): TimedClick | undefined {
-  for (let i = clicks.length - 1; i >= 0; i--) if (clicks[i].id === id && clicks[i].time <= time) return clicks[i]
-  return undefined
-}
-
