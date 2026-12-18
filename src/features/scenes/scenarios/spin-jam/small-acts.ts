@@ -3,8 +3,8 @@
 // hula hoop (odd loops), each ending in a small mishap. Two: club passing face to face with a sky-high
 // last pass, then partner poi in mirror where one drops and the other laughs.
 import { clamp, easeInOut, lerp, smoothstep, TAU, type Spot } from '@/domain/motion'
-import type { Character } from '@/features/scenes/engine/scenario'
-import { actor, camSide, cascade, juggleArms, laugh, other, walker, type Actor, type End, type Frame, type Gear, type Phase } from './act-kit'
+import { camSide, type Character } from '@/features/scenes/engine/scenario'
+import { actor, cascade, juggleArms, laugh, other, walker, type Actor, type End, type Frame, type Gear, type Phase } from './act-kit'
 import { centre, type Landmarks } from './layout'
 
 /** Seconds of one club pass cycle in the pair, and of one club's flight. */

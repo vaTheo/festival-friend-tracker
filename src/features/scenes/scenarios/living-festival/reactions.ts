@@ -5,10 +5,11 @@
 // change: one older than the change plays with the group of then. Pure: (clicks, time) -> poses.
 import { clamp, easeInOut, lerp, seg, TAU, wrap, type Spot, type TimedClick } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
+import { camSide } from '@/features/scenes/engine/scenario'
 import type { Director } from './director'
 import { handsBusy } from './hands'
 import { ell, type Marks } from './layout'
-import { bump, camSide, HALF, partly, stand, walking, yawAt, type Pose } from './pose'
+import { bump, HALF, partly, stand, walking, yawAt, type Pose } from './pose'
 
 /** Click reactions: twirl of a pair, cartwheel alone. */
 const PAIR_S = 4.2

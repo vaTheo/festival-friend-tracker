@@ -4,9 +4,10 @@
 // with a late friend diving in front. Beyond 12 the line packs closer and the rows shrink their gaps.
 import { clamp, easeInOut, lerp, seg, smoothstep, TAU, wrap, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
+import { camSide } from '@/features/scenes/engine/scenario'
 import { handsBusy, sip } from './hands'
 import { clampX, ell, type Marks } from './layout'
-import { bump, camSide, HALF, stand, walking, yawAt, type Act, type Pose } from './pose'
+import { bump, HALF, stand, walking, yawAt, type Act, type Pose } from './pose'
 
 /** Height of the base's shoulders, where the flyer stands. */
 const SHOULDERS = 1.08

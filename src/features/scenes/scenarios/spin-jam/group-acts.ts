@@ -3,8 +3,8 @@
 // lies down and lifts a flyer into the "bird" while a spotter spots then claps; a fourth walks the
 // slackline (juggles at the side on one day), a fifth juggles at the side; all bow. Roles swap each loop.
 import { angleTo, clamp, lerp, smoothstep, TAU, type Spot } from '@/domain/motion'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
-import { actor, camSide, laugh, lying, other, sideJuggler, type Frame, type Phase } from './act-kit'
+import { camSide, type Character, type Side } from '@/features/scenes/engine/scenario'
+import { actor, laugh, lying, other, sideJuggler, type Frame, type Phase } from './act-kit'
 import { centre, type Landmarks } from './layout'
 
 /** One beat of the club ring (s), and one club's flight. */

@@ -86,8 +86,6 @@ export const LEVEL = 0.56
 /** One throw of the three-ball cascade (s). */
 const BEAT = 0.42
 
-/** Camera-side arm for a character facing `yaw` (facing right, its own left arm is in front). */
-export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
 export const other = (s: Side): Side => (s === 'L' ? 'R' : 'L')
 
 export function emptyFrame(): Frame {

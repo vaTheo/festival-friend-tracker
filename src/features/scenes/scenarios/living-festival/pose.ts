@@ -6,7 +6,7 @@ import type * as THREE from 'three'
 import { clamp, lerp, yawTo, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { MarkKind } from '@/features/scenes/engine/marks'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
+import type { Character } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'
 import { pathLength } from './layout'
 
@@ -56,8 +56,8 @@ export const yawAt = (ax: number, az: number, bx: number, bz: number, toCamera =
  * the ola's `up > 0` (acts-group.ts) picks its branch on that. */
 export const bump = (a: number, b: number, x: number) => Math.sin(Math.PI * clamp((x - a) / (b - a)))
 
-/** The arm on the camera side: facing screen right (+yaw) that is the character's own left. */
-export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
+// director.ts takes camSide from here.
+export { camSide } from '@/features/scenes/engine/scenario'
 
 /** Walk from a to b at u (0..1): place, facing the way, stepping. */
 export function walking(a: Spot, b: Spot, u: number, run = false, extra?: Pose['act']): Pose {

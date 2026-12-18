@@ -11,10 +11,10 @@ import { changeProgress, FAREWELL_S } from '@/domain/scene-people'
 import { club, frisbee } from '@/features/scenes/engine/hand-props'
 import { goodbye, STRIDE } from '@/features/scenes/engine/kit'
 import { mark } from '@/features/scenes/engine/marks'
-import type { Bounds, Character, Scenario, ScenarioContext, Side, Stage } from '@/features/scenes/engine/scenario'
+import { camSide, type Bounds, type Character, type Scenario, type ScenarioContext, type Side, type Stage } from '@/features/scenes/engine/scenario'
 import { mergeStatic } from '@/features/scenes/engine/scenery'
 import { poseDuo, poseSolo } from './band-pose'
-import { cameraSide, centreX, family, isBand, noteMark, turnSoft, type Place } from './common'
+import { centreX, family, isBand, noteMark, turnSoft, type Place } from './common'
 import { accents, backdrop } from './decor'
 import { dragonLoop } from './dragon'
 import { dragonHeight, drawDragon, foldOld, poseCarriers } from './dragon-pose'
@@ -202,7 +202,7 @@ function frontExit(c: Character, from: Place, time: number, at: number, b: Bound
   if (s < GOODBYE_WAVE) {
     // A little hop as it lets go of its pole: the one leaving stands out from the carriers.
     c.place(from.x, from.z).face(lerpAngle(from.face, toFriends, smoothstep(0, 0.25, s)))
-    c.hop(s / GOODBYE_WAVE, 0.22).wave(time, cameraSide(c.root.rotation.y))
+    c.hop(s / GOODBYE_WAVE, 0.22).wave(time, camSide(c.root.rotation.y))
     return
   }
   const d = (s - GOODBYE_WAVE) * speed
@@ -211,7 +211,7 @@ function frontExit(c: Character, from: Place, time: number, at: number, b: Bound
   // Facing the way (eased between the two legs), turned from the friends over the first steps.
   const way = lerpAngle(turnSoft(a.x - from.x, a.z - from.z, 0.4), turnSoft(exit.x - a.x, 0, 0.3), smoothstep(d1 - 0.3, d1 + 0.3, d))
   c.face(lerpAngle(toFriends, way, smoothstep(0, 0.3, d)))
-  if (d < d1 + d2 * 0.6) c.wave(time, cameraSide(c.root.rotation.y))
+  if (d < d1 + d2 * 0.6) c.wave(time, camSide(c.root.rotation.y))
   c.root.visible = d < d1 + d2
 }
 
@@ -256,7 +256,7 @@ function overlays(state: ParadeState, time: number) {
         if (!waveArms) return
         const a = Math.atan2(nc.x - c.root.position.x, nc.z - c.root.position.z) * 0.6
         c.face(lerpAngle(c.root.rotation.y, a, wj))
-        if (wj > 0.3) c.wave(time + i, waveSide(state, i, cameraSide(c.root.rotation.y)))
+        if (wj > 0.3) c.wave(time + i, waveSide(state, i, camSide(c.root.rotation.y)))
       })
     }
   }

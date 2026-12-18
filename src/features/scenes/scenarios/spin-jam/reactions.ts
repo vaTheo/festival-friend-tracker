@@ -6,8 +6,8 @@
 // old group (a structure click then becomes the wriggle: the new group has no structure).
 import { angleTo, clamp, easeInOut, lerp, smoothstep, TAU, type TimedClick } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
-import type { Bounds, Character } from '@/features/scenes/engine/scenario'
-import { camSide, clearGear, type Actor, type End, type Flyer, type Frame, type Gear, type MarkKind } from './act-kit'
+import { camSide, type Bounds, type Character } from '@/features/scenes/engine/scenario'
+import { clearGear, type Actor, type End, type Flyer, type Frame, type Gear, type MarkKind } from './act-kit'
 import { frameAt, offFeet, unstretch, type Motion } from './change'
 
 const THROW_S = 1.75

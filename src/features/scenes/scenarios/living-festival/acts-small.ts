@@ -4,10 +4,10 @@
 import * as THREE from 'three'
 import { arc, easeInOut, lerp, seg, smoothstep, TAU, wrap } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
+import { camSide, type Character, type Side } from '@/features/scenes/engine/scenario'
 import { cupReach, handsBusy } from './hands'
 import { ell, type Marks } from './layout'
-import { bump, camSide, HALF, stand, walking, yawAt, type Act, type Fx } from './pose'
+import { bump, HALF, stand, walking, yawAt, type Act, type Fx } from './pose'
 
 /** Seconds per juggling beat (one throw). */
 const JUGGLE_BEAT = 0.42

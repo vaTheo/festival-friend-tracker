@@ -11,14 +11,14 @@ import { backpack, club, cup, drum, handProp } from '@/features/scenes/engine/ha
 import { goodbye, swarm, type Swarm } from '@/features/scenes/engine/kit'
 import { mark, type MarkKind } from '@/features/scenes/engine/marks'
 import { WOOD } from '@/features/scenes/engine/props'
-import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
+import { camSide, type Bounds, type Character, type Scenario, type ScenarioContext, type Stage } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'
 import { CLUB_ACT, PASS_S, PASSES_END } from './acts-small'
 import { accents, backdrop } from './decor'
 import { backpackSpot, LEAVE_UP_S, LEAVE_WAVE_S, makeDirector, WALK_V, type Director } from './director'
 import { ownChai, ownDidgeridoo } from './hands'
 import { ambianceSpots, landmarks, pathLength, wayOut, type Marks } from './layout'
-import { applyPose, camSide, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
+import { applyPose, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
 import { activeReaction, reactionPose, reactions, type ClickWorld, type Reaction } from './reactions'
 
 const MARK_KINDS: readonly MarkKind[] = ['!', '?', 'z', 'heart']
