@@ -207,7 +207,7 @@ function slackliner(f: Frame, i: number, E: Spot, slack: NonNullable<Landmarks['
 
 export function groupAct(n: number, L: Landmarks): Phase[] {
   const rxMax = (L.b.right - L.b.left) / 2 - 0.5
-  const G: Group = { L, n, rx: Math.max(0.2, Math.min(1.25 + 0.3 * n, rxMax)), delta: n === 4 ? Math.PI / 8 : 0 }
+  const G: Group = { L, n, rx: clamp(rxMax, 0.2, 1.25 + 0.3 * n), delta: n === 4 ? Math.PI / 8 : 0 }
   return [
     // Seven days: a longer walk to the next station, never a dash.
     { lead: L.wide ? 2.0 : 1.0, dur: 6.8, spot: (i, k) => ringSpot(G, i, k), play: (f, l, k) => clubRing(G, f, l, k) },
