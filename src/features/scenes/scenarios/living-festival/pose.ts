@@ -52,7 +52,8 @@ export const stand = (x: number, z: number, yaw: number, act?: Pose['act']): Pos
  * fourteen call sites hold scalar coordinates (act formulas), not Spots. */
 export const yawAt = (ax: number, az: number, bx: number, bz: number, toCamera = 0.3) => yawTo({ x: ax, z: az }, { x: bx, z: bz }, toCamera)
 
-/** 0 -> 1 -> 0 over a..b. */
+/** 0 -> 1 -> 0 over a..b. Kept over motion's bump: past b this one leaves sin(PI) (about 1e-16), and
+ * the ola's `up > 0` (acts-group.ts) picks its branch on that. */
 export const bump = (a: number, b: number, x: number) => Math.sin(Math.PI * clamp((x - a) / (b - a)))
 
 /** The arm on the camera side: facing screen right (+yaw) that is the character's own left. */
