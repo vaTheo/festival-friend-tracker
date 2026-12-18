@@ -13,7 +13,9 @@ import { animal } from '@/features/scenes/engine/animals'
 import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, Bounds, DecorContext } from '@/features/scenes/engine/scenario'
-import { addOutside, bunting, domeTent, grass, hill, lanternPost, lanterns, mergeStatic, place, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, sunGap, tipiTent } from '@/features/scenes/engine/scenery'
+import { bunting, domeTent, grass, hill, lanternPost, lanterns, place, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, tipiTent } from '@/features/scenes/engine/scenery'
+import { mergeStatic } from '@/features/scenes/engine/static-merge'
+import { addOutside, sunGap } from '@/features/scenes/engine/treeline'
 
 /** x of every market stall along the back of the alley (the dragon snacks at one of them). */
 export function stallXs(b: Bounds): number[] {

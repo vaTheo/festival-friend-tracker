@@ -32,7 +32,7 @@ import {
   type ScenarioContext,
   type Stage,
 } from './scenario'
-import { mergeStatic } from './scenery'
+import { mergeStatic } from './static-merge'
 import { blitCamera, blitScene } from './still-picture'
 
 /** Scene seconds a click stays visible to the scene (data-model "Scenario input"). */
