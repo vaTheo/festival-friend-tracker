@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { BAR_PAIRS } from '@/domain/bar-colors'
-import { contrast, luminance, pickText } from '@/domain/contrast'
+import { contrast, luminance, pickText, rgbOf } from '@/domain/contrast'
 import {
   BARE_DOT,
   BERRY,
@@ -28,6 +28,15 @@ import { rgbDistance } from '../support/colour'
 const AA = 4.5
 
 describe('luminance and contrast (WCAG 2.x)', () => {
+  // Given un code court, un code long et un code avec transparence
+  // When on lit leurs octets
+  // Then le code court est doublé et la transparence ignorée, comme les textures des scènes l'attendent
+  test('rgbOf reads #rgb, #rrggbb and drops an alpha suffix', () => {
+    expect(rgbOf('#abc')).toEqual([170, 187, 204])
+    expect(rgbOf('#1F6F78')).toEqual([31, 111, 120])
+    expect(rgbOf('#1F6F7880')).toEqual([31, 111, 120])
+  })
+
   // Given les deux extrêmes noir et blanc
   // When on calcule leur luminance et leur contraste
   // Then on retrouve 0, 1 et le rapport maximal 21:1

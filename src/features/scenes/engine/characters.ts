@@ -199,7 +199,7 @@ function facePart(geometry: THREE.BufferGeometry, x: number, y: number, z: numbe
 }
 
 /** `part` with every vertex in `color`, linear as the shader reads it (bakeParts does the same). */
-function tinted(color: string, part: THREE.BufferGeometry): THREE.BufferGeometry {
+export function tinted(color: string, part: THREE.BufferGeometry): THREE.BufferGeometry {
   const { r, g, b } = new THREE.Color(color)
   const colors = new Float32Array(part.getAttribute('position').count * 3)
   for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i)

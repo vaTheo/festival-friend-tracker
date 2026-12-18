@@ -4,6 +4,7 @@
 // so a stage owns almost no GPU resource for its props (the festoon rope is the exception).
 import * as THREE from 'three'
 import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WHITE } from '@/domain/golden-hour'
+import { rgbOf } from '@/domain/contrast'
 import { lerp } from '@/domain/motion'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
@@ -50,9 +51,8 @@ function paint(width: number, height: number, color: (x: number, y: number) => s
   const data = new Uint8Array(width * height * 4)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const hex = color(x, y)
       const i = (y * width + x) * 4
-      for (let c = 0; c < 3; c++) data[i + c] = parseInt(hex.slice(1 + 2 * c, 3 + 2 * c), 16)
+      data.set(rgbOf(color(x, y)), i)
       data[i + 3] = 255
     }
   }

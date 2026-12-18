@@ -8,14 +8,18 @@ function channel(value: number): number {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 }
 
-/** Relative luminance of `#rgb` or `#rrggbb` (any alpha suffix is ignored). */
-export function luminance(hex: string): number {
+/** Red, green and blue bytes of `#rgb` or `#rrggbb` (any alpha suffix is ignored). */
+export function rgbOf(hex: string): [number, number, number] {
   const digits = hex.slice(1)
   const full = digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits.slice(0, 6)
   const n = Number.parseInt(full, 16)
-  return (
-    0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255)
-  )
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+/** Relative luminance of `#rgb` or `#rrggbb` (any alpha suffix is ignored). */
+export function luminance(hex: string): number {
+  const [r, g, b] = rgbOf(hex)
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
 export function contrast(a: string, b: string): number {

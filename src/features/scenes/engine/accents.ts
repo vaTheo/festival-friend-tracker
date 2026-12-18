@@ -4,10 +4,11 @@
 // function of time; water slides a small generated texture (no per-pixel shader maths).
 import * as THREE from 'three'
 import { ANIMAL_COLOURS, DUSK, FLOWER_COLOURS, MUTED, SAND, SUN_GLOW, TANGERINE, WATER_A, WATER_B, WHITE } from '@/domain/golden-hour'
+import { rgbOf } from '@/domain/contrast'
 import { lerp, smoothstep, wrap } from '@/domain/motion'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { animal, type AnimalKind } from './animals'
-import { bakeParts, G, toon, toonVertexColors } from './characters'
+import { bakeParts, G, tinted, toon, toonVertexColors } from './characters'
 import { flower, type FlowerKind } from './flowers'
 import { flat, GOLD } from './props'
 import type { Accent } from './scenario'
@@ -18,11 +19,8 @@ function paint(width: number, height: number, texel: (x: number, y: number) => s
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       // The texture is tagged sRGB: store the hex bytes as they are.
-      const rgb = parseInt(texel(x, y).slice(1), 16)
       const i = (y * width + x) * 4
-      data[i] = (rgb >> 16) & 255
-      data[i + 1] = (rgb >> 8) & 255
-      data[i + 2] = rgb & 255
+      data.set(rgbOf(texel(x, y)), i)
       data[i + 3] = 255
     }
   }
@@ -355,16 +353,15 @@ export function smoke(options: SmokeOptions): Accent {
 }
 
 /** `g` without uv and normal, one flat colour per vertex. */
-function tinted(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
+function flatTinted(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   g.deleteAttribute('uv')
   g.deleteAttribute('normal')
-  g.setAttribute('color', colourAttribute(Array.from({ length: g.getAttribute('position').count }, () => hex)))
-  return g
+  return tinted(hex, g)
 }
 
 /** Outer tangerine cone and inner glow cone, as one geometry; scaled per accent, shared by all flames. */
 function flameGeometry(): THREE.BufferGeometry {
-  const parts = [tinted(new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), TANGERINE), tinted(new THREE.ConeGeometry(0.55, 0.7, 10).translate(0, 0.35, 0.15), SUN_GLOW)]
+  const parts = [flatTinted(new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), TANGERINE), flatTinted(new THREE.ConeGeometry(0.55, 0.7, 10).translate(0, 0.35, 0.15), SUN_GLOW)]
   const count = parts.reduce((n, g) => n + g.getAttribute('position').count, 0)
   const position = new Float32Array(count * 3)
   const colour = new Float32Array(count * 3)
