@@ -2,7 +2,7 @@
 // pure transforms of src/sync/join.ts and the engine's submitCode on the fake server.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppData } from '@/domain/types'
-import { BACKUP_PREFIX, DATA_KEY } from '@/storage/store'
+import { BACKUP_PREFIX, DATA_KEY } from '@/storage/keys'
 import { acceptToken, firstJoin, lockMinutes, refuse, rejoin } from '@/sync/join'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'

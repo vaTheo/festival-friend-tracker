@@ -1,7 +1,7 @@
 // React side of sync (004 research R11, R12): one engine per app, started on mount, and what the
 // code screen gate needs. The rules live in the engine and the store, not here.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import type { AppStore } from '@/storage/store'
+import type { AppStore } from '@/storage/keys'
 import { createSyncEngine, type SyncEngine } from '@/sync/engine'
 import { createRpcTransport } from '@/sync/transport'
 import type { SyncConfig } from '@/sync/types'

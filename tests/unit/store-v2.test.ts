@@ -3,7 +3,8 @@
 import { describe, expect, test } from 'vitest'
 import type { AppData } from '@/domain/types'
 import type { FestivalFormValues } from '@/domain/schema'
-import { createAppStore, DATA_KEY, ME_KEY, storageMessages } from '@/storage/store'
+import { DATA_KEY, ME_KEY, storageMessages } from '@/storage/keys'
+import { createAppStore } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 import { festival, NOW, OLD } from '../support/records'
 

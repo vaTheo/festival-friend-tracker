@@ -16,7 +16,8 @@ import { PeopleScreen } from '@/features/people/PeopleScreen'
 import { Mandala } from '@/features/shell/Mandala'
 import { PageLoader, usePageLoader } from '@/features/shell/PageLoader'
 import { SyncStatus } from '@/features/sync/SyncStatus'
-import { useAppData, type AppStore } from '@/storage/store'
+import type { AppStore } from '@/storage/keys'
+import { useAppData } from '@/storage/store'
 import type { SyncView } from '@/sync/engine'
 
 /** What the festival panel shows: the add form (maybe with dates), a festival card, or its edit form. */

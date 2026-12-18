@@ -5,7 +5,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import App from '@/App'
 import { loadCalendar } from '@/features/shell/calendar-loader'
 import type { AppData } from '@/domain/types'
-import { createAppStore, DATA_KEY, ME_KEY, storageMessages, SYNC_KEY } from '@/storage/store'
+import { DATA_KEY, ME_KEY, storageMessages, SYNC_KEY } from '@/storage/keys'
+import { createAppStore } from '@/storage/store'
 import { defaultSyncState } from '@/sync/schema'
 
 /** Stamp of every person and row already stored (`fft:data` version 2). */

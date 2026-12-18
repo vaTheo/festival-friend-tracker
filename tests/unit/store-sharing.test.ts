@@ -2,9 +2,10 @@
 // gave every festival, person and row a new identity. React consumers (FullCalendar's `events`, the
 // scene stages) then redid all their work on a "Je viens". Unchanged parts now keep their objects.
 import { describe, expect, test } from 'vitest'
-import { sameRecord } from '@/domain/document'
+import { sameRecord, shareUnchanged } from '@/domain/document'
 import type { AppData } from '@/domain/types'
-import { createAppStore, DATA_KEY, shareUnchanged } from '@/storage/store'
+import { DATA_KEY } from '@/storage/keys'
+import { createAppStore } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 import { festival, NOW, OLD } from '../support/records'
 

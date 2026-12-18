@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 import { CodeScreen } from '@/features/sync/CodeScreen'
-import { storageMessages } from '@/storage/store'
+import { storageMessages } from '@/storage/keys'
 
 // Feature 004 code screen (contracts/ui.md "Code screen"): what a friend sees before the group code.
 

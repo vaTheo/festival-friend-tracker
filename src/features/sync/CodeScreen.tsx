@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MandalaWeb } from '@/features/shell/Mandala'
-import { storageMessages } from '@/storage/store'
+import { storageMessages } from '@/storage/keys'
 import type { CodeResult } from '@/sync/join'
 
 export type CodeError = Exclude<CodeResult, { ok: true }>

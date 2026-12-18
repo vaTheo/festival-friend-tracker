@@ -2,7 +2,7 @@
 // network return, 2 s after the last local edit and every 30 s while visible; one cycle at a time
 // per tab and one syncing tab per browser. No React and no localStorage: results go through
 // `store.applySync`.
-import type { AppStore } from '@/storage/store'
+import type { AppStore } from '@/storage/keys'
 import { acceptToken, lockMinutes, refuse, type CodeResult, type SyncTransform } from './join'
 import { mergePulled } from './merge'
 import { batches, settle } from './queue'

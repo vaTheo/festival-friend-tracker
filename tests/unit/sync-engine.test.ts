@@ -2,7 +2,7 @@
 // FR-018–FR-021, SC-002): cycle, triggers, single cycle per tab, cross-tab lock, outcomes, status.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppData } from '@/domain/types'
-import { DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/store'
+import { DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/keys'
 import { LOCK_RETRIES, syncView, type SyncEngine } from '@/sync/engine'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
