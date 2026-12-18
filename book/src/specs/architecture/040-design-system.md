@@ -2,7 +2,7 @@
 
 Feature 003 ("Golden Hour", Direction C) gives the app its look: a warm sunset palette, two
 bundled fonts, wristband bars, short micro-animations and small 3D festival scenes behind the
-calendar on desktop. This page is the overview; the detail pages are
+calendar at every width. This page is the overview; the detail pages are
 [Golden Hour Tokens](040-golden-hour-tokens.md) (every value, rule and guard test) and
 [Scene Overlay](050-scene-overlay.md) (how the scenes are wired). The decisions are recorded in
 [ADR-0005](700-adr/ADR-0005-golden-hour-design-tokens.md) (tokens) and
@@ -76,7 +76,7 @@ values and the mock-up port map: [research.md](../../../../specs/003-golden-hour
 
 ## Page loader
 
-Owner decision 2026-11-28 (T082): on desktop with motion allowed, a festive full-page loader
+Owner decision 2026-11-28 (T082, shown at every width since 006 T129): with motion allowed, a festive full-page loader
 covers the first load while the scenes get ready, up to about 5 s.
 
 - Look: a dusk layer with a magenta radial glow, the header mandala web (`MandalaWeb`, turning
@@ -118,8 +118,8 @@ covers the first load while the scenes get ready, up to about 5 s.
   leaves the calendar unchanged (FR-024 to FR-026).
 - Scenes are decorative: `aria-hidden`, no pointer events, all information stays in the bars, dots
   and labels. Tests wait for `data-scenes-ready="true"` on the overlay root (FR-029).
-- On desktop the festival card opens with a 160 px `card-stage` that draws the festival's living
-  stage with its whole cast through a second, warm engine; phone and no-WebGL keep the sunset gradient.
+- The festival card opens, at every width, with a 220 px `card-stage` (`STAGE_HEIGHT` in `src/features/festival/CardStage.tsx`) that draws the festival's living
+  stage with its whole cast through a second, warm engine; no-WebGL keeps the sunset gradient.
 
 Details: [Scene Overlay](050-scene-overlay.md); test hooks: [UI Contract](030-ui-contract.md).
 

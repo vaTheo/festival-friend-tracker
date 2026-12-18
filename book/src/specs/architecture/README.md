@@ -19,7 +19,7 @@ This section describes how festival-friend-tracker is built and the decisions be
 - understanding the app end to end before changing it
 - finding where a piece of logic lives
 - the stored data format and its guarantees
-- the Golden Hour design: colour, font and motion tokens and their guard tests, wristband bars, the desktop scenes
+- the Golden Hour design: colour, font and motion tokens and their guard tests, wristband bars, the scenes
 - why FullCalendar, localStorage and shadcn/ui were chosen, why bar editing is desktop only, and why the design uses CSS tokens and one WebGL overlay
 
 ## Related sections
