@@ -3,7 +3,7 @@ import type { CastMember } from '@/domain/scene-people'
 import type { StageBox } from '@/domain/stage-layout'
 import { detailOf } from '@/features/scenes/engine/governor'
 import { createLivingStage, type LivingStage } from '@/features/scenes/engine/living-stage'
-import type { StageRenderer, StageRendererOptions } from '@/features/scenes/engine/renderer'
+import type { StageRenderer, StageRendererOptions } from '@/features/scenes/engine/renderer-types'
 import { createSceneEngine, type EngineMode, type SceneHit, type SceneStage, type StageStatuses } from '@/features/scenes/engine/scene-engine'
 
 // 006 T120 (FR-019, FR-037, research R10): the engine hit-tests a scroller point against the stage

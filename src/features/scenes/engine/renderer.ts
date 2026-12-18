@@ -2,134 +2,22 @@
 // viewport, scissored to the scroller below the weekday header. A stage is a still part, painted once
 // into its still picture, and a live part posed and rendered over the blitted still while it moves;
 // a frozen stage (not moving, reduced motion, still mode) is one blit, and while the canvas runs at 30
-// an ambient stage between two of its beats is its last-beat copy (R8 option b). The aligned frame
-// loop and the frame-time governor fed by the live draws live here too.
+// an ambient stage between two of its beats is its last-beat copy (R8 option b). The frame-time
+// governor fed by the live draws lives here too; the aligned frame loop is in frame-loop.ts.
 import * as THREE from 'three'
 import type { StageBox } from '@/domain/stage-layout'
 import { SCENE_CLEAR } from '@/domain/golden-hour'
 import type { StageSize } from './background'
 import { hasMultiDraw } from './batching'
-import { AMBIENT_FPS, createGovernor, detailOf, type Detail, type DetailLevel } from './governor'
+import { AMBIENT_FPS, createGovernor, detailOf } from './governor'
 import { createBeatPicture, holdCamera, holdScene, type BeatPicture, type DeviceRect } from './beat-picture'
-import type { PickHooks } from './picking'
 import { sceneLights } from './characters'
-import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES, type StillPicture } from './still-picture'
-
-/**
- * What the renderer draws of one stage (the 006 living stage fits as is). `still` is painted into the
- * still picture by `paintStill`; `live` is rendered over it after `pose`.
- */
-export interface StageView {
-  readonly camera: THREE.Camera
-  readonly still: THREE.Object3D
-  readonly live: THREE.Object3D
-  /** The still picture no longer matches `still`: paint it before the next blit. */
-  readonly stillDirty: boolean
-  /** Moves on every cast build (a new look, a newcomer): a frozen picture of an older cast is stale. */
-  readonly castVersion: number
-  /** Fits to `size` (CSS px); a no-op for the same size. */
-  layout(size: StageSize): void
-  /** Poses the live part at scene time `time` (matrices and instances synced); `still`: for a frozen picture. */
-  pose(time: number, still?: boolean): void
-  /** Lets `draw` render the still part (posed, matrices updated). */
-  paintStill(draw: (root: THREE.Object3D, camera: THREE.Camera) => void): void
-}
-
-export interface DrawItem {
-  /** The stage key (`festivalId:segment`), as the overlay markers use it. */
-  key: string
-  box: StageBox
-  freeHeight: number
-  view: StageView
-  /** Scene time of its frozen picture. */
-  stillTime: number
-  /**
-   * A cross-fade in flight (FR-026a): `from` is still drawn live under `view`'s frozen picture, which
-   * comes in at opacity `mix` (0 to 1, set by the engine each frame).
-   */
-  fade?: { from: StageView; mix: number }
-}
-
-/** Scene time of an item in this frame; null: its frozen picture. */
-type TimeOf = (item: DrawItem) => number | null
-
-export interface StageRenderer {
-  /**
-   * Draws every item; `timeOf` null draws each frozen. `periodMs`: frame period in force (governor
-   * budget); `gapMs`: ms since the previous loop frame. Returns the drawn count.
-   */
-  draw(items: readonly DrawItem[], viewTop: number, timeOf: TimeOf | null, periodMs?: number, gapMs?: number): number
-  /**
-   * Compiles every program the stages draw (still and frozen paints into a target, live and blit on
-   * the canvas), so a kind first scrolled into view compiles nothing mid-scroll (003 T061). Returns a
-   * promise when the GPU links in parallel (KHR_parallel_shader_compile): draw once it settles.
-   */
-  compile(stages: readonly Pick<DrawItem, 'view' | 'stillTime'>[]): Promise<void> | null
-  /** Items with some part inside the canvas below `viewTop`; cached per items, viewTop and size. */
-  visibleCount(items: readonly DrawItem[], viewTop: number): number
-  /** Some part of `box` is inside the canvas below `viewTop` (no layout read). */
-  visible(box: StageBox, viewTop: number): boolean
-  /** Canvas size in CSS pixels, as last observed. */
-  readonly width: number
-  readonly height: number
-  /** What the governor allows now: rates, still mode. */
-  readonly detail: Detail
-  /** The context has WEBGL_multi_draw: stages batch their cast (006 R7). */
-  readonly multiDraw: boolean
-  dispose(): void
-}
-
-export interface StageRendererOptions {
-  /** Default true (FR-034); false after a second graphics loss (R6). */
-  antialias?: boolean
-  /** Called once on the step to still mode. */
-  onDetail?(level: DetailLevel): void
-  /** The canvas changed size (its buffer is cleared): draw again. */
-  onResize?(): void
-  /** Picking added to the `__fftSceneInfo` hook (automation only). */
-  info?: PickHooks
-}
-
-interface FrameLoop {
-  start(): void
-  stop(): void
-  /**
-   * A frame was drawn outside the loop (a layout change): it counts for the beat of the latest rAF
-   * frame. In rAF time, never performance.now: the two may run on different clocks (the perf bench pins one).
-   */
-  touch(): void
-  /** The beat of the latest rAF frame is already drawn: a redraw now can wait (P02). */
-  recent(): boolean
-}
+import { claim, loseLater } from './context-claims'
+import type { Area, DrawItem, Painted, StageRenderer, StageRendererOptions, StageView, TimeOf } from './renderer-types'
+import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES } from './still-picture'
 
 /** Full density up to 2x (FR-034, ADR-0009): no optimisation may lower it. */
 export const MAX_PIXEL_RATIO = 2
-
-// A disposed renderer loses its context one microtask later, unless a new engine claims the same
-// canvas first: React StrictMode (and HMR) dispose and recreate on the same element, and a context
-// lost by force could not be reused there (getContext returns the lost one).
-const pendingLoss = new WeakMap<HTMLCanvasElement, () => void>()
-
-function claim(canvas: HTMLCanvasElement) {
-  pendingLoss.delete(canvas)
-}
-
-function loseLater(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer) {
-  const lose = () => {
-    if (pendingLoss.get(canvas) !== lose) return
-    pendingLoss.delete(canvas)
-    renderer.forceContextLoss()
-  }
-  pendingLoss.set(canvas, lose)
-  queueMicrotask(lose)
-}
-
-interface Area {
-  left: number
-  right: number
-  top: number
-  bottom: number
-}
 
 /** Writes into `area` the part of `box` inside the drawable area; false when nothing of it shows. */
 function clip(area: Area, box: StageBox, viewTop: number, width: number, height: number): boolean {
@@ -144,32 +32,11 @@ function clip(area: Area, box: StageBox, viewTop: number, width: number, height:
 // (003 T061): each draw paints a few, draws the rest directly, and later draws complete them.
 const PAINTS_PER_DRAW = 2
 
-// Longer than this between two loop frames is a resumed tab or a jumped clock, not slowness.
-const RESUME_GAP_MS = 1000
-
 // A parallel compile that never reports (lost context) must not hold the first draw forever.
 const ASYNC_COMPILE_CAP_MS = 3000
 
-/** One stage's still picture and what it was painted for. */
-interface Painted {
-  still: StillPicture
-  /** Device size of the picture. */
-  width: number
-  height: number
-  /** The live part is in it, posed at `stillTime`. */
-  frozen: boolean
-  stillTime: number
-  /** `castVersion` of the cast frozen into it. */
-  cast: number
-}
-
 /** `time` (s) starts a beat of the ambient rate: a stage drawn at it keeps that picture until its next beat. */
 const onAmbientBeat = (time: number) => Math.abs(time * AMBIENT_FPS - Math.round(time * AMBIENT_FPS)) < 1e-6
-
-/** Scene time in seconds at the start of the beat of `fps` holding `nowMs`: every stage on that rate shares it (R9). */
-export function beatTime(nowMs: number, fps: number): number {
-  return Math.floor((nowMs * fps) / 1000) / fps
-}
 
 /** Device pixels per CSS pixel to draw at: the screen's, up to 2 (ADR-0009). */
 const densityNow = () => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
@@ -522,59 +389,6 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       dropBeats()
       renderer.dispose()
       loseLater(canvas, renderer)
-    },
-  }
-}
-
-/**
- * rAF loop on an aligned beat (006 R8, opt `alignticks`): a frame is drawn when `floor(now / period)`
- * changes, the period read from `fps()` every frame (12 ambient, 30 while a stage is hovered), so every
- * stage of every loop shares one beat. `frame` gets the rAF timestamp (never `Date.now()`, frozen in
- * e2e) and the ms since the previous frame it ran, undefined on the first frame after `start()` and
- * after a gap over 1 s (003 T071: one `page.clock.fastForward` must not read as dozens of late frames).
- */
-export function createFrameLoop(frame: (now: number, gapMs?: number) => void, fps: () => number): FrameLoop {
-  let id = 0
-  let last = -Infinity
-  // rAF time of the latest frame the loop saw, drawn or skipped.
-  let seen = -Infinity
-  // Beat (and the rate it was counted at) last drawn, by the loop or a layout draw.
-  let beat = NaN
-  let beatFps = NaN
-  const beatOf = (now: number, rate: number) => Math.floor((now * rate) / 1000)
-  const tick = (now: number) => {
-    id = requestAnimationFrame(tick)
-    seen = now
-    const rate = fps()
-    const current = beatOf(now, rate)
-    if (current === beat && rate === beatFps) return
-    beat = current
-    beatFps = rate
-    const gap = now - last <= RESUME_GAP_MS ? now - last : undefined
-    last = now
-    frame(now, gap)
-  }
-  return {
-    start() {
-      if (!id) id = requestAnimationFrame(tick)
-    },
-    stop() {
-      cancelAnimationFrame(id)
-      id = 0
-      // A resumed loop must not report the pause as one late frame.
-      last = -Infinity
-      seen = -Infinity
-      beat = NaN
-      beatFps = NaN
-    },
-    touch() {
-      if (seen === -Infinity) return
-      last = Math.max(last, seen)
-      beatFps = fps()
-      beat = beatOf(seen, beatFps)
-    },
-    recent() {
-      return seen !== -Infinity && beatOf(seen, fps()) === beat && fps() === beatFps
     },
   }
 }

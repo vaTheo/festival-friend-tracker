@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { beatTime, createFrameLoop } from '@/features/scenes/engine/renderer'
+import { beatTime, createFrameLoop } from '@/features/scenes/engine/frame-loop'
 
 // 006 R8, R9 (opt `alignticks`): one frame loop for the single surface. A frame is drawn when the beat
 // `floor(now / period)` changes, not on a `now - last` threshold (which gave 10.7 fps instead of 12),

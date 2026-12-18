@@ -160,6 +160,7 @@ const SINGLETONS: Record<string, string> = {
   reached: 'page-ready.ts',
   overrides: 'ambiance-store.ts', // the ambiance store's map
   defaultStore: 'store.ts',
+  pendingLoss: 'context-claims.ts', // the canvases whose context loss waits a microtask
 }
 
 const PASCAL_COMPONENT = /^[A-Z][A-Za-z0-9]*\.tsx$/
