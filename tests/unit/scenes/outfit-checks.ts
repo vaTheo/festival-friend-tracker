@@ -20,7 +20,7 @@ function vertexTop(mesh: THREE.Mesh): number {
  * World y of the top of the visible meshes of `c`. A mesh's box is enough while it stays under
  * `limit`; above it the vertices decide (a tilted dome's box rises higher than the dome).
  */
-export function drawnTop(c: Character, limit = -Infinity): number {
+function drawnTop(c: Character, limit = -Infinity): number {
   let top = -Infinity
   c.root.traverseVisible((node) => {
     if (!(node instanceof THREE.Mesh)) return

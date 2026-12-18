@@ -86,8 +86,7 @@ npm run screenshots                           # captures -> test-results/screens
 npm run perf                                  # vite build + scripts/check-bundle.mjs + @perf (preview 4173, 1 worker)
 npm run pwa                                   # build avec variables de synchro e2e + check-bundle + @pwa (preview 4173, 2 workers)
 npm run bench                                 # vite build + banc des scènes @bench (preview 4173, desktop, 1 worker) -> test-results/perf-scenes.json
-ss -ltnp | grep -E ':5173|:4173'              # avant un run : ports dev et preview libres (sinon `FFT_DEV_PORT` / `FFT_PREVIEW_PORT`, voir le skill)
-FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183 npm run e2e   # dans un autre worktree : jamais réutiliser le serveur 5173 d'un autre checkout
+FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183 npm run e2e   # autre worktree ; règle des ports : skill e2e-test-execution, « Ports et serveurs occupés »
 rm -rf node_modules/.vite                     # après un changement de dépendances, serveur de dev arrêté
 ```
 - `scripts/check-bundle.mjs` échoue si un fichier de `dist/` contient une clé secrète Supabase (`sb_secret_`, `service_role`, JWT `service_role`), puis si `three` (ou le moteur de scènes) est atteignable depuis l'entrée sans `import()` dynamique ; `three` est pré-bundlé par `optimizeDeps: { include: ['three'] }` (`vite.config.ts`) pour que son import paresseux ne recharge pas la page en plein test.

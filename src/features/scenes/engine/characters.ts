@@ -76,7 +76,7 @@ const faceMat = new THREE.MeshBasicMaterial({ color: WHITE, vertexColors: true }
 const blushMat = new THREE.MeshBasicMaterial({ color: CORAL, transparent: true, opacity: 0.6 })
 
 
-export interface Chibi {
+interface Chibi {
   /** Named `character`; tests and the batching find characters by that name. */
   root: THREE.Group
   body: THREE.Group
@@ -113,7 +113,7 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
  * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order. Skin and hair are
  * always drawn, even when chosen, so what follows keeps its draw.
  */
-export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
+function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const drawn = pick(rng, SCENE_SKIN_DRAW)
   const skin = looks.skin ?? drawn
   const drawnHair = pick(rng, SCENE_HAIR)

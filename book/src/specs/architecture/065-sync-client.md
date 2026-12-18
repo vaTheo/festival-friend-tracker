@@ -274,7 +274,7 @@ The access flows are the pure transforms of `src/sync/join.ts`, applied through 
 
 - **First join** (`joined: false` in the stored state): `applySync(acceptToken(token), { backup: true })`.
   The store copies `fft:data` to `fft:data:backup-<ISO>` when it holds a festival or person. The
-  document becomes an empty version 2 document. The queue and the cursor are cleared, the token is
+  document becomes an empty document of the current version (`DATA_VERSION`, 4). The queue and the cursor are cleared, the token is
   stored and `joined` becomes true. The cycle that follows has nothing to push and pulls everything
   (`since = null`). Nothing local reaches the server (D19, FR-005).
 - **Refusal** (`rejected` from a push or a pull): `refuse` sets `token = null`,

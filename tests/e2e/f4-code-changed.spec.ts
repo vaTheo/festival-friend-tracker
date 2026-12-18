@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { SyncState } from '../../src/sync/types'
 import type { FakeSupabase } from '../support/fake-supabase'
-import { bars, dialog, storedData } from './helpers'
+import { bars, codeField, dialog, storedData, syncStatus } from './helpers'
 import { fakeRows, festivalId, GROUP_CODE, groupServer, openJoined, rpcCalls, shared } from './supabase-mock'
 
 // Feature 004 US4 (FR-004, FR-006, SC-007): the owner changes the group code; a joined device that
@@ -12,8 +12,6 @@ const THEO = shared.people.find((p) => p.name === 'Théo')!.id
 const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 
-const status = (page: Page) => page.getByTestId('sync-status')
-const codeField = (page: Page) => page.getByLabel('Code du groupe')
 
 function storedSync(page: Page): Promise<SyncState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem('fft:sync') ?? 'null'))
@@ -31,7 +29,7 @@ async function enter(page: Page, code: string) {
 /** Joined device (Théo), synced, then offline with two waiting changes: a rename and a « Je viens ». */
 async function twoChangesOffline(page: Page, fake: FakeSupabase) {
   await openJoined(page, fake, { data: shared, me: THEO })
-  await expect(status(page)).toHaveAttribute('data-sync-state', 'synced')
+  await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'synced')
   fake.offline = true
 
   await bars(page, HELLFEST).first().click()
@@ -49,7 +47,7 @@ async function twoChangesOffline(page: Page, fake: FakeSupabase) {
   await expect(dialog(page)).toBeHidden()
 
   await page.clock.runFor(2_000)
-  await expect(status(page)).toHaveAttribute('data-pending', '2')
+  await expect(syncStatus(page)).toHaveAttribute('data-pending', '2')
 }
 
 /** The owner runs `fft_set_code` while the device is away; the device then comes back online. */
@@ -89,7 +87,7 @@ test.describe('Feature 004 US4: the owner changes the group code', () => {
     expect(await backupKeys(page)).toHaveLength(1)
     await expect.poll(() => fakeRows(fake).festivals.find((f) => f.id === HELLFEST)?.data?.name).toBe('Hellfest renommé')
     expect(fakeRows(fake).attendance).toContainEqual(expect.objectContaining({ festivalId: NUITS, personId: THEO, coming: true }))
-    await expect(status(page)).toHaveAttribute('data-pending', '0')
+    await expect(syncStatus(page)).toHaveAttribute('data-pending', '0')
     // The rest of the group's calendar is still there after the rejoin (SC-007).
     await expect(bars(page, NUITS).first()).toBeVisible()
   })

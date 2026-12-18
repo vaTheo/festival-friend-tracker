@@ -156,7 +156,7 @@ export function fireSpots(L: Marks, seat: Spot) {
 }
 
 /** Narrow stage: slot k of n over the whole width, zig-zag over 3 depths (neighbours never share one: every head shows). */
-export function zigzag(L: Marks, n: number, k: number): Spot {
+function zigzag(L: Marks, n: number, k: number): Spot {
   const x0 = L.left + 0.25
   const span = L.right - L.left - 0.5
   return { x: n <= 1 ? L.cx : x0 + (k * span) / (n - 1), z: [0.5, -0.2, -0.85][k % 3] }

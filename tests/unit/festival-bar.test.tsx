@@ -5,9 +5,7 @@ import { dotColour } from '@/domain/outfit'
 import type { Person } from '@/domain/types'
 import { visibleDotCount } from '@/features/calendar/dots'
 import { FestivalBar } from '@/features/calendar/FestivalBar'
-
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
+import { OLD } from '../support/records'
 
 // Feature 003 wristband (contracts/ui-delta.md "Festival bar", research R19 "Bar"): colours come
 // from barColors(festival.id), attendee dots show dotColour (009).

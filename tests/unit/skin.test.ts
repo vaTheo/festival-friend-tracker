@@ -3,11 +3,12 @@ import { contrast } from '@/domain/contrast'
 import { INK, SCENE_SKIN, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
 import { defaultSkin } from '@/domain/outfit'
 import { looksRng, pick } from '@/domain/seed'
+import { rgb } from '../support/colour'
 
 // CIE L*a*b* (D65) of a hex colour: the lightness and hue the coverage rules are written in.
 function labOf(hex: string): { L: number; hue: number } {
-  const lin = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+  const lin = rgb(hex).map((byte) => {
+    const c = byte / 255
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
   const [r, g, b] = lin

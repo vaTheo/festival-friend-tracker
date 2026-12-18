@@ -3,7 +3,7 @@ import { SCENE_SKIN } from '../../src/domain/golden-hour'
 import { defaultSkin } from '../../src/domain/outfit'
 import type { AppData } from '../../src/domain/types'
 import { people, seed, seedData } from './fixtures'
-import { boxOf, peopleSheet, personRow, picker, storedData } from './helpers'
+import { arrow, boxOf, peopleSheet, personRow, picker, storedData } from './helpers'
 
 // 007 Story 1 (FR-004..006, FR-016..018, contracts/ui.md "Picker"), with the 009 "Haut" row (the 21
 // colours then "Torse nu", FR-001): the outfit picker opened from the People screen's "Personnage" button. WebGL is off (seed default): the preview is its text form,
@@ -11,8 +11,6 @@ import { boxOf, peopleSheet, personRow, picker, storedData } from './helpers'
 
 const row = (page: Page, place: 'shirt' | 'item') => picker(page).locator(`[data-testid="outfit-row"][data-place="${place}"]`)
 const choice = (page: Page, place: 'shirt' | 'item') => row(page, place).getByTestId('outfit-choice')
-const arrow = (page: Page, label: 'Haut' | 'Accessoire', side: 'précédent' | 'suivant') =>
-  picker(page).getByRole('button', { name: `${label} : ${side}` })
 const preview = (page: Page) => picker(page).getByTestId('outfit-preview')
 
 const lea = () => people.lea.id

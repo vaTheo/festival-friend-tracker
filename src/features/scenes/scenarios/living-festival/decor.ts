@@ -55,7 +55,7 @@ function pylon(ctx: DecorContext, height: number): THREE.Group {
   return g
 }
 
-/** A rock cliff: stacked blobs in two quiet rock tones (the kit's rockWall alternates a loud terracotta). */
+/** A rock cliff: stacked blobs in two quiet rock tones. */
 function cliff(ctx: DecorContext, rng: Rng, width: number, height: number): THREE.Group {
   const g = new THREE.Group()
   const cols = Math.max(2, Math.round(width / 0.35))

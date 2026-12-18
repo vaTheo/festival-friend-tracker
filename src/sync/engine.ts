@@ -13,7 +13,7 @@ const LOCK_NAME = 'fft-sync'
 export const LOCK_RETRIES = 3
 
 export type SyncEvent = 'visibilitychange' | 'focus' | 'online'
-export type SyncStatus = 'synced' | 'syncing' | 'offline'
+type SyncStatus = 'synced' | 'syncing' | 'offline'
 
 export interface SyncView {
   status: SyncStatus

@@ -11,9 +11,7 @@ import {
   createAttendeeBoard,
   useFestivalAttendees,
 } from '@/features/calendar/attendee-board'
-
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
+import { OLD } from '../support/records'
 
 const theo: Person = { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }
 const lea: Person = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }

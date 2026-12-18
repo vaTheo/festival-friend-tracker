@@ -7,7 +7,7 @@ import { pick, range, type Rng } from '@/domain/seed'
 import { CHARACTER_SCALE } from './characters'
 import { G, mesh, toon } from './materials'
 import { flat } from './prop-materials'
-import { bush, festoon, flagBanner, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'
+import { bush, festoon, flagBanner, hippieTent, mandala, speaker, tipi, WOOD, type Piece } from './props'
 import { STILL_TIME } from './scenario'
 
 /** Engine props are built in chibi units: this many world units per engine unit. */
@@ -125,21 +125,6 @@ export function rock(rng: Rng, size = 0.3, colour: string = MUTED_INK): THREE.Gr
   return wrapped(blob)
 }
 
-/** Wall of stacked rocks `width` × `height` (behind a waterfall, a cliff at the edge). */
-export function rockWall(rng: Rng, width: number, height: number, colour: string = MUTED_INK): THREE.Group {
-  const group = new THREE.Group()
-  const cols = Math.max(2, Math.round(width / 0.35))
-  const rows = Math.max(1, Math.round(height / 0.3))
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const blob = mesh(G.blob, toon(r % 2 ? colour : TERRACOTTA_DEEP), (c / (cols - 1) - 0.5) * width * (1 - (r * 0.1) / rows), 0.15 + r * (height / rows), range(rng, -0.05, 0.05))
-      blob.scale.set(range(rng, 1.1, 1.4), range(rng, 0.9, 1.2), 0.9)
-      group.add(blob)
-    }
-  }
-  return group
-}
-
 const PYRAMID = new THREE.ConeGeometry(1, 1, 4)
 
 /** Dome tent (half sphere and a dark door): nobody inside, no face. */
@@ -179,11 +164,6 @@ export function mandalaFrame(radius = 0.35): THREE.Group {
   return scaled(stillPiece(mandala(radius)), S)
 }
 
-/** Engine lycra sail, posed still. */
-export function sail(w: number, h: number, y: number, colour: string): THREE.Group {
-  return new THREE.Group().add(stillPiece(lycraSail(w, h, y, -w * 0.45, colour)))
-}
-
 /** Engine festoon of paper lanterns from x0 to x1 at height y (world units), posed still. */
 export function lanterns(rng: Rng, x0: number, x1: number, y: number, step = 0.4, sag = 0.15): THREE.Group {
   return new THREE.Group().add(stillPiece(festoon(rng, x0, x1, y, step, sag)))
@@ -210,24 +190,6 @@ export function mushroom(rng: Rng, height = 0.6, colour: string = pick(rng, [TER
   const cap = mesh(G.dome, toon(colour), 0, height * 0.75, 0)
   cap.scale.set(height * 0.42, height * 0.3, height * 0.42)
   return new THREE.Group().add(stem, cap)
-}
-
-const TOTEM_COLOURS = [TERRACOTTA, OLIVE, BERRY, MUTED, TERRACOTTA_DEEP] as const
-
-/** Totem of stacked plain blocks and a disc on top (no face, no figure), `height` tall. */
-export function totem(rng: Rng, height = 1.8): THREE.Group {
-  const group = new THREE.Group()
-  const n = 4
-  const h = (height * 0.85) / n
-  for (let i = 0; i < n; i++) {
-    const block = mesh(i % 2 ? G.box : G.cyl, toon(TOTEM_COLOURS[(i + Math.floor(rng() * 5)) % TOTEM_COLOURS.length]), 0, h * (i + 0.5), 0)
-    const w = 0.22 + (i % 2) * 0.06
-    block.scale.set(w, h * 0.96, w)
-    group.add(block)
-  }
-  const disc = mesh(G.circle, toon(MUTED), 0, height * 0.92, 0.02)
-  disc.scale.setScalar(0.16)
-  return group.add(disc)
 }
 
 /** Wooden fence from x0 to x1 (posts every `step`) along z = 0 of the object. */

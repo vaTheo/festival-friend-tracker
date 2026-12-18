@@ -36,8 +36,8 @@ one endpoint. Details: `specs/004-multi-device-sync/research.md` R1–R16.
 - **Latest save wins per item, final tombstones.** A change is applied only when strictly newer than
   the stored one; a deletion is always accepted, cascades to attendance and can never be undone; save
   times are capped at server time plus 5 minutes; refused changes come back with the stored row (R7).
-- **Local copy and queue.** The UI keeps reading `fft:data` (version 2, with `updatedAt` on every
-  row). The store diffs each saved change against the freshly read document and queues it in
+- **Local copy and queue.** The UI keeps reading `fft:data` (version 4 today, `DATA_VERSION`; `updatedAt` on every
+  row since version 2, the version this ADR introduced). The store diffs each saved change against the freshly read document and queues it in
   `fft:sync` (one entry per item, newest wins), inside its single write path; no UI component knows
   about sync (R8–R10).
 - **Plain `fetch`.** A small transport POSTs to the three RPCs and maps every failure (network,

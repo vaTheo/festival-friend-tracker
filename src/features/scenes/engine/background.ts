@@ -19,7 +19,7 @@ export interface StageSize {
 }
 
 /** The stage's window on the ground plane, in world units, for props that must follow its shape. */
-export interface StageFrame {
+interface StageFrame {
   /** Width of the window's side insets. */
   inset: number
   /** Ground z of the window bottom. */

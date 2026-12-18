@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData } from './fixtures'
-import { bars, dayCell, dialog, scroller } from './helpers'
+import { bars, dayCell, dialog, rgbOf, scroller } from './helpers'
 import { dotColour } from '../../src/domain/outfit'
 
 // T020 (003 Story 1): the Golden Hour identity, read from computed styles (contracts/ui-delta.md
@@ -15,11 +15,6 @@ const TERRACOTTA_DEEP = 'rgb(169, 68, 48)'
 const HEX = /^#[0-9A-F]{6}$/
 
 /** `#RRGGBB` → the `rgb(r, g, b)` string `getComputedStyle` returns. */
-function hexToRgb(hex: string): string {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
-}
-
 /** Opaque = alpha 1; computed colours are `rgb()`, `rgba()`, `oklab(… / a)` or `color(… / a)`. */
 function alphaOf(color: string): number {
   if (color === 'transparent') return 0
@@ -107,7 +102,7 @@ async function expectBars(page: Page) {
     expect(bar.from, `data-bar-from of ${bar.id}`).toMatch(HEX)
     expect(bar.to, `data-bar-to of ${bar.id}`).toMatch(HEX)
     expect(bar.text, `data-bar-text of ${bar.id}`).toMatch(HEX)
-    expect(bar.color, `name colour of ${bar.id}`).toBe(hexToRgb(bar.text))
+    expect(bar.color, `name colour of ${bar.id}`).toBe(rgbOf(bar.text))
   }
 }
 
@@ -126,7 +121,7 @@ async function expectDots(page: Page) {
     }),
   )
   // 009: a dot shows the dot colour (the person colour, white when topless), not always `Person.color`.
-  const colorOf = new Map(Object.values(people).map((p) => [p.name as string, hexToRgb(dotColour(p))]))
+  const colorOf = new Map(Object.values(people).map((p) => [p.name as string, rgbOf(dotColour(p))]))
   for (const dot of read) {
     expect(dot.bg, `dot of ${dot.title}`).toBe(colorOf.get(dot.title ?? ''))
     // Contract: a sand ring around every dot, so it reads on any bar gradient.

@@ -50,10 +50,7 @@ export function handProp(kind: HandProp, colour: string): THREE.Mesh {
   if (kind === 'backpack') m.userData.slot = 'back'
   return m
 }
-export const ball = (colour: string) => handProp('ball', colour)
 export const club = (colour: string) => handProp('club', colour)
-export const poi = (colour: string) => handProp('poi', colour)
-export const hoop = (colour: string) => handProp('hoop', colour)
 export const cup = (colour: string) => handProp('cup', colour)
 export const drum = (colour: string) => handProp('drum', colour)
 export const frisbee = (colour: string) => handProp('frisbee', colour)

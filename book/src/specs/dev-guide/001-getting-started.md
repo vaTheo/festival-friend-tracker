@@ -13,7 +13,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Vite 8 refuse de lancer un second serveur de dev pour le même projet (« Found another Vite dev process »). Réutiliser celui qui tourne sur http://localhost:5173, ou forcer un autre port : `npm run dev -- --port 5174 --bypass-lock`.
+Vite 8 refuse de lancer un second serveur de dev pour le même projet (« Found another Vite dev process »). Réutiliser celui qui tourne sur http://localhost:5173 plutôt que d'en lancer un autre, et ne jamais arrêter un serveur que l'on n'a pas lancé. Règle complète des ports : skill `e2e-test-execution`, « Ports et serveurs occupés » (`.agents/skills/e2e-test-execution/SKILL.md`).
 
 ## Build de production
 

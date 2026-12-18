@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, seed, seedData } from './fixtures'
-import { bars, dialog, scroller } from './helpers'
-
-async function scrollTop(page: Page): Promise<number> {
-  return scroller(page).evaluate((el) => el.scrollTop)
-}
+import { bars, dialog, scroller, scrollTop } from './helpers'
 
 /** Each text appears in the panel after the previous one. */
 async function expectInOrder(page: Page, texts: string[]) {

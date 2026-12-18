@@ -16,7 +16,7 @@ import {
 } from '@/domain/golden-hour'
 import { fnv1a } from '@/domain/seed'
 
-export interface BarColors {
+interface BarColors {
   from: string
   to: string
   text: typeof INK | typeof WHITE

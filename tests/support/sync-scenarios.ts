@@ -18,7 +18,7 @@ type Stamp = string
 type Expected<T> = Omit<T, 'updatedAt'> & { updatedAt: Stamp }
 type ExpectedRow = Expected<PulledFestival> | Expected<PulledPerson> | Expected<PulledAttendance>
 
-export type Step =
+type Step =
   | { op: 'setCode'; code: string }
   /** When `device` is given and the answer is ok, the token is kept for that device. */
   | { op: 'check'; ip: string; code: string; device?: string; expect: CheckResult['status'] }
@@ -46,7 +46,7 @@ export type Step =
           }
     }
 
-export interface Scenario {
+interface Scenario {
   name: string
   steps: Step[]
 }

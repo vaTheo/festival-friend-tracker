@@ -1,6 +1,6 @@
 // La parade, where everyone stands: each person's place per act, and the walk of a people change from
 // the old group (itself chained). Pure numbers of (bounds, cast ids, change, time, clicks).
-import { clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, type Spot, type TimedClick } from '@/domain/motion'
+import { clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, wrapAngle, type Spot, type TimedClick } from '@/domain/motion'
 import { changeProgress, peopleDiff, type PeopleChange, type PeopleDiff } from '@/domain/scene-people'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Bounds } from '@/features/scenes/engine/scenario'
@@ -101,10 +101,10 @@ function wayOf(g: Group, i: number, clicks: readonly TimedClick[]) {
   const z = basePlace(g.b, g.n, i, change.at + g.walkFor[i])
   const length = Math.hypot(z.x - a.x, z.z - a.z)
   const way = length > 1e-4 ? turnSoft(z.x - a.x, z.z - a.z, 0.4) : z.face
-  return { way, length, turn: Math.atan2(Math.sin(z.face - way), Math.cos(z.face - way)) }
+  return { way, length, turn: wrapAngle(z.face - way) }
 }
 
-export interface Walk extends Place {
+interface Walk extends Place {
   moving: boolean
   /** Walk-cycle phase and swing while walking to the new place. */
   stride: number

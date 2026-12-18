@@ -9,7 +9,7 @@ decision is [ADR-0008](700-adr/ADR-0008-supabase-sync.md), and the owner's setup
 [Mettre en place la synchronisation](../dev-guide/004-supabase-setup.md).
 
 Contracts: `specs/004-multi-device-sync/contracts/supabase-api.md` (server functions),
-`contracts/storage.md` (`fft:data` v2, `fft:sync`, store API) and `contracts/ui.md` (code screen,
+`contracts/storage.md` (`fft:data`, `fft:sync`, store API; written when `fft:data` was at version 2, now 4) and `contracts/ui.md` (code screen,
 indicator), all applied to the 001 contracts. Data model: `specs/004-multi-device-sync/data-model.md`.
 
 ## Two builds
@@ -27,7 +27,7 @@ React       src/App.tsx ── useSync ── CodeScreen | CalendarApp chunk, fe
               │  (reads the store with useSyncExternalStore; no sync rule here)
 Engine      src/sync/engine.ts   triggers, one cycle per tab, one syncing tab (navigator.locks)
               │  pure helpers: diff.ts, queue.ts, merge.ts, join.ts, schema.ts, config.ts
-Store       src/storage/store.ts the only localStorage module: fft:data v2, fft:me, fft:sync,
+Store       src/storage/store.ts the only localStorage module: fft:data v4, fft:me, fft:sync,
               │  queues each save's diff, applies sync results with applySync
 Transport   src/sync/transport.ts  plain fetch: POST /rest/v1/rpc/fft_check | fft_pull | fft_push
               │
@@ -93,7 +93,7 @@ again with its data and waiting changes kept.
 |---|---|
 | SQL migration: access, lockout, pull and push, re-run of the file | `tests/sql/*.test.ts` (`npm run test:sql`, container `fft-sql-test` on 54329) |
 | Fake server equals the SQL | `tests/support/sync-scenarios.ts`, run by `tests/sql/scenarios.test.ts` and `tests/unit/sync-fake-scenarios.test.ts` |
-| `fft:data` v2 and `fft:sync` in the store | `tests/unit/store-v2.test.ts`, `tests/unit/store-sync.test.ts` |
+| `fft:data` (version 4 today) and `fft:sync` in the store | `tests/unit/store-v2.test.ts`, `tests/unit/store-sync.test.ts` |
 | Diff, queue, merge, config, transport | `tests/unit/sync-diff.test.ts`, `sync-queue`, `sync-merge`, `sync-config`, `sync-transport` |
 | Engine: cycle, triggers, lock, two devices | `tests/unit/sync-engine.test.ts` |
 | Join, rejoin, refusal | `tests/unit/sync-join.test.ts` |

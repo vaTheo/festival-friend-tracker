@@ -8,6 +8,8 @@ export { disableWebGL } from './fixtures'
 
 export const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
 
+export const scrollTop = (page: Page) => scroller(page).evaluate((el) => el.scrollTop)
+
 export const dayCell = (page: Page, date: string) =>
   scroller(page).locator(`[role=cell][data-date="${date}"]`)
 
@@ -58,6 +60,17 @@ export async function openPeople(page: Page) {
 }
 
 export const picker = (page: Page) => page.getByTestId('outfit-picker')
+
+/** A row arrow of the outfit picker ("Haut : suivant"). */
+export const arrow = (page: Page, label: 'Haut' | 'Accessoire', side: 'précédent' | 'suivant') =>
+  picker(page).getByRole('button', { name: `${label} : ${side}` })
+
+/** The "delete" confirmation of a festival card. */
+export const confirmDialog = (page: Page) => page.getByRole('alertdialog')
+
+/** The sync indicator and the code screen's field. */
+export const syncStatus = (page: Page) => page.getByTestId('sync-status')
+export const codeField = (page: Page) => page.getByLabel('Code du groupe')
 
 export async function boxOf(locator: Locator) {
   const box = await locator.boundingBox()

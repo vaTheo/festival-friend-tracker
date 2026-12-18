@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { emptyData, seed } from './fixtures'
+import { scroller } from './helpers'
 
-const scroller = (page: Page) => page.locator('[data-calendar-scroller]')
 const label = (page: Page) => page.getByTestId('calendar-month-label')
 
 /** Dates of the day cells fully inside the scroller's visible area, in DOM order. */

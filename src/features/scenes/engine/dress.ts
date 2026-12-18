@@ -1,6 +1,7 @@
 // The outfit pass: after a scene posed its characters, `dress` places the worn item and poses its moving pieces each frame,
 // setting every transform it touches so poses stay pure in time; copies are only shown or hidden, never re-parented.
 import * as THREE from 'three'
+import { wrap } from '@/domain/motion'
 import type { ItemKey } from '@/domain/outfit'
 import { fnv1a } from '@/domain/seed'
 import { WATER_Y } from './background'
@@ -96,7 +97,7 @@ export function momentHand(c: Character, worn: WornItem, kind: ItemMoment): Hand
 
 /** A sip every 6 s that lasts 1.2 s: 0 at rest, 1 with the cup at the lips. */
 function sip(time: number, phase: number): number {
-  const u = (((time + phase) % 6) + 6) % 6
+  const u = wrap(time + phase, 6)
   return u < 1.2 ? Math.sin((Math.PI * u) / 1.2) : 0
 }
 

@@ -10,7 +10,7 @@ import { pathLength, wayOut, type Marks } from './layout'
 import { bump, pathAt, stand, walking, walkPath, yawAt, type Act, type Pose } from './pose'
 
 /** Length of one act (after the walk to its spot). */
-export const ACT = 8.5
+const ACT = 8.5
 /** Walking and running speeds (world units / s). */
 export const WALK_V = 2.2
 const RUN_V = 3.4

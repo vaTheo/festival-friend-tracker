@@ -56,7 +56,7 @@ Features 005 and 008 have no spec-kit folder (their branches went straight to a 
   [design](../../../../specs/018-quick-tests/design.md), [plan](../../../../specs/018-quick-tests/plan.md)
 - `019-hair-colour`: eleven hair colours in the outfit picker. Merged (PR #32).
   [design](../../../../specs/019-hair-colour/design.md), [plan](../../../../specs/019-hair-colour/plan.md)
-- `020-codebase-tidy-up`: whole-codebase tidy-up with no visible change (layout, dead code, duplicates, documentation). In progress.
+- `020-codebase-tidy-up`: whole-codebase tidy-up with no visible change (layout, dead code, duplicates, documentation, agent guides). Done: waves 0–10 merged as PRs #33–#42 and this one; every page, contract and guide checked against the code, eleven cold-agent prompts answered from the docs alone.
   [folder](../../../../specs/020-codebase-tidy-up/)
 
 ## Related sections

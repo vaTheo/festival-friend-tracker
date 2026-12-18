@@ -11,7 +11,7 @@ import type { FakeSupabase } from './fake-supabase'
 import { fakeTransport } from './fake-transport'
 import { NOW, OLD } from './records'
 
-export class FakeTarget implements SyncTarget {
+class FakeTarget implements SyncTarget {
   isVisible = true
   private readonly listeners = new Map<SyncEvent, Set<() => void>>()
 

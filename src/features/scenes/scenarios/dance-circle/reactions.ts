@@ -2,7 +2,8 @@
 // the front. Clicks carry person ids and become cast indices here, in the cast before a change if older.
 import { angleTo, clamp, lerp, mixSpot, type Spot, type TimedClick } from '@/domain/motion'
 import { peopleDiff, type PeopleChange } from '@/domain/scene-people'
-import { EXIT_MARGIN, goodbyeTotal, GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
+import { goodbyeExit, goodbyeTotal, GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
+import type { Bounds } from '@/features/scenes/engine/scenario'
 import { actOf, groupActors, plan, type Actor, type Plan, type Pose } from './acts'
 import { smooth, soft } from './layout'
 
@@ -12,7 +13,7 @@ const RUN_SPEED = 3.2
 const WALK_IN_SPEED = 2.8
 
 /** A click on cast index `index` (-1: nobody in this cast) at scene time `time`. */
-export interface IndexedClick {
+interface IndexedClick {
   index: number
   time: number
 }
@@ -22,7 +23,7 @@ export function indexClicks(clicks: readonly TimedClick[], ids: readonly string[
 }
 
 /** A person who left: waves at its place in the old scene, then walks off the nearest side (kit `goodbye`). */
-export interface Leaver {
+interface Leaver {
   id: string
   from: Spot
   side: -1 | 1
@@ -89,8 +90,8 @@ function offstage(P: Plan, x: number): number {
 }
 
 /** Where a leaver is at `t` (same path and timing as the `goodbye` it is posed with). */
-function leaverAt(C: ChangePlan, l: Leaver, t: number, width: number): Spot {
-  const exit = { x: l.side * (width / 2 + EXIT_MARGIN), z: l.from.z }
+function leaverAt(C: ChangePlan, l: Leaver, t: number, bounds: Bounds): Spot {
+  const exit = goodbyeExit(l.from, bounds, l.side)
   return mixSpot(l.from, exit, clamp((t - C.time - GOODBYE_WAVE_S) / Math.max(0.1, l.total - GOODBYE_WAVE_S)))
 }
 
@@ -110,7 +111,7 @@ function baseActors(P: Plan, C: ChangePlan | null, t: number): Actor[] {
   const span = C.end - C.time
   const firstNew = C.newcomer.indexOf(true)
   const newcomer = firstNew >= 0 ? mixSpot(C.from[firstNew], C.to[firstNew], d / span) : null
-  const leaver = C.leavers.length > 0 ? leaverAt(C, C.leavers[0], t, P.L.b.width) : null
+  const leaver = C.leavers.length > 0 ? leaverAt(C, C.leavers[0], t, P.L.b) : null
   return C.from.map((from, i): Actor => {
     if (C.newcomer[i]) return { ...mixSpot(from, C.to[i], d / span), yaw: 0, pose: walkPose(C, i, d / span), walking: true }
     // Join: the others walk to their new spots, then turn to the newcomer and wave.

@@ -1,3 +1,5 @@
+// Entry point: builds the store and the sync config once, then mounts App (the code gate),
+// after the calendar chunk when the gate is already open.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

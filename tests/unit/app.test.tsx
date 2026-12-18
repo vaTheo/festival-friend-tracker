@@ -8,9 +8,7 @@ import type { AppData } from '@/domain/types'
 import { DATA_KEY, ME_KEY, storageMessages, SYNC_KEY } from '@/storage/keys'
 import { createAppStore } from '@/storage/store'
 import { defaultSyncState } from '@/sync/schema'
-
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
+import { OLD } from '../support/records'
 
 const data: AppData = {
   version: 2,

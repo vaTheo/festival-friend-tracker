@@ -109,10 +109,11 @@ Le site est reconstruit à chaque push sur `main`. Sans nouveau commit, lancez-l
 onglet **Actions** du dépôt → workflow **CI** → **Run workflow** → branche `main` → **Run
 workflow**.
 
-Le workflow enchaîne `check` (tests, dont les tests SQL), `build` (construit le site avec les deux
-variables, puis vérifie qu'aucune clé secrète n'y figure) et `deploy` (publie sur GitHub Pages).
+Le workflow comporte cinq jobs : `check` (types, tests unitaires et tests SQL), `build` (construit le site avec les deux
+variables, puis vérifie qu'aucune clé secrète n'y figure, après `check`), `e2e` (Playwright en quatre tranches),
+`e2e-report` (fusionne le rapport, après `e2e`) et `deploy` (publie sur GitHub Pages, après `build` et `e2e`).
 
-**C'est réussi quand** les trois étapes sont vertes et que https://vatheo.github.io/festival-friend-tracker/
+**C'est réussi quand** `check`, `build`, `e2e` et `deploy` sont verts et que https://vatheo.github.io/festival-friend-tracker/
 affiche l'écran « Entre le code du groupe pour voir le calendrier partagé. ». Avec le bon code, le
 calendrier du groupe s'ouvre ; sur le premier appareil il est vide, à vous de le remplir.
 

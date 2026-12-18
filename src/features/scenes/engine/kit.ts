@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { angleTo, clamp, lerp, type Spot } from '@/domain/motion'
 import { FAREWELL_S, type PeopleChange } from '@/domain/scene-people'
 import { G } from './materials'
-import type { Bounds, Character, Side } from './scenario'
+import { camSide, type Bounds, type Character } from './scenario'
 
 /** Walk-cycle radians per world unit walked (one stride pair ≈ 0.7 world units). */
 export const STRIDE = (Math.PI * 2) / 0.7
@@ -46,11 +46,6 @@ export function walkTo(c: Character, from: Spot, to: Spot, u: number, towardCame
   return c
 }
 
-/** The arm on the camera side: facing screen right (+yaw) that is the character's own left. */
-function cameraArm(yaw: number): Side {
-  return yaw > 0 ? 'L' : 'R'
-}
-
 interface GoodbyeOptions {
   /** Seconds of waving on the spot before walking (default GOODBYE_WAVE_S). */
   waveS?: number
@@ -78,12 +73,12 @@ export function goodbye(c: Character, from: Spot, time: number, change: PeopleCh
   if (s < waveS) {
     const to = options.towards ?? { x: mid, z: from.z }
     c.place(from.x, from.z).faceTowards(to.x, to.z, 0.45)
-    c.wave(time, cameraArm(c.root.rotation.y))
+    c.wave(time, camSide(c.root.rotation.y))
     return 0
   }
   const u = clamp((s - waveS) / Math.max(0.1, totalS - waveS))
   walkTo(c, from, exit, u)
-  if (u < 0.6) c.wave(time, cameraArm(c.root.rotation.y))
+  if (u < 0.6) c.wave(time, camSide(c.root.rotation.y))
   if (u >= 1) c.root.visible = false
   return u
 }

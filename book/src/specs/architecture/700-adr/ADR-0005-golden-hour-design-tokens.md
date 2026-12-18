@@ -39,6 +39,8 @@ shape how the look is stored:
   `src/features/**` and `src/App.tsx` and fails on any `#rgb`, `#rrggbb(aa)`, `rgb(`, `rgba(`
   or `hsl(`. The only colour that reaches UI code from outside the tokens is a `Person.color`
   passed through as data, which involves no literal.
+  *Update:* the scan now also covers `src/lib/` and `src/components/` (outside the generated
+  `src/components/ui/`); see `tests/unit/no-color-literals.test.ts`.
 - **Fonts bundled with `@fontsource`.** `@fontsource/shrikhand` (display: title, month label,
   card header, empty states) and `@fontsource-variable/bricolage-grotesque` (body, `opsz` axis),
   latin only, `font-display: swap`. Bricolage ships no latin-only stylesheet, so `src/index.css`

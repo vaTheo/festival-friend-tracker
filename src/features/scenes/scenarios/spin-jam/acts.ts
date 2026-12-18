@@ -8,7 +8,7 @@ import { groupAct } from './group-acts'
 import { landmarks, type Landmarks } from './layout'
 import { duoAct, soloAct } from './small-acts'
 
-export type ActKind = 'none' | 'solo' | 'duo' | 'group' | 'big'
+type ActKind = 'none' | 'solo' | 'duo' | 'group' | 'big'
 
 export interface Act {
   L: Landmarks

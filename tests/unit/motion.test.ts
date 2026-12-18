@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  TAU, angleTo, arc, bump, circle, clamp, easeInOut, lastClick, lerp, lerpAngle,
+  TAU, angleTo, arc, bump, clamp, easeInOut, lerp, lerpAngle,
   mixSpot, pingpong, seg, smoothstep, timeline, wrap, wrapAngle, yawTo,
 } from '@/domain/motion'
 
@@ -80,33 +80,9 @@ describe('motion helpers', () => {
     arc(out, { x: 0, y: 0, z: 0 }, { x: 4, y: 2, z: 0 }, 3, 7)
     expect(out).toEqual({ x: 4, y: 2, z: 0 })
   })
-
-  it('circle puts angle 0 at the front (+z)', () => {
-    const out = { x: 0, y: 9, z: 0 }
-    circle(out, 1, 1, 2, 0)
-    expect(out.x).toBeCloseTo(1)
-    expect(out.y).toBe(0)
-    expect(out.z).toBeCloseTo(3)
-    circle(out, 0, 0, 2, Math.PI / 2, 1)
-    expect(out.x).toBeCloseTo(2)
-    expect(out.z).toBeCloseTo(0)
-  })
 })
 
 describe('click timing', () => {
-  const clicks = [
-    { id: 'a', time: 1 },
-    { id: 'b', time: 2 },
-    { id: 'a', time: 5 },
-  ]
-
-  it('lastClick finds the latest click on a person at or before time', () => {
-    expect(lastClick(clicks, 'a', 4)).toBe(clicks[0])
-    expect(lastClick(clicks, 'a', 5)).toBe(clicks[2])
-    expect(lastClick(clicks, 'a', 0.5)).toBeUndefined()
-    expect(lastClick(clicks, 'zz', 9)).toBeUndefined()
-  })
-
   it('timeline finds the step, its progress and the loops done (T103)', () => {
     expect(timeline(0, [1, 2, 1])).toEqual({ index: 0, u: 0, loop: 0 })
     expect(timeline(2, [1, 2, 1])).toEqual({ index: 1, u: 0.5, loop: 0 })

@@ -7,7 +7,7 @@ import { congaGap, makePath, pathAt, ring, ringFits, ringRz, ringSpot, ringYaw, 
 /** Height (world) where held hands meet in the ring. */
 const HAND_Y = 0.5
 
-export interface Hand {
+interface Hand {
   side: Side
   at: Vec3
   /** Longest arm stretch allowed (1 = real arm); a rubber arm reads as "holding hands" at 44 px. */
@@ -60,7 +60,7 @@ export interface Plan {
   path: Path
 }
 
-export type ActKind = 'none' | 'solo' | 'duo' | 'ring' | 'big' | 'rows'
+type ActKind = 'none' | 'solo' | 'duo' | 'ring' | 'big' | 'rows'
 
 export function plan(L: Marks, n: number): Plan {
   return { L, n, path: makePath(L, n) }

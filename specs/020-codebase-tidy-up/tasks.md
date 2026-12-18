@@ -222,11 +222,11 @@ Then write the step record in `specs/020-codebase-tidy-up/steps.md` (format in c
 
 **Branch**: `020-w10-close`
 
-- [ ] T079 Rerun the five audits of 2026-12-17 with their original prompts (research Part 2 A to E); every item is fixed as an extra step of its class or listed in `exceptions.md`; append the results to `steps.md` (SC-005 to SC-009)
-- [ ] T080 Final comparison on the final tree: captures and gallery against `baseline/captures.json`, `npm run poses`, sizes and `bench` counts against `baseline/numbers.json`, `npm run perf` with alternating reruns, test titles against `baseline/tests.json` with only listed removals (SC-001 to SC-004)
-- [ ] T081 Full gates: `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run scenes`, `npm run test:sql`, `npm run build`, `npm run pwa`, CI green
-- [ ] T082 The cold-agent check of quickstart.md section 5: eleven prompts, a fresh agent each, graded against the key; a wrong answer is fixed in the documentation and the prompt rerun with another fresh agent; record the eleven results in `steps.md` (SC-010)
-- [ ] T083 Read `steps.md` end to end: every merged step has its searched list and evidence (SC-011); mark feature 020 done in `book/src/specs/implementation/README.md`; pull request, CI green, merge
+- [x] T079 Rerun the five audits of 2026-12-17 with their original prompts (research Part 2 A to E); every item is fixed as an extra step of its class or listed in `exceptions.md`; append the results to `steps.md` (SC-005 to SC-009)
+- [x] T080 Final comparison on the final tree: captures and gallery against `baseline/captures.json`, `npm run poses`, sizes and `bench` counts against `baseline/numbers.json`, `npm run perf` with alternating reruns, test titles against `baseline/tests.json` with only listed removals (SC-001 to SC-004)
+- [x] T081 Full gates: `npm run typecheck`, `npm run test`, `npm run e2e`, `npm run scenes`, `npm run test:sql`, `npm run build`, `npm run pwa`, CI green
+- [x] T082 The cold-agent check of quickstart.md section 5: eleven prompts, a fresh agent each, graded against the key; a wrong answer is fixed in the documentation and the prompt rerun with another fresh agent; record the eleven results in `steps.md` (SC-010)
+- [x] T083 Read `steps.md` end to end: every merged step has its searched list and evidence (SC-011); mark feature 020 done in `book/src/specs/implementation/README.md`; pull request, CI green, merge
 
 ---
 

@@ -17,7 +17,7 @@ adds the code screen and the sync indicator, only in a configured build (see "Sy
 - **Festival bar** (`festival-bar`, `data-festival-id`): line 1 the name, line 2 the dots (`attendee-dot`, `title` = person name) and "+N".
 - **Festival panel**: shadcn Sheet, from the right at 640 px and wider, from the bottom below. Read mode with the name and "Modifier" side by side in the header, then form mode for add and edit.
 - **Qui vient**: the card lists the people coming with a "Choisir" button; it opens the attendee picker (`attendee-picker`, one tick box per person named after them) with "Enregistrer" and "Annuler". The form has the same picker; on add the chosen identity is pre-ticked. No people yet: "Aucune personne pour l’instant" and "Gérer les personnes".
-- **People screen**: Sheet with the list of people and a 20-swatch colour palette (a swatch sets the dot and the shirt colour).
+- **People screen**: Sheet with the list of people and a 21-swatch colour palette (a swatch sets the dot and the shirt colour).
 - **Messages**: storage errors in a banner at the top (`role="alert"`).
 
 ## Outfit additions (feature 007)

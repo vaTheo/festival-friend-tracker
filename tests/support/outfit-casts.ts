@@ -17,7 +17,7 @@ export type CastName = keyof typeof CAST_KEYS
 const LEGACY_COLORS = PERSON_COLORS.slice(0, 12)
 
 /** The shirt of the i-th person as 007 stored it: "own", a legacy hex colour, or "bare", in turn. */
-export function shirtOf(i: number): string {
+function shirtOf(i: number): string {
   return ['own', LEGACY_COLORS[(i * 5 + 3) % LEGACY_COLORS.length], 'bare'][i % 3]
 }
 
