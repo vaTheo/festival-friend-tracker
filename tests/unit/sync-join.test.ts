@@ -202,7 +202,7 @@ describe('submitCode on the fake server', () => {
   // When a code is entered
   // Then "storage" without any server call: the token could not be kept
   test('read-only store: storage error, no call', async () => {
-    const d = setup({ data: { ...emptyDoc(), version: 5 } as unknown as AppData })
+    const d = setup({ data: { ...emptyDoc(), version: 5 } })
     expect(await d.engine.submitCode(CODE)).toEqual({ error: 'storage' })
     expect(d.transport.calls).toEqual([])
   })

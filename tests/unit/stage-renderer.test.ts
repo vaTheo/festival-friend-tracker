@@ -171,6 +171,7 @@ const live = (time: number) => () => time
 const contexts = new WeakMap<HTMLCanvasElement, RenderingContext>()
 function contextOf(this: HTMLCanvasElement, kind: string): RenderingContext | null {
   if (kind !== 'webgl2') return null
+  // Cast: three is mocked, so the context is only passed along and compared by identity.
   if (!contexts.has(this)) contexts.set(this, { canvas: this } as unknown as WebGL2RenderingContext)
   return contexts.get(this) ?? null
 }

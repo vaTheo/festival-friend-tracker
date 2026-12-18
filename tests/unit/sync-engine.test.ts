@@ -318,7 +318,7 @@ describe('outcomes', () => {
   // When a cycle is asked
   // Then no server call is made and the status is offline (FR-021)
   test('read-only store: no transport call, status offline', async () => {
-    const d = joined({ data: { ...emptyDoc(), version: 5 } as unknown as AppData, sync: { queue: [pairChange(uuid(), uuid())] } })
+    const d = joined({ data: { ...emptyDoc(), version: 5 }, sync: { queue: [pairChange(uuid(), uuid())] } })
     expect(d.store.getState().readOnly).toBe(true)
     d.engine.start()
     await d.engine.syncNow()
