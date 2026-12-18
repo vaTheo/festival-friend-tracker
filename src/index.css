@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Latin only (French needs nothing else); bundled by Vite, no network (003 R2, FR-028). */
+/* Latin only (French needs nothing else); bundled by Vite, no network. */
 @import "@fontsource/shrikhand/latin-400.css";
 
 /* The variable package ships no latin-only stylesheet: its latin opsz face (wght 200-800 + opsz). */
@@ -57,7 +57,7 @@
     --shadow-glow-strong: var(--glow-strong);
     --shadow-bar: var(--shadow-bar);
     --ease-spring: var(--ease-spring);
-    /* Micro-animations (003 R14): `backwards` fill so each ends on the element's own style (no stray
+    /* Micro-animations: `backwards` fill so each ends on the element's own style (no stray
        clip-path or rotation left behind); the rays end invisible on purpose. */
     --animate-sunrise: sunrise var(--dur-rise) var(--ease-spring) backwards;
     --animate-sun-ray: sun-ray var(--dur-glow) ease-out both;
@@ -75,7 +75,7 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Direction C (003 R1). Hex values are mirrored in src/domain/golden-hour.ts (tests/unit/tokens.test.ts). */
+/* Hex values are mirrored in src/domain/golden-hour.ts (tests/unit/tokens.test.ts). */
 :root {
     --background: #FFF1DC;
     --foreground: #2B0F2E;
@@ -116,7 +116,7 @@
     --olive: #8A9A3B;
     --olive-deep: #6B7A2E;
 
-    /* The mock-up header's 72-100 % sunset band, rescaled for the 6 px strip under the header (R19). */
+    /* The mock-up header's 72-100 % sunset band, rescaled for the 6 px strip under the header. */
     --sunset-gradient: linear-gradient(180deg, var(--dusk) 0%, var(--magenta) 43%, var(--tangerine) 75%, var(--sun) 100%);
     --glow: 0 0 0 2px color-mix(in srgb, var(--sun) 33%, transparent), 0 6px 18px color-mix(in srgb, var(--tangerine) 33%, transparent);
     --glow-strong: 0 0 0 3px color-mix(in srgb, var(--sun) 53%, transparent), 0 10px 26px color-mix(in srgb, var(--tangerine) 47%, transparent);
@@ -137,7 +137,7 @@
     --dur-loader: 2400ms;
 }
 
-/* FullCalendar's classic palette, on the calendar only (003 R4): sand view, no yellow today, tangerine selection. */
+/* FullCalendar's classic palette, on the calendar only: sand view, no yellow today, tangerine selection. */
 [data-testid="calendar"] {
     --fc-classic-background: var(--background);
     --fc-classic-border: color-mix(in srgb, var(--ink) 10%, transparent);
@@ -150,7 +150,7 @@
     --fc-classic-primary-foreground: var(--sand);
 }
 
-/* One switch for every CSS motion (003 R12): the mandala ends its single 0.01ms turn where it started.
+/* One switch for every CSS motion: the mandala ends its single 0.01ms turn where it started.
    Transitions get 0s, not 0.01ms: `transition-property` defaults to `all`, so a non-zero duration on `*`
    would start a transition on every style change of every element (frozen under Playwright's fixed
    clock, which left the calendar rows at a stale height, f2-fullpage.spec.ts). */
@@ -169,7 +169,7 @@
     }
     /* Every CSS animation here comes from an `animate-*` class (tw-animate, mandala). Declaring
        animation-* on `*` made Chrome set up animation style for all ~8,700 nodes: +55 ms style
-       recalc at load with 50 festivals (T061, SC-011). */
+       recalc at load with 50 festivals. */
     [class*='animate-'],
     [class*='animate-']::after {
         animation-duration: 0.01ms !important;
@@ -177,7 +177,7 @@
     }
 }
 
-/* Sunrise of a just-added festival (003 R14): the bar opens as a growing disc from its start edge. */
+/* Sunrise of a just-added festival: the bar opens as a growing disc from its start edge. */
 @keyframes sunrise {
     0% { clip-path: circle(0 at 14px 50%); }
     35% { clip-path: circle(16px at 14px 50%); }
@@ -191,7 +191,7 @@
     100% { opacity: 0; transform: rotate(var(--ray-angle, 0deg)) translateY(22px); }
 }
 
-/* Page loader (T082): the sun climbs from under the horizon to sit on the mandala's centre. */
+/* Page loader: the sun climbs from under the horizon to sit on the mandala's centre. */
 @keyframes loader-sunrise {
     from { transform: translateY(84px); }
     to { transform: translateY(0); }
@@ -229,7 +229,7 @@
     }
 }
 
-/* Hover effects only where hovering exists: on touch a tap would leave them stuck on (003 R14).
+/* Hover effects only where hovering exists: on touch a tap would leave them stuck on.
    The bar gradient is 200 % wide (FestivalBar), so sliding it shows its other half. */
 @utility hover-sweep {
     transition: background-position var(--dur-sweep) ease;
