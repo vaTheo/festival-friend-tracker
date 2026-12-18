@@ -77,3 +77,15 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Kept as is**: `baseline/poses.json` as committed (sha256 `6e24e6f47eaf40bff33c275202cabbf1a7ae6fb17e9a97b2e7d9319aa97bdeee`, 1533 entries)
 **Evidence**: `npm run poses` → 22 tests passed, `poses: equal` (2026-12-18, load average ~6 to 29 during the run: another project's jest)
 **Removed tests**: none
+
+### T009 — Test baseline  (class T)
+**Searched**: the format of `specs/017-faster-tests/baseline-e2e.json` (one row per test and project, with timings); the tag filter of `npm run e2e` (`--grep-invert "@screenshots|@perf|@bench|@scenes|@gallery|@pwa"`) and the phone project's own `grep` in `playwright.config.ts`
+**Changed**: new `baseline/tests.json`: `{ suites: { <suite>: { count, titles } } }`, titles `file > describe > title` sorted (repo-relative paths), one per line; no timings (not a baseline that a tidy-up has to hold)
+**Kept as is**: nothing
+**Evidence** (2026-12-18, on this branch, `git diff --stat 6bba543 -- src` empty):
+- unit: `npx vitest run --reporter=json` → exit 0, 2343 tests passed (2 titles appear twice: `contrast.test.ts > dot edge … ≥ 3 on #FFB4A2`, `person-dot.test.tsx > … #FFFFFF gets the ink border`, parameterised rows with the same title)
+- e2e desktop: `npx playwright test --list --reporter=json --grep-invert "<npm run e2e tags>" --project desktop` → 338
+- e2e phone: same, `--project phone` → 92 (the `@phone` tests)
+- scenes: `npx playwright test --list --reporter=json --grep @scenes --project desktop` → 40
+- sql: docker available, `npx vitest run --config vitest.sql.config.ts --reporter=json` → exit 0, 59 passed
+**Removed tests**: none
