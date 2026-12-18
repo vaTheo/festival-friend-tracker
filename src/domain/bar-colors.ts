@@ -1,6 +1,6 @@
 /**
- * Wristband colours of a festival bar (data-model.md "BarColors"): a gradient pair picked by the
- * festival id, so a festival keeps its look everywhere (SC-006), with AA-readable text (SC-002).
+ * Wristband colours of a festival bar: a gradient pair picked by the festival id, so a festival
+ * keeps its look everywhere, with AA-readable text.
  */
 import {
   BERRY,

@@ -1,5 +1,5 @@
 /**
- * Scene keys, French names and the "Automatique" pick (FR-009, FR-028): pure, so the form, the
+ * Scene keys, French names and the "Automatique" pick: pure, so the form, the
  * calendar and the card agree on the scene of a festival.
  */
 import { dayCount } from '@/domain/dates'
@@ -36,7 +36,7 @@ function words(text: string): string {
   return ' ' + text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ') + ' '
 }
 
-/** First matching FR-028 rule wins; the order is the contract. */
+/** First matching rule wins; the order is the contract. */
 export function pickScene(festival: PickInput): SceneKey {
   const nameNotes = words(`${festival.name} ${festival.notes}`)
   if (PARADE.test(nameNotes)) return 'parade'

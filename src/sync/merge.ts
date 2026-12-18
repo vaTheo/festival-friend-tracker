@@ -1,5 +1,5 @@
 // Pulled rows and refused-push corrections enter the local document through this one pure merge
-// (004 data-model "Merge rules", research R10). The server already chose the latest save; only
+//. The server already chose the latest save; only
 // this device's own unsent, newer changes may hold out against a pulled row.
 import { cleanAttendance, shareUnchanged } from '@/domain/document'
 import { festivalSchema, personSchema } from '@/domain/schema'
@@ -21,7 +21,7 @@ interface ItemRow {
   data: object | null
 }
 
-/** Tombstones remove, valid rows replace by id or append, invalid rows are skipped (FR-015). */
+/** Tombstones remove, valid rows replace by id or append, invalid rows are skipped. */
 function mergeItems<T extends Festival | Person>(
   items: readonly T[],
   rows: readonly ItemRow[],

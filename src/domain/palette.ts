@@ -1,8 +1,8 @@
 /**
- * The 21 preset person colours (data-model.md `Person.color`, 009 FR-014): the 12 of 007, then 8 more
- * (D90), then the standard CSS chartreuse, added after 009 and kept exact at the owner's request. Each stays >= 60 RGB from every scene decor and outfit colour (tests/unit/scene-colors.test.ts);
- * six of the 8 were nudged within their name to pass (009 data-model.md "Person colours"). The order is
- * the People swatch order and the "Haut" row order.
+ * The 21 preset person colours (`Person.color`): the original 12, then 8 more, then the standard CSS
+ * chartreuse, kept exact at the owner's request. Each stays >= 60 RGB from every scene decor and outfit
+ * colour (tests/unit/scene-colors.test.ts); six of the 8 were nudged within their name to pass.
+ * The order is the People swatch order and the "Haut" row order.
  */
 export const PERSON_COLORS = [
   '#DC2626',

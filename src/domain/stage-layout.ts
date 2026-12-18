@@ -1,4 +1,4 @@
-// Where scenes go (data-model.md "Stage layout", research R6/R8): pure rect rules, no DOM.
+// Where scenes go: pure rect rules, no DOM.
 // measure.ts reads the boxes; this module decides which festival owns which cells.
 import { addDays, dayCount, startOfWeek } from './dates'
 import type { Festival, IsoDate } from './types'
@@ -26,7 +26,7 @@ export interface StageBox extends Box {
   firstDate: IsoDate
 }
 
-// FR-016, R12: below these a scene cannot read; thresholds are inclusive. A phone one-day cell
+// Below these a scene cannot read; thresholds are inclusive. A phone one-day cell
 // (about 49 px) must still get its decor, but a cast needs room to be seen.
 export const MIN_DECOR_WIDTH = 40
 export const MIN_CAST_WIDTH = 90
@@ -115,16 +115,16 @@ export function stageSpans(cells: CellBox[], segments: SegmentBox[], startDates:
 
 export type WidthClass = 'narrow' | 'medium' | 'wide'
 
-/** Scene width class (R12): narrow under 260 px, medium under 700 px, wide beyond. */
+/** Scene width class: narrow under 260 px, medium under 700 px, wide beyond. */
 export function widthClass(width: number): WidthClass {
   return width < 260 ? 'narrow' : width < 700 ? 'medium' : 'wide'
 }
 
 /**
- * Week row (segment number, as `StageBox.segment`) of the festival that carries the cast (R12): among
+ * Week row (segment number, as `StageBox.segment`) of the festival that carries the cast: among
  * the rows at least MIN_CAST_WIDTH wide, the one holding `today`, else the one with the most days
  * (first on a tie); null means card stage only. Computed from the dates, never from the rows in view,
- * so scrolling never moves the cast (FR-005, FR-008); all day cells share `dayWidth`.
+ * so scrolling never moves the cast; all day cells share `dayWidth`.
  */
 export function castSegmentOf(festival: Pick<Festival, 'startDate' | 'endDate'>, dayWidth: number, today: IsoDate): number | null {
   let widest: { segment: number; days: number } | null = null
@@ -156,7 +156,7 @@ function overlaps(a: Box, b: Box): boolean {
     && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > ENTER_SLACK
 }
 
-/** Topmost stage fully inside the view band and not under `covered` (FR-001, FR-002, FR-009); null when none. */
+/** Topmost stage fully inside the view band and not under `covered`; null when none. */
 export function pickBoostedStage(stages: readonly StageBox[], view: ViewBand, covered: Box | null): StageBox | null {
   let best: StageBox | null = null
   for (const s of stages) {

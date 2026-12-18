@@ -1,5 +1,5 @@
 // The waiting queue of local changes: one entry per item key, newest snapshot wins, and a push
-// result clears only what was sent (004 data-model "Change", research R9).
+// result clears only what was sent.
 import type { Change, PulledFestival, PulledPerson, PulledRows, PushItemResult } from './types'
 
 /** A change replaces the queued entry with the same key in place; new keys are appended. */

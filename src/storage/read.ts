@@ -20,7 +20,7 @@ import {
 
 /**
  * Stamp given to people and rows read from a version 1 document: older than any real save, so once
- * devices sync, any stamped change made anywhere wins over these unknown-age rows (research R8).
+ * devices sync, any stamped change made anywhere wins over these unknown-age rows 
  */
 const MIGRATED_AT = '1970-01-01T00:00:00.000Z'
 
@@ -74,7 +74,7 @@ export function readData(storage: StorageLike, now: () => Date): ReadResult {
   const parsed = appDataSchema.safeParse(json)
   if (!parsed.success || parsed.data.version < 2) return backUpUnreadable(storage, raw, now)
   // Versions 2 and 3 are version 4 without any scene (2) and outfit: read as is, the next save writes
-  // the current version (006 R14, 007 R2).
+  // the current version.
   return { data: cleanAttendance({ ...parsed.data, version: DATA_VERSION }), readOnly: false, error: null }
 }
 
@@ -117,7 +117,7 @@ export function validMe(me: string | null, data: AppData): string | null {
 
 /**
  * `fft:sync`, or the defaults when missing; an unreadable value is kept under a backup key first
- * (004 contracts/storage.md), so a damaged queue is never silently lost.
+ * (contracts/storage.md), so a damaged queue is never silently lost.
  */
 export function readSync(storage: StorageLike, now: () => Date): SyncState {
   let raw: string | null

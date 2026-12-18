@@ -1,7 +1,6 @@
 /**
- * Golden hour palette: the TypeScript mirror of the design tokens of `src/index.css`
- * (constitution V v2.0.1, data-model.md "Golden hour palette"). Bars and scenes cannot read CSS
- * variables, so every colour they use is a named constant here; uppercase hex only.
+ * Golden hour palette: the TypeScript mirror of the design tokens of `src/index.css`. Bars and
+ * scenes cannot read CSS variables, so every colour they use is a named constant here; uppercase hex only.
  */
 import type { SceneKey } from './scene-pick'
 
@@ -21,12 +20,12 @@ export const TERRACOTTA_DEEP = '#A94430'
 export const LAGOON = '#2EC4B6'
 export const MANGO = '#FF9F1C'
 export const BERRY = '#8E1B7A'
-// The river's greens (T089): yellow-leaning olives stay warm against the sunset and lagoon.
+// The river's greens: yellow-leaning olives stay warm against the sunset and lagoon.
 export const OLIVE = '#8A9A3B'
 export const OLIVE_DEEP = '#6B7A2E'
 export const DESTRUCTIVE = '#B3261E'
 export const WHITE = '#FFFFFF'
-// 009 R6: a topless person's dot is white; a light dot gets a 1 px ink edge inside its sand ring.
+// A topless person's dot is white; a light dot gets a 1 px ink edge inside its sand ring.
 export const BARE_DOT = WHITE
 export const DOT_EDGE = INK
 
@@ -91,14 +90,14 @@ export interface SceneSky extends Sky {
   hills: readonly [string, string, string]
 }
 
-// 003's river and dancefloor hills: the warm treeline mix of the sunset scenes.
+// The river and dancefloor hills: the warm treeline mix of the sunset scenes.
 const RIVER_HILL = '#6E2B55'
 const DANCEFLOOR_HILL = '#5B1E4E'
 
 /**
- * Sky, hills and ground of each living scene (014, owner's table 2026-12-14), keyed by scene: the
- * background kind only frames the camera. Le cercle keeps 003's dancefloor sunset pixel for pixel.
- * Sun places other than le cercle's are chosen against each scene's decor (014 T3, owner 2026-12-14);
+ * Sky, hills and ground of each living scene (owner's table, 2026-12-14), keyed by scene: the
+ * background kind only frames the camera. Le cercle keeps the original dancefloor sunset pixel for pixel.
+ * Sun places other than le cercle's are chosen against each scene's decor (owner, 2026-12-14);
  * the decor leaves a clearing in front of the disc (`sunGap`). A whole disc fits between dunes and
  * bars for a lift of 0.094–0.105 (river), 0.094–0.16 (circus, dancefloor).
  */
@@ -196,7 +195,7 @@ export const SCENE_SKIES: Record<SceneKey, SceneSky> = {
   },
 }
 
-/** The outfit picker's portrait (engine/portrait.ts): 003's circus sky, unchanged. */
+/** The outfit picker's portrait (engine/portrait.ts): the circus sky, unchanged. */
 export const PORTRAIT_SKY: SceneSky = {
   top: '#4A1A45',
   mid: '#E0457B',
@@ -222,7 +221,7 @@ export const SUN_DISC_HIGH = '#FFE673'
 export const SUN_GLOW = '#FFCC80'
 
 // Decorative outfits stay ≥ 60 RGB apart from every PERSON_COLORS entry: only attendee
-// characters may carry a person colour (FR-019).
+// characters may carry a person colour.
 export const SCENE_OUTFITS = [
   '#FF4FB5',
   '#B388FF',
@@ -238,7 +237,7 @@ export const SCENE_OUTFITS = [
   '#7FDBFF',
 ] as const
 
-// 012: the eight choosable skin tones, lightest first (covers the Monk scale); hex tuned in T4.
+// The eight choosable skin tones, lightest first (covers the Monk scale).
 const SKIN_OLIVE = '#C9A26B'
 const SKIN_DEEP = '#5A3524'
 const SKIN_DEEPEST = '#3C251A'
@@ -257,7 +256,7 @@ export const SCENE_HAIR = [
   '#F2A541',
 ] as const
 
-// 019: the eleven choosable hair colours in row order; every seeded colour stays choosable so the row can always name it.
+// The eleven choosable hair colours in row order; every seeded colour stays choosable so the row can always name it.
 export const SCENE_HAIR_CHOICES: readonly string[] = [
   '#1B1B1B',
   '#2B1B17',
@@ -274,7 +273,7 @@ export const SCENE_HAIR_CHOICES: readonly string[] = [
 
 export const SCENE_PANTS = ['#3D1A3A', '#1F3A68', '#8E3B5B', '#1F6F78', '#5B2A6E', '#2B2B52'] as const
 
-// Scene decor (feature 006, research R5), ported from the spike. Decor stays ≥ 60 RGB from every
+// Scene decor, ported from the spike. Decor stays ≥ 60 RGB from every
 // PERSON_COLORS entry (tests/unit/scene-colors.test.ts) so a prop never reads as an attendee;
 // twelve spike hues were nudged to pass (e.g. #FF5A1F is 28 from #EA580C, now #FF6A4B).
 export const FLOWER_COLOURS = ['#FF3EAC', '#FFD21F', '#2FA4FF', '#B857FF', '#FF6A4B', '#FFFFFF'] as const
@@ -294,7 +293,7 @@ export const ANIMAL_COLOURS: Record<AnimalKind, string> = {
   butterfly: '#FF6A4B',
 }
 export const BEAK = '#FF9A1F'
-// 009: #1E1222 was 45 RGB from Noir (#020202); lifted the smallest step that passes, still a dark plum.
+// #1E1222 was 45 RGB from Noir (#020202); lifted the smallest step that passes, still a dark plum.
 export const EYE = '#28162C'
 export const DOG_EAR = '#4A2C14'
 export const OWL_BELLY = '#E9D2A6'
@@ -311,7 +310,7 @@ export const SPIN_BLOCK = '#7A2E52'
 export const SMOKE = '#C9B8C4'
 export const SPIN_TRAIL = '#FFF1B8'
 
-// Outfit items (feature 007, research R10): fixed per item so every wearer shares one geometry, each
+// Outfit items: fixed per item so every wearer shares one geometry, each
 // ≥ 60 RGB from every PERSON_COLORS entry (tests/unit/scene-colors.test.ts): an item never reads as a person.
 export const OUTFIT_ITEM_COLOURS = {
   white: WHITE,
@@ -337,7 +336,7 @@ export const OUTFIT_ITEM_COLOURS = {
 
 /**
  * Transparent clear colour of the single scene surface (was `0x000000` in the spike). Drawn at alpha 0, so
- * no viewer sees it: it is not decor and stays out of `SCENE_DECOR_COLORS` (009 D91, Noir).
+ * no viewer sees it: it is not decor and stays out of `SCENE_DECOR_COLORS` (Noir).
  */
 export const SCENE_CLEAR = '#000000'
 

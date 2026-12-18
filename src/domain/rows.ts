@@ -1,6 +1,5 @@
-// Week row height of the full-page calendar (research.md R1): 4 weeks (3 on phone) always fill the
-// space, so a tall window gets taller rows and bigger scenes; only below the minimum height does the
-// number of visible weeks change instead (feature 002).
+// Week row height of the full-page calendar: 4 weeks (3 on phone) always fill the space, so a tall
+// window gets taller rows and bigger scenes; only below the minimum height do the visible weeks change.
 
 export const MIN_ROW = 72
 export const MIN_ROW_PHONE = 64

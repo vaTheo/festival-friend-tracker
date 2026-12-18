@@ -1,4 +1,4 @@
-// Dates are plain `YYYY-MM-DD` strings (no time zone, research.md R9).
+// Dates are plain `YYYY-MM-DD` strings (no time zone).
 // Arithmetic goes through UTC midnight so daylight-saving never shifts a day.
 import type { IsoDate, TimeOfDay } from './types'
 

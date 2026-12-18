@@ -7,7 +7,7 @@ import type { SyncState } from '@/sync/types'
 export const DATA_KEY = 'fft:data'
 export const ME_KEY = 'fft:me'
 export const BACKUP_PREFIX = 'fft:data:backup-'
-/** Sync state (feature 004), read and written only by a store created with `{ sync: true }`. */
+/** Sync state, read and written only by a store created with `{ sync: true }`. */
 export const SYNC_KEY = 'fft:sync'
 export const SYNC_BACKUP_PREFIX = 'fft:sync:backup-'
 
@@ -50,7 +50,7 @@ export interface AppStore {
    * a non-empty document first when `backup` is set (skipped when identical to the latest backup),
    * writes `fft:data` only when the document changed, then `fft:sync`; writes nothing when `change` returns the sync state it was given and the
    * same document. Never queues. False and nothing written when read-only or not syncing; a
-   * failed write shows the 001 "Impossible d'enregistrer" message. An exception thrown by `change`
+   * failed write shows the "Impossible d'enregistrer" message. An exception thrown by `change`
    * propagates to the caller, nothing written.
    */
   applySync(

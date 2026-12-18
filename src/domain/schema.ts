@@ -1,3 +1,5 @@
+// Zod schemas of the stored document: what is read back from storage or the server is parsed here,
+// so every reader sees the same normalised records.
 import { z } from 'zod'
 import { isValidIsoDate } from './dates'
 import { shirtAsColour } from './outfit'
@@ -99,7 +101,7 @@ function withRangeRules<T extends z.ZodType<FestivalRange, unknown>>(schema: T) 
 
 /**
  * Drops an explicit `scene: undefined` (zod 4 keeps the key): Automatique is stored as no key, so a
- * record read back from storage or the server stays `sameRecord` with the one written (R14).
+ * record read back from storage or the server stays `sameRecord` with the one written.
  */
 export function withoutAutoScene<T extends { scene?: SceneKey }>(festival: T): T {
   if (festival.scene !== undefined || !('scene' in festival)) return festival
@@ -164,7 +166,7 @@ const personV1Schema = z.object({
   color,
 })
 
-/** Longest outfit value and most extra keys kept (007 data-model.md "Outfit"): room for a newer app, not for junk. */
+/** Longest outfit value and most extra keys kept: room for a newer app, not for junk. */
 const OUTFIT_TEXT_MAX = 40
 const OUTFIT_EXTRA_MAX = 16
 
@@ -177,7 +179,7 @@ function keepOutfitExtras({ shirt, item, ...extra }: { shirt: string; item: stri
 }
 
 /**
- * A stored outfit (FR-015, research R3): any short string is kept, even an item this version does not
+ * A stored outfit: any short string is kept, even an item this version does not
  * know, so a save never erases it; display maps unknown values, data is never changed by display.
  */
 export const outfitSchema = z
@@ -201,7 +203,7 @@ export const personSchema = personV1Schema
     outfit: outfitSchema.optional().catch(undefined),
   })
   .transform(withoutAbsentOutfit)
-  // 009 R3: the one door for every person (load, re-read before a save, pull), so readers see `color` only.
+  // The one door for every person (load, re-read before a save, pull), so readers see `color` only.
   .transform(shirtAsColour)
 
 const sameName = (a: string, b: string) =>
