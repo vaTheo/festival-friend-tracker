@@ -15,7 +15,7 @@ At most 5 rows.
 |---|---|
 | `DOT_EDGE` (`src/domain/golden-hour.ts`) | Token mirror guard: `tests/unit/contrast.test.ts` pins the dot edge to `INK` and its contrast on every background (constitution V, ADR-0005) |
 | `CSS_TOKENS` (`src/domain/golden-hour.ts`) | Token mirror guard: `tests/unit/tokens.test.ts` checks each entry against `:root` in `src/index.css`, `tests/unit/bar-colors.test.ts` reads it too (constitution V, ADR-0005) |
-| `swayingFlower` (`src/features/scenes/engine/accents.ts`) | Planned work: the swim `SCENE.md` lists "A swaying flower as a moving part" under "Ideas not used yet"; its cases in `tests/unit/scene-decor.test.ts` (`accents`) stay |
+| `swayingFlower` (`src/features/scenes/engine/accent-living.ts`) | Planned work: the swim `SCENE.md` lists "A swaying flower as a moving part" under "Ideas not used yet"; its cases in `tests/unit/scene-decor.test.ts` (`accents`) stay |
 
 ## Removed tests
 

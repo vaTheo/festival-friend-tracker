@@ -9,7 +9,8 @@ import { pick, range, type Rng } from '@/domain/seed'
 import { sunRadiusPx } from './background'
 import { CHARACTER_SCALE } from './characters'
 import { bakeParts, G, mesh, toon, toonVertexColors } from './materials'
-import { bush, festoon, flagBanner, flat, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'
+import { flat } from './prop-materials'
+import { bush, festoon, flagBanner, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'
 import { STILL_TIME, type Bounds } from './scenario'
 
 /** Engine props are built in chibi units: this many world units per engine unit. */

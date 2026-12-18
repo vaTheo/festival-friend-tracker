@@ -3,16 +3,10 @@ import { describe, expect, test } from 'vitest'
 import * as goldenHour from '@/domain/golden-hour'
 import { FLOWER_COLOURS } from '@/domain/golden-hour'
 import { mulberry32 } from '@/domain/seed'
-import {
-  animalAccent,
-  flag,
-  flame,
-  riverStrip,
-  smoke,
-  swayingBunting,
-  swayingFlower,
-  waterfall,
-} from '@/features/scenes/engine/accents'
+import { flag, swayingBunting } from '@/features/scenes/engine/accent-cloth'
+import { flame, smoke } from '@/features/scenes/engine/accent-fire'
+import { animalAccent, swayingFlower } from '@/features/scenes/engine/accent-living'
+import { riverStrip, waterfall } from '@/features/scenes/engine/accent-water'
 import { animal, ANIMAL_KINDS } from '@/features/scenes/engine/animals'
 import { flower, flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'

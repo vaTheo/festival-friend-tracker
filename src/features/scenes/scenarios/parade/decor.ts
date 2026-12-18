@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ALLEY, BERRY, CORAL, DUSK, FLOWER_COLOURS, INK, LAGOON, MANGO, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN, TANGERINE, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { clamp } from '@/domain/motion'
 import { range, type Rng } from '@/domain/seed'
-import { swayingBunting } from '@/features/scenes/engine/accents'
+import { swayingBunting } from '@/features/scenes/engine/accent-cloth'
 import { animal } from '@/features/scenes/engine/animals'
 import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
