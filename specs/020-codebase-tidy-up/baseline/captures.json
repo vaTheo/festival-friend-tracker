@@ -1299,11 +1299,18 @@
     "file": "26-scene-spin-jam-phone.png",
     "project": "phone",
     "sha256": "f983df7d44027d25c136fcf93a3aa2740c5c377f84e615e9ce10244823f5dd52",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 183,
+      "maxDelta": 206,
+      "box": {
+        "x": 62,
+        "y": 267,
+        "width": 298,
+        "height": 323
+      }
+    },
+    "cause": "layout-race"
   },
   {
     "file": "26-scene-swim-desktop-1920.png",

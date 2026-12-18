@@ -7,6 +7,13 @@ the overlay is wired today; the decisions behind it are in
 `specs/003-golden-hour-design/research.md` (R5 to R11, R19) and `specs/006-living-scenes/research.md`
 (R1 to R9, R12, R20).
 
+The code lives under `src/features/scenes/` in three folders: `overlay/` (the React side: `SceneOverlay.tsx`,
+`useStages.ts`, `NameBubbles.tsx`, `measure.ts`, `ambiance-store.ts`, `after-open.ts`, `after-paint.ts` and the
+warm card engine `card-engine.ts`), `engine/` (drawing, no React; it owns the `SceneStage` type) and
+`scenarios/` (one folder per scene). The overlay takes engine types statically and engine values only by
+dynamic import, except the three-free `engine/governor.ts`; the festival card and the outfit preview reach
+the engine through `overlay/card-engine.ts` only (`loadSceneEngine`).
+
 ## Layering
 
 `RollingCalendar.tsx` wraps the scroller in `relative isolate flex min-h-0 flex-1 flex-col`:
@@ -82,7 +89,7 @@ the overlay is wired today; the decisions behind it are in
 
 ## Engine loading and state
 
-- `SceneOverlay.tsx` starts `import('./engine/scene-engine')` at the first idle period at
+- `SceneOverlay.tsx` starts the engine import (`loadSceneEngine()` of `card-engine.ts`) at the first idle period at
   every width (`requestIdleCallback` with a 1500 ms timeout, fallback 200 ms), without waiting
   for the first measure; the canvas and the engine are created only after that measure. The
   768 px gate (`SCENES_QUERY`) and the `off` state were removed by 006 T129 (FR-032): phones run
@@ -339,7 +346,7 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
 
 ## Frame loop and governor
 
-`src/features/scenes/governor.ts` is pure (no `three`, no DOM, unit-tested in
+`src/features/scenes/engine/governor.ts` is pure (no `three`, no DOM, unit-tested in
 `tests/unit/governor.test.ts`); the frame loop lives in `renderer.ts` (`tests/unit/frame-loop.test.ts`).
 
 - **Aligned beat (006 R8, opt `alignticks`).** `createFrameLoop(frame, fps)` draws when
@@ -496,8 +503,8 @@ receives it and clips it.
 sits over it in a `bg-dusk/85` pill, outside the hidden box.
 
 - Every width (006 T129): after the sheet content's open animation (`getAnimations().finished`)
-  and one rAF, it imports `scene-engine` and borrows the page's one warm engine
-  (`card-engine.ts`, `acquireWarmEngine`, renamed in 007: the outfit picker's preview is its second
+  and one rAF, it imports `scene-engine` (`loadSceneEngine`) and borrows the page's one warm engine
+  (`overlay/card-engine.ts`, `acquireWarmEngine`, renamed in 007: the outfit picker's preview is its second
   owner, with the engine-only `portrait` scene): a module-level canvas and engine created on first use
   with `prewarm: false`, its canvas appended into the card box. It draws the festival's living
   stage (segment −1, a week wide, `castHere` true) with the whole cast, in the card's people

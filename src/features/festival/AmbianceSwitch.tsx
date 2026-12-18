@@ -4,7 +4,7 @@
 import { useRef, type KeyboardEvent } from 'react'
 import type { Ambiance } from '@/domain/ambiance'
 import type { Festival } from '@/domain/types'
-import { setAmbianceOverride, useAmbiance } from '@/features/scenes/ambiance-store'
+import { setAmbianceOverride, useAmbiance } from '@/features/scenes/overlay/ambiance-store'
 import { cn } from '@/lib/utils'
 
 const CHOICES: readonly { value: Ambiance; label: string }[] = [

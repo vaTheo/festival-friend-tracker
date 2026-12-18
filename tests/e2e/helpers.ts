@@ -429,7 +429,8 @@ export async function restoreContext(page: Page): Promise<void> {
 /**
  * True for a request that loads the scene engine (research R20). Two shapes:
  * - dev server (`npm run e2e`): the pre-bundled `/node_modules/.vite/deps/three…` or a module
- *   under `/src/features/scenes/engine/`;
+ *   under `/src/features/scenes/engine/` but `governor.ts` (pure, imported statically by the overlay, so
+ *   it loads with the calendar);
  * - preview build (`E2E_PREVIEW=1`): the named chunk `/assets/scene-engine-<hash>.js` (the
  *   engine entry is named, so hashed three chunks are reached only through it).
  */
@@ -437,7 +438,7 @@ export function isSceneEngineRequest(url: string): boolean {
   const { pathname } = new URL(url)
   return (
     pathname.startsWith('/node_modules/.vite/deps/three') ||
-    pathname.startsWith('/src/features/scenes/engine/') ||
+    (pathname.startsWith('/src/features/scenes/engine/') && pathname !== '/src/features/scenes/engine/governor.ts') ||
     /^\/assets\/scene-engine-[^/]*\.js$/.test(pathname)
   )
 }

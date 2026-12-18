@@ -365,3 +365,63 @@ Result: 7 `as unknown as` removed, 4 kept with a reason. One new single cast was
 **Kept as is**: n/a
 **Evidence**: typecheck ✔ · unit 2341 ✔ (17 removed per exceptions.md; +14 layout-rules +1 T031 store-port test) · e2e 430 titles equal, cross-tab, offline and sync ✔ (`f3-offline:39` timed out once at load 14, passed alone) · scenes 40 equal · `npm run pwa` ✔ (13 passed, 3 skipped, check-bundle OK) · entry 428 352 B (−522 B), JS raw −15 B · poses equal · captures 600, 0 differ (two rows over allowance at load 19–32, `23-undo-refused-desktop-1920` toast gone before the shot and `26-scene-spin-jam-phone`, both byte-identical to the baseline when rerun alone twice) — evidence `.superpowers/sdd/tasks/s2-gate.md`
 **Removed tests**: none
+
+### T033 [T]
+- Search: `tests/unit/layout-rules.test.ts` (rule 4 `test.fails`), `tests/unit/no-color-literals.test.ts` globs, `contracts/layout.md` rule 4. Rule 4 live on the base tree gave 25 edges (listed below).
+- Modify: the colour guard globs now cover `/src/lib/**`, `/src/components/**` without `!/src/components/ui/**`. In rule 4, the overlay may import a value from an engine module statically **only if that module's static graph never reaches `three`** (`reachesThree`), because `SceneOverlay` keeps `createLossHistory` from `governor.ts`, which T038 moves into `engine/`. Contract rule 4 updated with the same exception. Rule 4 stays `test.fails` relabelled "(live at T038)", so the in-between commits are not red.
+- Verify: a planted `'#abcdef'` in `src/lib/utils.ts` turns the colour guard red (`/src/lib/utils.ts:7: #abcdef`). A planted literal in `src/components/ui/*.tsx` stays green (the folder is still excluded). Reverted both.
+- Edges at base: calendar→scenes root (2), festival→scenes root/engine (8), festival/card-engine→engine/root (2), people→festival/card-engine, people→scenes root/engine (4), engine→scenes/governor (2), engine→useStages (1), scenes/measure→calendar/grid-dom, SceneOverlay→shell/page-ready, SceneOverlay→engine (2), useStages→engine/scenario, sync/CodeScreen→shell/Mandala.
+
+### T034 [U]
+- Search: `RollingCalendar.tsx`, `scenes/measure.ts`, `tests/unit/measure.test.ts`, book `010-source-layout.md`.
+- Modify: `git mv` to `src/lib/grid-dom.ts`; 3 importers updated.
+- Verify: typecheck, `measure.test.ts`, layout-rules green (rule 3 lib→domain only holds).
+
+### T035 [U]
+- Search: `PageLoader.tsx`, `SceneOverlay.tsx`; no test imports it; rule 7 binding `reached: 'page-ready.ts'` (basename kept).
+- Modify: `git mv` to `src/lib/page-ready.ts`; 2 importers.
+- Verify: typecheck, layout-rules (rule 7 green).
+
+### T036 [U]
+- Search: `CalendarApp.tsx` (`Mandala`), `CodeScreen.tsx` and `PageLoader.tsx` (`MandalaWeb`); book `040-design-system.md`, `040-golden-hour-tokens.md`, `010-source-layout.md`.
+- Modify: moved the **whole file** to `src/components/Mandala.tsx`, so both components stay in one module, as before. Moving only `MandalaWeb` would have left two files called `Mandala.tsx`. The contract tree names the file as moved.
+- Verify: build: entry 428,870 B (before 428,880; baseline 428,874), `check-bundle: OK`, the entry has no new static chunks.
+
+### T037 [G]
+- Search: every importer of the 8 files in src and tests, the `vi.mock('@/features/scenes/measure')` path in `use-stages-layout.test.ts`, the relative import in `tests/unit/scenes/name-bubbles.test.tsx`, and the overlay's own `./governor` and `./engine/*` imports. No `check-bundle.mjs` literal is involved. No SCENE.md names these files.
+- Modify: `git mv` of `SceneOverlay.tsx`, `useStages.ts`, `NameBubbles.tsx`, `measure.ts`, `ambiance-store.ts`, `after-open.ts`, `after-paint.ts` and `festival/card-engine.ts` into `src/features/scenes/overlay/`. Importers, tests and the vi.mock path updated; the overlay imports the engine through `@/features/scenes/engine/...`. The warm engine `slot` stays in one module (rule 7 green).
+- Verify: typecheck; 10 related unit files green (111 tests); `npm run poses`: **poses: equal**.
+
+### T038 [G]
+- Search: governor importers (`engine/renderer.ts`, `engine/scene-engine.ts`, `overlay/SceneOverlay.tsx`, 3 unit tests); `SceneStage` importers (scene-engine, card-engine, SceneOverlay, OutfitPreview, 4 unit tests); the remaining festival→engine and people→engine edges (CardStage and OutfitPreview: `typeof import` plus a dynamic `import()` of scene-engine, and the `SceneHit` type).
+- Modify:
+  - `governor.ts` → `engine/governor.ts` (engine siblings import it as `./governor`).
+  - `SceneStage` moves verbatim from `overlay/useStages.ts` into `engine/scene-engine.ts`, so the engine no longer imports from the overlay.
+  - `overlay/card-engine.ts` becomes the card owners' only way to the engine. It exports `loadSceneEngine()` (the same dynamic `import()`, moved), `type EngineModule` and a type re-export of `SceneHit` and `SceneStage`. `CardStage` and `OutfitPreview` use these instead of naming the engine.
+  - Rule 4 flipped to `test` ("rule 4: feature direction").
+  - `check-bundle.mjs` literals unchanged.
+- Verify:
+  - Rule 4 green. A planted overlay→`engine/renderer` value import and an overlay→`festival/CardStage` import both turn it red.
+  - 14 related unit files: 201 passed.
+  - **poses: equal**.
+  - Build: `check-bundle: OK`, entry 428,870 B.
+- Follow-up commit 909fbe9: the e2e helper `isSceneEngineRequest` counted every dev-server module under `/src/features/scenes/engine/` as the lazy engine. `governor.ts` now lives there but loads statically with the calendar, so holding the engine held the calendar: 4 `f3-robust` tests failed on desktop (3 loader timeouts, 1 "engine loads after first bar" ordering). The helper now leaves out `engine/governor.ts`. Rerun of f3-robust, f3-offline, f6-scenes, f3-card and f7-picker: 78 passed.
+
+### T039 [D]
+- `book/.../010-source-layout.md`: scenes in three folders with an `overlay/` list (including `card-engine.ts` and `loadSceneEngine`); `governor.ts` in the engine list; `SceneStage` in `scene-engine.ts`; `grid-dom.ts` and `page-ready.ts` under `lib/`; `components/Mandala.tsx`; the shell bullet reduced to `CalendarApp` and `PageLoader`.
+- `050-scene-overlay.md`: a folder-layout paragraph, the engine import path, the governor path, and `card-engine` in the card stage section.
+- `040-design-system.md` and `040-golden-hour-tokens.md`: Mandala and page-ready paths.
+- `AGENTS.md` (colour line only) and `tests/AGENTS.md` (`no-color-literals` line): the guard's wider reach.
+- `quick-select.mjs`: no change needed. `scenes` is one `featureFolder`, and `lib`/`components` were already full-run.
+- `tests/unit/quick-select.test.ts`: fixture paths moved to `overlay/`.
+- `e2e-links.test.ts`: green, unchanged.
+- The seven SCENE.md files name no moved file.
+- Stale rule-4 comment in `layout-rules.test.ts` fixed.
+
+
+### T039 (gate) — Wave 4 gate  (class G)
+**Searched**: n/a
+**Changed**: fold of `26-scene-spin-jam-phone` as `layout-race` (183 px, box 294×319 at 64,269, max delta 206: same numbers at the W3 and W4 gates, byte-identical to the baseline when rerun alone, so a second stable state under load)
+**Kept as is**: two `no-color-literals` titles renamed by T033 (scan widened to src/lib and src/components), same tests
+**Evidence**: typecheck ✔ · unit 2342 ✔ (17 removed per exceptions.md + 2 renamed titles; extras: layout-rules, scanner tests incl. reachesThree, T031 store port) · e2e 430 titles equal · scenes 40 equal · check-bundle OK, entry 428 342 B (−532 B) · poses equal · bench exact on the R4 fields on two runs (a first run had a transient GL count difference in memoryScroll6Months after, equal to baseline on reruns), per-frame within 0.6 % · captures 600, 0 differ after reruns (evidence `.superpowers/sdd/tasks/s3-gate.md`)
+**Removed tests**: none

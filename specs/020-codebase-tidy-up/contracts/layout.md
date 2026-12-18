@@ -46,7 +46,8 @@ src/
    festival ──► people, scenes/overlay
    people ──► scenes/overlay
    sync ──► (no feature)
-   scenes/overlay ──► scenes/engine, scenes/scenarios (types statically; values only by dynamic import)
+   scenes/overlay ──► scenes/engine, scenes/scenarios (types statically; values only by dynamic import,
+                      except engine modules that never reach three, such as governor.ts)
    scenes/scenarios ──► scenes/engine
    scenes/engine ──► scenes/scenarios only in scene-engine.ts (the scene table)
    ```

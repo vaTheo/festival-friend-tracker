@@ -2,16 +2,13 @@ import { describe, expect, test } from 'vitest'
 import { colorLiterals } from '../support/source-scan'
 
 // Constitution V v2.0.1: UI code takes colours from tokens or src/domain/golden-hour.ts only.
-const sources: Record<string, string> = {
-  ...import.meta.glob<string>('/src/features/**/*.{ts,tsx}', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  }),
-  ...import.meta.glob<string>('/src/App.tsx', { query: '?raw', import: 'default', eager: true }),
-}
+// shadcn/ui output under src/components/ui/ is generated and kept as the CLI writes it.
+const sources: Record<string, string> = import.meta.glob<string>(
+  ['/src/features/**/*.{ts,tsx}', '/src/App.tsx', '/src/lib/**/*.{ts,tsx}', '/src/components/**/*.{ts,tsx}', '!/src/components/ui/**'],
+  { query: '?raw', import: 'default', eager: true },
+)
 
-describe('no colour literal in src/features and src/App.tsx', () => {
+describe('no colour literal in src/features, src/App.tsx, src/lib and src/components outside ui/', () => {
   // Given une ligne avec chaque forme de littéral interdit
   // When le détecteur la lit
   // Then il signale chacune avec le fichier et la ligne
@@ -28,7 +25,7 @@ describe('no colour literal in src/features and src/App.tsx', () => {
     ])
   })
 
-  // Given tous les fichiers UI de src/features et src/App.tsx
+  // Given tous les fichiers UI de src/features, src/App.tsx, src/lib et src/components hors ui/
   // When on y cherche des couleurs écrites en dur
   // Then aucun n'en contient
   test('UI files hold no colour literal', () => {

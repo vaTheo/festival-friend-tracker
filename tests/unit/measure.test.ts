@@ -2,8 +2,8 @@
 // FullCalendar, since jsdom has no layout.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { addDays } from '@/domain/dates'
-import { DAY_CELLS, topWeek, visibleTop } from '@/features/calendar/grid-dom'
-import { measureGrid } from '@/features/scenes/measure'
+import { DAY_CELLS, topWeek, visibleTop } from '@/lib/grid-dom'
+import { measureGrid } from '@/features/scenes/overlay/measure'
 
 const SCROLLER = { left: 20, top: 100, width: 1120, height: 600 }
 const HEADER_BOTTOM = 140

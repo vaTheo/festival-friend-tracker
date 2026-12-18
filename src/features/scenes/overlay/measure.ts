@@ -3,7 +3,7 @@
 // One pass queries the cells, the bars and the scroller box once each (scroll-frame budget).
 import type { IsoDate } from '@/domain/types'
 import type { CellBox, SegmentBox } from '@/domain/stage-layout'
-import { DAY_CELLS, topWeekIndex, visibleTop } from '@/features/calendar/grid-dom'
+import { DAY_CELLS, topWeekIndex, visibleTop } from '@/lib/grid-dom'
 
 export interface GridMeasure {
   cells: CellBox[]

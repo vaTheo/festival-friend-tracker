@@ -7,15 +7,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { castMember, outfitsMarker, type CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import type { Festival, Person } from '@/domain/types'
-import { afterOpenAnimation, nextFrame } from '@/features/scenes/after-open'
-import { afterPaint } from '@/features/scenes/after-paint'
-import type { SceneHit } from '@/features/scenes/engine/scene-engine'
-import { useAmbiance } from '@/features/scenes/ambiance-store'
-import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget } from '@/features/scenes/NameBubbles'
+import { afterOpenAnimation, nextFrame } from '@/features/scenes/overlay/after-open'
+import { afterPaint } from '@/features/scenes/overlay/after-paint'
+import { useAmbiance } from '@/features/scenes/overlay/ambiance-store'
+import { acquireWarmEngine, loadSceneEngine, type CardLease, type EngineModule, type SceneHit } from '@/features/scenes/overlay/card-engine'
+import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget } from '@/features/scenes/overlay/NameBubbles'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
-import { acquireWarmEngine, type CardLease } from './card-engine'
-
-type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 interface CardStageProps {
   festival: Festival
@@ -75,7 +72,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     let live = true
     afterOpenAnimation(box)
       .then(nextFrame)
-      .then(() => (live ? import('@/features/scenes/engine/scene-engine') : null))
+      .then(() => (live ? loadSceneEngine() : null))
       .then((mod) => live && mod && setEngineModule(mod))
       .catch(() => live && setUnsupported(true))
     return () => {

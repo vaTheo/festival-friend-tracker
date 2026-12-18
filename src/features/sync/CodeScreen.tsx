@@ -2,10 +2,10 @@
 // "Code screen"): the calendar is not rendered at all, so no shared data is in the page.
 import { CircleAlertIcon, EyeIcon, EyeOffIcon, KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { MandalaWeb } from '@/components/Mandala'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { MandalaWeb } from '@/features/shell/Mandala'
 import { storageMessages } from '@/storage/keys'
 import type { CodeResult } from '@/sync/join'
 

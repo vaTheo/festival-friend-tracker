@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { ambianceOf, currentDay, resetAmbianceOverrides, setAmbianceOverride, subscribeAmbiance, useAmbiance } from '@/features/scenes/ambiance-store'
+import { ambianceOf, currentDay, resetAmbianceOverrides, setAmbianceOverride, subscribeAmbiance, useAmbiance } from '@/features/scenes/overlay/ambiance-store'
 
 // 006 T124 (FR-026): viewer overrides live in memory only; `override ?? ambianceFor(festival, today)`.
 
