@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { clamp, easeInOut, lerp, smoothstep, TAU, type TimedClick } from '@/domain/motion'
 import { changeProgress } from '@/domain/scene-people'
-import { STRIDE } from '@/features/scenes/engine/kit'
+import { HIDDEN, STRIDE } from '@/features/scenes/engine/kit'
 import type { Bounds, Side } from '@/features/scenes/engine/scenario'
 import { handPoint, showMark, type IndexedClick, type Place } from './common'
 import { carrierPlace, carrierS, dropAt, headAt, SPEED, tripAt, tripWeight, type Loop } from './dragon'
@@ -17,7 +17,6 @@ const AMP = 0.13
 /** Pole radius and the drop of a pole that is let go or pulled up into the fabric. */
 const POLE_R = 0.022
 const UP = new THREE.Vector3(0, 1, 0)
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
 const m4 = new THREE.Matrix4()
 const q = new THREE.Quaternion()
 const sc = new THREE.Vector3()
@@ -35,7 +34,7 @@ export function dragonHeight(b: Bounds, loop: Loop): number {
 function setTube(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, z: THREE.Vector3, r: number) {
   dir.subVectors(z, a)
   const len = dir.length()
-  if (len < 1e-4 || r <= 0) return mesh.setMatrixAt(k, ZERO)
+  if (len < 1e-4 || r <= 0) return mesh.setMatrixAt(k, HIDDEN)
   mid.addVectors(a, z).multiplyScalar(0.5)
   q.setFromUnitVectors(UP, dir.normalize())
   mesh.setMatrixAt(k, m4.compose(mid, q, sc.set(r, len, r)))
@@ -203,12 +202,12 @@ export function drawDragon(state: ParadeState, dragon: LiveDragon, time: number,
     // New index of the carrier who walked behind the leaver: the pole hangs from the joining link.
     const j = g.diff.previousIndex.filter((k) => k >= 0 && k < leaver.was).length
     const at = j === 0 ? tips[0].clone() : tips[j - 1].clone().lerp(tips[j], 0.5)
-    fabric.setMatrixAt(2 * n - 1, ZERO)
+    fabric.setMatrixAt(2 * n - 1, HIDDEN)
     w.copy(at).setY(at.y - 0.9 * (1 - e))
     setTube(fabric, 2 * n, w, at, POLE_R * (1 - e))
   } else {
-    fabric.setMatrixAt(2 * n - 1, ZERO)
-    fabric.setMatrixAt(2 * n, ZERO)
+    fabric.setMatrixAt(2 * n - 1, HIDDEN)
+    fabric.setMatrixAt(2 * n, HIDDEN)
   }
   tips.forEach((tip, i) => joints.setMatrixAt(i, m4.makeScale(2.5 * gr, 2.5 * gr, 2.5 * gr).setPosition(tip)))
   joints.setMatrixAt(n, m4.makeScale(2.2 * gr, 2.2 * gr, 2.2 * gr).setPosition(tailAt))

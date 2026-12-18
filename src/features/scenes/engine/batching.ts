@@ -8,9 +8,9 @@
 import * as THREE from 'three'
 import { WHITE } from '@/domain/golden-hour'
 import { toon } from './characters'
+import { HIDDEN } from './kit'
 
 const SOURCE_LAYER = 1
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 
 export interface Drawer {
   /** Never inside the stage root: drawn next to it, the tests never see it. */

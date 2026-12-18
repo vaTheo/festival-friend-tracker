@@ -7,23 +7,13 @@ import { CORAL, INK, LAGOON, MAGENTA, SUN, WATER_B, WHITE } from '@/domain/golde
 import { arc, clamp, TAU } from '@/domain/motion'
 import { frisbee as frisbeeMesh } from '@/features/scenes/engine/hand-props'
 import { swarm, type Swarm } from '@/features/scenes/engine/kit'
-import { mark, markMaterial, MARKS } from '@/features/scenes/engine/marks'
+import { mark, markMaterial, MARKS, rect } from '@/features/scenes/engine/marks'
 import type { Bounds, Character, ScenarioContext } from '@/features/scenes/engine/scenario'
 import type { End, Frame, MarkKind } from './acts'
 
 /** Most bubbles in flight at once. */
 const BUBBLES = 6
 const RIBBON_SEGMENTS = 14
-
-function rect(x0: number, y0: number, x1: number, y1: number): THREE.Shape {
-  const s = new THREE.Shape()
-  s.moveTo(x0, y0)
-  s.lineTo(x1, y0)
-  s.lineTo(x1, y1)
-  s.lineTo(x0, y1)
-  s.closePath()
-  return s
-}
 
 /** One stroke of the scissors' V. */
 function blade(sign: number): THREE.Shape {
