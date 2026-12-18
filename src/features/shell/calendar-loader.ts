@@ -2,7 +2,7 @@
 // when the gate is already open, so a joined device or a local-only build renders exactly as before.
 import type CalendarApp from './CalendarApp'
 
-export type CalendarScreen = typeof CalendarApp
+type CalendarScreen = typeof CalendarApp
 
 let loaded: CalendarScreen | null = null
 let loading: Promise<CalendarScreen> | null = null

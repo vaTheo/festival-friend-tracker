@@ -29,7 +29,7 @@ const personData = z
   .transform(withoutAbsentOutfit)
 const keyWith = <K extends string>(prefix: string) => z.custom<K>((v) => typeof v === 'string' && v.startsWith(prefix))
 
-export const pulledFestivalSchema: z.ZodType<PulledFestival> = z.object({
+const pulledFestivalSchema: z.ZodType<PulledFestival> = z.object({
   id: z.string().min(1),
   updatedAt: iso,
   deleted: z.boolean(),
@@ -43,7 +43,7 @@ export const pulledPersonSchema: z.ZodType<PulledPerson> = z.object({
   data: personData.nullable(),
 })
 
-export const pulledAttendanceSchema: z.ZodType<PulledAttendance> = z.object({
+const pulledAttendanceSchema: z.ZodType<PulledAttendance> = z.object({
   festivalId: z.string().min(1),
   personId: z.string().min(1),
   updatedAt: iso,

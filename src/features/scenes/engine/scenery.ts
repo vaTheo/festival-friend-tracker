@@ -331,7 +331,7 @@ export function bunting(x0: number, x1: number, y: number, colours: readonly str
 }
 
 /** Ground x range in front of the sky's sun or moon, widened by `margin` (about a tree's half crown). */
-export type SunGap = readonly [number, number]
+type SunGap = readonly [number, number]
 
 /** Widest share of the stage width a sun clearing may take: narrow cells keep most of their back decor (R5). */
 export const SUN_GAP_MAX_SHARE = 0.4

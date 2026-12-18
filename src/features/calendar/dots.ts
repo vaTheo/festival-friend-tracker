@@ -1,6 +1,6 @@
 /** Dot size and gap on line 2 of a festival bar, in px (Tailwind size-2 and gap-0.5). */
-export const DOT_PX = 8
-export const DOT_GAP_PX = 2
+const DOT_PX = 8
+const DOT_GAP_PX = 2
 /** Upper bound for one character of the "+N" count at 9 px. */
 const CHAR_PX = 6
 

@@ -33,7 +33,7 @@ export function attendeeLists(
   return lists
 }
 
-export interface AttendeeBoard {
+interface AttendeeBoard {
   /** Attendees of `festivalId`; the same array until that list changes. */
   get(festivalId: string): readonly Person[]
   set(people: readonly Person[], attendance: readonly Attendance[]): void

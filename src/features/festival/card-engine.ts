@@ -41,7 +41,7 @@ interface Slot {
 /** Idle time after the last card closed before the context is freed. */
 export const CARD_IDLE_MS = 30_000
 /** Classes of the card canvas; `opacity-100` is added once its first frame is drawn. */
-export const CARD_CANVAS_CLASS = 'absolute inset-0 size-full opacity-0 transition-opacity duration-(--dur-glow)'
+const CARD_CANVAS_CLASS = 'absolute inset-0 size-full opacity-0 transition-opacity duration-(--dur-glow)'
 const SHOWN_CLASS = 'opacity-100'
 
 let slot: Slot | null = null
