@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { AmbianceSwitch } from '@/features/festival/AmbianceSwitch'
-import { ambianceOf, resetAmbianceOverrides } from '@/features/scenes/ambiance-store'
+import { ambianceOf, resetAmbianceOverrides } from '@/features/scenes/overlay/ambiance-store'
 
 // 006 T124 (FR-025): a radiogroup "Ambiance" of three buttons showing the current ambiance as selected.
 

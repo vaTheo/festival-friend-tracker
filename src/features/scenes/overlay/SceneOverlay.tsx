@@ -7,15 +7,15 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type R
 import { outfitsMarker } from '@/domain/scene-people'
 import { pickBoostedStage, type Box } from '@/domain/stage-layout'
 import type { Attendance, Festival, Person } from '@/domain/types'
+import type { EngineState, HoverEngine, StageMarks, StageStatuses } from '@/features/scenes/engine/scene-engine'
+import { createLossHistory, type DetailLevel, type LossStep } from '@/features/scenes/governor'
 import { markScenesReady } from '@/lib/page-ready'
 import { ANY_COARSE_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
-import { createLossHistory, type DetailLevel, type LossStep } from './governor'
-import type { EngineState, HoverEngine, StageMarks, StageStatuses } from './engine/scene-engine'
 import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget, type HeadPoint } from './NameBubbles'
 import { stageKeyOf, useStages, type SceneStage, type StagesLayout } from './useStages'
 
-type EngineModule = typeof import('./engine/scene-engine')
+type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 type SceneState = 'loading' | 'unsupported' | EngineState
 /** `touch`: the topmost fully visible stage gets the smooth rate when no mouse hovers one (010 R8). */
 type BoostMode = 'touch' | 'mouse'
@@ -242,7 +242,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     let live = true
     const cancel = whenIdle(
       () => {
-        import('./engine/scene-engine')
+        import('@/features/scenes/engine/scene-engine')
           .then((mod) => live && setEngineModule(mod))
           .catch(() => live && setStatus(UNSUPPORTED))
       },

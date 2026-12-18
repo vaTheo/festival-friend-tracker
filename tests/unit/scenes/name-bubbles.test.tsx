@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Person } from '../../../src/domain/types'
-import { NameBubbles, type HeadPoint } from '../../../src/features/scenes/NameBubbles'
+import { NameBubbles, type HeadPoint } from '../../../src/features/scenes/overlay/NameBubbles'
 
 // 006 T121 (FR-020, FR-022): the bubble names the person, follows the head frame by frame and never
 // takes the pointer, the focus or a place in the accessibility tree.

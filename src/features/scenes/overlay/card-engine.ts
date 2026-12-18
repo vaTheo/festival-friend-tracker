@@ -4,7 +4,7 @@
 // compiling and losing a context each time, so the page keeps two contexts at most. The lease
 // ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
 import type { EngineMode, EngineState, HoverEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
-import type { SceneStage } from '@/features/scenes/useStages'
+import type { SceneStage } from '@/features/scenes/overlay/useStages'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 

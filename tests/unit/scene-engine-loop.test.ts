@@ -8,7 +8,7 @@ import type { DrawItem, StageRenderer, StageRendererOptions } from '@/features/s
 import { STILL_TIME } from '@/features/scenes/engine/scenario'
 import { createSceneEngine, type SceneEngineOptions, type StageStatuses } from '@/features/scenes/engine/scene-engine'
 import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
-import type { SceneStage } from '@/features/scenes/useStages'
+import type { SceneStage } from '@/features/scenes/overlay/useStages'
 
 // 006 T105 + T108 (R8, R9, R20): the engine drives a stand-in renderer, so what it draws, when, at
 // which scene time and frame period is observable without WebGL. The living stages (Le cercle) and
