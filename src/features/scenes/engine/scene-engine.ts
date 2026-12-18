@@ -74,7 +74,7 @@ export interface SceneHit extends PickedPerson {
   head: { x: number; y: number }
 }
 
-export interface SceneEngine {
+interface SceneEngine {
   /** Stages in scroller coordinates; `viewTop` is the weekday header bottom (nothing drawn above). */
   setStages(stages: SceneStage[], viewTop: number): void
   /** The character drawn under scroller point (x, y), as last posed; null in a bar band or above `viewTop`. */

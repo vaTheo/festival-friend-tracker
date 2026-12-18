@@ -200,7 +200,7 @@ move of its own here: nobody dances a solo, leads a line or sits for a chat.
 - `index.ts`: the scenario (`games`) and its stage: one character per person, in its outfit, leavers
   waving off with the kit's `goodbye` along the front strip, the frame posed on the characters.
 - `layout.ts`: the play area, the lake, the mushrooms, the counting tree and the kite read from the
-  stage bounds; which game a group plays (`gameOf`); small shared helpers.
+  stage bounds (`roomy`: room for soleil, else limbo alone); small shared helpers.
 - `acts.ts`: one frame as data (an act per person, marks, props in play) and the shared moves
   (run, idle, flop, kick, statues, chat perché on a mushroom).
 - `small.ts` (alone: bubbles and ribbon; two: frisbee and rock-paper-scissors), `tag.ts` (three to
@@ -339,3 +339,4 @@ outline).
 - 2026-12-14: the Bonnet étoile (feature 015) is worn like the other hats; its three star points sway a little (still under reduced motion).
 - 2026-12-14: the friend on the front one's legs no longer floats (owner, five asleep: "qqu qui vole un petit peu"): instead of lifting its whole body (legs in the air past the front one's feet), its head end is raised about its feet, which stay on the ground, so its head rests on the front one's lap; pinned by `ambiances.test.ts` ("the one on the legs rests on them", "every lying friend rests").
 - 2026-12-15: sleepers close their eyes (owner): in the sleep pile, lying or dozing sitting, each eye is a thin ink arc curving down with no white catchlight; a click's yawn opens them, then they close again.
+- 2026-12-18: `gameOf` removed from `layout.ts` (020 T024): only tests called it; `reactions.ts` picks the plan from the group size and `group.ts` reads `roomy` itself. No change on screen.

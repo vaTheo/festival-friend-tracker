@@ -87,7 +87,7 @@ const Z_PERIOD = 2.4
 type Ground = AmbianceSpots['ground']
 
 /** A sleeper's place in the pile: body middle (x, z) lying flat, head end raised by `pitch`, head side (-1 left); a sitter turns towards `dir`. */
-export interface PileSlot extends Spot {
+interface PileSlot extends Spot {
   pitch: number
   dir: -1 | 1
   sit: boolean

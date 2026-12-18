@@ -30,7 +30,7 @@ export const ME_KEY = 'fft:me'
 export const BACKUP_PREFIX = 'fft:data:backup-'
 /** Sync state (feature 004), read and written only by a store created with `{ sync: true }`. */
 export const SYNC_KEY = 'fft:sync'
-export const SYNC_BACKUP_PREFIX = 'fft:sync:backup-'
+const SYNC_BACKUP_PREFIX = 'fft:sync:backup-'
 
 export const storageMessages = {
   unreadable: 'Données illisibles, le calendrier repart de zéro',
@@ -42,7 +42,7 @@ export const storageMessages = {
 /** The part of `Storage` the app uses, so tests can inject a fake. */
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
-export interface AppState {
+interface AppState {
   data: AppData
   /** Chosen identity (`fft:me`), always an existing person id or null. */
   me: string | null
@@ -122,7 +122,7 @@ export function toggleAttendance(data: AppData, festivalId: string, personId: st
 }
 
 /** Marks a person as coming; already coming or unknown ids change nothing. */
-export function markComing(data: AppData, festivalId: string, personId: string, now: string): AppData {
+function markComing(data: AppData, festivalId: string, personId: string, now: string): AppData {
   const coming = data.attendance.some((a) => a.festivalId === festivalId && a.personId === personId)
   return coming ? data : toggleAttendance(data, festivalId, personId, now)
 }

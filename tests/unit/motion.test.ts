@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  TAU, angleTo, arc, bump, circle, clamp, clickCount, clickPhase, easeInOut, lastAnyClick, lastClick, lerp, lerpAngle,
+  TAU, angleTo, arc, bump, circle, clamp, easeInOut, lastClick, lerp, lerpAngle,
   mixSpot, pingpong, seg, smoothstep, timeline, wrap, wrapAngle, yawTo,
 } from '@/domain/motion'
 
@@ -105,25 +105,6 @@ describe('click timing', () => {
     expect(lastClick(clicks, 'a', 5)).toBe(clicks[2])
     expect(lastClick(clicks, 'a', 0.5)).toBeUndefined()
     expect(lastClick(clicks, 'zz', 9)).toBeUndefined()
-  })
-
-  it('lastAnyClick ignores who was clicked', () => {
-    expect(lastAnyClick(clicks, 3)).toBe(clicks[1])
-    expect(lastAnyClick(clicks, 0)).toBeUndefined()
-    expect(lastAnyClick([], 3)).toBeUndefined()
-  })
-
-  it('clickPhase is progress within the reaction, null outside it', () => {
-    expect(clickPhase(clicks, 'a', 1.5, 2)).toBeCloseTo(0.25)
-    expect(clickPhase(clicks, 'a', 3, 2)).toBeNull()
-    expect(clickPhase(clicks, 'a', 0, 2)).toBeNull()
-    expect(clickPhase(clicks, 'b', 2, 1)).toBe(0)
-  })
-
-  it('clickCount escalates only with clicks already made', () => {
-    expect(clickCount(clicks, 'a', 4)).toBe(1)
-    expect(clickCount(clicks, 'a', 5)).toBe(2)
-    expect(clickCount(clicks, 'b', 1)).toBe(0)
   })
 
   it('timeline finds the step, its progress and the loops done (T103)', () => {

@@ -74,7 +74,7 @@ export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
   'star-beanie': 'un bonnet blanc qui jaunit vers le haut, surmonté de trois branches d’étoile.',
 }
 
-export type OutfitRow = 'shirt' | 'item'
+type OutfitRow = 'shirt' | 'item'
 
 // Stored `accessory` field values (contracts/storage.md); not the seeded accessories removed in T145.
 export const ACCESSORY_CHOICES: readonly string[] = ['none', ...ITEM_KEYS]

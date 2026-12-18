@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { effectiveScene, isPsyStyle, isSceneKey, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
+import { effectiveScene, isSceneKey, pickScene, SCENE_KEYS, SCENE_NAMES } from '@/domain/scene-pick'
 import type { PickInput } from '@/domain/scene-pick'
 
 function festival(over: Partial<PickInput> = {}): PickInput {
@@ -133,12 +133,4 @@ describe('effectiveScene (data-model.md Effective scene)', () => {
     expect(effectiveScene({ ...festival({ notes: 'une fanfare' }), scene: 'swim' })).toBe('swim')
     expect(effectiveScene(festival({ notes: 'une fanfare' }))).toBe('parade')
   })
-})
-
-describe('isPsyStyle', () => {
-  test.each(['Psytrance', 'PSYTRANCE', 'psy-trance', 'Goa / Trance', 'Progressive trance', '  Psÿtrance '])(
-    '%s is psy',
-    (style) => expect(isPsyStyle(style)).toBe(true),
-  )
-  test.each(['Électro', 'Rock', ''])('"%s" is not psy', (style) => expect(isPsyStyle(style)).toBe(false))
 })

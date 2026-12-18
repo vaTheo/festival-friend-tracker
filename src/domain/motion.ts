@@ -97,23 +97,3 @@ export function lastClick(clicks: readonly TimedClick[], id: string, time: numbe
   return undefined
 }
 
-/** Latest click on anyone at or before `time`. */
-export function lastAnyClick(clicks: readonly TimedClick[], time: number): TimedClick | undefined {
-  for (let i = clicks.length - 1; i >= 0; i--) if (clicks[i].time <= time) return clicks[i]
-  return undefined
-}
-
-/** Progress u in [0, 1) of a `duration`-long reaction to the latest click on `id`, null when none plays. */
-export function clickPhase(clicks: readonly TimedClick[], id: string, time: number, duration: number): number | null {
-  const click = lastClick(clicks, id, time)
-  if (!click) return null
-  const u = (time - click.time) / duration
-  return u >= 0 && u < 1 ? u : null
-}
-
-/** How many times `id` was clicked up to `time` (for click reactions that escalate). */
-export function clickCount(clicks: readonly TimedClick[], id: string, time: number): number {
-  let n = 0
-  for (const c of clicks) if (c.id === id && c.time <= time) n++
-  return n
-}

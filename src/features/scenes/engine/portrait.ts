@@ -12,7 +12,7 @@ import { onStage, type Restyle, type Scenario, type ScenarioContext, type Stage 
 /** Size of the character against the scenes' framing. */
 export const PORTRAIT_ZOOM = 1.6
 /** The star beanie's long points (015) need the top room of a smaller framing to show at full size. */
-export const STAR_ZOOM = 1.18
+const STAR_ZOOM = 1.18
 /** How long the character shows its back when a back item lands (s). */
 export const TURN_S = 1.2
 // Body yaw of the slight three-quarter view, and the ease in and out of the back turn (s).

@@ -3,7 +3,6 @@
 import type { IsoDate, TimeOfDay } from './types'
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-const DISPLAY_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
 const DAY_MS = 86_400_000
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -53,14 +52,6 @@ export function startOfWeek(iso: IsoDate): IsoDate {
 export function isoToDisplay(iso: IsoDate): string {
   const [y, m, d] = iso.split('-')
   return `${d}/${m}/${y}`
-}
-
-/** `18/06/2027` → `2027-06-18`; null when unreadable or not a real date. */
-export function displayToIso(text: string): IsoDate | null {
-  const match = DISPLAY_DATE.exec(text.trim())
-  if (!match) return null
-  const [d, m, y] = [Number(match[1]), Number(match[2]), Number(match[3])]
-  return isRealDate(y, m, d) ? `${y}-${pad(m)}-${pad(d)}` : null
 }
 
 /** `14:00` → `14h00`. */

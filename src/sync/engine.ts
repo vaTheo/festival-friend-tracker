@@ -8,10 +8,10 @@ import { mergePulled } from './merge'
 import { batches, settle } from './queue'
 import type { SyncState, Transport } from './types'
 
-export const PUSH_BATCH = 100
-export const DEBOUNCE_MS = 2_000
-export const INTERVAL_MS = 30_000
-export const LOCK_NAME = 'fft-sync'
+const PUSH_BATCH = 100
+const DEBOUNCE_MS = 2_000
+const INTERVAL_MS = 30_000
+const LOCK_NAME = 'fft-sync'
 /** Lock skips in a row retried after the debounce delay; then the interval and the holder take over. */
 export const LOCK_RETRIES = 3
 
@@ -36,7 +36,7 @@ export interface SyncLocks {
   request(name: string, options: { ifAvailable: true }, callback: (lock: Lock | null) => Promise<void>): Promise<unknown>
 }
 
-export interface EngineTimers {
+interface EngineTimers {
   setTimeout(callback: () => void, ms: number): ReturnType<typeof setTimeout>
   clearTimeout(id: ReturnType<typeof setTimeout>): void
   setInterval(callback: () => void, ms: number): ReturnType<typeof setInterval>
@@ -55,7 +55,7 @@ export interface SyncEngine {
   subscribe(listener: () => void): () => void
 }
 
-export interface EngineOptions {
+interface EngineOptions {
   store: AppStore
   transport: Transport
   now?: () => Date
@@ -80,7 +80,7 @@ const realTimers: EngineTimers = {
 }
 
 /** `visibilitychange` fires on document, `focus` and `online` on window. */
-export function browserTarget(): SyncTarget {
+function browserTarget(): SyncTarget {
   return {
     visible: () => document.visibilityState === 'visible',
     listen(type, listener) {

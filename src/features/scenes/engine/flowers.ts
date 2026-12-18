@@ -5,7 +5,6 @@ import * as THREE from 'three'
 import { FLOWER_COLOURS, FLOWER_STEM, HEART, HEART_DARK } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
 import { G, mesh, toon } from './characters'
-import { place } from './scenery'
 
 /** Head shapes: daisy (flat disc and a heart, faces the camera), tulip (cup), pompom (ball), bell (hanging cone). */
 export type FlowerKind = 'daisy' | 'tulip' | 'pompom' | 'bell'
@@ -98,20 +97,4 @@ export function flowerPatch(rng: Rng, options: FlowerPatchOptions = {}): THREE.G
     group.add(f)
   })
   return group
-}
-
-/**
- * Flower patches along the front edge and the two sides of the stage (the middle stays clear):
- * `n` patches across x0..x1 at depth z, plus `sides` patches up each side from z to zBack.
- */
-export function flowerBorder(parent: THREE.Object3D, rng: Rng, x0: number, x1: number, z: number, n = Math.max(2, Math.round((x1 - x0) / 2.2)), zBack = -0.9, sides = 1): void {
-  for (let i = 0; i < n; i++) {
-    const x = x0 + ((x1 - x0) * (i + 0.5)) / n + range(rng, -0.3, 0.3)
-    parent.add(place(flowerPatch(rng, { count: 7 + Math.floor(rng() * 5) }), x, z + range(rng, -0.08, 0.08)))
-  }
-  for (let k = 0; k < sides; k++) {
-    const zk = sides === 1 ? (z + zBack) / 2 : z + ((zBack - z) * (k + 1)) / (sides + 1)
-    parent.add(place(flowerPatch(rng, { count: 6, rx: 0.3 }), x0 + 0.1, zk))
-    parent.add(place(flowerPatch(rng, { count: 6, rx: 0.3 }), x1 - 0.1, zk))
-  }
 }

@@ -4,9 +4,9 @@ import type { z } from 'zod'
 import { checkResultSchema, pullPayloadSchema, pushResultSchema } from './schema'
 import type { SyncConfig, Transport, TransportResult } from './types'
 
-export const TIMEOUT_MS = 10_000
+const TIMEOUT_MS = 10_000
 
-export interface Timers {
+interface Timers {
   setTimeout(callback: () => void, ms: number): ReturnType<typeof setTimeout>
   clearTimeout(id: ReturnType<typeof setTimeout>): void
 }
