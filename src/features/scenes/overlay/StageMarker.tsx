@@ -1,3 +1,5 @@
+// The invisible `scene-stage` marker of one stage, read by the e2e tests (scene, cast segment, ambiance,
+// walk, reaction); memoised so a status change re-renders only its own marker.
 import { memo } from 'react'
 import { outfitsMarker } from '@/domain/scene-people'
 import type { SceneStage, StageMarks } from '@/features/scenes/engine/scene-engine'

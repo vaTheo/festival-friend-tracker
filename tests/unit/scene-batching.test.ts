@@ -344,7 +344,7 @@ describe('fallback instancing', () => {
 
 describe('three shader chunk guard', () => {
   // Given la version de three installée
-  // When les chunks que batching.ts remplace sont relus
+  // When les chunks que draw-helpers.ts remplace sont relus
   // Then ils contiennent encore le texte remplacé ; sinon ce test échoue avant toute image fausse
   test('three still ships the normal code and the includes the patches replace', () => {
     expect(THREE.ShaderChunk.defaultnormal_vertex).toContain(BATCH_NORMAL)

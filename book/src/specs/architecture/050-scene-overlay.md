@@ -181,10 +181,14 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | File | Role |
 |---|---|
 | `scene-engine.ts` | `createSceneEngine`: state machine, readiness, scene cache, frame scheduling (beats, hover rate easing), context loss with its retry cap and visibility listeners |
-| `renderer.ts` | the one `WebGLRenderer` (antialias, pixel ratio ≤ 2), per-stage viewport and scissor, the `StageView` model (still part painted once and blitted, live part posed over it), the aligned frame loop (`createFrameLoop`, `beatTime`) and the governor fed by its draws |
+| `renderer.ts` | the one `WebGLRenderer` (antialias, pixel ratio ≤ 2), per-stage viewport and scissor, still part painted once and blitted, live part posed over it, and the governor fed by its draws |
+| `renderer-types.ts` | the `StageView` draw model and the shapes the renderer and the engine share (`DrawItem`, `StageRenderer`, `StageRendererOptions`) |
+| `frame-loop.ts` | the aligned frame loop (`createFrameLoop`, `beatTime`) |
+| `context-claims.ts` | `claim` and `loseLater`: the context of a disposed renderer is lost one microtask later unless a new engine claims the canvas first |
 | `background.ts` | a stage's background (feature 006 T102): `fitCamera` (tilted orthographic camera, research R19 scaling rule, horizon and sun in the sky), `stageFrame`, `createBackground(root, kind, sky)` (sky quad then ground, `fit(size)`; sun x and lift from the scene's `SceneSky`, feature 014), `riverWater` and the dancefloor `dust` |
-| `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost") |
-| `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item): shared geometry table, cached toon materials, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt, the item, a chosen skin (feature 012) and a chosen hair colour (feature 019) come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
+| `batching.ts` | how a cast is drawn (T106, research R7, FR-039; replaces 003 `instancing.ts`): `createCastDraw(root, multiDraw)` picks, with `hasMultiDraw(renderer)` (`WEBGL_multi_draw`), `createStageBatch` (every plain opaque part under the root, characters, props, vertex-colour and swarm instances included, in ONE `BatchedMesh`: one toon program in white with vertex colours, an unlit part marked by a negative batch alpha) plus `createFxInstances` (transparent character parts, one `InstancedMesh` per geometry and material, written back to front); without the extension, `createCharacterInstances` (the 003 instancing). Same picture on both paths; the shader patches throw if three renames the replaced chunk text (see "Drawing cost"). `createStageBatch` and `createFxInstances` live in `stage-batch.ts`, `createCharacterInstances` in `character-instancing.ts`, and what both share (source layer, mesh lookups, shader patches, the white materials and prepared geometries, one copy each) in `draw-helpers.ts` |
+| `materials.ts` | the shared geometry table `G`, the cached toon materials (`toon`, `toonVertexColors`, `tinted`), `mesh`, `stretch`, `bakeParts` and the face segment counts |
+| `characters.ts` | procedural chibis (`chibi(looks, rng)`, looks = shirt colour or topless, plus the outfit item) built from `materials.ts`, scene lights; `CHARACTER_SCALE`, `CHIBI_HEIGHT` and, for 006, `createCharacter(person, index, options?)`: a `Character` keyed by person id with absolute pose helpers (`rest`, `place`, `face`, `walk`, `wave`, `hop`, `hold`…), looks (skin, hair, pants) seeded by `person:<id>` so a friend looks the same in every scene and two friends in one shirt colour differ; the shirt, the item, a chosen skin (feature 012) and a chosen hair colour (feature 019) come from the person's outfit (`CharacterOptions.outfit` overrides it for harnesses), see "Outfits" |
 | `outfits.ts`, `dress.ts` | feature 007 (ADR-0010): the 18 outfit items as merged vertex-colour geometries on body anchors, and the per-frame `dress` pass (see "Outfits") |
 | `portrait.ts` | the outfit picker preview's engine-only scenario (`scene: 'portrait'`) |
 | `scenario.ts` | the 006 scenario API (types only, T103): `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`), `Stage`, `Character`, `Bounds` (width class instead of the spike's `days`), `DecorContext` and `ScenarioContext` with the stage seed, `ambiance`, `castHere`, the cast by person id, its leavers and the running `PeopleChange`; the farewell and clicks kept across a cast change are stage behaviour, not opt-ins |
@@ -195,10 +199,11 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
 | `farewells.ts` | chained farewells (T110, FR-008): a change still saying goodbye when a newer one comes is built again on a `farewell` root of its own, as it was right after it; `runningChained(change, time)` picks those still running, `poseFarewells` poses them on their own clocks with only their leavers shown and drops an ended one from the graph; the copy's own cast is never attached (not drawn, not in the cast batch) |
 | `kit.ts` | `walkTo`, `goodbye` (wave, then walk off the nearest side, hidden before `FAREWELL_S`), `swarm` (one instanced draw of small things); pure timing helpers stay in `src/domain` (`timeline` in `motion.ts`, `changeProgress` in `scene-people.ts`) |
 | `hand-props.ts`, `marks.ts` | one-draw hand props in chibi units (`HAND`, `handProp`, `ball`, `club`, `poi`, `hoop`, `cup`, `drum`, `frisbee`, `backpack`); comic marks (`z`, `!`, `?`, heart) drawn last without depth test |
-| `scenery.ts`, `flowers.ts`, `animals.ts` | still-picture kit for a scene's backdrop (trees, tents, stalls, bunting, `treeline`, engine props posed at `STILL_TIME`) and `mergeStatic` (plain opaque meshes folded into one toon and one flat draw); flowers and flower patches; small toon animals; colours only from `golden-hour.ts` |
-| `accents.ts` | moving accents, one draw each and pure in time: `riverStrip`, `waterfall`, `flag`, `swayingBunting`, `smoke`, `flame`, `swayingFlower`, `animalAccent` |
+| `scenery.ts`, `treeline.ts`, `static-merge.ts`, `flowers.ts`, `animals.ts` | still-picture kit for a scene's backdrop (trees, tents, stalls, bunting, engine props posed at `STILL_TIME`); `treeline`, `addOutside` and `sunGap` (`treeline.ts`); `mergeStatic` (`static-merge.ts`: plain opaque meshes folded into one toon and one flat draw); flowers and flower patches; small toon animals; colours only from `golden-hour.ts` |
+| `accent-water.ts`, `accent-cloth.ts`, `accent-fire.ts`, `accent-living.ts` | moving accents, one draw each and pure in time: `riverStrip`, `waterfall`; `flag`, `swayingBunting`; `smoke`, `flame`; `swayingFlower`, `animalAccent`; built on `accent-helpers.ts` (painted texture, vertex colours, bake to one draw) |
+| `ambiances.ts`, `ambiance-layout.ts`, `ambiance-acts.ts` | the shared before/after acts: `ambianceStage`; the tent pairs and the sleep pile (`ambiance-layout.ts`, pure, no Three.js); the campers' and sleepers' poses, click reactions and cast change (`ambiance-acts.ts`) |
 | `../scenarios/<key>/` | the 006 scenes (a `Scenario` each, next to its `SCENE.md`), split in `index.ts` (scenario and stage), `layout.ts`, `acts.ts`, `reactions.ts`, `pose.ts` and `decor.ts`; every pose a pure function of time, cast (by person id), cast change and clicks, laid out by width class. Ported: `dance-circle` (T107; layouts: ring and conga from medium up, two-row group photo on narrow stages from 7 people or when the ring has no room; packed tighter beyond 12; the walk back after a click scales with its distance); the six others are `spin-jam`, `camp`, `games`, `living-festival`, `swim` and `parade` (see "Scenes") |
-| `props.ts` | the `Piece` interface and the 003 background props the scenery reuses (`lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `festoon`, `campfire`, `tipi`, `bush`, `starGeometry`), `flat(color, glow)` and the `WOOD`, `PINK`, `VIOLET`, `LIME`, `GOLD` aliases |
+| `props.ts` | the `Piece` interface and the 003 background props the scenery reuses (`lycraSail`, `speaker`, `flagBanner`, string-art `mandala`, `hippieTent`, `festoon`, `campfire`, `tipi`, `bush`, `starGeometry`) and the `WOOD`, `PINK`, `VIOLET`, `GOLD` aliases; their cached materials (`flat(color, glow)`, the painted fabrics, lycra) live in `prop-materials.ts` |
 | `shaders.ts` | the sky shader: gradient, the scene's disc (`uDisc`: 0 the retro sun with rays and cuts, unchanged for le cercle and the portrait; 1 a plain disc with its glow; 2 a crescent moon, a same-size disc offset up right bites it, half glow, both inside `uSunR`), optional stars (`uStars`: at most one per 14 CSS px cell, hashed, high in the sky and clear of the moon, twinkle fixed at `STILL_TIME`), dunes, rounded window; one quad, no texture or extra draw (014) |
 
 - One `WebGLRenderer` (`alpha`, `antialias: true`, pixel ratio ≤ `MAX_PIXEL_RATIO` 2, transparent
@@ -309,7 +314,7 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
   003 instancing below. Sources move to layer 1; a hidden source or one whose material the batch
   cannot draw goes out of the batch (the latter back to its own draw). A cast change rebuilds
   only this drawer; decor stays in the still picture. On the fallback path (instances grouped by
-  geometry and material, `batching.ts`), a cast can hold up to 11 distinct hair materials instead
+  geometry and material, `character-instancing.ts`), a cast can hold up to 11 distinct hair materials instead
   of 7 (feature 019), so up to about 4 more draws; the multi-draw path is unchanged.
 - **Character instancing.** `createCharacterInstances(root)` collects every mesh under a
   `character` group whose material is a plain opaque rim
@@ -323,7 +328,7 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
   ordinary meshes so the transparent sort does not change. The group lives outside the cast root.
 - **Face.** The eyes and smile are one shared module-level geometry (`FACE_INK`), the two cheeks
   another (`FACE_BLUSH`), with each part's transform baked in: two meshes per face instead of five.
-- **Merged backdrop.** A scenario's backdrop is folded by `mergeStatic` (`scenery.ts`) into one toon
+- **Merged backdrop.** A scenario's backdrop is folded by `mergeStatic` (`static-merge.ts`) into one toon
   and one flat vertex-colour mesh, painted once into the still picture; its GPU buffers are freed
   after the paint (opt `freedecor`). The tent finial (disc and rays) is one shared baked mesh; the
   festoon halos are one `InstancedMesh` (same additive material and order).
@@ -334,7 +339,7 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
 - **Lycra.** Translucent double-sided lycra is planar, so it draws in one pass
   (`forceSinglePass`) instead of back then front.
 - **Tessellation.** Features a few pixels wide use fewer segments (named constants in
-  `characters.ts`: eye and cheek 6×4, hand 8×5, smile 4×8, ball 8×6); heads (18×14), hair
+  `materials.ts`: eye and cheek 6×4, hand 8×5, smile 4×8, ball 8×6); heads (18×14), hair
   (18×10) and bush or tree blobs (18×14) keep their outline (research R19 note on the pass).
 - **Caches and allocations.** Big-top fabrics are an LRU capped at `RAINBOW_CAP` (64, above what
   a screen shows); hot update paths use indexed loops and scratch objects (`stretch`), the renderer reuses its clip rect and size objects and caches
@@ -347,7 +352,7 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
 ## Frame loop and governor
 
 `src/features/scenes/engine/governor.ts` is pure (no `three`, no DOM, unit-tested in
-`tests/unit/governor.test.ts`); the frame loop lives in `renderer.ts` (`tests/unit/frame-loop.test.ts`).
+`tests/unit/governor.test.ts`); the frame loop lives in `frame-loop.ts` (`tests/unit/frame-loop.test.ts`).
 
 - **Aligned beat (006 R8, opt `alignticks`).** `createFrameLoop(frame, fps)` draws when
   `floor(now × fps / 1000)` changes, `fps()` read every rAF frame (`AMBIENT_FPS` 12, `HOVER_FPS` 30
@@ -392,8 +397,8 @@ taken before it (`specs/003-golden-hour-design/perf-baseline.md` "Three.js optim
 
 ## Characters
 
-`characters.ts` ports the mock-up's `gradientMap`, `toon`, `mesh`, `stretch`, `chibi` and
-geometry table (research R19, implementation note T049); 006 T103 added `createCharacter`.
+`materials.ts` and `characters.ts` port the mock-up's `gradientMap`, `toon`, `mesh`, `stretch` and
+geometry table (the first) and `chibi` (the second) (research R19, implementation note T049); 006 T103 added `createCharacter`.
 
 - **Shared GPU resources.** The geometry table `G` and the materials are module-level and shared
   by every stage: `toon(color)` returns one cached `MeshToonMaterial` per colour (3-step
@@ -429,7 +434,7 @@ geometry table (research R19, implementation note T049); 006 T103 added `createC
   framing `kind` (`dancefloor`, `circus`, `river`, which only places the camera); the picker's
   portrait uses `PORTRAIT_SKY` (003's circus sky). Le cercle keeps 003's dancefloor sky. A scene's
   tall back decor (tree line, back tents, extra camp) keeps out of `sunGap(bounds, sky)`
-  (`scenery.ts`), the world x range in front of the disc, so the sun or moon shows on every
+  (`treeline.ts`), the world x range in front of the disc, so the sun or moon shows on every
   festival seed (014 T3); the clearing is capped at 40 % of the stage width (`SUN_GAP_MAX_SHARE`).
 
 ## Outfits
@@ -467,11 +472,11 @@ The 003 kinds and their activities are gone (006 R2); their background props sta
 for the scenes' still pictures (`scenery.ts` places them). Props are `Piece { obj, update }`,
 posed at `STILL_TIME` before the still paint.
 
-- **Shared helpers** (`props.ts`). `flat(color, glow)` cached unlit / additive material;
-  `stripedToon` and the private `rainbowToon` paint sRGB `DataTexture`s pixel by pixel (jsdom has
+- **Shared helpers** (`prop-materials.ts`, used by `props.ts`). `flat(color, glow)` cached unlit / additive material;
+  `stripedToon` and `rainbowToon` paint sRGB `DataTexture`s pixel by pixel (jsdom has
   no 2D canvas), cached per colour key; `hippieTent`, `festoon`, `campfire`, `tipi`, `bush`,
-  `lycraSail`, `speaker`, `flagBanner`, `mandala`, `starGeometry`; aliases `WOOD`, `PINK`,
-  `VIOLET`, `LIME`, `GOLD`. The festoon rope is one `THREE.Line` whose geometry is not shared: the
+  `lycraSail`, `speaker`, `flagBanner`, `mandala`, `starGeometry` and the aliases `WOOD`, `PINK`,
+  `VIOLET`, `GOLD` stay in `props.ts`. The festoon rope is one `THREE.Line` whose geometry is not shared: the
   festoon's `dispose()` frees it.
 - **Water and dust.** A scenario with `background.water` gets `riverWater()` (`background.ts`,
   `waterMaterial()` in `shaders.ts`: `WATER_A` / `WATER_B` / `WATER_SUN`, ripples, foam at the bank,
