@@ -6,10 +6,11 @@
 import { clamp, seg, wrap, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import type { PeopleChange } from '@/domain/scene-people'
+import { camSide } from '@/features/scenes/engine/scenario'
 import { duoActs, soloActs } from './acts-small'
 import { crowdActs, groupActs } from './acts-group'
 import { pathLength, wayOut, type Marks } from './layout'
-import { bump, camSide, pathAt, stand, walking, walkPath, yawAt, type Act, type Pose } from './pose'
+import { bump, pathAt, stand, walking, walkPath, yawAt, type Act, type Pose } from './pose'
 
 /** Length of one act (after the walk to its spot). */
 export const ACT = 8.5

@@ -56,9 +56,6 @@ export const yawAt = (ax: number, az: number, bx: number, bz: number, toCamera =
  * the ola's `up > 0` (acts-group.ts) picks its branch on that. */
 export const bump = (a: number, b: number, x: number) => Math.sin(Math.PI * clamp((x - a) / (b - a)))
 
-// director.ts takes camSide from here.
-export { camSide } from '@/features/scenes/engine/scenario'
-
 /** Walk from a to b at u (0..1): place, facing the way, stepping. */
 export function walking(a: Spot, b: Spot, u: number, run = false, extra?: Pose['act']): Pose {
   const k = clamp(u)
