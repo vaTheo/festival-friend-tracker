@@ -154,7 +154,7 @@ Slowest files (s, desktop + phone): f6-scenes 360, f3-robust 349, f9-shirt-dot-s
   - `book/src/specs/dev-guide/003-testing.md`: CI, shards, report artifact, `@phone`.
   - `README.md` points to CI if it lists the commands.
   - Backlog memory: item 13 done; flakes found go to item 15.
-- [ ] **Step 6: PR and merge.** Mark the PR ready, with the body following `.github/pull_request_template.md` and the before/after table. Merge after CI is green (owner's standing OK).
+- [x] **Step 6: PR and merge.** Mark the PR ready, with the body following `.github/pull_request_template.md` and the before/after table. Merge after CI is green (owner's standing OK). (done: merged as PR #27.)
 
 ### Task 8: fix f2-participants:46 (added during execution)
 

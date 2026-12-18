@@ -60,6 +60,8 @@ npm run quick        # tsc -b + unit tests (related, or all on a full run) + e2e
 npm run e2e          # Playwright desktop, phone only for @phone tests; without @screenshots @perf @bench @scenes @gallery @pwa
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
+npm run bench        # vite build + @bench Playwright checks (desktop, one worker)
+npm run scenes       # @scenes Playwright checks (desktop, one worker)
 npm run pwa          # production build + check-bundle + @pwa (offline launch, install, update once idle)
 npm run build        # tsc -b && vite build -> dist/
 npm run preview      # serve dist/ on http://localhost:4173

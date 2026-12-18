@@ -49,6 +49,8 @@ The site installs like an app on a laptop or phone (the browser's own install, o
 | `npm run e2e` | Playwright tests on desktop; on phone only the tests tagged `@phone` |
 | `npm run screenshots` | Screenshot loop into `test-results/screenshots/` |
 | `npm run perf` | Production build + performance check |
+| `npm run bench` | Production build + the `@bench` Playwright checks (desktop, one worker) |
+| `npm run scenes` | The `@scenes` Playwright checks (desktop, one worker) |
 | `npm run pwa` | Production build + offline and install checks (`@pwa`) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve `dist/` on port 4173 |

@@ -69,9 +69,9 @@ files from git, calls it and runs the commands. Test fixes go through one helper
 
 ### Task 3: Gate, PR, merge
 
-- [ ] **Step 1:** `npm run typecheck`, `npm run test`, `npm run e2e` (laptop quiet; 6 workers).
-- [ ] **Step 2:** push, PR with the template, CI green, merge (owner's standing OK); main run deploys.
-- [ ] **Step 3:** backlog memory: item 13 follow-up and item 16 done.
+- [x] **Step 1:** `npm run typecheck`, `npm run test`, `npm run e2e` (laptop quiet; 6 workers).
+- [x] **Step 2:** push, PR with the template, CI green, merge (owner's standing OK); main run deploys. (done: merged as PR #31.)
+- [ ] **Step 3:** backlog memory: item 13 follow-up and item 16 done. (not done here: backlog memory lives outside the repository, not checkable from git.)
 
 ### Task 4: Test-writing rules for new features (owner request, 2026-12-16)
 
