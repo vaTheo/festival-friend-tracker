@@ -179,3 +179,112 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Kept as is**: n/a
 **Evidence**: typecheck ✔ · unit 2351 ✔ + 6 expected fail (layout guard) · e2e 393 ✔ + 37 skipped = 430, equal to baseline/tests.json (338 desktop + 92 phone) · load ~1 during the run
 **Removed tests**: none
+
+### T013 — dialog, overlay, cardStage, openApp, dotTitles, expectNoHorizontalScroll, skipUnlessDesktop into helpers.ts  (class T)
+**Searched**: `^\s*(const|async function|function) (dialog|openApp|overlay|cardStage|dotTitles|expectNoHorizontalScroll|skipUnlessDesktop)\b` in `tests/e2e/*.ts` → 26 spec files plus `helpers.ts`; documents: `tests/AGENTS.md` (helper list, not edited, see concerns); `scripts/quick-select.mjs` (credits helper ids to the specs that import them by name, checked with `tests/unit/e2e-links.test.ts`)
+**Changed**: `dialog` (23 identical copies), `overlay` (4: f10-top-scene, f3-robust, f3-scenes-input, f6-scenes) and `cardStage` (3: f3-card, f6-ambiance, f9-shirt-dot-scenes) are exported from `helpers.ts`. The private `sceneOverlay` in helpers (`locator('[data-testid="scene-overlay"]')`) became the exported `overlay` (`getByTestId`, same element with the default test-id attribute).
+**Kept as is**: `openApp` has 4 different bodies (f3-identity waits for a visible Hellfest bar; f3-robust takes a webgl flag and uses calendarReady; f6-scenes takes SeedOptions and waits for an attached bar; screenshots waits for the month label). `dotTitles` has 3 variants (f2-participants waits then sorts; us4-attendance waits without sorting; f4-sync sorts without waiting). `expectNoHorizontalScroll` has 2 (f3-identity has an optional panel; polish uses an overflow difference). `skipUnlessDesktop` has 2 (f6-click has a fixed reason; f6-scenes takes the reason as a parameter). `cardStage` in f6-click is not scoped to the dialog. The `dialog` locals in f4-local-only are Locator variables inside a function, and the one in perf-scenes is a DOM query in the page. The `overlay` locals in perf and screenshots are variables inside a function.
+**Evidence**: typecheck ✔ · e2e-links unit ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T014 — openCard into helpers.ts  (class T)
+**Searched**: `function openCard\(` → 9 definitions in 9 specs (f2-participants, f4-offline, f4-sync, f6-ambiance, f6-cast, f6-click (nested), f6-scene-choice, f9-shirt-dot-scenes, us6-edit-delete)
+**Changed**: two identical groups. `openCard(page, festivalId)` waits for « Modifier » and is shared by f4-offline, f4-sync and f6-scene-choice. `openCardTitled(page, festivalId, name)` waits for the heading and is shared by f2-participants and us6-edit-delete (call sites renamed). f6-ambiance's `openCard(page)` had the same body with Hellfest fixed, so it is now `const openCard = (page) => openCardTitled(page, hellfest.id, 'Hellfest')`.
+**Kept as is**: f6-cast opens the card from the keyboard (focus + Enter). f6-click taps on phone and then drives the card stage and heads. f9-shirt-dot-scenes also waits for `data-scenes-ready`.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T015 — people and picker helpers into helpers.ts  (class T)
+**Searched**: `(openPeople|peopleSheet|picker|boxOf|personRow|theo|theoLook|sheet|line|row)` definitions → 13 specs: f12-skin, f19-hair, f2-participants, f4-offline, f4-sync, f7-identity, f7-invite, f7-outfit-scenes, f7-picker, f7-sync, f9-shirt-dot, us5-people, f6-cast (inline locals only)
+**Changed**: these are exported from `helpers.ts`: `peopleSheet` (f4-offline, f4-sync, f7-picker, f7-sync; the `sheet` aliases in f7-outfit-scenes, f9-shirt-dot (top level and nested) and us5-people), `personRow` (f4-offline, f4-sync; the `line(page, name)` aliases in f7-outfit-scenes and f9-shirt-dot; `row` in us5-people), `openPeople` (f4-offline, f4-sync, f7-outfit-scenes, f9-shirt-dot top level, us5-people), the outfit `picker` (f12, f19, f7-identity, f7-invite, f7-picker, f7-sync, f9-shirt-dot top level and the `swatches` describe), `boxOf` (f12, f19, f7-identity, f7-invite, f7-picker), and `theo` and `theoLook` (f12, f19). Inline `peopleSheet(page).getByRole('listitem').filter(... name ...)` lines in f7-picker (3) and f7-sync (1) now call `personRow`.
+**Kept as is**: f2-participants `picker` is the attendee picker, a different element. f7-invite `openPeople` does not wait for the sheet. f9-shirt-dot's nested `openPeople` seeds and loads first, and its nested `line(page)` is fixed to Léa (it now calls `personRow`). The `sheet`/`line` Locator variables inside tests (f6-cast, f7-identity, f7-invite) are not helper definitions.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T016 — sync helpers into supabase-mock.ts  (class T)
+**Searched**: `(groupServer|twoDevices|festivalId|personId|renameFestival|addFestival|writeFromOtherTab|shared)` → f4-code-changed, f4-code-screen, f4-offline, f4-sync, f7-sync, pwa-offline, cross-tab, f2-edit-drag, us2-add; supabase-mock.ts; `tests/unit` and `tests/support` do not import supabase-mock (grep)
+**Changed**: `supabase-mock.ts` exports `shared` (= `withUuids(seedData)`, deterministic and never mutated by a spec, checked by grep), `festivalId`, `personId`, `groupServer` (clock one hour after the seed) and `twoDevices`. These come from f4-code-changed, f4-offline, f4-sync and f7-sync. `twoDevices` reads Hellfest through `festivalId('Hellfest')`, which equals each file's `HELLFEST`. `renameFestival` went to `helpers.ts` next to `openCard`: f4-sync's body, and f4-offline's after inlining its `closePanel` (Escape + hidden). `FakeSupabase` imports in those four specs became `import type`.
+**Kept as is**: f4-code-screen's `groupServer(data = shared)` uses its own document and no extra hour. pwa-offline's `groupServer` uses another document and no extra hour. `addFestival` differs: f4-offline has fixed dates and a `toggle` list, f4-sync takes dates. `writeFromOtherTab` differs: cross-tab first goes to `about:blank`. us2-add's `festivalId(page, name)` reads the store, a different function. Each file's `HELLFEST`/`NUITS`… constants are not in the task.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T017 — scene capture helpers  (class T, scenes)
+**Searched**: `(sceneData|openStages|looks|line|sheet|open|reopenWith|captureStage|cardShot|rgbOf|rgb|median|stageShot)` definitions → f6-pixels, f7-pixels, f7-outfit-scenes, f9-shirt-dot, f9-shirt-dot-legacy, f9-shirt-dot-scenes, f11-unicorn, f15-star-beanie, f7-sync, perf, perf-scenes
+**Changed**: `helpers.ts` exports `captureStage(page, festivalId)` and `reopenWith(page, doc, festivalId)` with type `StageCapture` (f6-pixels had the default `camp.id`; f7-pixels had a fixed `FESTIVAL`, now passed in). It also exports `cardShot(page, festivalId)` (f11, f15; `FESTIVAL` passed), `looks` and `sceneData` (f7-outfit-scenes, f9-shirt-dot; f7's `sceneData` built the same rows through `coming`, which is removed as unused), and the CSS `rgbOf` (`#RRGGBB` → `rgb(r, g, b)`: f7-sync `rgbOf`, f9-shirt-dot-legacy and f9-shirt-dot-scenes `rgb`). Inline People lines in f9-shirt-dot (2), f11 and f15 now call `personRow`. These go in `helpers.ts`, not `tests/support/pixels.ts`, because they need the e2e scene readers.
+**Kept as is**: `open` has 4 different bodies (f7-pixels, f9-shirt-dot, f9-shirt-dot-legacy, f9-shirt-dot-scenes). `openStages` differs: f9 takes `me`, and both read their own file's `first`/`second` festivals. f11 `stageShot` has no `barsBottom`. f6-pixels `rgbOf` returns channels, not CSS. `median` differs: perf sorts, perf-scenes uses a quantile, f6-pixels has a local variable.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e and `npm run scenes`: see Verification
+**Removed tests**: none
+
+### T018 — calendarReady at the first-bar waits  (class T)
+**Searched**: `first()).toBeAttached()` in `tests/e2e` → 17 sites. 11 are the listed ones after a `goto`/`reload` (line numbers shifted by T013–T017): cross-tab, f12-skin, f6-ambiance ×3, f6-cast, f6-scenes ×2, f7-outfit-scenes, f9-shirt-dot-legacy, f9-shirt-dot. f3-card:139 (now 139) comes after a scroll.
+**Changed**: the 11 sites now call `await calendarReady(page)`. The script checked that each one follows a `goto` or `reload` within 3 lines.
+**Decision f3-card:141**: kept as `toBeAttached()`. It follows `scrollToWeek` on a calendar that is already mounted and waits for that festival's bar in the scrolled week. `calendarReady` would return at once on any bar already on the page, so it would wait for nothing. No lazy chunk is involved, so the 5 s expect budget fits.
+**Kept as is**: the other 5 `toBeAttached` sites are not first-bar waits after a load.
+**Evidence**: typecheck ✔ · touched specs in the full e2e on both projects: see Verification
+**Removed tests**: none
+
+### T021 (e2e part) — casts  (class T)
+**Searched**: `as unknown as` in `tests/e2e` → 14 casts in polish (2), f10-top-scene (4), f9-shirt-dot (2) and perf-scenes (6); none in `tests/support`
+**Changed**: 12 are typed. Each file now has one `Window & {…}` type (`ClosingWindow`, `BoostWindow`, `MarksWindow`, `KeptWindow`; the existing `BenchWindow`), with the page fields optional so a plain `window as X` compiles. Readers use `!`, since the init script sets the field first. In f10 the observer pushes to a local `log` (the same array).
+**Cast list**:
+- polish.spec.ts ×2 → `ClosingWindow` (typed)
+- f10-top-scene.spec.ts ×4 → `BoostWindow` ×2, `MarksWindow` ×2 (typed)
+- f9-shirt-dot.spec.ts ×2 → `KeptWindow` (typed)
+
+### T019 — One festival() builder and one OLD/NOW set  (class T)
+**Searched**: `const OLD|const NOW|const stamp|const created|const festival =` in `tests/unit`, `tests/support`, `tests/e2e` → 11 unit files in scope (attendance, attendees, festival-edit, move-dates, people, store-v2, store-v4, store-sync, store-sharing, sync-diff, sync-merge), plus `tests/support/fake-browser.ts` (its own `OLD`, `T0`, `festival`), `tests/support/big-data.ts` (`stamp`) and `tests/e2e/fixtures.ts` (`stamp`, `festival(fields)`).
+**Changed**: new `tests/support/records.ts` with `OLD`, `NOW` and `festival(id, fields = {})`. The 11 files import it and drop their local copies. In festival-edit and move-dates, `created` became `OLD` and `stamp` became `NOW` (same values). The one store-sharing call `festival('f2', 'Hellfest')` became `festival('f2', { name: 'Hellfest' })`, and its `now` now reads `NOW`. `fake-browser.ts` imports `OLD`/`NOW` and re-exports them. Its users sync-join, sync-engine and sync-outfit now say `NOW` where they said `T0`; the alias is gone (fold-in commit).
+**Kept as is**:
+- the move-dates builder (other defaults: times, camping, Metal, notes); it now uses the shared stamps;
+- in sync-diff, the local `NOW` (09:00, a later clock than the shared `NOW`) and `EDIT`;
+- in sync-merge, `PULLED`/`LOCAL`;
+- in `fake-browser.ts`, `festival(id, name = 'Hellfest', updatedAt)` (other defaults);
+- `big-data.ts` `stamp` (only used inside that file);
+- the e2e `fixtures.ts` `festival(fields)` (lane T-e);
+- the local `OLD` in other unit files not named by the task (schema, attendee-board, festival-bar, use-stages-layout, app, store);
+- the local `now = () => new Date(NOW)` in each file (one line, not in scope).
+**Evidence**: typecheck ✔ · the 11 files and the 3 fake-browser users pass · full unit run below.
+**Removed tests**: none
+
+### T020 — One colour-distance helper  (class T)
+**Searched**: `function rgb|const rgb|distance(` in `tests/unit` → scene-colors, scene-skies, contrast, hair. Hex parsing in `src/domain/contrast.ts` is inline in `luminance` and is not exported.
+**Changed**: new `tests/support/colour.ts` exporting `rgbDistance(a, b)`. The 4 files drop their local `rgb`/`distance`/`rgbDistance` and call `rgbDistance`.
+**Kept as is**: the helper parses the hex itself instead of using `src/domain/contrast.ts`, as the task asked. contrast.ts has no exported parser and `src/` is frozen in W1. The later `src/` hex dedup (research C: accents, props, contrast) can switch to it. The local copies differed (`slice(1)`, `slice(1, 7)`, per-channel slices). They give the same result for `#rrggbb`. A throwaway test confirmed that every input is `#rrggbb` (decor, outfit items, person colours, hair choices, sky ground, hill and hills), then it was deleted. contrast.test already used `slice(1, 7)` for `SCENE_OUTFITS`.
+**Evidence**: typecheck ✔ · scene-colors 4, scene-skies 17, contrast 56, hair 5 pass.
+**Removed tests**: none
+
+### T021 — Type or justify the `as unknown as` casts (unit part)  (class T)
+**Searched**: `as unknown as` in `tests/unit`, `tests/support` → 11 casts in 8 files (none in `tests/support`).
+**Changed / cast list**:
+
+| Cast | Outcome |
+|---|---|
+| `sync-join.test.ts:205` `{ ...emptyDoc(), version: 5 } as unknown as AppData` | removed: `AppData.version` is `number` |
+| `sync-engine.test.ts:321` same | removed |
+| `id.test.ts:8` `{ randomUUID } as unknown as Crypto` | removed: `newId` takes `Partial<Pick<Crypto, …>>`. The stub now returns `'from-crypto-random-uuid-v4'` to fit the UUID template type (assertion unchanged in meaning) |
+| `id.test.ts:12` `{ getRandomValues } as unknown as Crypto` | removed |
+| `sync-transport.test.ts:23` `fetchImpl as unknown as typeof fetch` | removed: `vi.fn<typeof fetch>(…)` |
+| `app-update.test.ts:53, 94` `container as unknown as ServiceWorkerContainer` | removed: `FakeContainer.controller` is typed `ServiceWorker \| null` (an empty `{} as ServiceWorker`, with a one-line reason) and the constructor takes `controlled: boolean` |
+| `app-update.test.ts:44` `registration as unknown as ServiceWorkerRegistration` | kept, reason: jsdom has no ServiceWorkerRegistration; the fake has the members `startAppUpdates` reads |
+| `card-engine.test.ts:53` `{ createSceneEngine } as unknown as EngineModule` | kept, reason: card-engine only calls `createSceneEngine`; the rest of the real module needs WebGL |
+| `stage-renderer.test.ts:175` `{ canvas: this } as unknown as WebGL2RenderingContext` | kept, reason: three is mocked, so the context is only passed along and compared by identity |
+| `sync-merge.test.ts:190` `… as unknown as FestivalData` | kept: already had its reason (opaque wire JSON) |
+
+Result: 7 `as unknown as` removed, 4 kept with a reason. One new single cast was added: `app-update.test.ts:42` `({} as ServiceWorker)`, the empty controller stand-in, with its own one-line reason (the code under test only checks that a controller exists). That makes 5 casts left in the T021 files, each with a reason.
+**Evidence**: typecheck ✔ · app-update 7, card-engine 9, stage-renderer 31, sync-transport 9, sync-join 13, id 4, sync-engine 30 pass.
+**Removed tests**: none
+
+### T022 — Remove outfitsOf, unexport unused test-support symbols  (class T)
+**Searched**: each symbol with `grep -rnw` over `tests`, `src`, `scripts`, and the docs (`book`, `specs`, `tests/AGENTS.md`, `.agents`).
+**Changed**: removed `outfitsOf` and the now-unused `Outfit` import from `tests/support/outfit-casts.ts`. Dropped `export` from `CAST_NAMES` (outfit-casts), `RecordingStorage` (fake-browser), `FakeAnswer` (fake-supabase), `FakeCall` (fake-transport), `SkyProbe` (sky-probe) and `CAPPED` (sync-scenarios). No user outside their file, e2e included.
+**Kept as is**: `SceneState` (`tests/e2e/helpers.ts`), `defaultSync` (`tests/e2e/fixtures.ts`) and `SYNC_KEY_E2E` (`tests/e2e/supabase-mock.ts`) live under `tests/e2e`. That is lane T-e's area, so they were not touched. Grep shows each is used only inside its own file, so T-e or the controller can unexport them. `book/src/specs/dev-guide/003-testing.md:53` now describes `RecordingStorage` as the storage used inside `device`, no longer as an export (fold-in commit).
+**Evidence**: typecheck ✔ (covers the e2e imports) · sync-join, sync-fake-scenarios, sync-outfit, use-sync-storage, sync-engine pass.
+**Removed tests**: none
+
+
+### T023 — Wave 1 gate  (class T)
+**Searched**: `git diff --stat origin/main -- src` → empty
+**Changed**: nothing in the gate; the fresh capture run found 3 rows over allowance, all noise (no src change in W1): `26-scene-games-desktop` (1×83 px edge column of the cut-out) and `26-scene-living-festival-phone` (edge columns at x 64 and 357) folded as `layout-race`, `37-ambiance-before-phone` (0 px over 1, PNG bytes only) as `antialias`; crops opened by the controller, same image
+**Kept as is**: n/a
+**Evidence**: typecheck ✔ · unit 2357 ✔, 0 titles missing (14 extra = layout-rules) · e2e 393 ✔ + 37 skipped = 430, titles equal · scenes 40, titles equal · poses equal · captures: fresh run → `600 captures, 0 differ, 53 within allowance` after the fold (evidence `.superpowers/sdd/tasks/w1-gate2.md`)
+**Removed tests**: none

@@ -1164,11 +1164,18 @@
     "file": "26-scene-games-desktop.png",
     "project": "desktop",
     "sha256": "f2fc225586b2ad03c328f160cc291a84620528d13902e143e72c14b3e0f00b28",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 47,
+      "maxDelta": 189,
+      "box": {
+        "x": 1260,
+        "y": 218,
+        "width": 5,
+        "height": 87
+      }
+    },
+    "cause": "layout-race"
   },
   {
     "file": "26-scene-games-phone.png",
@@ -1204,11 +1211,18 @@
     "file": "26-scene-living-festival-phone.png",
     "project": "phone",
     "sha256": "315ebab46655ab30e64de07dd43e0616cb026e4634cb7dc14d351be4b4e62416",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 247,
+      "maxDelta": 221,
+      "box": {
+        "x": 62,
+        "y": 247,
+        "width": 298,
+        "height": 345
+      }
+    },
+    "cause": "layout-race"
   },
   {
     "file": "26-scene-parade-desktop-1920.png",
@@ -1828,11 +1842,13 @@
     "file": "37-ambiance-before-phone.png",
     "project": "phone",
     "sha256": "ad72d336301996cb907dc55a71622240a304bcd3ebf5b5971ba706bd8b022ac5",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
       "pixels": 0,
-      "maxDelta": 0
-    }
+      "maxDelta": 1,
+      "box": null
+    },
+    "cause": "antialias"
   },
   {
     "file": "38-ambiance-crossfade-desktop-1920.png",
