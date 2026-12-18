@@ -8,16 +8,17 @@ How to prove, at any point, that the app is unchanged and that the goals are met
 npm run screenshots                       # screens, desktop + 1920 + phone
 npm run screenshots -- --grep @gallery    # every scene × cast × ambiance
 node scripts/compare-captures.mjs save .tidy-baseline/run-1
-# same two capture commands again, then:
+# same two capture commands again, twice, then:
 node scripts/compare-captures.mjs save .tidy-baseline/run-2
-node scripts/compare-captures.mjs classify .tidy-baseline/run-1 .tidy-baseline/run-2 \
-  > specs/020-codebase-tidy-up/baseline/captures.json
+node scripts/compare-captures.mjs save .tidy-baseline/run-3
+node scripts/compare-captures.mjs classify .tidy-baseline/run-1 .tidy-baseline/run-2 .tidy-baseline/run-3 \
+  > specs/020-codebase-tidy-up/baseline/captures.json   # then name the cause of each noisy row
 npm run poses -- --write                  # baseline/poses.json
 npm run build && node scripts/check-bundle.mjs   # sizes → baseline/numbers.json
 npm run perf && npm run bench             # medians and counts → baseline/numbers.json
 ```
 
-Expected: every capture classed; the noisy ones few and each with a cause; `poses.json` identical when written twice.
+Expected: every capture classed; each noisy one with a named cause (`scene-time`, `corner`, `antialias`, `new-id`; see contracts/verification.md), and no more than 10 % without one; `poses.json` identical when written twice.
 
 ## 2. Check a step
 
@@ -28,7 +29,7 @@ Expected: every capture classed; the noisy ones few and each with a cause; `pose
 | a scene module | + the gallery captures and the same `check`; `npm run poses`; `npm run scenes`; `npm run bench` |
 | anything in `src/` | + `npm run build && node scripts/check-bundle.mjs`, sizes against `baseline/numbers.json` |
 
-Expected: `compare-captures` prints `0 captures differ` (or only noisy ones within allowance) and exits 0; `npm run poses` prints `poses: equal`; the bundle check prints `check-bundle: OK`.
+Expected: `compare-captures` prints `N captures, 0 differ, …, 0 missing, 0 extra` and exits 0 (`scene-time` captures are listed in `test-results/compare-report.md` to open side by side with `.tidy-baseline/run-1`); `npm run poses` prints `poses: equal`; the bundle check prints `check-bundle: OK`.
 
 ## 3. Check a wave before its pull request
 

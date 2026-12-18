@@ -22,6 +22,22 @@ const LARGE = { width: 1920, height: 1080 }
 const PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#4F46E5']
 const NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max', 'Nina']
 
+/**
+ * 020 T006: the turning mandalas are CSS animations on the real clock (`page.clock` cannot hold them),
+ * so every capture pins them at 0 ms, the pose they keep under reduced motion. The loader's own is frozen by 33.
+ */
+async function freezeMandalas(page: Page) {
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if (!(animation instanceof CSSAnimation) || animation.animationName !== 'spin') continue
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+      if (target?.closest('[data-testid="page-loader"]')) continue
+      animation.pause()
+      animation.currentTime = 0
+    }
+  })
+}
+
 /** Webfonts loaded and every scene stage drawn: the capture shows the final frame. */
 async function settled(page: Page) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -38,6 +54,7 @@ async function settled(page: Page) {
   if ((await preview.count()) > 0) await expect(preview).toHaveAttribute('data-scenes-ready', 'true')
   // T082: the page loader fades out once the scenes are ready; the capture shows the calendar, not the fade.
   await expect(page.getByTestId('page-loader')).toHaveCount(0)
+  await freezeMandalas(page)
 }
 
 /** `<name>-phone.png`, `<name>-desktop.png`, or `<name>-desktop-1920.png` when the desktop page is 1920 wide. */
@@ -128,6 +145,7 @@ async function shootDriven(page: Page, name: string, freeze: () => Promise<unkno
     await driveUntil(page, () => overlay.getAttribute('data-scenes-ready'), 'true')
     await driveUntil(page, () => page.getByTestId('page-loader').count(), 0)
     await freeze()
+    await freezeMandalas(page)
     await page.screenshot({ path: shotPath(page, name) })
   }
   await capture()

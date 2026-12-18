@@ -8,13 +8,13 @@ Recorded once in W0 on `main` 6bba543. Never edited afterwards except to class a
 
 | File | Content |
 |---|---|
-| `baseline/captures.json` | one row per capture: `file`, `project`, `sha256`, `class` (`stable` or `noisy`), `allowance` (`pixels`, `maxDelta`) and for noisy ones the `cause` |
+| `baseline/captures.json` | one row per capture: `file`, `project`, `sha256`, `class` (`stable` or `noisy`), `allowance` (`pixels`, `maxDelta`, and for noisy ones `box`) and for noisy ones the `cause` (`scene-time`, `corner`, `antialias` or `new-id`) |
 | `baseline/poses.json` | per scene × cast size (1, 2, 5, 8) × ambiance × time: each character's position, rotation and limb angles rounded to 1e-4; per stage the mesh and triangle counts |
 | `baseline/numbers.json` | sizes (total JS, total CSS, entry chunk; raw and gzip; list of chunks statically reached from the entry), `perf` medians (load, scroll, card open, toggle; desktop and phone), `bench` counts per scene (draw calls, triangles, GL objects), frame times (informative) |
 | `baseline/tests.json` | per suite (unit, e2e desktop, e2e phone, scenes, sql): number of tests, and the list of titles (the format of `specs/017-faster-tests/baseline-e2e.json`) |
 | `.tidy-baseline/` (git-ignored) | the capture images themselves, two runs |
 
-Rule: a capture is `stable` when the two runs on unchanged `main` are byte-identical.
+Rule: a capture is `stable` when the three runs on unchanged `main` are byte-identical.
 
 ## Step
 

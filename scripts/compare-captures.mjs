@@ -1,8 +1,10 @@
 // Proves two sets of Playwright captures show the same app (020 research R2): files are compared by
 // hash first, and only differing ones are decoded, in headless Chromium since Node has no PNG decoder.
 //   save <dir>                       copy test-results/screenshots/ into <dir>
-//   classify <run1> <run2>           print the baseline manifest (stable / noisy per capture) as JSON
+//   classify <run1> <run2> [run3…]   print the baseline manifest (stable / noisy per capture) as JSON
 //   check <dir> [--baseline f] [--images d]   compare a fresh capture set with the baseline
+// A noisy capture's `cause` decides how check treats it: `scene-time` is reported only (poses prove the
+// scenes), `corner`, `antialias` and `new-id` pass while the diff stays inside `allowance.box` and under `allowance.pixels`.
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -102,25 +104,50 @@ function save(dir) {
   console.log(`saved ${count} captures to ${dir}`)
 }
 
-async function classify(run1, run2) {
-  const { shared, onlyFirst, onlySecond } = pairUp(listPngs(run1), listPngs(run2))
-  const rows = shared.map((file) => ({ file, project: projectOf(file), sha256: sha256(path.join(run1, file)) }))
-  const differing = rows.filter((row) => row.sha256 !== sha256(path.join(run2, row.file)))
-  const diffs = await diffPairs(differing.map((row) => [path.join(run1, row.file), path.join(run2, row.file)]))
-  const noisy = new Map(differing.map((row, i) => [row.file, diffs[i]]))
+/** Smallest box holding both boxes (either may be null). */
+function union(a, b) {
+  if (!a || !b) return a ?? b
+  const x = Math.min(a.x, b.x)
+  const y = Math.min(a.y, b.y)
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }
+}
+
+const PAD = 2
+const pad = (box) => box && { x: Math.max(0, box.x - PAD), y: Math.max(0, box.y - PAD), width: box.width + 2 * PAD, height: box.height + 2 * PAD }
+const inside = (box, outer) =>
+  !box || (!!outer && box.x >= outer.x && box.y >= outer.y && box.x + box.width <= outer.x + outer.width && box.y + box.height <= outer.y + outer.height)
+
+/** The first run is the reference (its hashes and images); each later run is diffed against it. */
+async function classify(runs) {
+  const [reference, ...others] = runs
+  const lists = runs.map(listPngs)
+  const everywhere = lists.reduce((kept, list) => pairUp(kept, list).shared)
+  const partial = [...new Set(lists.flat())].filter((file) => !everywhere.includes(file)).sort()
+  const rows = everywhere.map((file) => ({ file, project: projectOf(file), sha256: sha256(path.join(reference, file)) }))
+  const pairs = []
+  for (const row of rows) {
+    for (const run of others) if (sha256(path.join(run, row.file)) !== row.sha256) pairs.push([row, run])
+  }
+  const diffs = await diffPairs(pairs.map(([row, run]) => [path.join(reference, row.file), path.join(run, row.file)]))
+  const noisy = new Map()
+  pairs.forEach(([row], i) => {
+    const seen = noisy.get(row.file) ?? { pixels: 0, maxDelta: 0, box: null }
+    const diff = diffs[i]
+    noisy.set(row.file, { pixels: Math.max(seen.pixels, diff.pixels), maxDelta: Math.max(seen.maxDelta, diff.maxDelta), box: union(seen.box, diff.box), size: seen.size ?? diff.size })
+  })
   const manifest = rows.map((row) => {
     const diff = noisy.get(row.file)
     if (!diff) return { ...row, class: 'stable', allowance: { pixels: 0, maxDelta: 0 } }
     // A size change is not noise: its whole-image allowance would accept any later change (check fails it anyway).
-    return { ...row, class: 'noisy', allowance: { pixels: diff.pixels, maxDelta: diff.maxDelta }, cause: diff.size ? `size differs: ${diff.size}` : '' }
+    const allowance = { pixels: diff.pixels, maxDelta: diff.maxDelta, box: pad(diff.box) }
+    return { ...row, class: 'noisy', allowance, cause: diff.size ? `size differs: ${diff.size}` : '' }
   })
   const resized = manifest.filter((row) => row.cause?.startsWith('size differs'))
   console.log(JSON.stringify(manifest, null, 2))
-  for (const file of onlyFirst) console.error(`only in ${run1}: ${file}`)
-  for (const file of onlySecond) console.error(`only in ${run2}: ${file}`)
+  for (const file of partial) console.error(`not in every run: ${file}`)
   for (const row of resized) console.error(`${row.cause}: ${row.file}`)
-  console.error(`${manifest.length} captures: ${manifest.length - noisy.size} stable, ${noisy.size} noisy, ${onlyFirst.length + onlySecond.length} in one run only, ${resized.length} with a size change`)
-  if (onlyFirst.length + onlySecond.length + resized.length > 0) {
+  console.error(`${manifest.length} captures over ${runs.length} runs: ${manifest.length - noisy.size} stable, ${noisy.size} noisy, ${partial.length} not in every run, ${resized.length} with a size change`)
+  if (partial.length + resized.length > 0) {
     console.error('manifest incomplete: do not commit it; fix the runs and classify again')
     process.exitCode = 1
   }
@@ -133,8 +160,8 @@ async function check(dir, baselinePath, imagesDir) {
   const rows = []
   const toDecode = []
   for (const file of shared) {
-    const { class: kind, allowance, sha256: expected } = byFile.get(file)
-    const row = { file, class: kind, allowance, status: 'identical' }
+    const { class: kind, allowance, cause, sha256: expected } = byFile.get(file)
+    const row = { file, class: kind, cause, allowance, status: 'identical' }
     rows.push(row)
     if (sha256(path.join(dir, file)) === expected) continue
     const reference = path.join(imagesDir, file)
@@ -145,27 +172,48 @@ async function check(dir, baselinePath, imagesDir) {
   const diffs = await diffPairs(toDecode.map((row) => [path.join(imagesDir, row.file), path.join(dir, row.file)]))
   toDecode.forEach((row, i) => {
     Object.assign(row, diffs[i])
-    const over = row.pixels > row.allowance.pixels || row.maxDelta > row.allowance.maxDelta
-    row.status = row.size ? 'size differs' : over ? 'over allowance' : 'within allowance'
+    row.status = verdict(row)
   })
-  const failed = rows.filter((row) => row.status !== 'identical' && row.status !== 'within allowance')
-  const differ = rows.filter((row) => row.status !== 'identical')
-  const summary = { captures: shared.length, differ: differ.length, failed: failed.length, missing: missing.length, extra: extra.length }
-  const line = `${summary.captures} captures, ${summary.differ} differ, ${summary.failed} failed, ${summary.missing} missing, ${summary.extra} extra`
+  const changed = rows.filter((row) => row.status !== 'identical')
+  const failed = changed.filter((row) => !ACCEPTED.has(row.status))
+  const count = (status) => changed.filter((row) => row.status === status).length
+  const summary = {
+    captures: shared.length,
+    differ: failed.length,
+    withinAllowance: count('within allowance'),
+    sceneTime: count('scene-time'),
+    missing: missing.length,
+    extra: extra.length,
+  }
+  const line = `${summary.captures} captures, ${summary.differ} differ, ${summary.withinAllowance} within allowance, ${summary.sceneTime} scene-time to look at side by side, ${summary.missing} missing, ${summary.extra} extra`
   mkdirSync(path.dirname(REPORT), { recursive: true })
-  writeFileSync(`${REPORT}.json`, `${JSON.stringify({ summary, missing, extra, rows: differ }, null, 2)}\n`)
-  writeFileSync(`${REPORT}.md`, markdown(line, differ, missing, extra))
+  writeFileSync(`${REPORT}.json`, `${JSON.stringify({ summary, missing, extra, rows: changed }, null, 2)}\n`)
+  writeFileSync(`${REPORT}.md`, markdown(line, changed, missing, extra))
   console.log(line)
   if (failed.length + missing.length + extra.length > 0) process.exitCode = 1
+}
+
+const ACCEPTED = new Set(['within allowance', 'scene-time'])
+
+/** How check treats a decoded capture that is not byte-identical to its reference. */
+function verdict(row) {
+  if (row.size) return 'size differs'
+  if (row.class === 'stable') return 'over allowance'
+  // Page time from driveUntil moves the cast: the pose record proves the scene, the images are looked at.
+  if (row.cause === 'scene-time') return 'scene-time'
+  if (row.cause === 'corner' || row.cause === 'antialias' || row.cause === 'new-id') {
+    return row.pixels <= row.allowance.pixels && inside(row.box, row.allowance.box) ? 'within allowance' : 'over allowance'
+  }
+  return row.pixels > row.allowance.pixels || row.maxDelta > row.allowance.maxDelta ? 'over allowance' : 'within allowance'
 }
 
 function markdown(line, differ, missing, extra) {
   const lines = ['# Capture comparison', '', line, '']
   if (differ.length > 0) {
-    lines.push('| File | Class | Status | Pixels | Max delta | Allowance | Box |', '|---|---|---|---|---|---|---|')
+    lines.push('| File | Class | Cause | Status | Pixels | Max delta | Allowance | Box |', '|---|---|---|---|---|---|---|---|')
     for (const row of differ) {
       const { pixels = '', maxDelta = '', allowance } = row
-      lines.push(`| ${row.file} | ${row.class} | ${row.status}${row.size ? ` (${row.size})` : ''} | ${pixels} | ${maxDelta} | ${allowance.pixels} / ${allowance.maxDelta} | ${boxText(row.box)} |`)
+      lines.push(`| ${row.file} | ${row.class} | ${row.cause ?? ''} | ${row.status}${row.size ? ` (${row.size})` : ''} | ${pixels} | ${maxDelta} | ${allowance.pixels} / ${allowance.maxDelta}${allowance.box ? ` in ${boxText(allowance.box)}` : ''} | ${boxText(row.box)} |`)
     }
     lines.push('')
   }
@@ -187,10 +235,10 @@ const [command, ...args] = process.argv.slice(2)
 const positional = args.filter((arg, i) => !arg.startsWith('--') && !args[i - 1]?.startsWith('--'))
 try {
   if (command === 'save' && positional.length === 1) save(positional[0])
-  else if (command === 'classify' && positional.length === 2) await classify(...positional.map((dir) => path.resolve(dir)))
+  else if (command === 'classify' && positional.length >= 2) await classify(positional.map((dir) => path.resolve(dir)))
   else if (command === 'check' && positional.length === 1) await check(path.resolve(positional[0]), option(args, '--baseline', BASELINE), option(args, '--images', IMAGES))
   else {
-    console.error('usage: compare-captures.mjs save <dir> | classify <run1> <run2> | check <dir> [--baseline <file>] [--images <dir>]')
+    console.error('usage: compare-captures.mjs save <dir> | classify <run1> <run2> [<run3>…] | check <dir> [--baseline <file>] [--images <dir>]')
     process.exitCode = 2
   }
 } catch (error) {

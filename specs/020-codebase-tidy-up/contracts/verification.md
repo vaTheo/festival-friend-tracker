@@ -16,7 +16,11 @@ A wave's pull request additionally needs: `npm run typecheck`, `npm run test`, f
 
 ## Pass rules
 
-- **Capture comparison**: every capture classed `stable` in the baseline is byte-identical or differs by 0 pixels after decoding; every capture classed `noisy` differs by no more than its recorded allowance. A missing or extra capture is a failure.
+- **Capture comparison** (`node scripts/compare-captures.mjs check test-results/screenshots`, pass line `N captures, 0 differ, …, 0 missing, 0 extra`): every capture classed `stable` in the baseline is byte-identical or differs by 0 pixels after decoding. A capture classed `noisy` is judged by its `cause`:
+  - `corner` (the gallery phone cut-out's rounded corner shows the page behind) and `antialias` (a few edge pixels): passes while the changed pixels stay inside `allowance.box` (the union of the boxes seen over the three baseline runs, plus 2 px) and are no more than `allowance.pixels` (the largest count seen);
+  - `new-id` (a festival added through the form gets a random id, which seeds its bar colour pair and its stage decor: capture 28): same rule as `corner`;
+  - `scene-time` (the page time `driveUntil` reaches varies, so the cast is caught in another pose): reported only, never a failure; the scene itself is proved by `npm run poses`, and a step that touches a scene module opens these captures side by side with the baseline image.
+  A missing or extra capture is a failure. The header mandalas are frozen at 0 ms by the capture helpers (`freezeMandalas`), so the header is never noise.
 - **Pose record**: exactly equal to `baseline/poses.json`. No tolerance.
 - **Bench counts**: draw calls, triangles and GL objects per scene equal to baseline.
 - **Size**: total JS and CSS (raw and gzip) and the entry chunk within 1 % of baseline; the set of chunks reached statically from the entry unchanged.
@@ -26,7 +30,7 @@ A wave's pull request additionally needs: `npm run typecheck`, `npm run test`, f
 
 ## When a comparison fails
 
-1. Rerun once to rule out a noisy capture not yet classed; if it was noise, add it to the baseline manifest with its allowance and say so in the step record.
+1. Rerun once to rule out a noisy capture not yet classed; if it was noise, add it to the baseline manifest with its allowance and a named cause and say so in the step record.
 2. Otherwise find the cause. A real difference is never accepted by widening an allowance.
 3. If the cause cannot be removed, the step is dropped or cut smaller; the rest of the wave proceeds without it.
 
