@@ -1,45 +1,21 @@
 // Harness of the La récré unit tests (games.test.ts, games-outfits.test.ts): the scenario built as a
-// living stage would build it, without the backdrop, plus the casts and changes both files share.
+// living stage would build it, without the backdrop (sizes, casts and changes: scene-harness.ts).
 import * as THREE from 'three'
 import { SCENE_SKIES } from '@/domain/golden-hour'
-import type { TimedClick } from '@/domain/motion'
 import type { ItemKey } from '@/domain/outfit'
-import { PERSON_COLORS } from '@/domain/palette'
-import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import type { CastMember, PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
 import { dress } from '@/features/scenes/engine/dress'
 import { flat } from '@/features/scenes/engine/props'
-import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
+import { STILL_TIME, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { games } from '@/features/scenes/scenarios/games'
+import type { Direct } from './scene-harness'
 
-const HEIGHT = { height: 150, freeHeight: 95 }
-/** A phone one-day cell is about 90 px at the cast minimum; 170 px was the spike's one day. */
-export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
-  tiny: { width: 90, ...HEIGHT },
-  narrow: { width: 170, ...HEIGHT },
-  medium: { width: 510, ...HEIGHT },
-  wide: { width: 1190, ...HEIGHT },
-  card: { width: 343, height: 220, freeHeight: 160 },
-}
 /** Longest loop of the games (soleil + walk + limbo + walk on a wide stage, 12 people) is under 80 s. */
 export const LOOP = 80
-
-export function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
-}
-
-export const ids = (cast: readonly CastMember[]) => cast.map((m) => m.personId)
-
-export interface Direct {
-  bounds: Bounds
-  root: THREE.Group
-  characters: readonly Character[]
-  leavers: Character[]
-  pose(time: number, clicks?: readonly TimedClick[]): void
-}
 
 /** Item of the character at `index` (cast order), or null: plain. */
 export type Wearing = (index: number) => ItemKey | null
@@ -99,20 +75,6 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
       if (wearing) for (const c of made) dress(c, { time, bounds, water: false })
     },
   }
-}
-
-/** Cast of n + 1 where the person at `k` leaves at `at`. */
-export function leaving(n: number, k: number, at: number) {
-  const previous = castOf(n + 1)
-  const cast = previous.filter((_, i) => i !== k)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
-}
-
-/** Cast of n where the last person joins at `at`. */
-export function joining(n: number, at: number) {
-  const cast = castOf(n)
-  const previous = cast.slice(0, n - 1)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
 }
 
 /** Visible objects of the scene's own (not a character's) named `name`. */

@@ -4,6 +4,7 @@
 // dust. Shared by the 003 builder and the 006 stages; no renderer here.
 import * as THREE from 'three'
 import { SAND, SUN_GLOW, type SceneSky } from '@/domain/golden-hour'
+import { clamp } from '@/domain/motion'
 import { range, type Rng } from '@/domain/seed'
 import { CHARACTER_SCALE, CHIBI_HEIGHT, toon } from './characters'
 import { skyMesh, skyUniforms, waterMaterial, type SkyUniforms, type WaterUniforms } from './shaders'
@@ -83,7 +84,7 @@ export function duneSeed(sunX: number): number {
 
 /** Height the world is fitted to: the free height under the bars, never under MIN_FREE_RATIO of the stage. */
 function freeHeight(height: number, free: number): number {
-  return Math.min(height, Math.max(free, height * MIN_FREE_RATIO))
+  return clamp(free, height * MIN_FREE_RATIO, height)
 }
 
 /** Radius of the sun or moon disc in CSS px: a share of the fitted free height (decor keeps clear of it, 014). */

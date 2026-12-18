@@ -1,7 +1,7 @@
 // La baignade, where things stand (spike scenarios/swim/layout.ts): ONE pure function of the stage
 // bounds shared by the backdrop, the accents and the characters (jetty, ladder, landing spot,
 // waterfall, duck lane, synchro ring). No three.js.
-import type { Spot } from '@/domain/motion'
+import { clamp, type Spot } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /** Deck top of the jetty, chest-deep root height, floating-on-the-back root height (world y). */
@@ -67,7 +67,7 @@ export function layout(b: Bounds): Layout {
   const land = { x: tip.x + (one ? 1.15 * squeeze : 1.7), z: tip.z + (one ? 0.3 : 0.35) }
   // Close to the landing spot (not at the far edge of a week): the swimmers go and shower under it.
   const fall = { x: one ? b.right - 0.2 : Math.min(b.right - 0.9, land.x + 3.6), z: -0.35, width: one ? 0.5 : 0.8 }
-  const ring = { x: one ? 0 : 0.8, z: 0.7, rx: Math.max(0.2, Math.min(4, (b.right - b.left) / 2 - 0.5)), rz: 0.6 }
+  const ring = { x: one ? 0 : 0.8, z: 0.7, rx: clamp((b.right - b.left) / 2 - 0.5, 0.2, 4), rz: 0.6 }
   // Week: right of the waterfall, at least 1.5 long (a 2-day stage has little room there).
   const duckEnd = Math.min(b.right - 1.4, fall.x + 4)
   const duck = one ? { x0: -0.5 * squeeze, x1: 1.0 * squeeze, z: 2.25 } : { x0: Math.min(fall.x + 0.7, duckEnd - 1.5), x1: duckEnd, z: 2.15 }

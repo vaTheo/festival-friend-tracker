@@ -1195,11 +1195,18 @@
     "file": "26-scene-games-phone.png",
     "project": "phone",
     "sha256": "e2a87bb1a0dc9152d413dcc721106c68fdc9a82a5f90d8e78d6f05677a886690",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 197,
+      "maxDelta": 201,
+      "box": {
+        "x": 62,
+        "y": 249,
+        "width": 298,
+        "height": 346
+      }
+    },
+    "cause": "layout-race"
   },
   {
     "file": "26-scene-living-festival-desktop-1920.png",

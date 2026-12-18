@@ -16,7 +16,8 @@ function shapeGeometry(shapes: THREE.Shape[]): THREE.BufferGeometry {
   return g
 }
 
-function rect(x0: number, y0: number, x1: number, y1: number): THREE.Shape {
+/** Closed axis-aligned rectangle from (x0, y0) to (x1, y1). */
+export function rect(x0: number, y0: number, x1: number, y1: number): THREE.Shape {
   const s = new THREE.Shape()
   s.moveTo(x0, y0)
   s.lineTo(x1, y0)

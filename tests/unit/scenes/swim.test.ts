@@ -6,7 +6,8 @@ import { G } from '@/features/scenes/engine/characters'
 import { swim } from '@/features/scenes/scenarios/swim'
 import { actOf } from '@/features/scenes/scenarios/swim/acts'
 import { CHEST, DECK, deckAt, layout } from '@/features/scenes/scenarios/swim/layout'
-import { castOf, direct, ids, joining, jumps, leaving, LOOP, problems, SIZE_NAMES, SIZES, spots, type Direct } from './swim-harness'
+import { castOf, ids, joining, leaving, SIZE_NAMES, SIZES, type Direct } from './scene-harness'
+import { direct, jumps, LOOP, problems, spots } from './swim-harness'
 
 // 006 T116: La baignade ported from the spike (spike/scenarios/swim.ts and swim/). The spike's dev
 // check (swim/check.ts) runs here on the scene graph, without a renderer: one character per person,

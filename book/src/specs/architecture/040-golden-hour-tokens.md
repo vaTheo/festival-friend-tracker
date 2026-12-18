@@ -14,7 +14,7 @@ constants: `data-model.md` "Golden hour palette".
 | `src/index.css` `@theme inline` | `--color-<name>` (including `--color-sand`, `--color-ink`, `--color-muted-ink`), `--shadow-glow`, `--shadow-glow-strong`, `--shadow-bar`, `--ease-spring`, `--radius-bar`, `--radius-card`, `--font-sans`, `--font-display` | Tailwind: `bg-dusk`, `ring-sand`, `text-magenta`, `shadow-glow`, `shadow-bar`, `ease-spring`, `rounded-bar`, `rounded-card`, `font-display` |
 | `src/index.css` `[data-testid="calendar"]` | FullCalendar classic palette overrides (`--fc-classic-*`), see "Calendar surface" | FullCalendar's classic theme CSS |
 | `src/domain/golden-hour.ts` | the same hex as constants, `CSS_TOKENS` (token → constant), and the canvas-only palettes (skies, water, outfits, skin, hair, pants) | bar gradients (inline styles) and scenes (WebGL), which cannot read CSS variables cheaply |
-| `src/domain/contrast.ts` | `luminance`, `contrast`, `pickText` | bar text colour, contrast tests |
+| `src/domain/contrast.ts` | `luminance`, `contrast`, `pickText`, `rgbOf` | bar text colour, scene textures' hex bytes, contrast tests |
 | `src/domain/bar-colors.ts` | `BAR_PAIRS` (10 wristband gradient pairs built from the named constants, never terracotta nor a person colour) and `barColors(festivalId)` (pair `fnv1a(id) % 10`) | `FestivalBar` inline gradient and `data-bar-*` attributes |
 
 The shadcn mapping: `--background` sand, `--foreground` ink, `--card`/`--popover` white,

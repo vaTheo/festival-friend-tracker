@@ -99,7 +99,7 @@ export function tentSpots(ground: Ground, count: number): Spot[] {
   const span = Math.max(0, ground.x1 - PAIR_DX - lo)
   const depth = ground.front - ground.back - PERSON_DZ
   const fit = Math.floor(span / TENT_GAP) + 1
-  const rows = Math.max(1, Math.min(depth >= 0.8 ? 3 : depth >= 0.35 ? 2 : 1, Math.ceil(count / fit)))
+  const rows = clamp(Math.ceil(count / fit), 1, depth >= 0.8 ? 3 : depth >= 0.35 ? 2 : 1)
   const back = ground.back
   const front = Math.max(back, ground.front - PERSON_DZ)
   return Array.from({ length: count }, (_, k) => {
@@ -167,7 +167,7 @@ const placed = (slots: PileSlot[], cx: number) => slots.map((s) => ({ ...s, x: s
 function pileShape(spoons: number, onLegs: number, sitters: number, body: number, at: number, depth: number, head: -1 | 1, ground: Ground, sitStep: number): PileSlot[] {
   const slots: PileSlot[] = []
   // With sitters, the spoons leave SIT_BACK of the ground's depth for their row (never inside a body).
-  const spoonDepth = Math.max(0, Math.min(depth - (sitters > 0 ? SIT_BACK * body : 0), SPOON_DEPTH * body))
+  const spoonDepth = clamp(depth - (sitters > 0 ? SIT_BACK * body : 0), 0, SPOON_DEPTH * body)
   const dz = spoons > 1 ? Math.min(SPOON_DZ * body, spoonDepth / (spoons - 1)) : 0
   // The whole pile (spoons, then the sitters' row) stays on the ground strip in depth.
   const deep = (spoons - 1) * dz + (sitters > 0 ? SIT_BACK * body : 0)

@@ -5,20 +5,20 @@
 // side (the kit's goodbye) or through the village and behind the cliff.
 import * as THREE from 'three'
 import { CORAL, MANGO, SAND, SCENE_SKIES, SUN, TERRACOTTA, WHITE } from '@/domain/golden-hour'
-import { arc, lerp, seg, TAU, type Spot, type TimedClick } from '@/domain/motion'
+import { arc, clamp, lerp, seg, TAU, type Spot, type TimedClick } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import { backpack, club, cup, drum, handProp } from '@/features/scenes/engine/hand-props'
 import { goodbye, swarm, type Swarm } from '@/features/scenes/engine/kit'
 import { mark, type MarkKind } from '@/features/scenes/engine/marks'
 import { WOOD } from '@/features/scenes/engine/props'
-import type { Bounds, Character, Scenario, ScenarioContext, Stage } from '@/features/scenes/engine/scenario'
+import { camSide, type Bounds, type Character, type Scenario, type ScenarioContext, type Stage } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'
 import { CLUB_ACT, PASS_S, PASSES_END } from './acts-small'
 import { accents, backdrop } from './decor'
 import { backpackSpot, LEAVE_UP_S, LEAVE_WAVE_S, makeDirector, WALK_V, type Director } from './director'
 import { ownChai, ownDidgeridoo } from './hands'
 import { ambianceSpots, landmarks, pathLength, wayOut, type Marks } from './layout'
-import { applyPose, camSide, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
+import { applyPose, HALF, partly, stand, walkPath, yawAt, type Fx, type Pose } from './pose'
 import { activeReaction, reactionPose, reactions, type ClickWorld, type Reaction } from './reactions'
 
 const MARK_KINDS: readonly MarkKind[] = ['!', '?', 'z', 'heart']
@@ -265,7 +265,7 @@ function poseLeaver(state: LivingState, l: Leaver, time: number) {
   }
   const length = pathLength(l.route)
   // Every leaver is gone inside the farewell: it runs when its way out is long.
-  const walkS = Math.min(FAREWELL_S - 0.15 - LEAVE_UP_S - LEAVE_WAVE_S, Math.max(1, length / WALK_V))
+  const walkS = clamp(length / WALK_V, 1, FAREWELL_S - 0.15 - LEAVE_UP_S - LEAVE_WAVE_S)
   const run = length / walkS > RUN_OVER_V
   if (l.route.length === 2) {
     // Off the side: the kit's goodbye, started after the getting up.

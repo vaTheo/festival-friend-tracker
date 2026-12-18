@@ -2,10 +2,8 @@ import FullCalendar, {
   type DateClickInfo,
   type DateSelectInfo,
   type DayCellInfo,
-  type DayHeaderInfo,
   type EventChangeInfo,
   type EventClickInfo,
-  type EventDisplayInfo,
   type EventDragStartInfo,
 } from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
@@ -23,11 +21,21 @@ import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { SceneOverlay } from '@/features/scenes/overlay/SceneOverlay'
 import { hideStagesOf, markStagesDirty } from '@/features/scenes/overlay/useStages'
-import { topWeek, visibleTop } from '@/lib/grid-dom'
+import { restorePosition, scrollToWeek, topPosition, topWeek, visibleTop, type CalendarPosition } from '@/lib/grid-dom'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
-import { cn } from '@/lib/utils'
-import { AttendeeBoardContext, createAttendeeBoard, useFestivalAttendees } from './attendee-board'
-import { FestivalBar, type FestivalBarProps } from './FestivalBar'
+import { AttendeeBoardContext, createAttendeeBoard } from './attendee-board'
+import {
+  DAY_HEADER_INNER_CLASS,
+  DAY_TOP_CLASS,
+  dayHeaderClass,
+  EVENT_CLASS,
+  isWeekend,
+  MORE_LINK_CLASS,
+  POPOVER_CLASS,
+  renderDayTop,
+  renderEventContent,
+  VIEW_CLASS,
+} from './calendar-surface'
 import { MonthLabel } from './MonthLabel'
 import { useDragAutoScroll } from './useDragAutoScroll'
 import { initialRange, monthLabel, widenRange, type CalendarRange } from './range'
@@ -40,12 +48,6 @@ export interface RollingCalendarHandle {
   setPosition(position: CalendarPosition | null): void
   /** Forgets a pending phone two-tap range start (another panel opened). */
   cancelRangeSelection(): void
-}
-
-/** Monday of the top visible week row and its distance (px) below the weekday header. */
-export interface CalendarPosition {
-  date: IsoDate
-  offset: number
 }
 
 interface RollingCalendarProps {
@@ -72,87 +74,9 @@ const PLUGINS = [dayGridPlugin, interactionPlugin, classicTheme]
 // with equal props (~240 ms per "Je viens" under SwiftShader). Every prop below is stable: skip it.
 const Calendar = memo(FullCalendar)
 
-// T092: the dots come from the attendee board, so a "Je viens" click re-renders this bar alone.
-function BoardFestivalBar(props: Omit<FestivalBarProps, 'attendees'>) {
-  return <FestivalBar {...props} attendees={useFestivalAttendees(props.festivalId)} />
-}
-
-function renderEventContent(info: EventDisplayInfo) {
-  return (
-    <BoardFestivalBar
-      festivalId={info.event.id}
-      name={info.event.title}
-      fresh={info.event.extendedProps.fresh === true}
-      isStart={info.isStart}
-    />
-  )
-}
-
-// Golden Hour calendar surface (003 R4): FullCalendar hashes its class names, so every look goes
-// through its hooks. Hooks are module-level or memoised: a new identity re-renders ~105 weeks (ADR-0004).
-
-const isWeekend = (dow: number) => dow === 0 || dow === 6
-
-// Day number chip; `info.text` keeps the month-start label ("1 juillet" / "1 juil.", polish.spec.ts).
-// On a staged cell (`scene-cell`) it is a sand pill, so the number stays readable on the sky (R19).
-const DAY_CHIP =
-  'inline-flex h-[22px] min-w-[26px] items-center justify-center rounded-full px-[7px] text-[12.5px] font-bold whitespace-nowrap tabular-nums text-foreground max-sm:h-[18px] max-sm:min-w-5 max-sm:px-1 max-sm:text-[11px] in-[.scene-cell]:bg-background/90 in-[.scene-cell]:shadow-[0_1px_4px_color-mix(in_srgb,var(--dusk)_20%,transparent)] data-today:bg-sun data-today:shadow-[0_0_0_2px_var(--tangerine),0_0_0_4px_color-mix(in_srgb,var(--sun)_40%,transparent),0_0_14px_var(--sun)]'
-
-// Chips sit top-left as in the mock-up (R19), where a wristband starts.
-const DAY_TOP_CLASS = 'justify-start! px-1'
-
-function renderDayTop(info: DayCellInfo) {
-  return (
-    <span data-today={info.isToday || undefined} className={DAY_CHIP}>
-      {info.text}
-    </span>
-  )
-}
-
-// Opaque so the sticky weekday row hides the weeks scrolling under it; the label colour is inherited.
-function dayHeaderClass(info: DayHeaderInfo) {
-  return cn('bg-background', isWeekend(info.dow) ? 'text-terracotta-deep' : 'text-muted-foreground')
-}
-
-// The theme sizes the label on the inner element, so the type scale goes there (important beats its unlayered CSS).
-const DAY_HEADER_INNER_CLASS = 'text-[12px]! font-bold! tracking-[.08em] uppercase max-sm:text-[10px]! max-sm:tracking-normal'
-
-// No padding or border, so the wristband gradient reaches the 14 px rounded edges (resizers stay inside);
-// `!` because the theme's unlayered CSS beats Tailwind's layered utilities.
-const EVENT_CLASS = 'rounded-bar! p-0! border-0! bg-transparent!'
-const MORE_LINK_CLASS = 'rounded-full bg-card px-2 font-bold text-foreground ring-1 ring-border'
-const POPOVER_CLASS = 'overflow-hidden rounded-card bg-card! shadow-glow'
-// The theme paints the view sand; the sand now comes from the section, under the scene canvas (R5).
-const VIEW_CLASS = 'bg-transparent!'
-
 // research.md R1 / T018: a FullCalendar day grid over a long range, at natural height,
 // inside a scroll container that fills the page; rows are Monday-first weeks whose
 // height follows the container (002 research.md R1).
-
-function dayCell(scroller: HTMLElement, date: IsoDate): HTMLElement | null {
-  return scroller.querySelector<HTMLElement>(`[role=cell][data-date="${date}"]`)
-}
-
-/** Scrolls so the week of `date` is the top row. Returns false when that row is not rendered yet. */
-function scrollToWeek(scroller: HTMLElement, date: IsoDate, behavior: ScrollBehavior): boolean {
-  const cell = dayCell(scroller, startOfWeek(date))
-  if (!cell) return false
-  const delta = cell.getBoundingClientRect().top - visibleTop(scroller)
-  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior })
-  return true
-}
-
-function position(scroller: HTMLElement): CalendarPosition | null {
-  const date = topWeek(scroller)
-  const cell = date && dayCell(scroller, date)
-  return cell ? { date, offset: cell.getBoundingClientRect().top - visibleTop(scroller) } : null
-}
-
-/** Puts the saved week row back at its offset; no-op when that row is not rendered. */
-function restorePosition(scroller: HTMLElement, saved: CalendarPosition) {
-  const cell = dayCell(scroller, saved.date)
-  if (cell) scroller.scrollTop += cell.getBoundingClientRect().top - visibleTop(scroller) - saved.offset
-}
 
 export function RollingCalendar({
   festivals,
@@ -196,7 +120,7 @@ export function RollingCalendar({
     ref,
     () => ({
       scrollToToday: () => scrollToToday('smooth'),
-      getPosition: () => (scrollerRef.current ? position(scrollerRef.current) : null),
+      getPosition: () => (scrollerRef.current ? topPosition(scrollerRef.current) : null),
       setPosition: (saved) => {
         if (scrollerRef.current && saved) restorePosition(scrollerRef.current, saved)
       },
@@ -294,7 +218,7 @@ export function RollingCalendar({
       const available = scroller.clientHeight - (visibleTop(scroller) - scroller.getBoundingClientRect().top)
       const height = `${computeRowHeight(available, !(wideList?.matches ?? true))}px`
       if (scroller.style.getPropertyValue('--row-height') === height) return
-      kept.current = lastPosition.current ?? position(scroller)
+      kept.current = lastPosition.current ?? topPosition(scroller)
       const restore = () => kept.current && restorePosition(scroller, kept.current)
       scroller.style.setProperty('--row-height', height)
       restore()
@@ -337,12 +261,12 @@ export function RollingCalendar({
     const scroller = scrollerRef.current
     if (!scroller) return
     const week = topWeek(scroller)
-    lastPosition.current = position(scroller)
+    lastPosition.current = topPosition(scroller)
     if (week) setLabel(monthLabel(week))
     if (widening.current || !week) return
 
     if (scroller.scrollTop < EDGE_PX) {
-      anchor.current = position(scroller)
+      anchor.current = topPosition(scroller)
       widening.current = true
       setRange((r) => widenRange(r, 'start'))
     } else if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < EDGE_PX) {

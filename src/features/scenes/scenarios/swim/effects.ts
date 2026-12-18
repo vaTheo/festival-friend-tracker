@@ -4,7 +4,7 @@
 // every drop a pure function of time.
 import * as THREE from 'three'
 import { WHITE } from '@/domain/golden-hour'
-import { wrap } from '@/domain/motion'
+import { lerp, wrap } from '@/domain/motion'
 import { swarm, type Swarm } from '@/features/scenes/engine/kit'
 import type { ScenarioContext } from '@/features/scenes/engine/scenario'
 import type { Pose, Splash, Spray } from './pose'
@@ -87,14 +87,14 @@ function spray(pen: Pen, s: Spray, time: number) {
   } else if (s.kind === 'arc') {
     for (let k = 0; k < 5; k++) {
       const v = s.u - k * 0.07
-      if (v > 0 && v < 1) drop(pen, s.x + (s.x2 - s.x) * v, s.y + (s.y2 - s.y) * v + 4 * 0.35 * v * (1 - v), s.z + (s.z2 - s.z) * v, 2.0)
+      if (v > 0 && v < 1) drop(pen, lerp(s.x, s.x2, v), lerp(s.y, s.y2, v) + 4 * 0.35 * v * (1 - v), lerp(s.z, s.z2, v), 2.0)
     }
   } else if (s.kind === 'rain') {
     // Waterfall drops landing on the head and bouncing off to both sides.
     for (let k = 0; k < 7; k++) {
       const ph = wrap(time * 2.2 + k / 7, 1)
       const dx = ((k % 3) - 1) * 0.16 + Math.sin(k * 2.3) * 0.05
-      drop(pen, s.x + dx, s.y + (s.y2 - s.y) * ph, s.z + 0.08, 1.5)
+      drop(pen, s.x + dx, lerp(s.y, s.y2, ph), s.z + 0.08, 1.5)
     }
     for (let k = 0; k < 4; k++) {
       const ph = wrap(time * 2.6 + k / 4, 1)

@@ -6,6 +6,7 @@
 // hidden tab or no visible stage stops the loop. Graphics losses are capped (R6). Each stage is a
 // living stage (006 R3): a new cast is played as a walk-in or a farewell, never a rebuild.
 import type { Ambiance } from '@/domain/ambiance'
+import { easeInOut } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, type CastMember } from '@/domain/scene-people'
 import type { StageBox } from '@/domain/stage-layout'
@@ -119,10 +120,8 @@ const MAX_HOLD_S = 0.1
 /** Cross-fade of a scene or ambiance change (FR-026a). */
 const FADE_S = 0.3
 
-const smooth = (x: number) => x * x * (3 - 2 * x)
-
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
-const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * smooth(mix)
+const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * easeInOut(mix)
 
 // The seven scenes and the picker's portrait: a full Record, so a key without a scenario fails the typecheck.
 const SCENARIOS: Record<StageScene, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim, portrait }
@@ -337,7 +336,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       if (!fade) continue
       const progress = (atMs - fade.start) / (FADE_S * 1000)
       if (progress < 1 && allowed()) {
-        fade.mix = smooth(Math.max(0, progress))
+        fade.mix = easeInOut(Math.max(0, progress))
         continue
       }
       built.fade = undefined

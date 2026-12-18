@@ -6,7 +6,7 @@
 // slowly; every lap the head runs, the dragon stretches, the head bites its own tail, holds it a
 // moment, then lets go and the tail runs off. Narrow 6+: a zigzag in place that bunches up. A click:
 // that carrier trips, the back half stops (gap grows) then runs to catch up; its front link drops.
-import { bump, clamp, easeInOut, smoothstep, TAU, timeline } from '@/domain/motion'
+import { bump, clamp, easeInOut, lerp, smoothstep, TAU, timeline } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
 import { centreX, halfUsable, isNarrow, turnSoft, type IndexedClick, type Place } from './common'
 import { stallXs } from './decor'
@@ -54,7 +54,7 @@ export function dragonLoop(b: Bounds, n: number): Loop {
   if (n < 6) {
     const r = 0.55
     // The 90 px phone cell has no room for the spike's 0.5 floor: the loop shrinks to a ring.
-    const a = Math.max(0.05, Math.min(half - r - 0.35, isNarrow(b) ? 1.8 - r : 99))
+    const a = clamp(half - r - 0.35, 0.05, isNarrow(b) ? 1.8 - r : 99)
     const perim = 4 * a + TAU * r
     // Stops at the stalls nearest a/2 and -a/2 on the back straight (x = a - d there); one when narrow.
     const xs = a < 2 ? [stallNear(b, a, 0)] : [stallNear(b, a, a / 2), stallNear(b, a, -a / 2)]
@@ -66,7 +66,7 @@ export function dragonLoop(b: Bounds, n: number): Loop {
   const g = n % 2 === 0 ? 1 : 1.5
   // Beyond 12 the loop grows with the count (1.25 apart) as long as the stage has room; then they close up.
   const roomy = ((n + g) * 1.25 - TAU * 0.85) / 4 + 0.85
-  const maxRx = isNarrow(b) ? 1.8 : Math.min(half - 0.3, Math.max(4.2, roomy))
+  const maxRx = isNarrow(b) ? 1.8 : clamp(roomy, 4.2, half - 0.3)
   const spacing = Math.min(1.25, (4 * (maxRx - 0.85) + TAU * 0.85) / (n + g))
   const perim = (n + g) * spacing
   const r = Math.min(0.85, perim / TAU)
@@ -128,7 +128,7 @@ export function headAt(loop: Loop, t: number): { s: number; knot: number; squeez
   const x = tl.u * CHASE[tl.index]
   s += x < EASE_V ? v0 * x + ((v1 - v0) * x * x) / (2 * EASE_V) : (EASE_V * (v0 + v1)) / 2 + v1 * (x - EASE_V)
   const knot = tl.index === 0 ? 0 : tl.index === 1 ? easeInOut(tl.u) : tl.index === 2 ? 1 : 1 - easeInOut(tl.u)
-  return { s, knot, squeeze: 1 + (loop.bite - 1) * knot, step: tl.index, u: tl.u, snack: -1 }
+  return { s, knot, squeeze: lerp(1, loop.bite, knot), step: tl.index, u: tl.u, snack: -1 }
 }
 
 /** Gap of the back half after a click, tau seconds ago: stops dead, then runs to close it. */

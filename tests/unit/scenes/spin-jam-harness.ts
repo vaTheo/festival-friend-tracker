@@ -1,45 +1,23 @@
 // Harness of the Le spin jam unit tests (spin-jam.test.ts, spin-jam-clicks.test.ts,
 // spin-jam-changes.test.ts): the scenario built as a living stage would build it, without the
-// backdrop, plus the casts, changes and checks the tests share (feet on stage, heads under the bars,
-// no teleport between 60 Hz frames).
+// backdrop, plus the changes and checks the tests share (feet on stage, heads under the bars, no
+// teleport between 60 Hz frames); sizes and casts in scene-harness.ts.
 import * as THREE from 'three'
 import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
-import { PERSON_COLORS } from '@/domain/palette'
-import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import { peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
 import { flat } from '@/features/scenes/engine/props'
-import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
+import { STILL_TIME, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { overBars } from './outfit-checks'
+import { castOf, type Direct } from './scene-harness'
 
-const HEIGHT = { height: 150, freeHeight: 95 }
-export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
-  tiny: { width: 90, ...HEIGHT },
-  narrow: { width: 170, ...HEIGHT },
-  medium: { width: 510, ...HEIGHT },
-  wide: { width: 1190, ...HEIGHT },
-  // Phone card: "medium" by width class, but too few world units for the full meadow.
-  card: { width: 343, height: 220, freeHeight: 160 },
-}
-export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
 /** Longest act loop sampled (the 15-people pyramid and hoop chain: about 31 s). */
 export const LOOP = 32
-
-export function castOf(n: number, colourShift = 0): CastMember[] {
-  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[(i + colourShift) % PERSON_COLORS.length], name: `P${i}` }))
-}
-
-export interface Direct {
-  bounds: Bounds
-  root: THREE.Group
-  characters: readonly Character[]
-  leavers: Character[]
-  pose(time: number, clicks?: readonly TimedClick[]): void
-}
 
 /** The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz sampling). */
 export function direct(cast: readonly CastMember[], size: StageSize, change: PeopleChange | null = null, previous: readonly CastMember[] = []): Direct {

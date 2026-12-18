@@ -7,7 +7,8 @@ import { createLivingStage } from '@/features/scenes/engine/living-stage'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { games } from '@/features/scenes/scenarios/games'
 import { layout } from '@/features/scenes/scenarios/games/layout'
-import { castOf, direct, ids, joining, leaving, LOOP, shown, SIZES, type Direct } from './games-harness'
+import { direct, LOOP, shown } from './games-harness'
+import { castOf, ids, joining, leaving, SIZES, type Direct } from './scene-harness'
 import { overBars } from './outfit-checks'
 
 // 006 T114: La récré ported from the spike (spike/scenarios/games.ts). The spike's page checks run

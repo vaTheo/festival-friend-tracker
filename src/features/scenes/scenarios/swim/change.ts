@@ -157,7 +157,7 @@ function ghostPose(g: Group, j: number, t: number): Pose {
         : [s, { x: edge, z: -0.75 }]
   const legs = path.slice(1).map((q, k) => Math.hypot(q.x - path[k].x, q.z - path[k].z))
   const dist = legs.reduce((x, y) => x + y, 0)
-  const walk = Math.min(FAREWELL_S - 0.1 - BYE_WAVE_S - sink, Math.max(0.6, dist / 3.2))
+  const walk = clamp(dist / 3.2, 0.6, FAREWELL_S - 0.1 - BYE_WAVE_S - sink)
   const tau = t - ct
   if (tau < BYE_WAVE_S) {
     const y = lerp(s.y, y0, clamp(tau / 0.3))

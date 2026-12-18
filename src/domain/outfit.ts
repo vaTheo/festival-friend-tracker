@@ -203,7 +203,7 @@ export function resolveOutfit(person: { color: string; outfit?: Outfit }): Resol
   }
 }
 
-/** Compared by `sameCast` and the card stage to redraw a character only when its look changed. */
+/** Compared by `sameDrawnCast`, `sameCastAndNames` and the card stage to redraw a character only when its look changed. */
 export const lookKey = (resolved: ResolvedOutfit): string => {
   const base = `${resolved.shirt ?? 'bare'}|${resolved.item}`
   if (resolved.hair) return `${base}|${resolved.skin ?? ''}|${resolved.hair}`

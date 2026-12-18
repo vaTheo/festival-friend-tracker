@@ -16,6 +16,7 @@ import {
   SUN_GLOW,
   WHITE,
 } from '@/domain/golden-hour'
+import { wrapAngle } from '@/domain/motion'
 import { outfitOfLook } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { looksRng, pick } from '@/domain/seed'
@@ -198,7 +199,7 @@ function facePart(geometry: THREE.BufferGeometry, x: number, y: number, z: numbe
 }
 
 /** `part` with every vertex in `color`, linear as the shader reads it (bakeParts does the same). */
-function tinted(color: string, part: THREE.BufferGeometry): THREE.BufferGeometry {
+export function tinted(color: string, part: THREE.BufferGeometry): THREE.BufferGeometry {
   const { r, g, b } = new THREE.Color(color)
   const colors = new Float32Array(part.getAttribute('position').count * 3)
   for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i)
@@ -359,10 +360,6 @@ function armOf(c: Chibi, side: Side): THREE.Group {
 /** Outward z sign per arm: + raises the right arm, - the left one. */
 function outward(side: Side): number {
   return side === 'L' ? -1 : 1
-}
-
-function wrapAngle(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a))
 }
 
 /**

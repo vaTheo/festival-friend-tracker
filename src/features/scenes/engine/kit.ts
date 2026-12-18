@@ -100,7 +100,8 @@ export interface Swarm {
   dispose(): void
 }
 
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
+/** Zero-scale instance matrix: an instance that draws nothing. Read only. */
+export const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const placed = new THREE.Matrix4()
 
 export function swarm(count: number, material: THREE.Material, geometry: THREE.BufferGeometry = G.ball): Swarm {

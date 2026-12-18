@@ -75,7 +75,7 @@ function tailLoop(cx: number, z: number, rx: number, u: number): Spot {
 
 /** Alone: looks around, chases its own tail, gets dizzy and flops on its back, legs kicking; then waves. */
 function alone(L: Layout, p: Spot, s: number, time: number, marks: Frame['marks']): { acts: Act[]; ends: Spot[] } {
-  const rx = Math.min(0.55, Math.max(0, L.hw - 0.1))
+  const rx = clamp(L.hw - 0.1, 0, 0.55)
   const cx = clamp(p.x, L.x0 + rx + 0.1, L.x1 - rx - 0.1)
   const end = tailLoop(cx, p.z, rx, 1)
   let act: Act

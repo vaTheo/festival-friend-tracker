@@ -4,10 +4,11 @@
 // function of time; water slides a small generated texture (no per-pixel shader maths).
 import * as THREE from 'three'
 import { ANIMAL_COLOURS, DUSK, FLOWER_COLOURS, MUTED, SAND, SUN_GLOW, TANGERINE, WATER_A, WATER_B, WHITE } from '@/domain/golden-hour'
-import { smoothstep, wrap } from '@/domain/motion'
+import { rgbOf } from '@/domain/contrast'
+import { lerp, smoothstep, wrap } from '@/domain/motion'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { animal, type AnimalKind } from './animals'
-import { bakeParts, G, toon, toonVertexColors } from './characters'
+import { bakeParts, G, tinted, toon, toonVertexColors } from './characters'
 import { flower, type FlowerKind } from './flowers'
 import { flat, GOLD } from './props'
 import type { Accent } from './scenario'
@@ -18,11 +19,8 @@ function paint(width: number, height: number, texel: (x: number, y: number) => s
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       // The texture is tagged sRGB: store the hex bytes as they are.
-      const rgb = parseInt(texel(x, y).slice(1), 16)
       const i = (y * width + x) * 4
-      data[i] = (rgb >> 16) & 255
-      data[i + 1] = (rgb >> 8) & 255
-      data[i + 2] = rgb & 255
+      data.set(rgbOf(texel(x, y)), i)
       data[i + 3] = 255
     }
   }
@@ -290,15 +288,15 @@ export function swayingBunting(options: BuntingOptions): Accent {
       for (let i = 0; i <= n; i++) {
         const u = i / n
         const ry = ropeY(y, droop, u)
-        positions.set([x0 + (x1 - x0) * u, ry + 0.006, z, x0 + (x1 - x0) * u, ry - 0.006, z], (ropeStart + i * 2) * 3)
+        positions.set([lerp(x0, x1, u), ry + 0.006, z, lerp(x0, x1, u), ry - 0.006, z], (ropeStart + i * 2) * 3)
       }
       const len = step * 0.75
       for (let i = 0; i < n; i++) {
         const ua = (i + 0.1) / n
         const ub = (i + 0.9) / n
         const swing = Math.sin(time * speed + i * 0.9) * 0.35
-        const ax = x0 + (x1 - x0) * ua
-        const bx = x0 + (x1 - x0) * ub
+        const ax = lerp(x0, x1, ua)
+        const bx = lerp(x0, x1, ub)
         const ya = ropeY(y, droop, ua)
         const yb = ropeY(y, droop, ub)
         positions.set([ax, ya, z, (ax + bx) / 2 + Math.sin(swing) * len * 0.5, (ya + yb) / 2 - len * Math.cos(swing), z + Math.sin(swing) * len, bx, yb, z], i * 9)
@@ -355,16 +353,15 @@ export function smoke(options: SmokeOptions): Accent {
 }
 
 /** `g` without uv and normal, one flat colour per vertex. */
-function tinted(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
+function flatTinted(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   g.deleteAttribute('uv')
   g.deleteAttribute('normal')
-  g.setAttribute('color', colourAttribute(Array.from({ length: g.getAttribute('position').count }, () => hex)))
-  return g
+  return tinted(hex, g)
 }
 
 /** Outer tangerine cone and inner glow cone, as one geometry; scaled per accent, shared by all flames. */
 function flameGeometry(): THREE.BufferGeometry {
-  const parts = [tinted(new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), TANGERINE), tinted(new THREE.ConeGeometry(0.55, 0.7, 10).translate(0, 0.35, 0.15), SUN_GLOW)]
+  const parts = [flatTinted(new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), TANGERINE), flatTinted(new THREE.ConeGeometry(0.55, 0.7, 10).translate(0, 0.35, 0.15), SUN_GLOW)]
   const count = parts.reduce((n, g) => n + g.getAttribute('position').count, 0)
   const position = new Float32Array(count * 3)
   const colour = new Float32Array(count * 3)
@@ -508,7 +505,7 @@ function slide(x: number, x1: number, slideS: number, t: number): { x: number; y
   const k = smoothstep(0, 1, u)
   const dir = (out ? x1 - x : x - x1) > 0 ? 0 : Math.PI
   const back = dir === 0 ? Math.PI : 0
-  return { x: out ? x + (x1 - x) * k : x1 + (x - x1) * k, yaw: back + (dir - back) * smoothstep(0, 1, (u * slideS) / SLIDE_TURN_S) }
+  return { x: out ? lerp(x, x1, k) : lerp(x1, x, k), yaw: lerp(back, dir, smoothstep(0, 1, (u * slideS) / SLIDE_TURN_S)) }
 }
 
 /**

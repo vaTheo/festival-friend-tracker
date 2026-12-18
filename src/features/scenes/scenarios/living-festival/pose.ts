@@ -6,7 +6,7 @@ import type * as THREE from 'three'
 import { clamp, lerp, yawTo, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { MarkKind } from '@/features/scenes/engine/marks'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
+import type { Character } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'
 import { pathLength } from './layout'
 
@@ -52,11 +52,9 @@ export const stand = (x: number, z: number, yaw: number, act?: Pose['act']): Pos
  * fourteen call sites hold scalar coordinates (act formulas), not Spots. */
 export const yawAt = (ax: number, az: number, bx: number, bz: number, toCamera = 0.3) => yawTo({ x: ax, z: az }, { x: bx, z: bz }, toCamera)
 
-/** 0 -> 1 -> 0 over a..b. */
+/** 0 -> 1 -> 0 over a..b. Kept over motion's bump: past b this one leaves sin(PI) (about 1e-16), and
+ * the ola's `up > 0` (acts-group.ts) picks its branch on that. */
 export const bump = (a: number, b: number, x: number) => Math.sin(Math.PI * clamp((x - a) / (b - a)))
-
-/** The arm on the camera side: facing screen right (+yaw) that is the character's own left. */
-export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
 
 /** Walk from a to b at u (0..1): place, facing the way, stepping. */
 export function walking(a: Spot, b: Spot, u: number, run = false, extra?: Pose['act']): Pose {
@@ -121,8 +119,8 @@ export function applyPose(c: Character, p: Pose, fx: Fx): void {
 function fadeLimbs(c: Character, f: number): void {
   const keep = 1 - f
   for (const part of [c.body, c.head, c.legL, c.legR]) part.rotation.set(part.rotation.x * keep, part.rotation.y * keep, part.rotation.z * keep)
-  c.armL.rotation.set(c.armL.rotation.x * keep, c.armL.rotation.y * keep, -ARM_REST + (c.armL.rotation.z + ARM_REST) * keep)
-  c.armR.rotation.set(c.armR.rotation.x * keep, c.armR.rotation.y * keep, ARM_REST + (c.armR.rotation.z - ARM_REST) * keep)
+  c.armL.rotation.set(c.armL.rotation.x * keep, c.armL.rotation.y * keep, lerp(-ARM_REST, c.armL.rotation.z, keep))
+  c.armR.rotation.set(c.armR.rotation.x * keep, c.armR.rotation.y * keep, lerp(ARM_REST, c.armR.rotation.z, keep))
   c.root.rotation.x *= keep
   c.root.rotation.z *= keep
   c.root.position.y *= keep

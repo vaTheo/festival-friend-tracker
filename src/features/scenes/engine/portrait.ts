@@ -5,6 +5,7 @@
 // the character turns to show its back for 1.2 s, then comes back. Reduced motion draws the frozen
 // picture: it just stands in its three-quarter view.
 import { PORTRAIT_SKY } from '@/domain/golden-hour'
+import { easeInOut } from '@/domain/motion'
 import { ITEMS, outfitOfLook, type ItemKey } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { onStage, type Restyle, type Scenario, type ScenarioContext, type Stage } from './scenario'
@@ -34,15 +35,10 @@ function backLanding(m: CastMember, restyle: Restyle | undefined): number | null
   return before && itemOf(before) === item ? null : restyle.at
 }
 
-const smooth = (x: number) => {
-  const u = Math.min(1, Math.max(0, x))
-  return u * u * (3 - 2 * u)
-}
-
 /** 0 (three-quarter view) .. 1 (back to the camera) at `since` seconds after a landing. */
 function turnAmount(since: number): number {
   if (since < 0 || since >= TURN_S) return 0
-  return smooth(since / TURN_EASE_S) * smooth((TURN_S - since) / TURN_EASE_S)
+  return easeInOut(since / TURN_EASE_S) * easeInOut((TURN_S - since) / TURN_EASE_S)
 }
 
 /** Leavers vanish at once (a preview has no farewell): only the cast is built. */

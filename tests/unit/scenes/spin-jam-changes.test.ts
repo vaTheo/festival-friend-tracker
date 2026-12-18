@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import type { TimedClick } from '@/domain/motion'
 import { FAREWELL_S } from '@/domain/scene-people'
-import { chained, direct, joining, jumps, leaving, problems, SIZE_NAMES, SIZES, spots, castOf } from './spin-jam-harness'
+import { castOf, SIZE_NAMES, SIZES } from './scene-harness'
+import { chained, direct, joining, jumps, leaving, problems, spots } from './spin-jam-harness'
 
 // 006 T112: Le spin jam when people change: walk-in, goodbye from anywhere (the last one too, and
 // from the top of the pyramid), a chained change, a click across a change, and a 60 Hz sampler that

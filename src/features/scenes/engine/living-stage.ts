@@ -149,7 +149,8 @@ interface BuildTarget {
 }
 
 // The look too (007 R18): a saved outfit alone rebuilds the cast, with no walk-in (same ids).
-function sameCast(a: readonly CastMember[], b: readonly CastMember[]): boolean {
+// Names are not drawn, so a rename alone keeps the cast (the overlay's sameCastAndNames does not).
+function sameDrawnCast(a: readonly CastMember[], b: readonly CastMember[]): boolean {
   return a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.look === b[i].look)
 }
 
@@ -247,7 +248,7 @@ class Living implements LivingStage {
   }
 
   setCast(next: readonly CastMember[], time: number, instant = false) {
-    if (sameCast(this.cast, next)) {
+    if (sameDrawnCast(this.cast, next)) {
       this.cast = next.slice()
       return
     }

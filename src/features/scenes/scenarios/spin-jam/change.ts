@@ -6,8 +6,8 @@
 import { angleTo, clamp, easeInOut, lerp, smoothstep, type Spot } from '@/domain/motion'
 import { peopleDiff, type PeopleChange, type PeopleDiff } from '@/domain/scene-people'
 import { STRIDE } from '@/features/scenes/engine/kit'
-import type { Bounds, Character } from '@/features/scenes/engine/scenario'
-import { actor, camSide, emptyFrame, type Actor, type Frame, type Gear } from './act-kit'
+import { camSide, type Bounds, type Character } from '@/features/scenes/engine/scenario'
+import { actor, emptyFrame, type Actor, type Frame, type Gear } from './act-kit'
 import { makeAct, type Act } from './acts'
 
 /** Seconds a character takes to come down from its old pose (pyramid, lift) after a change. */
