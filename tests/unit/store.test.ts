@@ -2,12 +2,11 @@ import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { AppData, Festival } from '@/domain/types'
 import type { FestivalFormValues } from '@/domain/schema'
+import { addFestival, emptyData } from '@/domain/edits'
 import {
-  addFestival,
   BACKUP_PREFIX,
   createAppStore,
   DATA_KEY,
-  emptyData,
   loadState,
   ME_KEY,
   storageMessages,

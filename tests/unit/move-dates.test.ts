@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { AppData, Festival } from '@/domain/types'
-import { createAppStore, DATA_KEY, moveFestivalDates, storageMessages, useAppData } from '@/storage/store'
+import { moveFestivalDates } from '@/domain/edits'
+import { createAppStore, DATA_KEY, storageMessages, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 import { NOW, OLD } from '../support/records'
 
