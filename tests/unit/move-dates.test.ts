@@ -3,13 +3,9 @@ import { describe, expect, test } from 'vitest'
 import type { AppData, Festival } from '@/domain/types'
 import { createAppStore, DATA_KEY, moveFestivalDates, storageMessages, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
+import { NOW, OLD } from '../support/records'
 
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
-
-const created = '2027-05-01T10:00:00.000Z'
-const stamp = '2027-06-01T08:00:00.000Z'
-const now = () => new Date(stamp)
+const now = () => new Date(NOW)
 
 const festival = (id: string, fields: Partial<Festival> = {}): Festival => ({
   id,
@@ -24,8 +20,8 @@ const festival = (id: string, fields: Partial<Festival> = {}): Festival => ({
   eventUrl: null,
   ticketUrl: null,
   notes: 'Covoiturage',
-  createdAt: created,
-  updatedAt: created,
+  createdAt: OLD,
+  updatedAt: OLD,
   ...fields,
 })
 
@@ -43,12 +39,12 @@ const stored = (storage: FakeStorage): AppData => JSON.parse(storage.getItem(DAT
 
 describe('moveFestivalDates (pure)', () => {
   test('changes the dates, keeps everything else, stamps updatedAt', () => {
-    const next = moveFestivalDates(data, 'f1', '2027-06-25', '2027-06-29', stamp)
+    const next = moveFestivalDates(data, 'f1', '2027-06-25', '2027-06-29', NOW)
     expect(next.festivals[0]).toEqual({
       ...data.festivals[0],
       startDate: '2027-06-25',
       endDate: '2027-06-29',
-      updatedAt: stamp,
+      updatedAt: NOW,
     })
     expect(next.attendance).toEqual(data.attendance)
     expect(next.festivals[1]).toBe(data.festivals[1])
@@ -56,25 +52,25 @@ describe('moveFestivalDates (pure)', () => {
   })
 
   test('one day is allowed', () => {
-    const next = moveFestivalDates(data, 'f2', '2027-07-12', '2027-07-12', stamp)
+    const next = moveFestivalDates(data, 'f2', '2027-07-12', '2027-07-12', NOW)
     expect(next.festivals[1]).toMatchObject({ startDate: '2027-07-12', endDate: '2027-07-12' })
   })
 
   test('refuses an end date before the start date', () => {
-    expect(() => moveFestivalDates(data, 'f1', '2027-06-25', '2027-06-24', stamp)).toThrow()
+    expect(() => moveFestivalDates(data, 'f1', '2027-06-25', '2027-06-24', NOW)).toThrow()
   })
 
   test('refuses a one-day result whose end time is not after its start time', () => {
     // f1 runs 14:00 → 02:00, fine over several days, impossible on one day.
-    expect(() => moveFestivalDates(data, 'f1', '2027-06-25', '2027-06-25', stamp)).toThrow()
+    expect(() => moveFestivalDates(data, 'f1', '2027-06-25', '2027-06-25', NOW)).toThrow()
   })
 
   test('refuses an invalid date', () => {
-    expect(() => moveFestivalDates(data, 'f1', '2027-02-30', '2027-03-02', stamp)).toThrow()
+    expect(() => moveFestivalDates(data, 'f1', '2027-02-30', '2027-03-02', NOW)).toThrow()
   })
 
   test('an unknown festival changes nothing', () => {
-    expect(moveFestivalDates(data, 'nope', '2027-06-25', '2027-06-29', stamp)).toBe(data)
+    expect(moveFestivalDates(data, 'nope', '2027-06-25', '2027-06-29', NOW)).toBe(data)
   })
 })
 
@@ -87,8 +83,8 @@ describe('store.moveFestivalDates', () => {
       startDate: '2027-06-25',
       endDate: '2027-06-29',
       startTime: '14:00',
-      createdAt: created,
-      updatedAt: stamp,
+      createdAt: OLD,
+      updatedAt: NOW,
     })
   })
 

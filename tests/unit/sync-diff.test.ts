@@ -1,30 +1,12 @@
 // Feature 004 (FR-010, research R9): the queue is built from the difference between the document
 // before and after a saved local change, one Change per item, per data-model.md "Diff rules".
 import { describe, expect, test } from 'vitest'
-import type { AppData, Festival, Person } from '@/domain/types'
+import type { AppData, Person } from '@/domain/types'
 import { diffChanges } from '@/sync/diff'
+import { festival, OLD } from '../support/records'
 
-const OLD = '2027-05-01T10:00:00.000Z'
 const EDIT = '2027-06-01T08:00:00.000Z'
 const NOW = '2027-06-01T09:00:00.000Z'
-
-const festival = (id: string, fields: Partial<Festival> = {}): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: OLD,
-  updatedAt: OLD,
-  ...fields,
-})
 
 const person = (id: string, fields: Partial<Person> = {}): Person => ({
   id,
