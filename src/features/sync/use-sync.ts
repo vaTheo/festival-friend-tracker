@@ -1,4 +1,4 @@
-// React side of sync (004 research R11, R12): one engine per app, started on mount, and what the
+// React side of sync: one engine per app, started on mount, and what the
 // code screen gate needs. The rules live in the engine and the store, not here.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { AppStore } from '@/storage/keys'
@@ -44,7 +44,7 @@ export function useSync(store: AppStore, config: SyncConfig | null) {
   )
 
   // The code screen stays, busy, until the first pull is merged: the calendar then mounts once with
-  // the group's data, instead of empty first with the pull waiting behind that render (SC-005).
+  // the group's data, instead of empty first with the pull waiting behind that render.
   const needsCode = engine !== null && (token === null || pending)
   return { configured: engine !== null, joined: token !== null, needsCode, notice, submit, error, pending, view }
 }

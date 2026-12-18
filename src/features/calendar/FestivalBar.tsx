@@ -11,7 +11,7 @@ export interface FestivalBarProps {
   name: string
   /** People coming, in display order. */
   attendees: readonly Person[]
-  /** The festival was just added (003 R14 sunrise). */
+  /** The festival was just added (sunrise). */
   fresh?: boolean
   /** First segment of the festival (FullCalendar `isStart`); only it gets the sunrise. */
   isStart?: boolean
@@ -47,7 +47,7 @@ const RAY_ANGLES = [140, 180, 220]
 const NO_PULSE: ReadonlySet<string> = new Set()
 
 /**
- * Ids of attendees added since the previous render, kept until their pulse ends (003 R14). The
+ * Ids of attendees added since the previous render, kept until their pulse ends. The
  * first render records the list without pulsing, so nothing pulses on load or reload.
  */
 function usePulsing(attendees: readonly Person[]) {
@@ -72,9 +72,9 @@ function usePulsing(attendees: readonly Person[]) {
 }
 
 /**
- * Content of one bar segment (research.md R3): the name on line 1, and one
+ * Content of one bar segment: the name on line 1, and one
  * dot per person coming on line 2, as many as fit plus "+N". Times never show here.
- * Golden Hour wristband (003 R19): the festival's own gradient, twice as wide for the hover sweep.
+ * Golden Hour wristband: the festival's own gradient, twice as wide for the hover sweep.
  */
 export function FestivalBar({ festivalId, name, attendees, fresh = false, isStart = false }: FestivalBarProps) {
   const [dotsRef, width] = useWidth<HTMLDivElement>()
@@ -94,7 +94,7 @@ export function FestivalBar({ festivalId, name, attendees, fresh = false, isStar
       data-bar-text={colors.text}
       data-fresh={sunrise || undefined}
       title={name}
-      // 28 px tall like feature 002's bar with its harness border and padding (14 + 12 + 2 × 1).
+      // 28 px tall like the first bar design, with its harness border and padding (14 + 12 + 2 × 1).
       className={cn(
         'relative w-full min-w-0 cursor-pointer rounded-bar px-2 py-px text-[11px] leading-[14px] shadow-bar hover-sweep max-sm:px-1',
         sunrise && 'animate-sunrise',

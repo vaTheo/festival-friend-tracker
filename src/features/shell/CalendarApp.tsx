@@ -26,7 +26,7 @@ type Panel =
   | { mode: 'add'; startDate?: IsoDate; endDate?: IsoDate }
   | { mode: 'view' | 'edit'; festivalId: string }
 
-/** One toast for date moves: a new move replaces it, so only the last one can be undone (research.md R4). */
+/** One toast for date moves: a new move replaces it, so only the last one can be undone. */
 const MOVE_TOAST = 'festival-move'
 /** Errors get their own toast so they never replace a still-valid undo. */
 const MOVE_ERROR_TOAST = 'festival-move-error'
@@ -46,7 +46,7 @@ function whenDialogsGone(run: () => void): () => void {
   return () => cancelAnimationFrame(frame)
 }
 
-/** `syncView` is null in a local-only build: no indicator at all (FR-007). */
+/** `syncView` is null in a local-only build: no indicator at all. */
 export default function CalendarApp({ store, syncView }: { store: AppStore; syncView: SyncView | null }) {
   const {
     data,
@@ -74,7 +74,7 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
   const [loader, loaderGone] = usePageLoader()
 
   const [panel, setPanel] = useState<Panel | null>(null)
-  // 003 R14 sunrise: the festival just added, until its last ray has faded. It waits for the add
+  // Sunrise: the festival just added, until its last ray has faded. It waits for the add
   // panel to be gone, or it would rise unseen behind the closing sheet.
   const [freshFestivalId, setFreshFestivalId] = useState<string | null>(null)
   const [addedFestivalId, setAddedFestivalId] = useState<string | null>(null)
@@ -100,9 +100,9 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
     }
   }, [freshFestivalId])
   const [peopleOpen, setPeopleOpen] = useState(false)
-  // Story 3: the calendar is back at the same place when a panel closes.
+  // The calendar is back at the same place when a panel closes.
   const savedScroll = useRef<CalendarPosition | null>(null)
-  // T049: keyboard users land back on the bar or button that opened the panel.
+  // Keyboard users land back on the bar or button that opened the panel.
   const returnFocus = useRef<HTMLElement | null>(null)
   const peopleButton = useRef<HTMLButtonElement>(null)
   /** `fallback` gets focus back when the opener sits in a panel or popover that will be gone. */
@@ -142,7 +142,7 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
     restoreScroll()
   }
 
-  /** A bar dragged or stretched on the calendar (002 Story 3); false puts the bar back. */
+  /** A bar dragged or stretched on the calendar; false puts the bar back. */
   const moveDates = (id: string, startDate: IsoDate, endDate: IsoDate) => {
     const before = data.festivals.find((f) => f.id === id)
     if (!before) return false
@@ -207,17 +207,17 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
 
   return (
     <>
-      {/* Story 1 (002): exactly the window height; the calendar takes what the header leaves.
-          Busy while the page loader covers it (T082); the loader sits outside so it is still read. */}
+      {/* Exactly the window height; the calendar takes what the header leaves.
+          Busy while the page loader covers it; the loader sits outside so it is still read. */}
       <div aria-busy={loader === 'shown' || undefined} className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
         {error && (
           <div
             role="alert"
-            // Warm, not alarm red: ink on blush stays AA (003 R19).
+            // Warm, not alarm red: ink on blush stays AA.
             className="flex shrink-0 items-center justify-between gap-3 border-b border-terracotta-deep/30 bg-blush/60 px-4 py-2 text-sm font-medium text-foreground"
           >
             <p>{error}</p>
-            {/* Read-only: the reason stays on screen, since nothing will be saved (FR-013). */}
+            {/* Read-only: the reason stays on screen, since nothing will be saved. */}
             {!readOnly && (
               <Button variant="ghost" size="sm" onClick={dismissError}>
                 Fermer
@@ -226,7 +226,7 @@ export default function CalendarApp({ store, syncView }: { store: AppStore; sync
           </div>
         )}
 
-        {/* Dusk header (003 R19); `isolate` keeps the mandala layer behind the content and inside the header. */}
+        {/* Dusk header; `isolate` keeps the mandala layer behind the content and inside the header. */}
         <header className="relative isolate flex min-h-16 shrink-0 flex-wrap items-center gap-2 overflow-hidden bg-dusk px-4 pt-3 pb-[calc(0.75rem+6px)] text-background max-[700px]:px-3">
           {/* Absolute and clipped: never widens the page; Mandala hides itself below 700 px. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">

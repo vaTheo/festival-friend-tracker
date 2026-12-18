@@ -1,3 +1,4 @@
+// Auto-scroll of the outer scroller while a festival bar is dragged near its top or bottom edge.
 import { useCallback, useEffect, useMemo, useRef, type MouseEvent, type RefObject } from 'react'
 
 /** Distance (px) from the scroller's top or bottom edge where scrolling starts. */
@@ -9,7 +10,7 @@ const MAX_SPEED = 16
  * FullCalendar's drag auto-scroll does not reach our outer scroll container,
  * so a mouse drag could not go past the visible weeks. While the button is
  * held after pressing on a day (range selection) or while a bar is dragged or
- * stretched (002 Story 3), scroll the container when the pointer nears its top
+ * stretched, scroll the container when the pointer nears its top
  * or bottom edge. FullCalendar watches scroll events during a drag, so the
  * selection or drop target follows.
  */

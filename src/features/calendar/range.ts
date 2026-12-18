@@ -1,3 +1,4 @@
+// The rolling window of weeks the calendar renders, anchored on today.
 import { addDays, startOfWeek } from '@/domain/dates'
 import type { IsoDate } from '@/domain/types'
 
@@ -10,7 +11,7 @@ export interface CalendarRange {
 /** Weeks added when the user scrolls near either end. */
 export const EXTEND_WEEKS = 26
 
-/** About 6 months back and 18 months ahead of the week of today (research.md R1). */
+/** About 6 months back and 18 months ahead of the week of today. */
 export function initialRange(today: IsoDate): CalendarRange {
   const week = startOfWeek(today)
   return { start: addDays(week, -26 * 7), end: addDays(week, 79 * 7) }

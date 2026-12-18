@@ -1,4 +1,4 @@
-// The header sync indicator (004 FR-019, contracts/ui.md "Sync indicator"): an icon alone while in
+// The header sync indicator: an icon alone while in
 // sync or sending, words only when they matter (offline, with the waiting changes counted).
 import { CloudCheckIcon, CloudOffIcon, RefreshCwIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'

@@ -1,4 +1,4 @@
-// The calendar screen's chunk, fetched once (005 gate split). main.tsx awaits it before the first render
+// The calendar screen's chunk, fetched once (split from the code gate). main.tsx awaits it before the first render
 // when the gate is already open, so a joined device or a local-only build renders exactly as before.
 import type CalendarApp from './CalendarApp'
 

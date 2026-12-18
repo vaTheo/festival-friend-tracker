@@ -55,7 +55,7 @@ interface RollingCalendarProps {
   /** People and attendance, for the dots on each bar. */
   people: Person[]
   attendance: Attendance[]
-  /** The festival just added: its first segment rises like a sun (003 R14). */
+  /** The festival just added: its first segment rises like a sun. */
   freshFestivalId?: string | null
   /** A range of days was selected (both days included). */
   onSelectRange?(startDate: IsoDate, endDate: IsoDate): void
@@ -70,13 +70,13 @@ const EDGE_PX = 300
 
 const PLUGINS = [dayGridPlugin, interactionPlugin, classicTheme]
 
-// T092: FullCalendar re-runs its option reducer and walks every week on each parent render, even
+// FullCalendar re-runs its option reducer and walks every week on each parent render, even
 // with equal props (~240 ms per "Je viens" under SwiftShader). Every prop below is stable: skip it.
 const Calendar = memo(FullCalendar)
 
-// research.md R1 / T018: a FullCalendar day grid over a long range, at natural height,
+// A FullCalendar day grid over a long range, at natural height,
 // inside a scroll container that fills the page; rows are Monday-first weeks whose
-// height follows the container (002 research.md R1).
+// height follows the container.
 
 export function RollingCalendar({
   festivals,
@@ -98,7 +98,7 @@ export function RollingCalendar({
   // Where the last scroll left the view: a layout change alone (font swap) is not a move to keep.
   const lastPosition = useRef<CalendarPosition | null>(null)
   // The row the pending row-fit restore keeps; a scroll to today replaces it, else that restore,
-  // a frame later, undoes the scroll (rows at their height cap, production build: 006 T136).
+  // a frame later, undoes the scroll (rows at their height cap, production build).
   const kept = useRef<CalendarPosition | null>(null)
 
   const scrollToToday = useCallback(
@@ -129,7 +129,7 @@ export function RollingCalendar({
     [scrollToToday],
   )
 
-  // Range selection (research.md R4): click-drag with a mouse; on touch or
+  // Range selection: click-drag with a mouse; on touch or
   // narrow screens, tap the first day then the last day.
   const touch = useMediaQuery(TOUCH_QUERY)
   const [rangeStart, setRangeStart] = useState<IsoDate | null>(null)
@@ -146,7 +146,7 @@ export function RollingCalendar({
     parent.current = { onSelectRange, onFestivalClick, onMoveFestival }
   })
 
-  // Story 3 (002): a drop or a stretch saves at once, or the bar goes back.
+  // A drop or a stretch saves at once, or the bar goes back.
   const handleEventChange = useCallback(({ event, revert }: EventChangeInfo) => {
     const end = event.endStr ? addDays(event.endStr, -1) : event.startStr // FullCalendar ends are exclusive
     if (!parent.current.onMoveFestival?.(event.id, event.startStr, end)) revert()
@@ -179,7 +179,7 @@ export function RollingCalendar({
   }, [])
 
   const { follow } = autoScroll
-  // A drag or a stretch hides the moving festival's scene; its preview stays fully visible (003 T053).
+  // A drag or a stretch hides the moving festival's scene; its preview stays fully visible.
   const startMove = useCallback(
     (info: EventDragStartInfo) => {
       follow(info.jsEvent.clientY)
@@ -193,7 +193,7 @@ export function RollingCalendar({
 
   const covered = useMemo(() => coveredDays(festivals), [festivals])
   // Sand cells, blush weekends without festival; the phone's first tapped day keeps `range-start`.
-  // Festival days are see-through at every width so the scene behind shows (R8, 006 T129).
+  // Festival days are see-through at every width so the scene behind shows.
   const dayCellClass = useCallback(
     (info: DayCellInfo) => {
       const date = toIsoDate(info.date)
@@ -275,7 +275,7 @@ export function RollingCalendar({
     }
   }
 
-  // Attendance and people stay out of `events`: a new array re-renders every week (T092).
+  // Attendance and people stay out of `events`: a new array re-renders every week.
   const events = useMemo(
     () =>
       festivals.map((f) => ({
@@ -284,7 +284,7 @@ export function RollingCalendar({
         start: f.startDate,
         end: addDays(f.endDate, 1), // FullCalendar ends are exclusive
         allDay: true,
-        // Through the event data, not a new eventContent: options keep their identity (ADR-0004).
+        // Through the event data, not a new eventContent: options keep their identity.
         extendedProps: { fresh: f.id === freshFestivalId },
       })),
     [festivals, freshFestivalId],
@@ -343,11 +343,11 @@ export function RollingCalendar({
               eventColor="transparent"
               eventClass={EVENT_CLASS}
               eventInnerClass={EVENT_CLASS}
-              // Usually one festival per day; overlaps stack, then "+N" (FR-006, edge cases).
+              // Usually one festival per day; overlaps stack, then "+N".
               dayMaxEventRows={true}
               eventContent={renderEventContent}
               eventClick={handleEventClick}
-              // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap (research.md R3).
+              // Drag to move, stretch either edge: mouse only, touch keeps scroll and two-tap.
               editable={!touch}
               eventResizableFromStart
               eventDrop={handleEventChange}

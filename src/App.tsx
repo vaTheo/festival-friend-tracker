@@ -9,13 +9,13 @@ import type { SyncConfig } from '@/sync/types'
 interface AppProps {
   /** Injected in tests; the app uses the default localStorage store. */
   store?: AppStore
-  /** Set by a configured build (004): the store must then be created with `{ sync: true }`. */
+  /** Set by a configured build: the store must then be created with `{ sync: true }`. */
   syncConfig?: SyncConfig | null
 }
 
 /**
- * FR-001: without a device token only the code screen renders, never the calendar or its data. Its
- * program is not even fetched before the gate opens (005, owner: "nothing load before code is written").
+ * Without a device token only the code screen renders, never the calendar or its data. Its
+ * program is not even fetched before the gate opens (owner: "nothing load before code is written").
  */
 export default function App({ store = getAppStore(), syncConfig = null }: AppProps) {
   const sync = useSync(store, syncConfig)

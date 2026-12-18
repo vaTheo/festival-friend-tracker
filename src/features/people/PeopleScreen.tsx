@@ -107,7 +107,7 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
                       className={cn(
                         'block size-8 rounded-full ring-offset-2 ring-offset-card',
                         'peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring',
-                        // A light colour on the white form reads by the same ink edge as its dot (009 FR-014).
+                        // A light colour on the white form reads by the same ink edge as its dot.
                         needsDotEdge(color) && 'border border-ink',
                       )}
                       style={{ backgroundColor: color }}
@@ -136,7 +136,7 @@ function PersonForm({ people, editing, onSubmit, onCancel }: PersonFormProps) {
 export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete, onSaveOutfit }: PeopleScreenProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  // 007 FR-007: the person whose picker is open; a deleted person closes it (research R21).
+  // The person whose picker is open; a deleted person closes it.
   const [outfitId, setOutfitId] = useState<string | null>(null)
   const meButton = useRef<HTMLButtonElement>(null)
   const editing = people.find((p) => p.id === editingId)
@@ -186,7 +186,7 @@ export function PeopleScreen({ people, attendance, me, onAdd, onUpdate, onDelete
 
       <PersonForm
         // A fresh form when switching person, and when the colour changes under it (picker save, pull)
-        // so it never writes an old colour back (009 R12).
+        // so it never writes an old colour back.
         key={`${editing?.id ?? 'new'}:${editing?.color ?? ''}`}
         people={people}
         editing={editing}

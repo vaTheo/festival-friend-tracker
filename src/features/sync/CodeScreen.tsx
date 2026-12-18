@@ -1,5 +1,4 @@
-// The only screen of a configured build before the group code (004 FR-001–FR-004, contracts/ui.md
-// "Code screen"): the calendar is not rendered at all, so no shared data is in the page.
+// The only screen of a configured build before the group code: the calendar is not rendered at all, so no shared data is in the page.
 import { CircleAlertIcon, EyeIcon, EyeOffIcon, KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MandalaWeb } from '@/components/Mandala'
@@ -22,7 +21,7 @@ function errorText(error: CodeError): string {
     case 'locked':
       return `Trop d'essais, réessaie dans ${error.minutes} min`
     case 'storage':
-      // The app's banner is not on this screen: the 001 text says why the token cannot be kept.
+      // The app's banner is not on this screen: the storage text says why the token cannot be kept.
       return storageMessages.unavailable
   }
 }
@@ -141,7 +140,7 @@ export function CodeScreen({ onSubmit, pending = false, error = null, notice = n
                     role="alert"
                     id={`${id}-error`}
                     data-testid="code-error"
-                    // Warm, not alarm red: ink on blush, like the app's storage banner (003 R19).
+                    // Warm, not alarm red: ink on blush, like the app's storage banner.
                     className="mt-3 flex items-start gap-2 rounded-lg border border-terracotta-deep/30 bg-blush/60 px-3 py-2 text-sm font-semibold"
                   >
                     <CircleAlertIcon aria-hidden className="mt-px size-4 shrink-0 text-terracotta-deep" />
