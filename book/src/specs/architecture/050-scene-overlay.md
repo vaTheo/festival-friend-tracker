@@ -29,7 +29,7 @@ the overlay is wired today; the decisions behind it are in
 
 ## Pipeline
 
-1. `useStages(scrollerRef, { festivals, people, attendance }, scenesOn)` marks the grid dirty on
+1. `useStages(scrollerRef, { festivals, people, attendance, onLayout })` marks the grid dirty on
    scroll (passive), a `ResizeObserver` on the scroller and the FullCalendar root, a
    `MutationObserver` on the scroller subtree (children, `style` and `class`, which catches
    `--row-height`) and data changes. One `requestAnimationFrame` then runs `measureGrid` →
@@ -53,8 +53,8 @@ the overlay is wired today; the decisions behind it are in
    array); `castHere` is true on the one segment `castSegmentOf(festival, dayWidth, today)` picks among
    all the festival's week rows, in view or not (R12: at least `MIN_CAST_WIDTH` 90 px, the one
    holding today, else the one with the most days; from the dates, so scrolling a row out of view
-   never moves the cast, T136); `ambiance` is `ambianceOf(festival, today)` (the viewer's card override from `ambiance-store.ts`, else `ambianceFor`; the store notifies `useStages`, which re-measures); `scene` is `dance-circle` for every
-   festival until the seven scenes are wired (T118). `today` is read on every pass, and a timer
+   never moves the cast, T136); `ambiance` is `ambianceOf(festival, today)` (the viewer's card override from `ambiance-store.ts`, else `ambianceFor`; the store notifies `useStages`, which re-measures); `scene` is `effectiveScene(festival)` from
+   `src/domain/scene-pick.ts` (the festival's own choice, else the automatic pick; all seven scenes are wired). `today` is read on every pass, and a timer
    re-measures at each local midnight, so a calendar left open overnight takes the new day's
    ambiance and cast segment without any edit.
 3. Publishing (Three.js optimisation pass): a pass whose result equals the last published one
