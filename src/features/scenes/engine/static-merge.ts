@@ -1,9 +1,7 @@
 // Static merge (006): a backdrop posed once folds its plain opaque toon and flat meshes into two draws.
 import * as THREE from 'three'
-import { WHITE } from '@/domain/golden-hour'
 import { bakeParts, toonVertexColors } from './materials'
-
-const flatVC = new THREE.MeshBasicMaterial({ color: WHITE, vertexColors: true })
+import { flatVC } from './scenery'
 
 function mergeable(node: THREE.Mesh): 'toon' | 'flat' | null {
   if (node instanceof THREE.InstancedMesh || Array.isArray(node.material) || !node.layers.isEnabled(0)) return null

@@ -6,6 +6,9 @@ import * as THREE from 'three'
 import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SCENE_SKIES, SMOKE, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP, WATER_A } from '@/domain/golden-hour'
 import { lerp, mixSpot, TAU } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
+// scenery first: it loads characters.ts before the props' materials, the order of main (material ids set
+// the draw order; `npm run poses` checks them).
+import { domeTent, grass, lanterns, logSeat, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, S, scatter, shrub, stall, tipiTent, tree } from '@/features/scenes/engine/scenery'
 import { flame, smoke } from '@/features/scenes/engine/accent-fire'
 import { animalAccent } from '@/features/scenes/engine/accent-living'
 import { riverStrip } from '@/features/scenes/engine/accent-water'
@@ -14,7 +17,6 @@ import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { HAND } from '@/features/scenes/engine/hand-props'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { domeTent, grass, lanterns, logSeat, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, S, scatter, shrub, stall, tipiTent, tree } from '@/features/scenes/engine/scenery'
 import { addOutside, sunGap, treeline } from '@/features/scenes/engine/treeline'
 import { landmarks, type Marks } from './layout'
 

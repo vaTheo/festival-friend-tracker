@@ -3,7 +3,7 @@
 // posed once and never moves. The sun clearing and treeline live in treeline.ts, `mergeStatic` in
 // static-merge.ts, flowers and animals in flowers.ts and animals.ts.
 import * as THREE from 'three'
-import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP } from '@/domain/golden-hour'
+import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { lerp } from '@/domain/motion'
 import { pick, range, type Rng } from '@/domain/seed'
 import { CHARACTER_SCALE } from './characters'
@@ -331,3 +331,7 @@ export function bunting(x0: number, x1: number, y: number, colours: readonly str
   }
   return group
 }
+
+// static-merge.ts's flat material, created here as before the split: material ids set the draw order
+// (`npm run poses` checks them).
+export const flatVC = new THREE.MeshBasicMaterial({ color: WHITE, vertexColors: true })
