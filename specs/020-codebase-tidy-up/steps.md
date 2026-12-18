@@ -874,3 +874,10 @@ Importers: `living-stage.ts` takes `Drawer` from `./draw-helpers`; the two tests
 **Kept as is**: n/a
 **Evidence**: 11 of 11 (grades in `.superpowers/sdd/tasks/t082-grades.md`)
 **Removed tests**: none
+
+### T083 — Step records read end to end; feature closed  (class D)
+**Searched**: steps.md read end to end by a fresh reader against tasks.md and the record format
+**Changed**: first read FAIL (lane records copied with dangling "see below" references and non-standard labels) → normalised (e04aafd) with facts taken from the lane reports and gate files only; second read PASS; feature 020 marked done in book/src/specs/implementation/README.md
+**Kept as is**: six gate or record-keeping steps keep a bare "n/a" for Searched; T027 notes the rules committed red, and they went green at T030/T031 (see those records)
+**Evidence**: `.superpowers/sdd/tasks/t083-read.md` (FAIL), `t083-read2.md` (PASS, 96 records, no task missing, no unresolved marker)
+**Removed tests**: none
