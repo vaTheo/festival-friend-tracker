@@ -121,8 +121,8 @@ export function applyPose(c: Character, p: Pose, fx: Fx): void {
 function fadeLimbs(c: Character, f: number): void {
   const keep = 1 - f
   for (const part of [c.body, c.head, c.legL, c.legR]) part.rotation.set(part.rotation.x * keep, part.rotation.y * keep, part.rotation.z * keep)
-  c.armL.rotation.set(c.armL.rotation.x * keep, c.armL.rotation.y * keep, -ARM_REST + (c.armL.rotation.z + ARM_REST) * keep)
-  c.armR.rotation.set(c.armR.rotation.x * keep, c.armR.rotation.y * keep, ARM_REST + (c.armR.rotation.z - ARM_REST) * keep)
+  c.armL.rotation.set(c.armL.rotation.x * keep, c.armL.rotation.y * keep, lerp(-ARM_REST, c.armL.rotation.z, keep))
+  c.armR.rotation.set(c.armR.rotation.x * keep, c.armR.rotation.y * keep, lerp(ARM_REST, c.armR.rotation.z, keep))
   c.root.rotation.x *= keep
   c.root.rotation.z *= keep
   c.root.position.y *= keep

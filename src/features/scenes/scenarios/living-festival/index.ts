@@ -5,7 +5,7 @@
 // side (the kit's goodbye) or through the village and behind the cliff.
 import * as THREE from 'three'
 import { CORAL, MANGO, SAND, SCENE_SKIES, SUN, TERRACOTTA, WHITE } from '@/domain/golden-hour'
-import { arc, lerp, seg, TAU, type Spot, type TimedClick } from '@/domain/motion'
+import { arc, clamp, lerp, seg, TAU, type Spot, type TimedClick } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import { backpack, club, cup, drum, handProp } from '@/features/scenes/engine/hand-props'
 import { goodbye, swarm, type Swarm } from '@/features/scenes/engine/kit'
@@ -265,7 +265,7 @@ function poseLeaver(state: LivingState, l: Leaver, time: number) {
   }
   const length = pathLength(l.route)
   // Every leaver is gone inside the farewell: it runs when its way out is long.
-  const walkS = Math.min(FAREWELL_S - 0.15 - LEAVE_UP_S - LEAVE_WAVE_S, Math.max(1, length / WALK_V))
+  const walkS = clamp(length / WALK_V, 1, FAREWELL_S - 0.15 - LEAVE_UP_S - LEAVE_WAVE_S)
   const run = length / walkS > RUN_OVER_V
   if (l.route.length === 2) {
     // Off the side: the kit's goodbye, started after the getting up.

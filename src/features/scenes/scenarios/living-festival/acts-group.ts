@@ -213,7 +213,7 @@ function crowdOf(L: Marks, n: number, late: number): Crowd {
 
 /** Conga on a WIDE flat ellipse (a small one reads as a blob at 150 px); `step`: angle between two dancers. */
 function congaOval(usable: number, n: number) {
-  const rx = Math.min(usable / 2 - 0.1, Math.max(2.4, n * 0.32))
+  const rx = clamp(n * 0.32, 2.4, usable / 2 - 0.1)
   const rz = 0.7
   const r = Math.sqrt((rx * rx + rz * rz) / 2)
   // Beyond about 12 on a small stage the 0.6 spacing would close the loop: pack closer.
@@ -257,7 +257,7 @@ function conga(C: Crowd): Act {
 function waveSpot(C: Crowd, i: number): Spot {
   const { n } = C
   if (C.rows) return rowSpot(i, n, 0, -0.45, 0.35, Math.min(0.62, (C.usable - 0.2) / Math.ceil(n / 2))).spot
-  const rw = Math.min(C.usable / 2 - 0.1, Math.max(2.2, n * 0.3))
+  const rw = clamp(n * 0.3, 2.2, C.usable / 2 - 0.1)
   return ell(C.cx, -0.15, rw, 0.6, C.congaEnd - (TAU * i) / n)
 }
 
