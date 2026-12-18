@@ -6,7 +6,7 @@ import type { Bounds, Character } from './scenario'
 
 /** Card stage hit radius around the head, CSS px (the prototype's). */
 export const CARD_PICK_RADIUS = 34
-// Head sphere radius in chibi units (characters.ts `G.head`), a little padded for a finger.
+// Head sphere radius in chibi units (materials.ts `G.head`), a little padded for a finger.
 const HEAD_RADIUS = 0.22
 
 export interface PickTarget {

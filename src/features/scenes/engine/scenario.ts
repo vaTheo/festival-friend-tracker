@@ -13,7 +13,7 @@ import type { SceneKey } from '@/domain/scene-pick'
 import type { Rng } from '@/domain/seed'
 import type { WidthClass } from '@/domain/stage-layout'
 import type { BackgroundKind } from './background'
-import type { G, mesh, stretch, toon } from './characters'
+import type { G, mesh, stretch, toon } from './materials'
 import type { WornItem } from './outfits'
 import type { flat } from './props'
 

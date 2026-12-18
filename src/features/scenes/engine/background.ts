@@ -6,7 +6,8 @@ import * as THREE from 'three'
 import { SAND, SUN_GLOW, type SceneSky } from '@/domain/golden-hour'
 import { clamp } from '@/domain/motion'
 import { range, type Rng } from '@/domain/seed'
-import { CHARACTER_SCALE, CHIBI_HEIGHT, toon } from './characters'
+import { CHARACTER_SCALE, CHIBI_HEIGHT } from './characters'
+import { toon } from './materials'
 import { skyMesh, skyUniforms, waterMaterial, type SkyUniforms, type WaterUniforms } from './shaders'
 
 /** Framing of a background: each kind looks at its ground from its own height. */

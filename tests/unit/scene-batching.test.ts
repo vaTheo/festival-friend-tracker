@@ -15,7 +15,8 @@ import {
   patchBatchShader,
   patchInstanceShader,
 } from '@/features/scenes/engine/batching'
-import { createCharacter, toon, toonVertexColors } from '@/features/scenes/engine/characters'
+import { createCharacter } from '@/features/scenes/engine/characters'
+import { toon, toonVertexColors } from '@/features/scenes/engine/materials'
 import type { Character } from '@/features/scenes/engine/scenario'
 
 // 006 T106 (research R7, FR-039): with WEBGL_multi_draw every plain opaque part of the cast root is

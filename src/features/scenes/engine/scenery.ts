@@ -7,7 +7,8 @@ import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA
 import { lerp } from '@/domain/motion'
 import { pick, range, type Rng } from '@/domain/seed'
 import { sunRadiusPx } from './background'
-import { bakeParts, CHARACTER_SCALE, G, mesh, toon, toonVertexColors } from './characters'
+import { CHARACTER_SCALE } from './characters'
+import { bakeParts, G, mesh, toon, toonVertexColors } from './materials'
 import { bush, festoon, flagBanner, flat, hippieTent, lycraSail, mandala, speaker, tipi, WOOD, type Piece } from './props'
 import { STILL_TIME, type Bounds } from './scenario'
 

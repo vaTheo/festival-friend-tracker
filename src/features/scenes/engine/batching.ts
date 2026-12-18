@@ -7,7 +7,7 @@
 // `sync` copies their world matrices after the stage's pose.
 import * as THREE from 'three'
 import { WHITE } from '@/domain/golden-hour'
-import { toon } from './characters'
+import { toon } from './materials'
 import { HIDDEN } from './kit'
 
 const SOURCE_LAYER = 1

@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import { CORAL, LAGOON, MAGENTA, MANGO, SAND, SPIN_TRAIL, SUN, WHITE } from '@/domain/golden-hour'
 import { arc, lerp } from '@/domain/motion'
-import { toon } from '@/features/scenes/engine/characters'
+import { toon } from '@/features/scenes/engine/materials'
 import { HAND } from '@/features/scenes/engine/hand-props'
 import type { Bounds, Character } from '@/features/scenes/engine/scenario'
 import type { End, Flyer, Gear } from './act-kit'

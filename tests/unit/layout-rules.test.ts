@@ -151,7 +151,7 @@ function lineCount(source: string): number {
 // keeps the rule green and a same-named variable elsewhere is ignored; a split that moves a cache to
 // a new basename (W6) updates its binding here.
 const SINGLETONS: Record<string, string> = {
-  toonCache: 'characters.ts',
+  toonCache: 'materials.ts',
   flatCache: 'props.ts',
   instanceMaterials: 'batching.ts',
   stageMaterial: 'batching.ts',

@@ -8,7 +8,7 @@ import { rgbOf } from '@/domain/contrast'
 import { lerp } from '@/domain/motion'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
-import { bakeParts, G, mesh, toon } from './characters'
+import { bakeParts, G, mesh, toon } from './materials'
 
 /** A built prop: the object to place, and its motion (also posed at the still time). */
 export interface Piece {
@@ -137,7 +137,7 @@ const FLAG = (() => {
   return new THREE.ShapeGeometry(shape, 8)
 })()
 
-// The characters' three-step toon ramp, reached through a cached material (characters.ts keeps it private).
+// The characters' three-step toon ramp, reached through a cached material (materials.ts keeps it private).
 const gradientMap = toon(INK).gradientMap
 const lycraCache = new Map<string, THREE.MeshToonMaterial>()
 

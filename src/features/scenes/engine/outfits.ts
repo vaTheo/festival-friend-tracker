@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { OUTFIT_ITEM_COLOURS as C } from '@/domain/golden-hour'
 import { ITEMS, type ItemDef, type ItemKey } from '@/domain/outfit'
-import { toonVertexColors } from './characters'
+import { toonVertexColors } from './materials'
 
 type Vec = readonly [number, number, number]
 
