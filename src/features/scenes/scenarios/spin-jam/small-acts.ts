@@ -3,8 +3,8 @@
 // hula hoop (odd loops), each ending in a small mishap. Two: club passing face to face with a sky-high
 // last pass, then partner poi in mirror where one drops and the other laughs.
 import { clamp, easeInOut, lerp, smoothstep, TAU, type Spot } from '@/domain/motion'
-import { camSide, type Character } from '@/features/scenes/engine/scenario'
-import { actor, cascade, juggleArms, laugh, other, walker, type Actor, type End, type Frame, type Gear, type Phase } from './act-kit'
+import { camSide, otherSide, type Character } from '@/features/scenes/engine/scenario'
+import { actor, cascade, juggleArms, laugh, walker, type Actor, type End, type Frame, type Gear, type Phase } from './act-kit'
 import { centre, type Landmarks } from './layout'
 
 /** Seconds of one club pass cycle in the pair, and of one club's flight. */
@@ -185,7 +185,7 @@ function clubPass(f: Frame, L: Landmarks, l: number, k: number): void {
     const u = w / 1.0
     if (u < 1) f.flyers.push({ kind: 'club', a: { i: 0, side: sideOf(0) }, b: { i: 1, side: sideOf(1) }, u, h: 1.3, spin: u * TAU * 2, colour: 0 })
     else f.flyers.push({ kind: 'club', a: { i: 1, side: sideOf(1) }, u: 0, h: 0, spin: 0, colour: 0 })
-    f.flyers.push({ kind: 'club', a: { i: 1, side: other(sideOf(1)) }, u: 0, h: 0, spin: 0, colour: 1 })
+    f.flyers.push({ kind: 'club', a: { i: 1, side: otherSide(sideOf(1)) }, u: 0, h: 0, spin: 0, colour: 1 })
     if (w > 1.0) f.marks.push({ kind: 'heart', i: 1 })
     return
   }
@@ -203,7 +203,7 @@ function passer(c: Character, i: number, l: number, w: number, last: boolean): v
   const side = camSide(PASS_YAW[i])
   const throwUp = w < 0.18 ? 1.5 : w < 0.6 ? lerp(1.5, 0.7, (w - 0.18) / 0.42) : w < 0.9 ? 0.85 : lerp(0.85, 0.3, (w - 0.9) / 0.3)
   c.reach(side, throwUp)
-  c.reach(other(side), 0.4)
+  c.reach(otherSide(side), 0.4)
   c.bounce(l, 1, 0.5)
   if (!last) return
   if (i === 1) {

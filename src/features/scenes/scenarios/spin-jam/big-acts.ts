@@ -4,7 +4,8 @@
 // hand-holding line without breaking it; the last one throws it up and spins it. Narrow: rows.
 import { angleTo, clamp, easeInOut, lerp, smoothstep, TAU, wrap, type Spot } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
-import { actor, bowPose, laugh, LEVEL, S, type Frame, type Gear, type Phase } from './act-kit'
+import { S } from '@/features/scenes/engine/scenery'
+import { actor, bowPose, laugh, LEVEL, type Frame, type Gear, type Phase } from './act-kit'
 import { centre, type Landmarks } from './layout'
 
 /** Seconds per person of the hoop chain. */
