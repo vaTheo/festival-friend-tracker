@@ -101,6 +101,8 @@ One record per step (task), in task order. Classes, required evidence and pass r
 - `check` run-1 → `600 captures, 0 differ, 0 within allowance, 0 scene-time …`; run-2 → `0 differ, 27 within allowance, 67 scene-time`; run-3 → `0 differ, 69 within allowance, 67 scene-time` (all exit 0)
 - planted one-pixel changes (red + 128) in a copy of run-3: `01-empty-calendar-desktop` (stable), `42-code-wrong-desktop` (antialias, outside its box), `gallery/camp-1-after-phone` (corner, outside its box) → `3 differ`, exit 1
 **Fix (review round 1)**: `scene-time` now fails when a changed pixel falls outside its `allowance.box` (pixel count still unbounded): `check` of run-1 / run-2 / run-3 → `0 differ` (exit 0); planted one pixel outside the box of the whole-page `32-fifty-festivals-desktop` (at 100, 100) and `64-hair-colours-during-desktop` (at 100, 1500) → `2 differ`, both `scene-time | over allowance`, exit 1. Contract wording: a stable capture fails on any decoded difference; `freezeMandalas` also stops the sync and toast spinners (comment and tests/AGENTS.md say so)
+**Re-recorded (2026-12-18 afternoon, branch 020-w1-tests-e2e, `src/` equal to origin/main)**: the W0 images no longer matched on unmodified main (s1 gate: 19 then 29 differ). Cause (`.superpowers/sdd/tasks/drift-report.md`): a scene pose is a function of absolute page time, and `shootDriven` captured at whatever page time the load-dependent number of 100 ms `driveUntil` steps reached; `32-fifty-festivals-phone` matched W0 only at 803 ms out of 603–1904 ms seen, and pinned to one time it came out identical 6/6. Fix (test-only): `pinClock` in `screenshots.spec.ts` moves the paused clock to the next 10 s checkpoint after the readiness waits and before `freeze` (the first pin fails if overrun); waits on the card stage and `hellfestCastBox` moved before `shootDriven`; 28, 29, 34, 35, 35b, 36 pin before their timed action and pass `{ pin: false }`, as do 38 and 39 after 37's pin; 41 and the gallery pin before their `runFor(600)`; 54c fast-forwards 13.1 s after the pin (the circle's acts loop every 20.2 s: 3 s into the next ring; 2.8 s on the 1920 pass, pinned at 30 s); 28 and 29 still drive load-dependent readiness steps after their pin (29 stable over 9 runs, 28 under its `new-id` box). `compare-captures.mjs`: new causes `layout-race` and `scroll`, and `new-id` judged by box only (all three: any count inside `allowance.box`). Runs: run-1 to run-3 (screens 214 passed first try each, gallery 56), then each fresh `check` failing only on noise was added as run-4 to run-9 (contract rule 1): 22 → 8 → 1 → 3 → 1 → 1 differ, all in the families below. `classify run-1 … run-9` → `490 stable, 110 noisy, 0 not in every run, 0 with a size change`, then rows forced noisy from evidence (42/43/44-code-*-phone and 05, 08 antialias; 24-scenes-june-phone `layout-race`; every phone page of 35/40/52/62/64 `scroll` with the whole image as box; the eight 40/41 calendar-stage phone cut-outs `scene-time` over the whole clip; so 13 phone rows have no pixel guard — 35-scene-click-reaction-phone, the six 40-ambiance-*-calendar-phone pages and their six -calendar-stage-phone cut-outs — and rely on `npm run poses` and the gallery phone rows, contracts/verification.md; every gallery phone row `corner`, box below row 11, 15 px) → 458 stable, 142 noisy: corner 75, scene-time 22 (8 phone calendar-stage cut-outs, 31-card-stage-desktop at max delta 4, 13 gallery « before » rows at max delta ≤ 41, none a pose change of a pinned desktop capture), scroll 20, antialias 14, layout-race 8 (24, 25, 26-scene-dance-circle-desktop, 26-scene-parade-desktop, 26-scene-swim-phone, 26b-full-outfit-cast-phone, 30-toast-undo-desktop and -1920; root cause not found), new-id 3; W0 had 447 stable, 153 noisy with scene-time 79. Reference images: `.tidy-baseline/run-1` (run-1 … run-9 beside it, W0's in `.tidy-baseline/w0-old/`).
+**Evidence (re-recording)**: drift proof — 32-phone at page time 803/804 ms byte-identical to W0, 603/703/903/1103/1904 ms differ; pinned: 6/6 identical on 3 workers, 40-camp-during-card-phone and 62-skin-tones-after-phone 3/3. Last fresh check (run 9, against the 8-run manifest): `600 captures, 1 differ` — `18b-long-people-list-scrolled-desktop-1920` with 0 pixels over 1 (max delta 1, same pixels, other PNG bytes), folded in as `antialias`; `check` of run-9 and of run-5 against the final manifest → `600 captures, 0 differ` (exit 0). Planted one pixel (red + 128) in a copy of run-9 in three now-stable scene captures (`32-fifty-festivals-phone` at 150,400, `62-skin-tones-after-stage-phone` at 300,200, `54c-totem-set-aside-desktop` at 400,250) → `3 differ`, each `stable | over allowance`, exit 1. Timeouts under load (51 items picker, 30 toast, 45–47 phone) rerun alone at 1 worker, never a raised timeout
 **Removed tests**: none
 
 ### T008 — Numbers baseline  (class T)
@@ -176,4 +178,362 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Changed**: nothing (gate only); branch rebased on origin/main (includes PR #33)
 **Kept as is**: n/a
 **Evidence**: typecheck ✔ · unit 2351 ✔ + 6 expected fail (layout guard) · e2e 393 ✔ + 37 skipped = 430, equal to baseline/tests.json (338 desktop + 92 phone) · load ~1 during the run
+**Removed tests**: none
+
+### T013 — dialog, overlay, cardStage, openApp, dotTitles, expectNoHorizontalScroll, skipUnlessDesktop into helpers.ts  (class T)
+**Searched**: `^\s*(const|async function|function) (dialog|openApp|overlay|cardStage|dotTitles|expectNoHorizontalScroll|skipUnlessDesktop)\b` in `tests/e2e/*.ts` → 26 spec files plus `helpers.ts`; documents: `tests/AGENTS.md` (helper list, not edited, see concerns); `scripts/quick-select.mjs` (credits helper ids to the specs that import them by name, checked with `tests/unit/e2e-links.test.ts`)
+**Changed**: `dialog` (23 identical copies), `overlay` (4: f10-top-scene, f3-robust, f3-scenes-input, f6-scenes) and `cardStage` (3: f3-card, f6-ambiance, f9-shirt-dot-scenes) are exported from `helpers.ts`. The private `sceneOverlay` in helpers (`locator('[data-testid="scene-overlay"]')`) became the exported `overlay` (`getByTestId`, same element with the default test-id attribute).
+**Kept as is**: `openApp` has 4 different bodies (f3-identity waits for a visible Hellfest bar; f3-robust takes a webgl flag and uses calendarReady; f6-scenes takes SeedOptions and waits for an attached bar; screenshots waits for the month label). `dotTitles` has 3 variants (f2-participants waits then sorts; us4-attendance waits without sorting; f4-sync sorts without waiting). `expectNoHorizontalScroll` has 2 (f3-identity has an optional panel; polish uses an overflow difference). `skipUnlessDesktop` has 2 (f6-click has a fixed reason; f6-scenes takes the reason as a parameter). `cardStage` in f6-click is not scoped to the dialog. The `dialog` locals in f4-local-only are Locator variables inside a function, and the one in perf-scenes is a DOM query in the page. The `overlay` locals in perf and screenshots are variables inside a function.
+**Evidence**: typecheck ✔ · e2e-links unit ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T014 — openCard into helpers.ts  (class T)
+**Searched**: `function openCard\(` → 9 definitions in 9 specs (f2-participants, f4-offline, f4-sync, f6-ambiance, f6-cast, f6-click (nested), f6-scene-choice, f9-shirt-dot-scenes, us6-edit-delete)
+**Changed**: two identical groups. `openCard(page, festivalId)` waits for « Modifier » and is shared by f4-offline, f4-sync and f6-scene-choice. `openCardTitled(page, festivalId, name)` waits for the heading and is shared by f2-participants and us6-edit-delete (call sites renamed). f6-ambiance's `openCard(page)` had the same body with Hellfest fixed, so it is now `const openCard = (page) => openCardTitled(page, hellfest.id, 'Hellfest')`.
+**Kept as is**: f6-cast opens the card from the keyboard (focus + Enter). f6-click taps on phone and then drives the card stage and heads. f9-shirt-dot-scenes also waits for `data-scenes-ready`.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T015 — people and picker helpers into helpers.ts  (class T)
+**Searched**: `(openPeople|peopleSheet|picker|boxOf|personRow|theo|theoLook|sheet|line|row)` definitions → 13 specs: f12-skin, f19-hair, f2-participants, f4-offline, f4-sync, f7-identity, f7-invite, f7-outfit-scenes, f7-picker, f7-sync, f9-shirt-dot, us5-people, f6-cast (inline locals only)
+**Changed**: these are exported from `helpers.ts`: `peopleSheet` (f4-offline, f4-sync, f7-picker, f7-sync; the `sheet` aliases in f7-outfit-scenes, f9-shirt-dot (top level and nested) and us5-people), `personRow` (f4-offline, f4-sync; the `line(page, name)` aliases in f7-outfit-scenes and f9-shirt-dot; `row` in us5-people), `openPeople` (f4-offline, f4-sync, f7-outfit-scenes, f9-shirt-dot top level, us5-people), the outfit `picker` (f12, f19, f7-identity, f7-invite, f7-picker, f7-sync, f9-shirt-dot top level and the `swatches` describe), `boxOf` (f12, f19, f7-identity, f7-invite, f7-picker), and `theo` and `theoLook` (f12, f19). Inline `peopleSheet(page).getByRole('listitem').filter(... name ...)` lines in f7-picker (3) and f7-sync (1) now call `personRow`.
+**Kept as is**: f2-participants `picker` is the attendee picker, a different element. f7-invite `openPeople` does not wait for the sheet. f9-shirt-dot's nested `openPeople` seeds and loads first, and its nested `line(page)` is fixed to Léa (it now calls `personRow`). The `sheet`/`line` Locator variables inside tests (f6-cast, f7-identity, f7-invite) are not helper definitions.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T016 — sync helpers into supabase-mock.ts  (class T)
+**Searched**: `(groupServer|twoDevices|festivalId|personId|renameFestival|addFestival|writeFromOtherTab|shared)` → f4-code-changed, f4-code-screen, f4-offline, f4-sync, f7-sync, pwa-offline, cross-tab, f2-edit-drag, us2-add; supabase-mock.ts; `tests/unit` and `tests/support` do not import supabase-mock (grep)
+**Changed**: `supabase-mock.ts` exports `shared` (= `withUuids(seedData)`, deterministic and never mutated by a spec, checked by grep), `festivalId`, `personId`, `groupServer` (clock one hour after the seed) and `twoDevices`. These come from f4-code-changed, f4-offline, f4-sync and f7-sync. `twoDevices` reads Hellfest through `festivalId('Hellfest')`, which equals each file's `HELLFEST`. `renameFestival` went to `helpers.ts` next to `openCard`: f4-sync's body, and f4-offline's after inlining its `closePanel` (Escape + hidden). `FakeSupabase` imports in those four specs became `import type`.
+**Kept as is**: f4-code-screen's `groupServer(data = shared)` uses its own document and no extra hour. pwa-offline's `groupServer` uses another document and no extra hour. `addFestival` differs: f4-offline has fixed dates and a `toggle` list, f4-sync takes dates. `writeFromOtherTab` differs: cross-tab first goes to `about:blank`. us2-add's `festivalId(page, name)` reads the store, a different function. Each file's `HELLFEST`/`NUITS`… constants are not in the task.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e: see Verification
+**Removed tests**: none
+
+### T017 — scene capture helpers  (class T, scenes)
+**Searched**: `(sceneData|openStages|looks|line|sheet|open|reopenWith|captureStage|cardShot|rgbOf|rgb|median|stageShot)` definitions → f6-pixels, f7-pixels, f7-outfit-scenes, f9-shirt-dot, f9-shirt-dot-legacy, f9-shirt-dot-scenes, f11-unicorn, f15-star-beanie, f7-sync, perf, perf-scenes
+**Changed**: `helpers.ts` exports `captureStage(page, festivalId)` and `reopenWith(page, doc, festivalId)` with type `StageCapture` (f6-pixels had the default `camp.id`; f7-pixels had a fixed `FESTIVAL`, now passed in). It also exports `cardShot(page, festivalId)` (f11, f15; `FESTIVAL` passed), `looks` and `sceneData` (f7-outfit-scenes, f9-shirt-dot; f7's `sceneData` built the same rows through `coming`, which is removed as unused), and the CSS `rgbOf` (`#RRGGBB` → `rgb(r, g, b)`: f7-sync `rgbOf`, f9-shirt-dot-legacy and f9-shirt-dot-scenes `rgb`). Inline People lines in f9-shirt-dot (2), f11 and f15 now call `personRow`. These go in `helpers.ts`, not `tests/support/pixels.ts`, because they need the e2e scene readers.
+**Kept as is**: `open` has 4 different bodies (f7-pixels, f9-shirt-dot, f9-shirt-dot-legacy, f9-shirt-dot-scenes). `openStages` differs: f9 takes `me`, and both read their own file's `first`/`second` festivals. f11 `stageShot` has no `barsBottom`. f6-pixels `rgbOf` returns channels, not CSS. `median` differs: perf sorts, perf-scenes uses a quantile, f6-pixels has a local variable.
+**Evidence**: typecheck ✔ · e2e-links ✔ · full e2e and `npm run scenes`: see Verification
+**Removed tests**: none
+
+### T018 — calendarReady at the first-bar waits  (class T)
+**Searched**: `first()).toBeAttached()` in `tests/e2e` → 17 sites. 11 are the listed ones after a `goto`/`reload` (line numbers shifted by T013–T017): cross-tab, f12-skin, f6-ambiance ×3, f6-cast, f6-scenes ×2, f7-outfit-scenes, f9-shirt-dot-legacy, f9-shirt-dot. f3-card:139 (now 139) comes after a scroll.
+**Changed**: the 11 sites now call `await calendarReady(page)`. The script checked that each one follows a `goto` or `reload` within 3 lines.
+**Decision f3-card:141**: kept as `toBeAttached()`. It follows `scrollToWeek` on a calendar that is already mounted and waits for that festival's bar in the scrolled week. `calendarReady` would return at once on any bar already on the page, so it would wait for nothing. No lazy chunk is involved, so the 5 s expect budget fits.
+**Kept as is**: the other 5 `toBeAttached` sites are not first-bar waits after a load.
+**Evidence**: typecheck ✔ · touched specs in the full e2e on both projects: see Verification
+**Removed tests**: none
+
+### T021 (e2e part) — casts  (class T)
+**Searched**: `as unknown as` in `tests/e2e` → 14 casts in polish (2), f10-top-scene (4), f9-shirt-dot (2) and perf-scenes (6); none in `tests/support`
+**Changed**: 12 are typed. Each file now has one `Window & {…}` type (`ClosingWindow`, `BoostWindow`, `MarksWindow`, `KeptWindow`; the existing `BenchWindow`), with the page fields optional so a plain `window as X` compiles. Readers use `!`, since the init script sets the field first. In f10 the observer pushes to a local `log` (the same array).
+**Cast list**:
+- polish.spec.ts ×2 → `ClosingWindow` (typed)
+- f10-top-scene.spec.ts ×4 → `BoostWindow` ×2, `MarksWindow` ×2 (typed)
+- f9-shirt-dot.spec.ts ×2 → `KeptWindow` (typed)
+
+### T019 — One festival() builder and one OLD/NOW set  (class T)
+**Searched**: `const OLD|const NOW|const stamp|const created|const festival =` in `tests/unit`, `tests/support`, `tests/e2e` → 11 unit files in scope (attendance, attendees, festival-edit, move-dates, people, store-v2, store-v4, store-sync, store-sharing, sync-diff, sync-merge), plus `tests/support/fake-browser.ts` (its own `OLD`, `T0`, `festival`), `tests/support/big-data.ts` (`stamp`) and `tests/e2e/fixtures.ts` (`stamp`, `festival(fields)`).
+**Changed**: new `tests/support/records.ts` with `OLD`, `NOW` and `festival(id, fields = {})`. The 11 files import it and drop their local copies. In festival-edit and move-dates, `created` became `OLD` and `stamp` became `NOW` (same values). The one store-sharing call `festival('f2', 'Hellfest')` became `festival('f2', { name: 'Hellfest' })`, and its `now` now reads `NOW`. `fake-browser.ts` imports `OLD`/`NOW` and re-exports them. Its users sync-join, sync-engine and sync-outfit now say `NOW` where they said `T0`; the alias is gone (fold-in commit).
+**Kept as is**:
+- the move-dates builder (other defaults: times, camping, Metal, notes); it now uses the shared stamps;
+- in sync-diff, the local `NOW` (09:00, a later clock than the shared `NOW`) and `EDIT`;
+- in sync-merge, `PULLED`/`LOCAL`;
+- in `fake-browser.ts`, `festival(id, name = 'Hellfest', updatedAt)` (other defaults);
+- `big-data.ts` `stamp` (only used inside that file);
+- the e2e `fixtures.ts` `festival(fields)` (lane T-e);
+- the local `OLD` in other unit files not named by the task (schema, attendee-board, festival-bar, use-stages-layout, app, store);
+- the local `now = () => new Date(NOW)` in each file (one line, not in scope).
+**Evidence**: typecheck ✔ · the 11 files and the 3 fake-browser users pass · full unit run below.
+**Removed tests**: none
+
+### T020 — One colour-distance helper  (class T)
+**Searched**: `function rgb|const rgb|distance(` in `tests/unit` → scene-colors, scene-skies, contrast, hair. Hex parsing in `src/domain/contrast.ts` is inline in `luminance` and is not exported.
+**Changed**: new `tests/support/colour.ts` exporting `rgbDistance(a, b)`. The 4 files drop their local `rgb`/`distance`/`rgbDistance` and call `rgbDistance`.
+**Kept as is**: the helper parses the hex itself instead of using `src/domain/contrast.ts`, as the task asked. contrast.ts has no exported parser and `src/` is frozen in W1. The later `src/` hex dedup (research C: accents, props, contrast) can switch to it. The local copies differed (`slice(1)`, `slice(1, 7)`, per-channel slices). They give the same result for `#rrggbb`. A throwaway test confirmed that every input is `#rrggbb` (decor, outfit items, person colours, hair choices, sky ground, hill and hills), then it was deleted. contrast.test already used `slice(1, 7)` for `SCENE_OUTFITS`.
+**Evidence**: typecheck ✔ · scene-colors 4, scene-skies 17, contrast 56, hair 5 pass.
+**Removed tests**: none
+
+### T021 — Type or justify the `as unknown as` casts (unit part)  (class T)
+**Searched**: `as unknown as` in `tests/unit`, `tests/support` → 11 casts in 8 files (none in `tests/support`).
+**Changed / cast list**:
+
+| Cast | Outcome |
+|---|---|
+| `sync-join.test.ts:205` `{ ...emptyDoc(), version: 5 } as unknown as AppData` | removed: `AppData.version` is `number` |
+| `sync-engine.test.ts:321` same | removed |
+| `id.test.ts:8` `{ randomUUID } as unknown as Crypto` | removed: `newId` takes `Partial<Pick<Crypto, …>>`. The stub now returns `'from-crypto-random-uuid-v4'` to fit the UUID template type (assertion unchanged in meaning) |
+| `id.test.ts:12` `{ getRandomValues } as unknown as Crypto` | removed |
+| `sync-transport.test.ts:23` `fetchImpl as unknown as typeof fetch` | removed: `vi.fn<typeof fetch>(…)` |
+| `app-update.test.ts:53, 94` `container as unknown as ServiceWorkerContainer` | removed: `FakeContainer.controller` is typed `ServiceWorker \| null` (an empty `{} as ServiceWorker`, with a one-line reason) and the constructor takes `controlled: boolean` |
+| `app-update.test.ts:44` `registration as unknown as ServiceWorkerRegistration` | kept, reason: jsdom has no ServiceWorkerRegistration; the fake has the members `startAppUpdates` reads |
+| `card-engine.test.ts:53` `{ createSceneEngine } as unknown as EngineModule` | kept, reason: card-engine only calls `createSceneEngine`; the rest of the real module needs WebGL |
+| `stage-renderer.test.ts:175` `{ canvas: this } as unknown as WebGL2RenderingContext` | kept, reason: three is mocked, so the context is only passed along and compared by identity |
+| `sync-merge.test.ts:190` `… as unknown as FestivalData` | kept: already had its reason (opaque wire JSON) |
+
+Result: 7 `as unknown as` removed, 4 kept with a reason. One new single cast was added: `app-update.test.ts:42` `({} as ServiceWorker)`, the empty controller stand-in, with its own one-line reason (the code under test only checks that a controller exists). That makes 5 casts left in the T021 files, each with a reason.
+**Evidence**: typecheck ✔ · app-update 7, card-engine 9, stage-renderer 31, sync-transport 9, sync-join 13, id 4, sync-engine 30 pass.
+**Removed tests**: none
+
+### T022 — Remove outfitsOf, unexport unused test-support symbols  (class T)
+**Searched**: each symbol with `grep -rnw` over `tests`, `src`, `scripts`, and the docs (`book`, `specs`, `tests/AGENTS.md`, `.agents`).
+**Changed**: removed `outfitsOf` and the now-unused `Outfit` import from `tests/support/outfit-casts.ts`. Dropped `export` from `CAST_NAMES` (outfit-casts), `RecordingStorage` (fake-browser), `FakeAnswer` (fake-supabase), `FakeCall` (fake-transport), `SkyProbe` (sky-probe) and `CAPPED` (sync-scenarios). No user outside their file, e2e included.
+**Kept as is**: `SceneState` (`tests/e2e/helpers.ts`), `defaultSync` (`tests/e2e/fixtures.ts`) and `SYNC_KEY_E2E` (`tests/e2e/supabase-mock.ts`) live under `tests/e2e`. That is lane T-e's area, so they were not touched. Grep shows each is used only inside its own file, so T-e or the controller can unexport them. `book/src/specs/dev-guide/003-testing.md:53` now describes `RecordingStorage` as the storage used inside `device`, no longer as an export (fold-in commit).
+**Evidence**: typecheck ✔ (covers the e2e imports) · sync-join, sync-fake-scenarios, sync-outfit, use-sync-storage, sync-engine pass.
+**Removed tests**: none
+
+
+### T023 — Wave 1 gate  (class T)
+**Searched**: `git diff --stat origin/main -- src` → empty
+**Changed**: nothing in the gate; the fresh capture run found 3 rows over allowance, all noise (no src change in W1): `26-scene-games-desktop` (1×83 px edge column of the cut-out) and `26-scene-living-festival-phone` (edge columns at x 64 and 357) folded as `layout-race`, `37-ambiance-before-phone` (0 px over 1, PNG bytes only) as `antialias`; crops opened by the controller, same image
+**Kept as is**: n/a
+**Evidence**: typecheck ✔ · unit 2357 ✔, 0 titles missing (14 extra = layout-rules) · e2e 393 ✔ + 37 skipped = 430, titles equal · scenes 40, titles equal · poses equal · captures: fresh run → `600 captures, 0 differ, 53 within allowance` after the fold (evidence `.superpowers/sdd/tasks/w1-gate2.md`)
+**Removed tests**: none
+
+### T024 — Remove production symbols only tests used  (class S)
+**Searched**: `grep -rnw <symbol>` over `src tests scripts *.ts`, plus `specs book/src .specify README.md AGENTS.md .agents` and every `SCENE.md`, for each of the 12 symbols → 9 source files (`src/domain/{dates,rows,scene-people,scene-pick,motion}.ts`, `src/features/scenes/scenarios/games/layout.ts`, `src/storage/store.ts`, `src/lib/use-media-query.ts`, `src/features/shell/CalendarApp.tsx` read only), 6 tests (`tests/unit/{dates,rows,scene-people,scene-pick,motion}.test.ts`, `tests/unit/scenes/games.test.ts`), 2 documents (`book/src/specs/architecture/010-source-layout.md`, `src/features/scenes/scenarios/games/SCENE.md`). The mentions in older specs (002 tasks, 003 plan/data-model/tasks, 006 research/plan/tasks and measurement reports) record finished work, not planned work. They were left alone.
+**Changed**: removed `displayToIso` (+ the now unused `DISPLAY_DATE`), `visibleWeeks`, `sinceChange`, `isPsyStyle` (+ `PSY`), `lastAnyClick`, `clickPhase`, `clickCount`, `gameOf` (+ its `Game` type), `FINE_POINTER_QUERY`, with their tests. `markComing`, `AppState` and `SYNC_BACKUP_PREFIX` lose `export` only. Docs: `FINE_POINTER_QUERY` taken out of 010-source-layout; games `SCENE.md` "As built" no longer names `gameOf`, and has a change-log line. `exceptions.md` gains "Removed tests".
+**Kept as is**: `markComing` (the store method `store.markComing` calls it at store.ts:608, and `CalendarApp` uses that method), `AppState` (the type of `loadState`, `getState` and the store's state), `SYNC_BACKUP_PREFIX` (store.ts:303 writes the sync backup key). All three have production callers, so they are not dead. Each lost only its `export`. Neither the domain function nor the type had an outside importer.
+**Evidence**: typecheck ✔ · related unit tests 6 files / 181 ✔ · full unit tests 104 files / 2326 ✔ (after all three tasks) · build ✔ + bundle sizes unchanged (+0.0 %)
+**Removed tests**: listed in `exceptions.md` › "Removed tests" (17 whole tests: 2 dates, 2 rows, 9 `isPsyStyle` cases, 3 motion, 1 games `narrow: 0, 3-5 and 13+ people`; plus single assertions in tests that stay). In `game per size and width`, the soleil/limbo checks on `gameOf` now check `layout().roomy` per size (`group.ts` reads that flag), so the width coverage stays.
+
+### T025 — Remove the unused scene accents  (class G)
+**Searched**: `lightBeam`, `swayingFlower`, `flowerBorder`, "light beam", "swaying flower", "flower border", `accent-beam`, `accent-flower`, `DOT_EDGE`, `CSS_TOKENS` over src, tests, specs, book and every `SCENE.md` → 2 source files (`engine/accents.ts`, `engine/flowers.ts`), 1 test (`tests/unit/scene-decor.test.ts`), 3 documents (`book/.../050-scene-overlay.md`, `book/.../010-source-layout.md`, `exceptions.md`). dance-circle's beams are its own mesh `accent-beams` in `scenarios/dance-circle/decor.ts`, not `lightBeam`.
+**Changed**: removed `lightBeam` (+ `BeamOptions`, `BEAM`) and `flowerBorder` (+ the now unused `place` import in flowers.ts). Docs updated in 050 (accents table) and 010 (decor kit line). `exceptions.md`: `DOT_EDGE`, `CSS_TOKENS` and `swayingFlower` added under "Code used only by tests kept".
+**Kept as is**: `swayingFlower`. The swim `SCENE.md` lists "A swaying flower as a moving part" under "Ideas not used yet" (line 136), so by the exception rule it stays, with its test cases. No scene uses an accent that changed.
+**Evidence**: typecheck ✔ · scene-decor + tests/unit/scenes 25 files / 1145 ✔ · poses equal (after T025, and again after T026) · build + bundle unchanged
+**Removed tests**: no whole test. The `lightBeam` case is gone from the `accents` loops (`pure in time`, `one draw each`). In the `backdrop()` helper, the `flowerBorder` call is replaced by two `flowerPatch` rows, so the colour and merge tests still see flowers.
+
+### T026 — Drop `export` from symbols used only in their own file  (class S; edits only)
+**Searched**: for each file of research Part 2 B, every `export const|function|interface|type|class` name was grepped with `-w` over `src tests scripts *.ts`, outside its own file → 26 symbols in 17 files. That is exactly the research list: `sync/engine.ts` (PUSH_BATCH, LOCK_NAME, DEBOUNCE_MS, INTERVAL_MS, EngineTimers, EngineOptions, browserTarget), `sync/transport.ts` (TIMEOUT_MS, Timers), `sync/config.ts` (SyncEnv), `sync/schema.ts` (pulledFestivalSchema, pulledAttendanceSchema), `domain/schema.ts` (attendanceSchema), `domain/outfit.ts` (OutfitRow), `festival/FestivalForm.tsx` (emptyFestivalForm), `festival/card-engine.ts` (CARD_CANVAS_CLASS), `calendar/dots.ts` (DOT_PX, DOT_GAP_PX), `calendar/attendee-board.ts` (AttendeeBoard), `engine/scene-engine.ts` (SceneEngine), `engine/ambiances.ts` (PileSlot), `engine/scenery.ts` (SunGap), `engine/portrait.ts` (STAR_ZOOM), `shell/PageLoader.tsx` (LoaderPhase), `shell/app-update.ts` (UpdateEnv), `shell/calendar-loader.ts` (CalendarScreen).
+**Changed**: `export ` removed from those 26 declarations, and nothing else.
+**Kept as is**: `temporal-polyfill` in `package.json` (decision below).
+**Evidence**: typecheck ✔ (noUnusedLocals: every one still used in its file) · full unit tests 104 files / 2326 ✔ · build ✔ · bundle unchanged · poses equal. The wave gate (e2e, CI, PR, merge) is left to the controller.
+**Removed tests**: none
+
+
+### T026 (gate) — Wave 2 gate  (class S, G)
+**Searched**: `git diff --stat origin/main -- src` → 28 files, only the T024–T026 changes
+**Changed**: fold of 2 capture rows: `09b-identity-my-character-desktop-1920` (3 px) and `14c-dots-after-save-desktop-1920` (8 px), max delta 2 at the shadow edge beside the dot column (1901, 645), byte-identical to the baseline when rerun alone at 1 worker → `antialias`; review follow-up 87423f4 (050 page, games test comment)
+**Kept as is**: `swayingFlower` (swim SCENE.md idea), `markComing` / `AppState` / `SYNC_BACKUP_PREFIX` (callers in store.ts, un-exported only), `temporal-polyfill` (runtime import of @full-ui/headless-calendar, required peer of @fullcalendar); the T026 list is 17 files / 26 symbols (tasks.md said 14 files)
+**Evidence**: typecheck ✔ · unit 2340 ✔ (17 removed = exceptions.md "Removed tests"; +14 layout-rules) · e2e 393 ✔ + 37 skipped = 430, titles equal · scenes 40 equal · poses equal · build: entry 428 880 B (+6 B), JS gzip equal · captures fresh run 600, 0 differ after the fold (evidence `.superpowers/sdd/tasks/s1-gate2.md`)
+**Removed tests**: 17, listed in exceptions.md
+
+### T027 — Make layout rules 2 and 3 (domain, sync, storage) live  (class T)
+**Searched**: `test.fails` in `tests/unit/layout-rules.test.ts` → 1 test file.
+**Changed**: `test.fails('rule 2 … (live at T027)')` and `test.fails('rule 3 … (live at T027)')` → `test(...)`. Seen red with the expected causes: `/src/storage/store.ts → react` (rule 2), `/src/sync/engine.ts → /src/storage/store.ts (type)` (rule 3).
+**Kept as is**: nothing else in the file.
+**Evidence**: `npx vitest run tests/unit/layout-rules.test.ts`: 2 failed (the two rules), 8 passed, 4 expected fail. Committed red, as the task says.
+**Removed tests**: none.
+
+### T028 — Move the pure edits to `src/domain/edits.ts`  (class S)
+**Searched**: `@/storage/store` importers, each symbol name across `src/`, `tests/`, `scripts/`, `book/`, `AGENTS.md` → 1 source file (`store.ts`), 7 tests (`attendance`, `attendees`, `festival-edit`, `move-dates`, `people`, `store-v4`, `store`), 0 scripts; e2e `emptyData` is a separate fixture of `tests/e2e/fixtures.ts`, unrelated.
+**Changed**: `emptyData`, `CreateOptions`, `addFestival`, `updateFestival`, `deleteFestival`, `toggleAttendance`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `setOutfit`, `deletePerson` moved verbatim; `markComing` moved too (pure edit used by the store's `markComing` action) and is exported from `edits.ts` as the move requires. Tests: import paths only.
+**Kept as is**: comments moved verbatim (spec numbers stay for W7).
+**Evidence**: typecheck ✔; 10 store/edit unit files 185 passed; build ✔, check-bundle OK; entry 428 880 → 428 890 B raw (see sizes).
+**Removed tests**: none.
+
+### T029 — Cut `keys.ts` and `read.ts` out of `store.ts`  (class U, pwa left to the gate)
+**Searched**: `@/storage/store` importers → 6 source files (`App.tsx`, `CalendarApp.tsx`, `CodeScreen.tsx`, `useSync.ts`, `sync/engine.ts`, `main.tsx`), 18 test files + `tests/support/fake-browser.ts` + `tests/unit/fake-storage.ts`; no `vi.mock` of the store; `check-bundle.mjs` has no storage literal.
+**Changed**: `keys.ts` = `DATA_KEY`, `ME_KEY`, `BACKUP_PREFIX`, `SYNC_KEY`, `SYNC_BACKUP_PREFIX` (now exported, read.ts needs it), `storageMessages`, `StorageLike`, `AppState` (now exported), `AppStore`. `read.ts` = `MIGRATED_AT`, `migrateV1`, `ReadResult`, `readData`, `backUpUnreadable`, `readMe`, `validMe`, `readSync`, `latestBackup`, `entryId`, `keepQueuedMeanwhile`, `restore`, `loadState` (the ones store.ts calls are exported). `store.ts` keeps `browserStorage`, `createAppStore`, `defaultStore`, `getAppStore`, the cross-tab listener; body untouched (write order, rollback). The old `export { shareUnchanged }` re-export is dropped (no shim): `store-sharing.test.ts` imports it from `@/domain/document`. `main.tsx` needed no change (imports `createAppStore` only).
+**Kept as is**: function bodies verbatim; `store.ts` header comment rewritten for its new job.
+**Evidence**: typecheck ✔; 17 unit files 265 passed; build ✔, check-bundle OK; entry 428 899 B raw. Entry content compared with the base build (prettier + identifier normalisation, then sorted lines): identical except the CalendarApp chunk hash and two declarations reordered (`storageMessages` group now before the code screen, as `CodeScreen` imports `keys.ts`). The +19 B is minifier naming/grouping only.
+**Removed tests**: none.
+
+### T030 — Move `useAppData` to `src/features/shell/use-app-data.ts`  (class U)
+**Searched**: `useAppData` → 1 source (`CalendarApp.tsx`), 6 tests (`store`, `people`, `attendance`, `attendees`, `festival-edit`, `move-dates`), 1 doc (`book/.../010-source-layout.md`, owned by S3, see concerns).
+**Changed**: hook moved verbatim; `store.ts` no longer imports React. Importers: paths only.
+**Evidence**: typecheck ✔; 7 unit files 107 passed; layout rule 2 green; build ✔, check-bundle OK; entry 428 352 B raw (−528 B: the hook left the entry for the calendar chunk, its only user).
+**Removed tests**: none.
+
+### T031 — Store port of the sync engine  (class S)
+**Searched**: `store.` uses in `src/sync/engine.ts` → `getState().sync/.readOnly`, `subscribe`, `subscribeEdits`, `applySync`.
+**Changed**: `engine.ts` declares `export interface SyncStore { getState(): { sync: SyncState | null; readOnly: boolean }; subscribe; subscribeEdits; applySync(change: SyncTransform, options?) }`, `EngineOptions.store: SyncStore`, and drops the storage import. Type test in `tests/unit/sync-engine.test.ts` ("store port"): `const port: SyncStore = createAppStore(...)`, no cast. Proved it bites: adding a member to `SyncStore` makes tsc fail on that line (TS2741), then reverted.
+**Evidence**: typecheck ✔; sync unit files 58 passed; layout rules 10 passed, 4 expected fail (rules 2 and 3 green); build ✔, check-bundle OK; entry unchanged from T030.
+**Removed tests**: none. Added: 1 (`the app store satisfies SyncStore structurally`).
+
+### T032 — Follow-ups  (class D)
+**Searched**: `storage/store`, `useAppData`, `store.ts` in `book/`, `AGENTS.md`, `.agents/`, `scripts/quick-select.mjs`, `tests/unit/e2e-links.test.ts`.
+**Changed**: `book/src/specs/architecture/020-data-and-storage.md` ("Implementation" becomes a module table); `book/src/specs/architecture/065-sync-client.md` (sync imports nothing from storage, `SyncStore` port); `book/src/specs/dev-guide/002-coding-rules.md` (pure logic in `src/domain/`, edits in `edits.ts`); `AGENTS.md` storage lines (line 10 and the "Architecture First" pure-transform line).
+**Kept as is**: `quick-select.mjs` and `e2e-links.test.ts`: no rule changes; `src/storage/` and `src/features/shell/` are already FULL_RUN, `src/domain/edits.ts` reaches full through its importer `store.ts` (`npm run quick -- --list` → full run).
+**Evidence**: every statement checked against the files; `mdbook` is not installed on this machine, so `mdbook build` was not run (only existing links reused).
+**Removed tests**: none.
+
+
+### T032 (gate) — Wave 3 gate  (class U)
+**Searched**: n/a
+**Changed**: nothing
+**Kept as is**: n/a
+**Evidence**: typecheck ✔ · unit 2341 ✔ (17 removed per exceptions.md; +14 layout-rules +1 T031 store-port test) · e2e 430 titles equal, cross-tab, offline and sync ✔ (`f3-offline:39` timed out once at load 14, passed alone) · scenes 40 equal · `npm run pwa` ✔ (13 passed, 3 skipped, check-bundle OK) · entry 428 352 B (−522 B), JS raw −15 B · poses equal · captures 600, 0 differ (two rows over allowance at load 19–32, `23-undo-refused-desktop-1920` toast gone before the shot and `26-scene-spin-jam-phone`, both byte-identical to the baseline when rerun alone twice) — evidence `.superpowers/sdd/tasks/s2-gate.md`
+**Removed tests**: none
+
+### T033 [T]
+- Search: `tests/unit/layout-rules.test.ts` (rule 4 `test.fails`), `tests/unit/no-color-literals.test.ts` globs, `contracts/layout.md` rule 4. Rule 4 live on the base tree gave 25 edges (listed below).
+- Modify: the colour guard globs now cover `/src/lib/**`, `/src/components/**` without `!/src/components/ui/**`. In rule 4, the overlay may import a value from an engine module statically **only if that module's static graph never reaches `three`** (`reachesThree`), because `SceneOverlay` keeps `createLossHistory` from `governor.ts`, which T038 moves into `engine/`. Contract rule 4 updated with the same exception. Rule 4 stays `test.fails` relabelled "(live at T038)", so the in-between commits are not red.
+- Verify: a planted `'#abcdef'` in `src/lib/utils.ts` turns the colour guard red (`/src/lib/utils.ts:7: #abcdef`). A planted literal in `src/components/ui/*.tsx` stays green (the folder is still excluded). Reverted both.
+- Edges at base: calendar→scenes root (2), festival→scenes root/engine (8), festival/card-engine→engine/root (2), people→festival/card-engine, people→scenes root/engine (4), engine→scenes/governor (2), engine→useStages (1), scenes/measure→calendar/grid-dom, SceneOverlay→shell/page-ready, SceneOverlay→engine (2), useStages→engine/scenario, sync/CodeScreen→shell/Mandala.
+
+### T034 [U]
+- Search: `RollingCalendar.tsx`, `scenes/measure.ts`, `tests/unit/measure.test.ts`, book `010-source-layout.md`.
+- Modify: `git mv` to `src/lib/grid-dom.ts`; 3 importers updated.
+- Verify: typecheck, `measure.test.ts`, layout-rules green (rule 3 lib→domain only holds).
+
+### T035 [U]
+- Search: `PageLoader.tsx`, `SceneOverlay.tsx`; no test imports it; rule 7 binding `reached: 'page-ready.ts'` (basename kept).
+- Modify: `git mv` to `src/lib/page-ready.ts`; 2 importers.
+- Verify: typecheck, layout-rules (rule 7 green).
+
+### T036 [U]
+- Search: `CalendarApp.tsx` (`Mandala`), `CodeScreen.tsx` and `PageLoader.tsx` (`MandalaWeb`); book `040-design-system.md`, `040-golden-hour-tokens.md`, `010-source-layout.md`.
+- Modify: moved the **whole file** to `src/components/Mandala.tsx`, so both components stay in one module, as before. Moving only `MandalaWeb` would have left two files called `Mandala.tsx`. The contract tree names the file as moved.
+- Verify: build: entry 428,870 B (before 428,880; baseline 428,874), `check-bundle: OK`, the entry has no new static chunks.
+
+### T037 [G]
+- Search: every importer of the 8 files in src and tests, the `vi.mock('@/features/scenes/measure')` path in `use-stages-layout.test.ts`, the relative import in `tests/unit/scenes/name-bubbles.test.tsx`, and the overlay's own `./governor` and `./engine/*` imports. No `check-bundle.mjs` literal is involved. No SCENE.md names these files.
+- Modify: `git mv` of `SceneOverlay.tsx`, `useStages.ts`, `NameBubbles.tsx`, `measure.ts`, `ambiance-store.ts`, `after-open.ts`, `after-paint.ts` and `festival/card-engine.ts` into `src/features/scenes/overlay/`. Importers, tests and the vi.mock path updated; the overlay imports the engine through `@/features/scenes/engine/...`. The warm engine `slot` stays in one module (rule 7 green).
+- Verify: typecheck; 10 related unit files green (111 tests); `npm run poses`: **poses: equal**.
+
+### T038 [G]
+- Search: governor importers (`engine/renderer.ts`, `engine/scene-engine.ts`, `overlay/SceneOverlay.tsx`, 3 unit tests); `SceneStage` importers (scene-engine, card-engine, SceneOverlay, OutfitPreview, 4 unit tests); the remaining festival→engine and people→engine edges (CardStage and OutfitPreview: `typeof import` plus a dynamic `import()` of scene-engine, and the `SceneHit` type).
+- Modify:
+  - `governor.ts` → `engine/governor.ts` (engine siblings import it as `./governor`).
+  - `SceneStage` moves verbatim from `overlay/useStages.ts` into `engine/scene-engine.ts`, so the engine no longer imports from the overlay.
+  - `overlay/card-engine.ts` becomes the card owners' only way to the engine. It exports `loadSceneEngine()` (the same dynamic `import()`, moved), `type EngineModule` and a type re-export of `SceneHit` and `SceneStage`. `CardStage` and `OutfitPreview` use these instead of naming the engine.
+  - Rule 4 flipped to `test` ("rule 4: feature direction").
+  - `check-bundle.mjs` literals unchanged.
+- Verify:
+  - Rule 4 green. A planted overlay→`engine/renderer` value import and an overlay→`festival/CardStage` import both turn it red.
+  - 14 related unit files: 201 passed.
+  - **poses: equal**.
+  - Build: `check-bundle: OK`, entry 428,870 B.
+- Follow-up commit 909fbe9: the e2e helper `isSceneEngineRequest` counted every dev-server module under `/src/features/scenes/engine/` as the lazy engine. `governor.ts` now lives there but loads statically with the calendar, so holding the engine held the calendar: 4 `f3-robust` tests failed on desktop (3 loader timeouts, 1 "engine loads after first bar" ordering). The helper now leaves out `engine/governor.ts`. Rerun of f3-robust, f3-offline, f6-scenes, f3-card and f7-picker: 78 passed.
+
+### T039 [D]
+- `book/.../010-source-layout.md`: scenes in three folders with an `overlay/` list (including `card-engine.ts` and `loadSceneEngine`); `governor.ts` in the engine list; `SceneStage` in `scene-engine.ts`; `grid-dom.ts` and `page-ready.ts` under `lib/`; `components/Mandala.tsx`; the shell bullet reduced to `CalendarApp` and `PageLoader`.
+- `050-scene-overlay.md`: a folder-layout paragraph, the engine import path, the governor path, and `card-engine` in the card stage section.
+- `040-design-system.md` and `040-golden-hour-tokens.md`: Mandala and page-ready paths.
+- `AGENTS.md` (colour line only) and `tests/AGENTS.md` (`no-color-literals` line): the guard's wider reach.
+- `quick-select.mjs`: no change needed. `scenes` is one `featureFolder`, and `lib`/`components` were already full-run.
+- `tests/unit/quick-select.test.ts`: fixture paths moved to `overlay/`.
+- `e2e-links.test.ts`: green, unchanged.
+- The seven SCENE.md files name no moved file.
+- Stale rule-4 comment in `layout-rules.test.ts` fixed.
+
+
+### T039 (gate) — Wave 4 gate  (class G)
+**Searched**: n/a
+**Changed**: fold of `26-scene-spin-jam-phone` as `layout-race` (183 px, box 294×319 at 64,269, max delta 206: same numbers at the W3 and W4 gates, byte-identical to the baseline when rerun alone, so a second stable state under load)
+**Kept as is**: two `no-color-literals` titles renamed by T033 (scan widened to src/lib and src/components), same tests
+**Evidence**: typecheck ✔ · unit 2342 ✔ (17 removed per exceptions.md + 2 renamed titles; extras: layout-rules, scanner tests incl. reachesThree, T031 store port) · e2e 430 titles equal · scenes 40 equal · check-bundle OK, entry 428 342 B (−532 B) · poses equal · bench exact on the R4 fields on two runs (a first run had a transient GL count difference in memoryScroll6Months after, equal to baseline on reruns), per-frame within 0.6 % · captures 600, 0 differ after reruns (evidence `.superpowers/sdd/tasks/s3-gate.md`)
+**Removed tests**: none
+
+### T040 — Inline clamps and lerps under engine/ (class G, engine sites only)
+**Searched**: `Math.min(…Math.max` / `Math.max(…Math.min`, `x0 + (x1 - x0) *`-style lerps, `? 0 : … ? 1 :` ternaries in `src/features/scenes/engine/*.ts`, `overlay/*`, `living-festival/director.ts` → 9 clamp candidates, 9 lerp sites in 5 source files; no test or document names them.
+**Changed**: `clamp` in `ambiances.ts` (tent `rows`, `spoonDepth`) and `background.ts` (`freeHeight`); `lerp` in `accents.ts` (rope 293 ×2, 300, 301, and `slide` x and yaw at 511), `props.ts` (festoon 325, sail curve 125), `scenery.ts` (`ropeAt` 312). Each `a + (b - a) * u` is the exact body of `lerp`; each clamp is `Math.max(lo, Math.min(hi, x))` with `lo ≤ hi` on every input (rows: hi ∈ {1,2,3}; spoon: hi = 0.45·body, body > 0; freeHeight: same expression order as `clamp`).
+**Kept as is**: `background.ts:64` `Math.max(0.001, Math.min(r/sin, (near-far)/2))` — when `(near-far)/2 < 0.001` the lower bound wins, `clamp` would return the upper one; `scene-engine.ts:313` and `kit.ts:34` are one-sided limits, not clamps; `portrait.ts:38` went into T041.
+**Evidence**: typecheck ✔ · `tests/unit/scenes` 1138/1138 ✔ · poses equal.
+**Removed tests**: none.
+
+### T041 — smoothstep and wrapAngle copies (engine only) (class G)
+**Searched**: `3 - 2 *`, `smooth`, `function wrapAngle` in engine/overlay → `portrait.ts:37`, `scene-engine.ts:122` (the brief's :108 had moved), `characters.ts:364`.
+**Changed**: `portrait.ts` `smooth` (clamp then cubic) → `easeInOut` (= `smoothstep(0, 1, x)`; `seg(0, 1, x)` is `x` exactly, so bit-identical). `scene-engine.ts` `smooth` (unclamped cubic) → `easeInOut`: its two callers only pass [0, 1] (hover `mix`, clamped each tick from monotone rAF time; fade `Math.max(0, progress)` with `progress < 1`), where clamping is a no-op. `characters.ts` private `wrapAngle` (same body) removed, imported from `domain/motion`.
+**Kept as is**: `bump` and `dance-circle/layout.ts:63` belong to lane S4-s.
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` 1138/1138 on three reruns (one earlier run showed 1 failure, see Concerns).
+**Removed tests**: none.
+
+### T044 — tinted, walkTime, hex parser (class G)
+**Searched**: `tinted`, `walkTime`, `parseInt(`, `Number.parseInt` in engine, director, domain; every hex literal in `src/**/*.ts(x)` (219, all `#rrggbb`); callers of both `paint()` (river, waterfall, stripes, rainbow tent — palette constants only); no runtime-built hex string reaches them.
+**Changed**:
+- `tinted`: `characters.ts`'s is exported; `accents.ts`'s became `flatTinted` (deletes uv and normal, then calls it). Both set the same `THREE.Color(hex)` r, g, b per vertex into a `Float32Array` `BufferAttribute(…, 3)`; attribute order unchanged.
+- Hex parser: new `rgbOf(hex): [r, g, b]` in `src/domain/contrast.ts` (the former body of `luminance`, which now uses it). `accents.ts` and `props.ts` `paint()` write `data.set(rgbOf(…), i)`. For `#rrggbb` the three old parsers give the same bytes.
+- New unit test `rgbOf reads #rgb, #rrggbb and drops an alpha suffix` in `tests/unit/contrast.test.ts`.
+**Kept as is**: `walkTime` — `ambiances.ts:289` is one walker, `WALK_V` 2.4, bounds [1.2, 3.4]; `living-festival/director.ts:66` is the farthest of a group, `WALK_V` 2.2, bounds [1.0, 3.4], 0 under 0.05. Different on purpose; `director.ts` not edited. The two `paint()` functions themselves stay (different filters and wrapT).
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` + contrast + bar-colors + skin 1206/1206 ✔ (contrast 57 with the new test).
+**Removed tests**: none.
+
+### T045 — sameCast (class G)
+**Searched**: `sameCast` in src, tests, book, specs → `engine/living-stage.ts:152`, `overlay/useStages.ts:70`, a doc comment in `src/domain/outfit.ts:206`, historical `specs/007-character-outfits/data-model.md:85`.
+**Changed**: not merged: the stage ignores `name`, the overlay compares it, so one definition would change when a stage rebuilds or a cast array is republished. Renamed `sameDrawnCast` (living-stage) and `sameCastAndNames` (useStages), each with a one-line why.
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` 1138 ✔ · `living-stage`, `use-stages-layout`, `stage-renderer` 88/88 ✔ · `layout-rules` 12 passed + 3 expected fail.
+**Removed tests**: none.
+
+
+### T040: inline clamps and lerps in scenarios/ (class G)
+**Searched**: `Math.(min|max)(…Math.(max|min)(` on one line, `a + (b - a) * u` and `a + u * (b - a)`, `x < a ? a : x > b ? b : x`, one-sided `Math.min(1, …)` / `Math.max(0, 1 - …)` (not clamps) → 7 scene folders, 25 candidate lines, 0 tests, 0 documents (no SCENE.md names these helpers).
+**Changed**: clamp: swim/layout.ts:70, swim/change.ts:160, spin-jam/group-acts.ts:210, living-festival/acts-group.ts:216,260, living-festival/index.ts:268, games/clicks.ts:78, games/small.ts:171,307, parade/dragon.ts:57,69. lerp: swim/effects.ts:90 (x, y, z), :97, living-festival/pose.ts:124-125 (`-ARM_REST + (z + ARM_REST) * keep` is `lerp(-ARM_REST, z, keep)` bit for bit, since x - (-y) = x + y), parade/dragon.ts:131.
+Proof: `Math.min(b, Math.max(a, x))` is exactly `clamp(x, a, b)`. `Math.max(a, Math.min(b, x))` is the same only when a ≤ b, so I converted it only where both bounds are constants in order or provably ordered: spin-jam 0.2 < 1.25 + 0.3n; parade:57 0.05 < 1.25 and 0.05 < 99.
+**Kept as is**: swim/layout.ts:89-90 (`max(b.left, min(x0, …))`, `max(p0 + 1.5, min(…))`). On a narrow stage the lower bound can pass the upper one, and there the max-outer form returns the lower bound while clamp returns the upper. dance-circle/layout.ts:103 (a three-argument min; the same ordering doubt). Every one-sided `Math.min(1, …)` / `Math.max(0, …)`: not a clamp. The goodbye formulas at dance-circle/reactions.ts:82 and games/reactions.ts:152 went to T042.
+**Evidence**: typecheck ✔ · poses equal after each of the 5 commits.
+**Removed tests**: none.
+
+### T041: `bump` in living-festival/pose.ts (class G)
+**Searched**: `bump` in living-festival (13 call sites, including director.ts).
+**Changed**: nothing in the code. I added a 2-line why-comment on the local `bump`.
+**Kept as is**: the local `bump`. It is **not** identical to `motion.bump`. Past `b` it returns `sin(PI)` ≈ 1.2e-16, where motion's returns an exact 0. The ola (acts-group.ts:284-300) branches on `up > 0`: arms up or bounce. I tried the swap and `npm run poses` failed: 66 values differ in `living-festival/510/8/during` (body scale 1.06 → 1.005, and others). I reverted it. dance-circle/layout.ts:63 (a different curve) also stays.
+**Evidence**: the failed attempt is reverted · poses equal on the commit.
+**Removed tests**: none.
+
+### T042: kit goodbye in dance-circle, games and living-festival (class G)
+**Searched**: `EXIT_MARGIN|LEAVE_SPEED|GOODBYE_SPEED|goodbyeTotal|= 3.2|= 0.6` across scenarios/ → 3 files to change. SCENE.md and scenes.md do not name them.
+**Changed**: dance-circle/reactions.ts: `total: goodbyeTotal(from, L.b, GOODBYE_WAVE_S, side)`. Same side, same `side * (width/2 + 0.6) - from.x`, same speed 3.2, same cap. The local LEAVE_SPEED and EXIT_MARGIN are removed, and `leaverAt` uses the kit's EXIT_MARGIN. games/reactions.ts: `goodbyeTotal(from, G.W.L.bounds, GOODBYE_WAVE_S, side)`. Its LEAVE_SPEED and EXIT_MARGIN are removed, and `offX` uses the kit's margin. living-festival/layout.ts: the kit's EXIT_MARGIN.
+**Kept as is**: camp already uses goodbyeTotal with its 0.9 s wave. swim/change.ts:160: a different formula (sink, BYE_WAVE_S, floor 0.6); now written with clamp. living-festival/index.ts:268: a different formula (0.15, LEAVE_UP_S, WALK_V, floor 1). dance-circle RUN_SPEED = 3.2: a different meaning (the soloist's run). spin-jam ENTRY_MARGIN 0.6 and swim OFFSTAGE 0.6: entry margins, and swim's exit is 0.8. parade GOODBYE_WAVE 0.6: a different value. GOODBYE_SPEED is not exported from kit.ts, and it was not needed once goodbyeTotal is used.
+**Evidence**: typecheck ✔ · poses equal.
+**Removed tests**: none.
+
+### T043: one camSide (class G)
+**Searched**: `camSide|cameraSide` → engine/scenario.ts:35, living-festival/pose.ts:59, spin-jam/act-kit.ts:90, parade/common.ts:54 (`cameraSide`, the same body under another name), dance-circle/acts.ts:153.
+**Changed**: the copies in spin-jam and parade are removed. Their callers import `camSide` from engine/scenario. living-festival callers import it from engine/scenario too. living-festival/pose.ts keeps `export { camSide } from '@/features/scenes/engine/scenario'` only because director.ts (S4-e's file) imports it from `./pose`.
+**Kept as is**: dance-circle/acts.ts:153 (a different signature and test: `side < 0`).
+**Evidence**: typecheck ✔ · poses equal.
+**Removed tests**: none.
+
+### T046: whole-file comparison, then merges proven identical (class G)
+**Searched**: I wrote a Babel-AST script that groups every top-level declaration of scenarios/*, engine/*, domain/motion.ts and tests/unit/scenes/* by its text with the name stripped. A second pass also renamed identifiers (alpha-equivalence). I also measured pairwise shared lines of the seven `decor.ts`, `layout.ts`, 4× `pose.ts` and 6× `reactions.ts` (the most shared: camp/dance-circle decor 22 lines, all imports and boilerplate; camp/living-festival layout 19, field lists), and diffed the four `*-harness.ts`.
+**Changed**:
+- spin-jam/act-kit.ts: `other` → engine `otherSide` (same body), and `S = CHARACTER_SCALE` → engine/scenery `S` (same value), in act-kit, group-acts, small-acts and big-acts.
+- New `tests/unit/scenes/scene-harness.ts`: SIZES and SIZE_NAMES (the same in all four harnesses), `castOf(n, colourShift = 0)` (spin-jam's version; at shift 0 it is bit-identical to the other three), `ids`, `leaving` and `joining` (games, parade and swim: identical), and the `Direct` interface (identical in all four). The four harnesses and 13 test files (plus pose-record.ts) now import these from it.
+**Kept as is** (the reason follows each item):
+- Whole files `decor.ts`, `layout.ts`, `pose.ts`, `reactions.ts`: no shared function. `Patch` / `patchAt` in camp and dance-circle differ (optional scale, colours, scaled height). NARROW_HALF is 2.65 in camp and 2.68 in living-festival.
+- engine/marks.ts `rect` = games/props.ts `rect`, and engine/kit.ts `HIDDEN` = parade/dragon-pose.ts `ZERO`: identical, but not exported from the engine (see concerns).
+- Module-scratch `new THREE.Vector3()` / `Matrix4` / `Quaternion`, and `UP` in parade/dragon-pose: per-module mutable scratch. Sharing them is a hazard.
+- `TWO_HAND_ACTS` (5 scenes, different contents), walk, wave and settle timings: different on purpose.
+- parade `actOf` / swim `actOf`, parade `mixArm` / motion `mixSpot`: the same shape but different types and values.
+- Harnesses: spin-jam `leaving` and `joining` (its `change()` throws and returns a non-null change), `spots` (swim adds pitch; parade and spin-jam are identical, but a shared `spots` next to swim's own variant of the same name would mislead), the four `direct()` (scene, outfit option and dress pass differ), `problems` and `jumps` (they differ per scene).
+- castOf, SIZES and the like in the non-harness test files (camp.test, dance-circle.test, living-festival.test, ambiances, *-outfits): outside the brief's scope (`*-harness.ts`). They could move to scene-harness.ts next.
+**Evidence**: typecheck ✔ · `npx vitest run tests/unit/scenes`: 24 files, 1138 tests ✔ · layout-rules 12 passed + 3 expected fail ✔ · poses equal after both commits.
+**Removed tests**: none.
+
+
+### T046 — camSide re-export (class G)
+**Changed**: `living-festival/director.ts` imports `camSide` from `engine/scenario`; the re-export in `living-festival/pose.ts` is gone. Only the shadcn components in `src/components/ui/` still use `export { … }`, and none of them re-exports from another module.
+**Evidence**: typecheck ✔ · poses equal.
+
+### T046 — rect, ZERO / HIDDEN (class G)
+**Changed**: `engine/marks.ts` exports `rect` and `games/props.ts` uses it. The bodies are the same: moveTo, three lineTo, closePath. `engine/kit.ts` exports `HIDDEN`. `parade/dragon-pose.ts` (`ZERO`, 4 uses) and `engine/batching.ts` (a third identical `HIDDEN`, found during the search) use it. All three were `new THREE.Matrix4().makeScale(0, 0, 0)`, read only through `setMatrixAt` and `toArray`, and never changed. batching → kit adds no import cycle (kit imports characters and the scenario types only).
+**Kept as is**: nothing.
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` + living-stage + stage-renderer 1210/1210 ✔ · scene-batching 50/50 ✔.
+
+### T046 — wave 5 docs (class D)
+**Changed**:
+- `010-source-layout.md`: `calendar-surface.tsx` entry, the grid-dom `scrollToWeek` / `topPosition` / `restorePosition` / `CalendarPosition`, and `rgbOf` in `contrast.ts`.
+- `040-golden-hour-tokens.md:17`: adds `rgbOf`.
+- `src/domain/outfit.ts:206`: the comment now names `sameDrawnCast` and `sameCastAndNames`.
+- Header of `living-festival/layout.ts`: the "no three.js" claim is gone.
+- `tests/AGENTS.md`: new line for `tests/unit/scenes/scene-harness.ts`.
+**Kept as is**: `010-source-layout.md` lists `tests/unit/` only by family, not by file, so `scene-harness.ts` stays out of it. No `SCENE.md` names `rect`, `ZERO`, `HIDDEN` or `camSide`, so none changed. The harness file names they mention still exist.
+**Evidence**: every path and name above checked against the tree. `mdbook build` was not run: mdbook is not installed on this machine.
+
+
+### T054 — Split `RollingCalendar.tsx` by responsibility  (class U)
+**Searched**: `RollingCalendar`, `CalendarPosition`, `grid-dom`, `data-date="` in `src/`, `tests/`, `scripts/`, `book/src/`, `specs/020-*` → 3 source files (`RollingCalendar.tsx`, `shell/CalendarApp.tsx` imports `CalendarPosition` from it, `scenes/overlay/measure.ts` imports `grid-dom`), 4 tests (`app.test.tsx` mocks the path, `measure.test.ts` imports `grid-dom`, `f4-code-screen.spec.ts` regex on the chunk name, `layout-rules.test.ts` rule 6), 3 documents (`010-source-layout.md`, `050-scene-overlay.md`, ADR-0004). No path moved, so `vi.mock`, `check-bundle.mjs`, `quick-select.mjs` and the e2e regex need nothing.
+**Changed**: render callbacks and FullCalendar class constants (`BoardFestivalBar`, `renderEventContent`, `isWeekend`, `DAY_CHIP`, `DAY_TOP_CLASS`, `renderDayTop`, `dayHeaderClass`, `DAY_HEADER_INNER_CLASS`, `EVENT_CLASS`, `MORE_LINK_CLASS`, `POPOVER_CLASS`, `VIEW_CLASS`) moved verbatim to the new sibling `src/features/calendar/calendar-surface.tsx` (56 lines), with their comments. The position helpers (`dayCell` private, `scrollToWeek`, `position` renamed `topPosition`, `restorePosition`) and the `CalendarPosition` type moved to `src/lib/grid-dom.ts` (36 → 68 lines): they are DOM reads on the day grid, beside `visibleTop` / `topWeek` that they use, and the module header already names "the calendar (scroll position)" as its user. `lib/` imports only `@/domain`, so no feature import direction changes. `RollingCalendar.tsx` re-exports `type CalendarPosition`, so `CalendarApp.tsx` (outside the lane) is untouched. `RollingCalendar.tsx`: 452 → 378 lines.
+**Kept as is**: `PLUGINS` and the memoised `Calendar` stay in the component (FullCalendar wiring, not look); the nested `attempt` in `scrollToToday` and `apply` / `restore` in the effects capture refs and state, so they stay.
+**Evidence**: typecheck ✔ · unit files touching the calendar or grid (`measure`, `calendar-range`, `layout-rules`, `dots`, `quick-select`, `attendee-board`, `app`, `festival-bar`, `e2e-links`, `no-color-literals`): 80 passed, 3 expected fail ✔ · build + bundle ✔ (raw bytes identical, gzip entry +1 B, total JS gzip −12 B, CSS identical; chunk set unchanged) · e2e: full `npm run e2e` (desktop + phone @phone) 392 passed, 1 failed, 37 skipped — see below; calendar specs rerun on both projects (`f9-shirt-dot`, `us1-scroll`, `polish`, `f2-edit-drag`, `f2-fullpage`, `us2-add`, `us3-card`, `us4-attendance`): 84 passed, 6 skipped, 0 failed · captures not run (controller runs them at the wave gate, per brief) · poses not applicable (no scene module touched).
+**Removed tests**: none
+
+
+### T046 (gate) — Wave 5 gate  (class G)
+**Searched**: n/a
+**Changed**: fold of `26-scene-games-phone` as `layout-race` (197 px, box 294×342 at 64,251, max delta 201, pose offset of the front figures; byte-identical to the baseline when rerun alone twice), same family as spin-jam phone
+**Kept as is**: T041 `bump` (living-festival keeps its copy: not identical, the ola reads `up > 0`); T045 two `sameCast` renamed `sameDrawnCast` / `sameCastAndNames`; `walkTime` ×2, `background.ts:64` clamp, swim and dance-circle inline bounds
+**Evidence**: typecheck ✔ · unit 2343 ✔ (+1 `rgbOf` test) · e2e 430 titles equal (`f3-offline:39` timed out once at load 13, passed alone) · scenes 40 equal · check-bundle OK, JS gzip −0.07 %, entry 428 397 B · poses equal · bench within R4 on 4 runs except memoryScroll6Months after GL counts (see the bench check below) · captures 600, 0 differ after the fold (evidence `.superpowers/sdd/tasks/w5-gate.md`)
 **Removed tests**: none

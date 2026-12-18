@@ -133,16 +133,37 @@ async function freezeOnAppear(page: Page, selector: string, at: number) {
   )
 }
 
+/** Far above the page time `driveUntil` reaches before scenes are ready (about 2 s seen, 020 T006). */
+const PIN_STEP_MS = 10_000
+const pinnedAt = new WeakMap<Page, number>()
+
+/**
+ * Moves the paused clock to the next 10 s checkpoint: a pose is a function of page time, and the number of
+ * `driveUntil` steps before readiness follows machine load (020 T006, re-recorded). The first pin must
+ * not be overrun; later ones follow time the test drove itself after a pin.
+ */
+async function pinClock(page: Page) {
+  const now = await page.evaluate(() => performance.now())
+  const last = pinnedAt.get(page)
+  if (last === undefined) expect(now, 'page time already past the first checkpoint').toBeLessThan(PIN_STEP_MS - 100)
+  const target = Math.ceil((now + 100) / PIN_STEP_MS) * PIN_STEP_MS
+  pinnedAt.set(page, target)
+  await page.clock.fastForward(target - 100 - now)
+  await page.clock.runFor(100)
+}
+
 /**
  * `shoot` for a page on the installed, paused clock: frames only run inside `runFor`, so `settled`'s
- * rAF wait would never resolve. Frames are driven until the scenes are drawn, then `freeze` runs again.
+ * rAF wait would never resolve. Frames are driven until the scenes are drawn, the clock is pinned
+ * (`pinClock`), then `freeze` runs again. `pin: false` for a test that pinned before its timed action.
  */
-async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>, { large = true } = {}) {
+async function shootDriven(page: Page, name: string, freeze: () => Promise<unknown>, { large = true, pin = true } = {}) {
   const capture = async () => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
     const overlay = page.locator('[data-testid="scene-overlay"]')
     await driveUntil(page, () => overlay.getAttribute('data-scenes-ready'), 'true')
     await driveUntil(page, () => page.getByTestId('page-loader').count(), 0)
+    if (pin) await pinClock(page)
     await freeze()
     await freezeMandalas(page)
     await page.screenshot({ path: shotPath(page, name) })
@@ -821,7 +842,8 @@ test.describe('screenshots @screenshots', () => {
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
       const stage = dialog(page).getByTestId('card-stage')
-      await shootDriven(page, '31-card-stage', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
+      await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+      await shootDriven(page, '31-card-stage', () => page.clock.runFor(100))
     })
 
     // 006 R8: stages with friends animate without hover; on desktop the pointer rests on the first one
@@ -849,9 +871,10 @@ test.describe('screenshots @screenshots', () => {
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.hellfest.id), true)
       await hoverStage(page, festivals.hellfest.id, 0)
       await driveUntil(page, () => sceneState(page), 'running')
+      await pinClock(page)
       await page.clock.runFor(500)
       await page.mouse.move(1, 1)
-      await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200))
+      await shootDriven(page, '34-stage-easing', () => page.clock.runFor(200), { pin: false })
     })
 
     // 006 T120-T121: Sam clicked (tapped on the phone, T129) on Hellfest's stage, his reaction 0.4 s in,
@@ -863,11 +886,12 @@ test.describe('screenshots @screenshots', () => {
       await scrollToWeek(page, '2027-06-14')
       const sam = seedPeople.sam.id
       await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
+      await pinClock(page)
       const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
       if (testInfo.project.name === 'phone') await page.touchscreen.tap(head.x, head.y)
       else await page.mouse.click(head.x, head.y)
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.reaction === sam), true)
-      await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300))
+      await shootDriven(page, '35-scene-click-reaction', () => page.clock.runFor(300), { pin: false })
     })
 
     // 006 T136: Sam clicked (tapped on the phone) on Hellfest's card stage, his reaction 0.4 s in, his
@@ -882,12 +906,13 @@ test.describe('screenshots @screenshots', () => {
       const sam = seedPeople.sam.id
       const cardHeads = () => stage.locator('canvas').evaluate((el) => (el as HTMLCanvasElement & { __fftSceneInfo: { heads(): { personId: string; x: number; y: number }[] } }).__fftSceneInfo.heads())
       await driveUntil(page, async () => (await cardHeads()).some((h) => h.personId === sam), true)
+      await pinClock(page)
       const head = (await cardHeads()).find((h) => h.personId === sam)!
       if (testInfo.project.name === 'phone') await page.touchscreen.tap(head.x, head.y)
       else await page.mouse.click(head.x, head.y)
       await driveUntil(page, () => stage.getAttribute('data-reaction'), sam)
       await expect(stage.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
-      await shootDriven(page, '35b-card-click-reaction', () => page.clock.runFor(300))
+      await shootDriven(page, '35b-card-click-reaction', () => page.clock.runFor(300), { pin: false })
     })
 
     // 006 T121: the mouse over Sam's head, no click: only the name bubble, over the bars' row.
@@ -899,11 +924,12 @@ test.describe('screenshots @screenshots', () => {
       await scrollToWeek(page, '2027-06-14')
       const sam = seedPeople.sam.id
       await driveUntil(page, async () => (await sceneHeads(page)).some((h) => h.personId === sam), true)
+      await pinClock(page)
       const head = (await sceneHeads(page)).find((h) => h.personId === sam)!
       await page.mouse.move(head.x - 3, head.y)
       await page.mouse.move(head.x, head.y)
       await expect(page.getByTestId('scene-name-bubble')).toHaveText(seedPeople.sam.name)
-      await shootDriven(page, '36-scene-hover-name', () => page.clock.runFor(300))
+      await shootDriven(page, '36-scene-hover-name', () => page.clock.runFor(300), { pin: false })
     })
 
     // 006 T124: Hellfest's card under a date before the festival, the switch on "Avant"; then "Après" pressed
@@ -914,10 +940,12 @@ test.describe('screenshots @screenshots', () => {
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
       const stage = dialog(page).getByTestId('card-stage')
-      await shootDriven(page, '37-ambiance-before', () => driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true'))
+      await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+      await shootDriven(page, '37-ambiance-before', () => page.clock.runFor(100))
+      // 37's capture pinned the clock: the cross-fade starts at a fixed page time, a new pin would end it.
       await dialog(page).getByRole('radio', { name: 'Après' }).click()
-      await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150))
-      await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600))
+      await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150), { pin: false })
+      await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600), { pin: false })
     })
 
     // 007 T163 (R31 F): a totem wearer in the circle's hand-holding act, the totem slung on the back
@@ -930,7 +958,11 @@ test.describe('screenshots @screenshots', () => {
       const id = castFestival('dance-circle').id
       await driveUntil(page, () => bars(page, id).count().then((n) => n > 0), true)
       await driveUntil(page, async () => (await sceneStages(page)).some((s) => s.festivalId === id && s.cast && s.outfits?.includes('p-b0=')), true)
-      await shootDriven(page, '54c-totem-set-aside', () => page.clock.runFor(3000))
+      // The circle's acts loop every 20.2 s on page time: from the 10 s pin, 3 s into the next loop's ring.
+      await shootDriven(page, '54c-totem-set-aside', async () => {
+        await page.clock.fastForward(13_100)
+        await page.clock.runFor(100)
+      })
     })
 
     // 007 T163 (R31 C, SC-002): the shared ambiance stages with an outfitted cast, before, during and
@@ -951,12 +983,9 @@ test.describe('screenshots @screenshots', () => {
           const stage = dialog(page).getByTestId('card-stage')
           await dialog(page).getByRole('radio', { name: button }).click()
           await expect(stage).toHaveAttribute('data-ambiance', ambiance)
-          const ready = async () => {
-            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
-            await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
-          }
+          await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
           const name = `52-outfit-${ambiance}`
-          await shootDriven(page, name, ready, { large: false })
+          await shootDriven(page, name, async () => page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600), { large: false })
           await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
         })
       }
@@ -986,12 +1015,9 @@ test.describe('screenshots @screenshots', () => {
           await dialog(page).getByRole('radio', { name: button }).click()
           await expect(stage).toHaveAttribute('data-ambiance', ambiance)
           await expect(stage).toHaveAttribute('data-outfits', new RegExp(`p-s7=[^ ]+\\|${SCENE_SKIN[7]}`))
-          const ready = async () => {
-            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
-            await page.clock.runFor(600)
-          }
+          await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
           const name = `62-skin-tones-${ambiance}`
-          await shootDriven(page, name, ready, { large: false })
+          await shootDriven(page, name, () => page.clock.runFor(600), { large: false })
           await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
         })
       }
@@ -1026,12 +1052,9 @@ test.describe('screenshots @screenshots', () => {
           await dialog(page).getByRole('radio', { name: button }).click()
           await expect(stage).toHaveAttribute('data-ambiance', ambiance)
           await expect(stage).toHaveAttribute('data-outfits', new RegExp(`p-h10=[^ ]+\\|${SCENE_HAIR_CHOICES[10]}`))
-          const ready = async () => {
-            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
-            await page.clock.runFor(600)
-          }
+          await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
           const name = `64-hair-colours-${ambiance}`
-          await shootDriven(page, name, ready, { large: false })
+          await shootDriven(page, name, () => page.clock.runFor(600), { large: false })
           await stage.screenshot({ path: shotPath(page, `${name}-stage`) })
         })
       }
@@ -1058,16 +1081,15 @@ test.describe('screenshots @screenshots', () => {
             await expect(stage).toHaveAttribute('data-ambiance', ambiance)
             // 0.6 s: the 0.3 s cross-fade is over, the act itself is caught a little way in.
             // No 1920 pass: the cut-outs below carry the detail, at twice the pixels.
-            const ready = async () => {
-              await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
-              await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
-            }
-            await shootDriven(page, `${name}-card`, ready, { large: false })
+            await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+            await shootDriven(page, `${name}-card`, async () => page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600), { large: false })
             await stage.screenshot({ path: shotPath(page, `${name}-card-stage`) })
             await page.keyboard.press('Escape')
             await expect(dialog(page)).toHaveCount(0)
+            // The cast box is read before the capture: its wait drives the clock a load-dependent number of steps.
+            const castBox = await hellfestCastBox(page, ambiance)
             await shootDriven(page, `${name}-calendar`, () => page.clock.runFor(600), { large: false })
-            await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, ambiance) })
+            await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: castBox })
           })
         }
       }
@@ -1087,12 +1109,15 @@ test.describe('screenshots @screenshots', () => {
           await dialog(page).getByRole('radio', { name: 'Après' }).click()
           await expect(stage).toHaveAttribute('data-ambiance', 'after')
           await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+          await pinClock(page)
           await page.clock.runFor(600)
           await stage.screenshot({ path: shotPath(page, `${name}-card-stage`) })
           await page.keyboard.press('Escape')
           await expect(dialog(page)).toHaveCount(0)
+          const castBox = await hellfestCastBox(page, 'after')
+          await pinClock(page)
           await page.clock.runFor(600)
-          await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: await hellfestCastBox(page, 'after') })
+          await page.screenshot({ path: shotPath(page, `${name}-calendar-stage`), clip: castBox })
         })
       }
     })
@@ -1129,6 +1154,8 @@ test.describe('screenshots @screenshots', () => {
       await seed(page, { webgl: true, clock: 'install' })
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+      // Pinned before the festival is added: a later jump would run the 1.5 s fallback that ends the sunrise.
+      await pinClock(page)
       await page.getByRole('button', { name: 'Ajouter un festival' }).click()
       const form = dialog(page)
       await form.getByLabel('Nom', { exact: true }).fill('Fête du Soleil')
@@ -1139,7 +1166,7 @@ test.describe('screenshots @screenshots', () => {
       await expect(dialog(page)).toHaveCount(0)
       const fresh = page.locator(FRESH)
       await driveUntil(page, () => fresh.count().then((n) => n > 0), true)
-      await shootDriven(page, '28-sunrise-midway', () => freezeAnimations(fresh, SUNRISE_AT))
+      await shootDriven(page, '28-sunrise-midway', () => freezeAnimations(fresh, SUNRISE_AT), { pin: false })
     })
 
     test('29 dot pulse', async ({ page }) => {
@@ -1147,6 +1174,7 @@ test.describe('screenshots @screenshots', () => {
       await page.goto('/')
       await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
       await openHellfest(page)
+      await pinClock(page)
       await freezeOnAppear(page, PULSE, PULSE_AT)
       await dialog(page).getByRole('button', { name: 'Je viens' }).click()
       const pulse = page.locator(PULSE)
@@ -1154,7 +1182,7 @@ test.describe('screenshots @screenshots', () => {
       // The frozen ring outlives the sheet: the capture shows it on the calendar, not behind the panel.
       await page.keyboard.press('Escape')
       await expect(dialog(page)).toHaveCount(0)
-      await shootDriven(page, '29-dot-pulse', () => freezeAnimations(pulse, PULSE_AT))
+      await shootDriven(page, '29-dot-pulse', () => freezeAnimations(pulse, PULSE_AT), { pin: false })
     })
 
     test('30 toast undo', async ({ page }, testInfo) => {
@@ -1382,6 +1410,7 @@ test.describe('gallery @gallery', () => {
           await dialog(page).getByRole('radio', { name: button }).click()
           await expect(stage).toHaveAttribute('data-ambiance', ambiance)
           await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+          await pinClock(page)
           // 0.6 s: the cross-fade is over; "before" waits for the settled camp like test 40.
           await page.clock.runFor(ambiance === 'before' ? await msToSettledCamp(page) : 600)
           await stage.screenshot({ path: shotPath(page, `gallery/${scene}-${count}-${ambiance}`) })
