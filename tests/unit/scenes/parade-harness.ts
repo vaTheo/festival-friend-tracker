@@ -1,48 +1,25 @@
 // Harness of the La parade unit test (parade.test.ts): the scenario built as a living stage would
-// build it, without the backdrop, plus the casts, changes and checks the test describes share.
+// build it, without the backdrop, plus the checks the test describes share (sizes, casts and changes:
+// scene-harness.ts).
 import * as THREE from 'three'
 import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'
 import type { ItemKey } from '@/domain/outfit'
-import { PERSON_COLORS } from '@/domain/palette'
-import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import type { CastMember, PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds, SIDE_MARGIN } from '@/features/scenes/engine/bounds'
 import { createCharacter, G, mesh, stretch, toon } from '@/features/scenes/engine/characters'
 import { dress } from '@/features/scenes/engine/dress'
 import { flat } from '@/features/scenes/engine/props'
-import { STILL_TIME, type Bounds, type Character, type ScenarioContext, type Side } from '@/features/scenes/engine/scenario'
+import { STILL_TIME, type Character, type ScenarioContext, type Side } from '@/features/scenes/engine/scenario'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { overBars } from './outfit-checks'
+import type { Direct } from './scene-harness'
 
-const HEIGHT = { height: 150, freeHeight: 95 }
-/** A phone one-day cell is about 90 px at the cast minimum; 170 px was the spike's one day. */
-export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
-  tiny: { width: 90, ...HEIGHT },
-  narrow: { width: 170, ...HEIGHT },
-  medium: { width: 510, ...HEIGHT },
-  wide: { width: 1190, ...HEIGHT },
-  card: { width: 343, height: 220, freeHeight: 160 },
-}
 
 /** Loop lengths of the acts (s): the dragon's chase lap is 13.4 s, the duo's gag 8.05 s. */
 export const LOOP = 27
-
-export function castOf(n: number): CastMember[] {
-  // More than 12 people: colours repeat (R4), ids never do.
-  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
-}
-
-export const ids = (cast: readonly CastMember[]) => cast.map((m) => m.personId)
-
-export interface Direct {
-  bounds: Bounds
-  root: THREE.Group
-  characters: readonly Character[]
-  leavers: Character[]
-  pose(time: number, clicks?: readonly TimedClick[]): void
-}
 
 /**
  * The scenario built as a living stage would build it, without the backdrop (fast enough for 60 Hz
@@ -98,20 +75,6 @@ export function direct(cast: readonly CastMember[], size: StageSize, change: Peo
       for (const c of made) dress(c, { time, bounds, water: false })
     },
   }
-}
-
-/** Cast of n + 1 where the person at `k` leaves at `at`. */
-export function leaving(n: number, k: number, at: number) {
-  const previous = castOf(n + 1)
-  const cast = previous.filter((_, i) => i !== k)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
-}
-
-/** Cast of n where the last person joins at `at`. */
-export function joining(n: number, at: number) {
-  const cast = castOf(n)
-  const previous = cast.slice(0, n - 1)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
 }
 
 export function spots(characters: readonly Character[]) {

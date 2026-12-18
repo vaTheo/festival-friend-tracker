@@ -4,7 +4,8 @@ import type { TimedClick } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { CHEST, DECK } from '@/features/scenes/scenarios/swim/layout'
 import { CLICK_LIMIT } from '@/features/scenes/scenarios/swim/reactions'
-import { castOf, direct, LOOP, problems, SIZE_NAMES, SIZES, spots } from './swim-harness'
+import { castOf, SIZE_NAMES, SIZES } from './scene-harness'
+import { direct, LOOP, problems, spots } from './swim-harness'
 
 // 006 T116: La baignade's clicks (spike swim/check.ts): pushed in on land, dive and spit in the
 // water, belly flop in the air; the act resumes, and the reaction recursion stays bounded.

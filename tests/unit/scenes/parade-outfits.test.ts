@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest'
 import type { ItemKey } from '@/domain/outfit'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { HAND_ACTS } from '@/features/scenes/scenarios/parade'
-import { castOf, direct, joining, leaving, LOOP, outfitProblems, problems, SIZES, type Direct } from './parade-harness'
+import { direct, LOOP, outfitProblems, problems } from './parade-harness'
+import { castOf, joining, leaving, SIZES, type Direct } from './scene-harness'
 
 // 007 T153 (plan "Hand rule per scene", research R12, R13, R28): La parade wears the outfits. The
 // cymbals sit in grips (the engine sees them); the scene declares the baton thrower's right hand and

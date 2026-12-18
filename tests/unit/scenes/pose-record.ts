@@ -18,7 +18,7 @@ import { livingFestival } from '@/features/scenes/scenarios/living-festival'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
-import { castOf, SIZES } from './swim-harness'
+import { castOf, SIZES } from './scene-harness'
 
 const FILE = path.resolve(import.meta.dirname, '../../../specs/020-codebase-tidy-up/baseline/poses.json')
 // The scenes of SCENARIOS in scene-engine.ts, without the portrait (the people-screen preview, not a stage).

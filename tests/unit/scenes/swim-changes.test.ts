@@ -3,7 +3,8 @@ import { FAREWELL_S, peopleChange } from '@/domain/scene-people'
 import { SIDE_MARGIN } from '@/features/scenes/engine/bounds'
 import { current, group, leaverPose } from '@/features/scenes/scenarios/swim/change'
 import { layout } from '@/features/scenes/scenarios/swim/layout'
-import { castOf, direct, ids, inView, joining, jumps, leaving, SIZES, spots } from './swim-harness'
+import { castOf, ids, joining, leaving, SIZES } from './scene-harness'
+import { direct, inView, jumps, spots } from './swim-harness'
 
 // 006 T116: La baignade's people changes (spike scenarios/swim.ts): walk-in from off stage, goodbye
 // off the nearest side or under the waterfall, clicks across a change, chained changes walked.

@@ -6,7 +6,8 @@ import type { Character } from '@/features/scenes/engine/scenario'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { actOf } from '@/features/scenes/scenarios/spin-jam/acts'
 import { landmarks } from '@/features/scenes/scenarios/spin-jam/layout'
-import { castOf, direct, instanced, jumps, LOOP, problems, SIZES, spots } from './spin-jam-harness'
+import { castOf, SIZES } from './scene-harness'
+import { direct, instanced, jumps, LOOP, problems, spots } from './spin-jam-harness'
 
 // 006 T112: Le spin jam ported from the spike (spike/scenarios/spin-jam.ts and its folder). The
 // spike's page checks run here on the scene graph, without a renderer: one character per person

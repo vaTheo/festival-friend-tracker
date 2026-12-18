@@ -9,7 +9,8 @@ import { parade } from '@/features/scenes/scenarios/parade'
 import { DUO, DUO_REACT } from '@/features/scenes/scenarios/parade/band'
 import { actOf } from '@/features/scenes/scenarios/parade/common'
 import { dragonLoop } from '@/features/scenes/scenarios/parade/dragon'
-import { castOf, direct, ids, joining, jumps, leaving, LOOP, problems, shown, SIZES, spots, type Direct } from './parade-harness'
+import { direct, jumps, LOOP, problems, shown, spots } from './parade-harness'
+import { castOf, ids, joining, leaving, SIZES, type Direct } from './scene-harness'
 
 // 006 T117: La parade ported from the spike (spike/scenarios/parade.ts and parade/*). The spike's
 // page checks run here on the scene graph, without a renderer: one character per person, inside the
