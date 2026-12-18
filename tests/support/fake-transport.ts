@@ -3,7 +3,7 @@
 import type { Change, CheckResult, PullPayload, PushResult, Transport, TransportResult } from '@/sync/types'
 import { FakeRaise, type FakeFunction, type FakeSupabase } from './fake-supabase'
 
-export interface FakeCall {
+interface FakeCall {
   fn: FakeFunction
   body: Record<string, unknown>
   answer: unknown

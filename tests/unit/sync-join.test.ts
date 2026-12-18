@@ -6,7 +6,7 @@ import { BACKUP_PREFIX, DATA_KEY } from '@/storage/store'
 import { acceptToken, firstJoin, lockMinutes, refuse, rejoin } from '@/sync/join'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
-import { CODE, device, emptyDoc, festival, festivalUpsert, OLD, storedSync, T0, uuid, type DeviceOptions } from '../support/fake-browser'
+import { CODE, device, emptyDoc, festival, festivalUpsert, NOW, OLD, storedSync, uuid, type DeviceOptions } from '../support/fake-browser'
 import { FakeSupabase } from '../support/fake-supabase'
 import { callsOf } from '../support/fake-transport'
 
@@ -74,7 +74,7 @@ describe('submitCode on the fake server', () => {
   let fake: FakeSupabase
 
   beforeEach(() => {
-    vi.useFakeTimers({ now: new Date(T0) })
+    vi.useFakeTimers({ now: new Date(NOW) })
     fake = new FakeSupabase({ now: () => Date.now() })
     fake.changeCode(CODE)
   })
@@ -114,14 +114,14 @@ describe('submitCode on the fake server', () => {
   // When the right code is entered (padded with spaces)
   // Then backup, the group's calendar replaces the local one, token stored, full pull, nothing pushed
   test('first join: backup, replace, full pull, nothing pushed (D19, FR-005)', async () => {
-    const group = festival(uuid(), 'Du groupe', T0)
+    const group = festival(uuid(), 'Du groupe', NOW)
     fake.handle('fft_push', { p_token: fake.issueToken(), p_changes: [festivalUpsert(group)] })
     const d = setup({ data: local, me: 'p-local', sync: { cursor: 'stale', queue: [pair] } })
     const raw = d.storage.items.get(DATA_KEY)
     expect(await d.engine.submitCode(`  ${CODE}  `)).toEqual({ ok: true })
     expect(d.transport.calls.map((c) => c.fn)).toEqual(['fft_check', 'fft_pull'])
     expect(callsOf(d.transport, 'fft_pull')[0].body.p_since).toBeNull()
-    expect(d.storage.items.get(`${BACKUP_PREFIX}${T0}`)).toBe(raw)
+    expect(d.storage.items.get(`${BACKUP_PREFIX}${NOW}`)).toBe(raw)
     expect(d.store.getState().data).toEqual({ ...emptyDoc(), festivals: [group] })
     expect(d.store.getState().me).toBeNull()
     const sync = storedSync(d.storage)
@@ -149,11 +149,11 @@ describe('submitCode on the fake server', () => {
     fake.handle('fft_push', { p_token: writer, p_changes: [festivalUpsert(festival(uuid(), 'Ancien', OLD))] })
     const cursor = (fake.handle('fft_pull', { p_token: writer, p_since: null }) as { cursor: string }).cursor
     fake.changeCode('nouveau-code-2027')
-    fake.handle('fft_push', { p_token: fake.issueToken(), p_changes: [festivalUpsert(festival(uuid(), 'Nouveau', T0))] })
+    fake.handle('fft_push', { p_token: fake.issueToken(), p_changes: [festivalUpsert(festival(uuid(), 'Nouveau', NOW))] })
     const data: AppData = { ...emptyDoc(), festivals: [festival(f, 'Hors ligne')] }
     const queue: Change[] = [
       festivalUpsert(festival(f, 'Hors ligne')),
-      { kind: 'person', key: `person:${p}`, id: p, updatedAt: T0, deleted: false, data: { name: 'Léa', color: '#16A34A' } },
+      { kind: 'person', key: `person:${p}`, id: p, updatedAt: NOW, deleted: false, data: { name: 'Léa', color: '#16A34A' } },
     ]
     const d = setup({ data, sync: { joined: true, token: null, notice: 'code-changed', lastOutcome: 'rejected', cursor, queue } })
     const raw = d.storage.items.get(DATA_KEY)
@@ -162,7 +162,7 @@ describe('submitCode on the fake server', () => {
     expect(callsOf(d.transport, 'fft_push')[0].body.p_changes).toEqual(queue)
     expect(callsOf(d.transport, 'fft_pull')[0].body.p_since).toBe(cursor)
     // The backup holds the document as it was before the pull brought "Nouveau".
-    expect(d.storage.items.get(`${BACKUP_PREFIX}${T0}`)).toBe(raw)
+    expect(d.storage.items.get(`${BACKUP_PREFIX}${NOW}`)).toBe(raw)
     expect(d.store.getState().data.festivals.map((x) => x.name).sort()).toEqual(['Hors ligne', 'Nouveau'])
     expect(storedSync(d.storage)).toMatchObject({ joined: true, notice: null, queue: [], lastOutcome: 'ok' })
   })
@@ -180,7 +180,7 @@ describe('submitCode on the fake server', () => {
       expect(await d.engine.submitCode(CODE)).toEqual({ ok: true })
       vi.advanceTimersByTime(3_600_000)
     }
-    expect([...d.storage.items.keys()].filter((k) => k.startsWith(BACKUP_PREFIX))).toEqual([`${BACKUP_PREFIX}${T0}`])
+    expect([...d.storage.items.keys()].filter((k) => k.startsWith(BACKUP_PREFIX))).toEqual([`${BACKUP_PREFIX}${NOW}`])
   })
 
   // Given a wrong attempt, then a first join and a sync with an edit
@@ -202,7 +202,7 @@ describe('submitCode on the fake server', () => {
   // When a code is entered
   // Then "storage" without any server call: the token could not be kept
   test('read-only store: storage error, no call', async () => {
-    const d = setup({ data: { ...emptyDoc(), version: 5 } as unknown as AppData })
+    const d = setup({ data: { ...emptyDoc(), version: 5 } })
     expect(await d.engine.submitCode(CODE)).toEqual({ error: 'storage' })
     expect(d.transport.calls).toEqual([])
   })

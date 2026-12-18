@@ -4,33 +4,15 @@
 import { describe, expect, test, vi } from 'vitest'
 import { SCENE_HAIR_CHOICES, SCENE_SKIN } from '@/domain/golden-hour'
 import { dotColour, lookKey, NO_OUTFIT, resolveOutfit } from '@/domain/outfit'
-import type { AppData, Festival } from '@/domain/types'
+import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, setOutfit, storageMessages, updatePerson } from '@/storage/store'
 import { defaultSyncState } from '@/sync/schema'
 import type { SyncState } from '@/sync/types'
 import { FakeStorage } from './fake-storage'
+import { festival, NOW, OLD } from '../support/records'
 
 const SYNC_KEY = 'fft:sync'
-const OLD = '2027-05-01T10:00:00.000Z'
-const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
-
-const festival = (id: string): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: OLD,
-  updatedAt: OLD,
-})
 
 const theo = { id: 'p1', name: 'Théo', color: '#2563EB', updatedAt: OLD }
 const lea = { id: 'p2', name: 'Léa', color: '#16A34A', updatedAt: OLD }

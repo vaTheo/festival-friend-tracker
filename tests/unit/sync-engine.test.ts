@@ -6,7 +6,7 @@ import { DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/store'
 import { LOCK_RETRIES, syncView, type SyncEngine } from '@/sync/engine'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
-import { device, emptyDoc, fakeLocks, festival, festivalUpsert, OLD, storedSync, T0, uuid, type DeviceOptions } from '../support/fake-browser'
+import { device, emptyDoc, fakeLocks, festival, festivalUpsert, NOW, OLD, storedSync, uuid, type DeviceOptions } from '../support/fake-browser'
 import { FakeSupabase } from '../support/fake-supabase'
 import { callsOf } from '../support/fake-transport'
 
@@ -14,7 +14,7 @@ let fake: FakeSupabase
 const engines: SyncEngine[] = []
 
 beforeEach(() => {
-  vi.useFakeTimers({ now: new Date(T0) })
+  vi.useFakeTimers({ now: new Date(NOW) })
   fake = new FakeSupabase({ now: () => Date.now() })
   fake.changeCode('soleil-de-juin')
 })
@@ -39,7 +39,7 @@ const pairChange = (festivalId: string, personId: string): Change => ({
   key: `attendance:${festivalId}:${personId}`,
   festivalId,
   personId,
-  updatedAt: T0,
+  updatedAt: NOW,
   coming: true,
 })
 
@@ -66,7 +66,7 @@ describe('one cycle', () => {
     expect(callsOf(d.transport, 'fft_push')[0].body.p_changes).toEqual(queue.slice(0, 100))
     expect(storedSync(d.storage).queue).toEqual([])
     expect(storedSync(d.storage).lastOutcome).toBe('ok')
-    expect(storedSync(d.storage).lastSyncAt).toBe(T0)
+    expect(storedSync(d.storage).lastSyncAt).toBe(NOW)
   })
 
   // Given the server holds a newer version of a festival this device edited, and a new person queued
@@ -75,9 +75,9 @@ describe('one cycle', () => {
   test('accepted entries leave the queue, refused ones apply current (FR-016)', async () => {
     const f = uuid()
     const p = uuid()
-    serverHas(festivalUpsert(festival(f, 'Serveur', T0)))
+    serverHas(festivalUpsert(festival(f, 'Serveur', NOW)))
     const local = festival(f, 'Local', OLD)
-    const person: Change = { kind: 'person', key: `person:${p}`, id: p, updatedAt: T0, deleted: false, data: { name: 'Léa', color: '#16A34A' } }
+    const person: Change = { kind: 'person', key: `person:${p}`, id: p, updatedAt: NOW, deleted: false, data: { name: 'Léa', color: '#16A34A' } }
     const d = joined({ data: { ...emptyDoc(), festivals: [local] }, sync: { queue: [festivalUpsert(local), person] } })
     const pull = d.transport.pull
     let atPull: { data: AppData; queue: Change[] } | null = null
@@ -88,7 +88,7 @@ describe('one cycle', () => {
     await d.engine.syncNow()
     expect(atPull!.queue).toEqual([])
     expect(atPull!.data.festivals.map((x) => x.name)).toEqual(['Serveur'])
-    expect(d.store.getState().data.festivals[0]).toEqual(festival(f, 'Serveur', T0))
+    expect(d.store.getState().data.festivals[0]).toEqual(festival(f, 'Serveur', NOW))
   })
 
   // Given the server holds rows
@@ -300,7 +300,7 @@ describe('outcomes', () => {
   // When the old token's pull answers
   // Then its rows and cursor are dropped: they belong to the replaced token
   test('a result obtained with a replaced token is dropped', async () => {
-    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', NOW)))
     const d = joined()
     let release = () => {}
     d.transport.gate = new Promise<void>((resolve) => (release = resolve))
@@ -318,7 +318,7 @@ describe('outcomes', () => {
   // When a cycle is asked
   // Then no server call is made and the status is offline (FR-021)
   test('read-only store: no transport call, status offline', async () => {
-    const d = joined({ data: { ...emptyDoc(), version: 5 } as unknown as AppData, sync: { queue: [pairChange(uuid(), uuid())] } })
+    const d = joined({ data: { ...emptyDoc(), version: 5 }, sync: { queue: [pairChange(uuid(), uuid())] } })
     expect(d.store.getState().readOnly).toBe(true)
     d.engine.start()
     await d.engine.syncNow()
@@ -348,7 +348,7 @@ describe('status', () => {
   // When a background cycle pulls them
   // Then every state seen during the cycle shows synced, never syncing
   test('a background pull with an empty queue never shows syncing', async () => {
-    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', NOW)))
     const d = joined()
     const seen: string[] = []
     d.engine.subscribe(() => seen.push(d.engine.view().status))
@@ -481,7 +481,7 @@ describe('quiet cycles, stop and lock skips', () => {
   // When the engine stops (the app unmounts), then the answer arrives
   // Then nothing is applied and no further cycle runs
   test('an answer arriving after stop() is not applied', async () => {
-    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', NOW)))
     const d = joined()
     let release = () => {}
     d.transport.gate = new Promise<void>((resolve) => (release = resolve))
@@ -502,7 +502,7 @@ describe('quiet cycles, stop and lock skips', () => {
   // When the first answer arrives
   // Then it is dropped, but the restarted engine runs its own cycle: the rows still arrive
   test('stop then start while a cycle runs: the restarted engine still pulls', async () => {
-    serverHas(festivalUpsert(festival(uuid(), 'Pulled', T0)))
+    serverHas(festivalUpsert(festival(uuid(), 'Pulled', NOW)))
     const d = joined()
     let release = () => {}
     d.transport.gate = new Promise<void>((resolve) => (release = resolve))

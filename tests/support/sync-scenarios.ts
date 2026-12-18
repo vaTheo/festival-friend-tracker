@@ -12,7 +12,7 @@ import type {
 } from '@/sync/types'
 
 /** Expected `updatedAt` of a row sent far in the future: at most server now + 5 minutes. */
-export const CAPPED = 'capped'
+const CAPPED = 'capped'
 type Stamp = string
 
 type Expected<T> = Omit<T, 'updatedAt'> & { updatedAt: Stamp }

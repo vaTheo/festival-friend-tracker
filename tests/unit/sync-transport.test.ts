@@ -15,12 +15,12 @@ interface Call {
 /** A fake `fetch` answering every call with `answer` and recording the requests. */
 function fakeFetch(answer: (call: Call) => Promise<Response> | Response) {
   const calls: Call[] = []
-  const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
     const call = { url: String(input), init: init ?? {} }
     calls.push(call)
     return answer(call)
   })
-  return { calls, fetchImpl: fetchImpl as unknown as typeof fetch }
+  return { calls, fetchImpl }
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })

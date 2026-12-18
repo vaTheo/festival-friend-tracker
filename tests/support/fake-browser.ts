@@ -8,6 +8,7 @@ import type { Change, SyncState } from '@/sync/types'
 import { FakeStorage } from '../unit/fake-storage'
 import type { FakeSupabase } from './fake-supabase'
 import { fakeTransport } from './fake-transport'
+import { NOW, OLD } from './records'
 
 export class FakeTarget implements SyncTarget {
   isVisible = true
@@ -46,7 +47,7 @@ export function fakeLocks(available: boolean): SyncLocks & { names: string[] } {
 }
 
 /** Storage that records the keys it writes. */
-export class RecordingStorage extends FakeStorage {
+class RecordingStorage extends FakeStorage {
   writes: string[] = []
   setItem(key: string, value: string) {
     super.setItem(key, value)
@@ -54,8 +55,7 @@ export class RecordingStorage extends FakeStorage {
   }
 }
 
-export const T0 = '2027-06-01T08:00:00.000Z'
-export const OLD = '2027-05-01T10:00:00.000Z'
+export { NOW, OLD }
 export const CODE = 'soleil-de-juin'
 
 export const uuid = (): string => crypto.randomUUID()

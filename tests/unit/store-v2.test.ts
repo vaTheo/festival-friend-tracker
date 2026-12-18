@@ -1,32 +1,14 @@
 // Feature 004 (FR-031, research R8): `fft:data` version 2 stamps people and attendance rows with
 // `updatedAt` so a later merge can keep the latest save per item; version 1 documents still load.
 import { describe, expect, test } from 'vitest'
-import type { AppData, Festival } from '@/domain/types'
+import type { AppData } from '@/domain/types'
 import type { FestivalFormValues } from '@/domain/schema'
 import { createAppStore, DATA_KEY, ME_KEY, storageMessages } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
+import { festival, NOW, OLD } from '../support/records'
 
 const EPOCH = '1970-01-01T00:00:00.000Z'
-const OLD = '2027-05-01T10:00:00.000Z'
-const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
-
-const festival = (id: string): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: OLD,
-  updatedAt: OLD,
-})
 
 const values: FestivalFormValues = {
   name: 'Nouveau',
