@@ -153,9 +153,9 @@ function lineCount(source: string): number {
 const SINGLETONS: Record<string, string> = {
   toonCache: 'materials.ts',
   flatCache: 'props.ts',
-  instanceMaterials: 'batching.ts',
-  stageMaterial: 'batching.ts',
-  prepared: 'batching.ts',
+  instanceMaterials: 'draw-helpers.ts',
+  stageMaterial: 'draw-helpers.ts',
+  prepared: 'draw-helpers.ts',
   slot: 'card-engine.ts', // the warm engine
   reached: 'page-ready.ts',
   overrides: 'ambiance-store.ts', // the ambiance store's map
