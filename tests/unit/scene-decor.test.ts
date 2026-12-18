@@ -19,7 +19,6 @@ import {
   lanternPost,
   lanterns,
   mandalaFrame,
-  mergeStatic,
   mushroom,
   patch,
   place,
@@ -34,8 +33,9 @@ import {
   tipiTent,
   totem,
   tree,
-  treeline,
 } from '@/features/scenes/engine/scenery'
+import { mergeStatic } from '@/features/scenes/engine/static-merge'
+import { treeline } from '@/features/scenes/engine/treeline'
 
 // 006 T103: the still-picture kit (scenery, flowers, animals) and the moving accents ported from
 // the spike: colours only from golden-hour.ts, seeded and deterministic, accents pure in time.

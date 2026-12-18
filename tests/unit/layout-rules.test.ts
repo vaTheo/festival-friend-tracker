@@ -155,9 +155,9 @@ const SINGLETONS: Record<string, string> = {
   flatCache: 'prop-materials.ts',
   mappedCache: 'prop-materials.ts',
   lycraCache: 'prop-materials.ts',
-  instanceMaterials: 'batching.ts',
-  stageMaterial: 'batching.ts',
-  prepared: 'batching.ts',
+  instanceMaterials: 'draw-helpers.ts',
+  stageMaterial: 'draw-helpers.ts',
+  prepared: 'draw-helpers.ts',
   slot: 'card-engine.ts', // the warm engine
   reached: 'page-ready.ts',
   overrides: 'ambiance-store.ts', // the ambiance store's map

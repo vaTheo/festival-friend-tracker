@@ -11,7 +11,8 @@ import { riverStrip, waterfall } from '@/features/scenes/engine/accent-water'
 import { animal } from '@/features/scenes/engine/animals'
 import { flower, flowerPatch } from '@/features/scenes/engine/flowers'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { addOutside, bunting, domeTent, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, shrub, sunGap, tree, treeline } from '@/features/scenes/engine/scenery'
+import { bunting, domeTent, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, shrub, tree } from '@/features/scenes/engine/scenery'
+import { addOutside, sunGap, treeline } from '@/features/scenes/engine/treeline'
 import { DECK, LADDER, layout, TURN, type Layout } from './layout'
 
 const PLANK = SCENE_HAIR[2]

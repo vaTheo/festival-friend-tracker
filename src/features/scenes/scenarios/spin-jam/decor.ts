@@ -13,7 +13,8 @@ import { animal } from '@/features/scenes/engine/animals'
 import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { addOutside, bigTop, fence, grass, hill, lanternPost, patch, pine, place, pole, rock, scatter, shrub, sunGap, tree } from '@/features/scenes/engine/scenery'
+import { bigTop, fence, grass, hill, lanternPost, patch, pine, place, pole, rock, scatter, shrub, tree } from '@/features/scenes/engine/scenery'
+import { addOutside, sunGap } from '@/features/scenes/engine/treeline'
 import { landmarks, type Landmarks } from './layout'
 
 const [PINK, YELLOW, BLUE, VIOLET, , WHITE_BLOOM] = FLOWER_COLOURS

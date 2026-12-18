@@ -4,17 +4,10 @@ import { DUSK, SAND, TERRACOTTA, WHITE } from '@/domain/golden-hour'
 import { ITEM_KEYS, type ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
 import type { CastMember } from '@/domain/scene-people'
-import {
-  BATCH_NORMAL,
-  INSTANCE_NORMAL,
-  createCastDraw,
-  createCharacterInstances,
-  createFxInstances,
-  createStageBatch,
-  hasMultiDraw,
-  patchBatchShader,
-  patchInstanceShader,
-} from '@/features/scenes/engine/batching'
+import { createCastDraw, hasMultiDraw } from '@/features/scenes/engine/batching'
+import { createCharacterInstances } from '@/features/scenes/engine/character-instancing'
+import { BATCH_NORMAL, INSTANCE_NORMAL, patchBatchShader, patchInstanceShader } from '@/features/scenes/engine/draw-helpers'
+import { createFxInstances, createStageBatch } from '@/features/scenes/engine/stage-batch'
 import { createCharacter } from '@/features/scenes/engine/characters'
 import { toon, toonVertexColors } from '@/features/scenes/engine/materials'
 import type { Character } from '@/features/scenes/engine/scenario'

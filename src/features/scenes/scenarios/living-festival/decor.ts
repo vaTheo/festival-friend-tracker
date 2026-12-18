@@ -34,10 +34,9 @@ import {
   speakerStack,
   stall,
   stillPiece,
-  sunGap,
   tree,
-  treeline,
 } from '@/features/scenes/engine/scenery'
+import { sunGap, treeline } from '@/features/scenes/engine/treeline'
 import { landmarks, type Marks } from './layout'
 
 /** Village totem: a pole with stacked discs and a cone on top (nothing that reads as a figure). */

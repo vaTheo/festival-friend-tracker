@@ -13,7 +13,8 @@ import { animal } from '@/features/scenes/engine/animals'
 import { flower, flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { bunting, domeTent, grass, mushroom, patch, place, pole, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, sunGap, tree, treeline } from '@/features/scenes/engine/scenery'
+import { bunting, domeTent, grass, mushroom, patch, place, pole, QUIET_CLOTH, ridgeTent, rock, scatter, shrub, tree } from '@/features/scenes/engine/scenery'
+import { sunGap, treeline } from '@/features/scenes/engine/treeline'
 import { layout, type Layout } from './layout'
 
 const [PINK, , BLUE, VIOLET, ORANGE, FLOWER_WHITE] = FLOWER_COLOURS

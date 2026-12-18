@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { BUNTING_B, CORAL, INK, LAGOON, SAND, SUN, WHITE } from '@/domain/golden-hour'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Character, DecorContext } from '@/features/scenes/engine/scenario'
-import { mergeStatic } from '@/features/scenes/engine/scenery'
+import { mergeStatic } from '@/features/scenes/engine/static-merge'
 
 /** Radius of the fabric links between the pole tops (world units). */
 export const FABRIC_R = 0.13

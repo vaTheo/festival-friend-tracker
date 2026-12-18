@@ -14,7 +14,8 @@ import { flowerPatch } from '@/features/scenes/engine/flowers'
 import { HAND } from '@/features/scenes/engine/hand-props'
 import { WOOD } from '@/features/scenes/engine/props'
 import type { Accent, BackdropContext, DecorContext } from '@/features/scenes/engine/scenario'
-import { addOutside, domeTent, grass, lanterns, logSeat, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, S, scatter, shrub, stall, sunGap, tipiTent, tree, treeline } from '@/features/scenes/engine/scenery'
+import { domeTent, grass, lanterns, logSeat, pine, place, pole, QUIET_CLOTH, ridgeTent, rock, S, scatter, shrub, stall, tipiTent, tree } from '@/features/scenes/engine/scenery'
+import { addOutside, sunGap, treeline } from '@/features/scenes/engine/treeline'
 import { landmarks, type Marks } from './layout'
 
 /** Lantern hook: top of the post and reach of its arm (the lantern hangs still at its end). */
