@@ -1,11 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, seed, seedData, stamp } from './fixtures'
-import { bars, sceneStages, scenesReady, scrollToWeek, storedData } from './helpers'
+import { bars, calendarReady, dialog, sceneStages, scenesReady, scrollToWeek, storedData } from './helpers'
 
 // SC-003: two tabs of the app never overwrite each other's data.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 /** Writes `fft:data` from a second tab, which fires a `storage` event in the first. */
 async function writeFromOtherTab(page: Page, data: AppData) {
@@ -58,7 +56,7 @@ test.describe('cross-tab', () => {
   test('after a "Je viens" in tab A, the cast stage of that festival in tab B gains a character', async ({ page }) => {
     await seed(page, { webgl: true })
     await page.goto('/')
-    await expect(bars(page, festivals.hadra.id).first()).toBeAttached()
+    await calendarReady(page)
     await scrollToWeek(page, '2027-07-12')
     await scenesReady(page)
     const hadraCast = async () =>

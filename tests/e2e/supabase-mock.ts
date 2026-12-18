@@ -3,12 +3,12 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import type { Change, PullPayload } from '../../src/sync/types'
-import { FakeRaise, LIMITS, type FakeFunction, type FakeSupabase } from '../support/fake-supabase'
-import { seed, type SeedOptions } from './fixtures'
-import { disableWebGL } from './helpers'
+import { FakeRaise, FakeSupabase, LIMITS, type FakeFunction } from '../support/fake-supabase'
+import { SEED_NOW, seed, seedData, type SeedOptions } from './fixtures'
+import { bars, disableWebGL } from './helpers'
 
 export const SYNC_URL = 'https://fft-e2e.supabase.test'
-export const SYNC_KEY_E2E = 'sb_publishable_e2e'
+const SYNC_KEY_E2E = 'sb_publishable_e2e'
 /** The group code every f4 spec sets on its fake (8 characters at least, like `fft_set_code`). */
 export const GROUP_CODE = 'soleil-de-juin'
 
@@ -154,4 +154,36 @@ export function fakeRows(fake: FakeSupabase): Extract<PullPayload, { status: 'ok
   fake.calls.pop()
   if (answer.status !== 'ok' || !('festivals' in answer)) throw new Error(`fakeRows: ${JSON.stringify(answer)}`)
   return answer
+}
+
+/** Freezes `value` and everything under it: a spec that writes to a shared fixture throws instead of leaking. */
+function deepFreeze<T>(value: T): Readonly<T> {
+  if (value && typeof value === 'object') for (const inner of Object.values(value)) deepFreeze(inner)
+  return Object.freeze(value)
+}
+
+/**
+ * The seed document with UUID ids, as the group server of the f4 and f7 sync specs holds it. One copy per
+ * worker for every spec that imports it: frozen, so build a changed document with spreads.
+ */
+export const shared: Readonly<AppData> = deepFreeze(withUuids(seedData))
+export const festivalId = (name: string) => shared.festivals.find((f) => f.name === name)!.id
+export const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
+
+/** A fake holding `shared` under `GROUP_CODE`, its clock one hour after the seed. */
+export function groupServer(): FakeSupabase {
+  const fake = new FakeSupabase({ now: () => SEED_NOW.getTime() + 3_600_000 })
+  fake.changeCode(GROUP_CODE)
+  fillFake(fake, shared)
+  return fake
+}
+
+/** Théo on `page` and Léa on a second device, both joined to `fake` with Hellfest drawn. */
+export async function twoDevices(page: Page, browser: Browser, testInfo: TestInfo, fake: FakeSupabase) {
+  const other = await newDevice(browser, testInfo)
+  const b = await other.newPage()
+  await openJoined(page, fake, { data: shared, me: personId('Théo') })
+  await openJoined(b, fake, { data: shared, me: personId('Léa') })
+  for (const device of [page, b]) await expect(bars(device, festivalId('Hellfest')).first()).toBeVisible()
+  return { a: page, b, close: () => other.close() }
 }

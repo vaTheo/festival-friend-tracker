@@ -2,35 +2,17 @@
 // queues its diff in `fft:sync` inside the store's single write path; without it the key is never
 // touched (004 contracts/storage.md "Key fft:sync", "Store API additions").
 import { describe, expect, test } from 'vitest'
-import type { AppData, Festival } from '@/domain/types'
+import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, ME_KEY, storageMessages } from '@/storage/store'
 import { diffChanges } from '@/sync/diff'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
 import { FakeStorage } from './fake-storage'
+import { festival, NOW, OLD } from '../support/records'
 
 const SYNC_KEY = 'fft:sync'
-const OLD = '2027-05-01T10:00:00.000Z'
-const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
 const TOKEN = 'b'.repeat(64)
-
-const festival = (id: string): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: OLD,
-  updatedAt: OLD,
-})
 
 const doc: AppData = {
   version: 4,

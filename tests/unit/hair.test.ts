@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SCENE_HAIR, SCENE_HAIR_CHOICES, SCENE_SKIN_DRAW } from '@/domain/golden-hour'
 import { HAIR_NAMES, defaultHair, hairName, hairOf } from '@/domain/outfit'
 import { looksRng, pick } from '@/domain/seed'
-
-const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-const distance = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]))
+import { rgbDistance } from '../support/colour'
 
 describe('SCENE_HAIR_CHOICES', () => {
   // Given the eleven choosable hair colours
@@ -38,7 +36,7 @@ describe('SCENE_HAIR_CHOICES', () => {
   it('keeps the four new colours at least 60 RGB from every other choice', () => {
     for (const name of ['Gris', 'Rose', 'Bleu', 'Vert']) {
       const hex = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf(name)]
-      for (const other of SCENE_HAIR_CHOICES) if (other !== hex) expect(distance(hex, other)).toBeGreaterThanOrEqual(60)
+      for (const other of SCENE_HAIR_CHOICES) if (other !== hex) expect(rgbDistance(hex, other)).toBeGreaterThanOrEqual(60)
     }
   })
 })

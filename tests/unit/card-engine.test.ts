@@ -50,6 +50,7 @@ function fakeModule(fail = false): EngineModule {
     engines.push(engine)
     return engine
   }
+  // Cast: card-engine only calls createSceneEngine; the rest of the real module needs WebGL.
   return { createSceneEngine } as unknown as EngineModule
 }
 

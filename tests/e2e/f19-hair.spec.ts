@@ -1,24 +1,16 @@
 // 019 (specs/019-hair-colour/design.md): a hair colour stepped to in « Mon personnage » reaches the
 // calendar stage (`data-outfits` gains `|<hex>`), survives a reload, and the « Cheveux » row keeps the
 // phone picker whole: « Enregistrer » in view, the preview at least 12 rem (192 px) high.
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { SCENE_HAIR_CHOICES } from '../../src/domain/golden-hour'
 import { HAIR_NAMES } from '../../src/domain/outfit'
-import { festivals, hellfestOnlyData, people, seed } from './fixtures'
-import { calendarReady, sceneStages, scenesReady, storedData } from './helpers'
+import { hellfestOnlyData, seed } from './fixtures'
+import { boxOf, calendarReady, picker, scenesReady, storedData, theo, theoLook } from './helpers'
 
 // `outfit-picker` / `outfit-row` are written under src/features/people/ and listed in 007 contracts/ui.md:
 // they link this spec to the picker for `npm run quick`.
-const picker = (page: Page) => page.getByTestId('outfit-picker')
 const hairRow = (page: Page) => picker(page).locator('[data-testid="outfit-row"][data-place="hair"]')
-const theo = () => people.theo.id
 const ROSE = SCENE_HAIR_CHOICES[HAIR_NAMES.indexOf('Rose')]
-
-/** Théo's look key on the Hellfest cast stage, or null before it is drawn. */
-async function theoLook(page: Page) {
-  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivals.hellfest.id && s.cast)
-  return stage?.outfits?.split(' ').find((entry) => entry.startsWith(`${theo()}=`)) ?? null
-}
 
 /** Steps « Cheveux : suivant » until the row shows `hex` (at most once round the eleven). */
 async function stepHairTo(page: Page, hex: string) {
@@ -26,12 +18,6 @@ async function stepHairTo(page: Page, hex: string) {
     await picker(page).getByRole('button', { name: 'Cheveux : suivant' }).click()
   }
   await expect(hairRow(page)).toHaveAttribute('data-value', hex)
-}
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('no box')
-  return box
 }
 
 test.describe('019 hair colour', () => {

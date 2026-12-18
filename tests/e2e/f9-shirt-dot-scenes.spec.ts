@@ -4,7 +4,7 @@ import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { Person } from '../../src/domain/types'
 import { castData, castFestival, castPeople, UNDER_WAY } from '../support/outfit-casts'
 import { seed, stamp } from './fixtures'
-import { bars, sceneStages, scenesReady } from './helpers'
+import { bars, cardStage, dialog, rgbOf, sceneStages, scenesReady } from './helpers'
 
 // 009 SC-003 (data half) and SC-006: in every scene, ambiance and stage size (desktop row, phone row,
 // card stage), each look-key shirt equals that person's dot (`bare` ↔ white). Read from the stage markers
@@ -18,15 +18,8 @@ const AMBIANCES = [
   ['Après', 'after'],
 ] as const
 
-const rgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
-}
 /** The dot a look-key shirt must sit beside: white for `bare`, else the shirt colour. */
-const dotFor = (shirt: string) => (shirt === 'bare' ? WHITE : rgb(shirt))
-
-const dialog = (page: Page) => page.getByRole('dialog')
-const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
+const dotFor = (shirt: string) => (shirt === 'bare' ? WHITE : rgbOf(shirt))
 
 type Colours = Record<string, string>
 
@@ -130,12 +123,12 @@ test.describe('21 colours (SC-006, Chartreuse added after 009)', { tag: '@phone'
       await expect.poll(async () => {
         const card = await cardDots(page)
         return Object.fromEntries(cast.map((p) => [p.name, card[p.name]]))
-      }).toEqual(Object.fromEntries(cast.map((p) => [p.name, rgb(p.color)])))
+      }).toEqual(Object.fromEntries(cast.map((p) => [p.name, rgbOf(p.color)])))
       // The bar's visible dots agree too (as many as fit the row), in cast order.
       const shown = bars(page, festivalId).first().locator('[data-testid="attendee-dot"]')
       expect(await shown.count()).toBeGreaterThan(0)
       const fit = await shown.count()
-      await expect.poll(() => shown.evaluateAll((dots) => dots.map((d) => getComputedStyle(d).backgroundColor))).toEqual(cast.slice(0, fit).map((p) => rgb(p.color)))
+      await expect.poll(() => shown.evaluateAll((dots) => dots.map((d) => getComputedStyle(d).backgroundColor))).toEqual(cast.slice(0, fit).map((p) => rgbOf(p.color)))
     })
   }
 })

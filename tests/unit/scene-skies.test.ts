@@ -12,6 +12,7 @@ import { livingFestival } from '@/features/scenes/scenarios/living-festival'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
+import { rgbDistance } from '../support/colour'
 
 // 014 T1: each scene owns its sky (owner's table, 2026-12-14); le cercle and the portrait keep theirs.
 
@@ -23,17 +24,6 @@ const SCENARIOS: Record<SceneKey, Scenario> = {
   parade,
   'spin-jam': spinJam,
   swim,
-}
-
-function rgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-function distance(a: string, b: string): number {
-  const [ar, ag, ab] = rgb(a)
-  const [br, bg, bb] = rgb(b)
-  return Math.hypot(ar - br, ag - bg, ab - bb)
 }
 
 const APPROVED: [SceneKey, string, string, string, string, string, string][] = [
@@ -86,7 +76,7 @@ describe('scene skies (014)', () => {
     const tooClose = SCENE_KEYS.flatMap((key) => {
       const sky = SCENE_SKIES[key]
       return [sky.ground, sky.hill, ...sky.hills].flatMap((c) =>
-        PERSON_COLORS.filter((p) => distance(c, p) < 40).map((p) => `${key} ${c} ~ ${p}`),
+        PERSON_COLORS.filter((p) => rgbDistance(c, p) < 40).map((p) => `${key} ${c} ~ ${p}`),
       )
     })
     expect(tooClose).toEqual([])

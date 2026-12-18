@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
 import { expect, type Locator, type Page, type Route } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
+import type { AppData, Festival, Person } from '../../src/domain/types'
+import type { Box, Png } from '../support/pixels'
+import { festivals, people, stamp } from './fixtures'
 
 export { disableWebGL } from './fixtures'
 
@@ -11,6 +13,65 @@ export const dayCell = (page: Page, date: string) =>
 
 export const bars = (page: Page, festivalId: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${festivalId}"]`)
+
+/** The open panel: a festival card, the add form or the People sheet. */
+export const dialog = (page: Page) => page.getByRole('dialog')
+
+/** The scene stage inside the open festival card. */
+export const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
+
+/** Clicks the first bar of `festivalId`; the card is open once its « Modifier » button shows. */
+export async function openCard(page: Page, festivalId: string) {
+  await bars(page, festivalId).first().click()
+  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
+}
+
+/** Clicks the first bar of `festivalId`; the card is open once its title `name` shows. */
+export async function openCardTitled(page: Page, festivalId: string, name: string) {
+  await bars(page, festivalId).first().click()
+  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
+}
+
+/** Renames festival `id` through its card, then closes the card. */
+export async function renameFestival(page: Page, id: string, name: string) {
+  await openCard(page, id)
+  await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+  await dialog(page).getByLabel('Nom', { exact: true }).fill(name)
+  await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+}
+
+// --- People sheet and outfit picker (features 002, 007).
+
+export const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
+
+/** The People sheet line of `name`. */
+export const personRow = (page: Page, name: string) =>
+  peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+
+/** Opens the People sheet from the header. */
+export async function openPeople(page: Page) {
+  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+  await expect(peopleSheet(page)).toBeVisible()
+}
+
+export const picker = (page: Page) => page.getByTestId('outfit-picker')
+
+export async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('no box')
+  return box
+}
+
+export const theo = () => people.theo.id
+
+/** Théo's look key on the Hellfest cast stage, or null before it is drawn. */
+export async function theoLook(page: Page) {
+  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivals.hellfest.id && s.cast)
+  return stage?.outfits?.split(' ').find((entry) => entry.startsWith(`${theo()}=`)) ?? null
+}
 
 /**
  * Waits for the first festival bar after a `goto` or `reload`. `waitFor` has the test budget: under load
@@ -168,7 +229,7 @@ export async function barDays(page: Page, festivalId: string): Promise<string[]>
 // --- Scene overlay (features 003 and 006). Tests read the overlay root and its stage markers, never
 // the canvas pixels: the root exists at every width and always mirrors the runtime state.
 
-const sceneOverlay = (page: Page) => page.locator('[data-testid="scene-overlay"]')
+export const overlay = (page: Page) => page.getByTestId('scene-overlay')
 
 /**
  * Waits until every visible stage has drawn since the last stage change (FR-029). Call it before the
@@ -181,11 +242,11 @@ export async function scenesReady(page: Page): Promise<void> {
     .waitFor({ state: 'attached' })
 }
 
-export type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'lost' | 'unsupported'
+type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'lost' | 'unsupported'
 
 /** Runtime state read from the overlay root, which exists even when no canvas does. */
 export async function sceneState(page: Page): Promise<SceneState | null> {
-  return (await sceneOverlay(page).getAttribute('data-scene-state')) as SceneState | null
+  return (await overlay(page).getAttribute('data-scene-state')) as SceneState | null
 }
 
 export interface SceneStageMarker {
@@ -218,7 +279,7 @@ export interface SceneStageMarker {
 
 /** Every `scene-stage` marker in DOM order, with its attributes and box. */
 export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
-  return sceneOverlay(page)
+  return overlay(page)
     .locator('[data-testid="scene-stage"]')
     .evaluateAll((nodes) =>
       (nodes as HTMLElement[]).map((el) => {
@@ -261,6 +322,57 @@ export async function hoverStage(page: Page, festivalId: string, segment?: numbe
   await page.mouse.move(at.x - 4, at.y - 4)
   await page.mouse.move(at.x, at.y)
   return stage
+}
+
+/** `#RRGGBB` as a computed style writes it, `rgb(r, g, b)`. */
+export const rgbOf = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
+}
+
+/** A document where everyone in `who` comes to every festival of `at`. */
+export function sceneData(who: Person[], ...at: Festival[][]): AppData {
+  const all = at.flat()
+  const coming = all.flatMap((f) => who.map((p) => ({ festivalId: f.id, personId: p.id, updatedAt: stamp })))
+  return { version: 4, people: who, festivals: all, attendance: coming }
+}
+
+/** `data-outfits` of the cast stage of each festival, in the order given. */
+export async function looks(page: Page, ...which: Festival[]) {
+  const stages = await sceneStages(page)
+  return which.map((f) => stages.find((s) => s.festivalId === f.id && s.cast)?.outfits ?? null)
+}
+
+export interface StageCapture {
+  png: Buffer
+  box: Box
+  barsBottom: number
+}
+
+/** Waits for the festival's cast stage and captures it with the bars hidden (they would cover the band under test). */
+export async function captureStage(page: Page, festivalId: string): Promise<StageCapture> {
+  // Ready first: under software GL the engine's first load can hold the page longer than a poll's budget.
+  await scenesReady(page)
+  await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === festivalId && s.cast).length).toBe(1)
+  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivalId && s.cast)!
+  const barsBottom = Math.max(...(await bars(page, festivalId).evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().bottom))))
+  await page.addStyleTag({ content: '[data-testid="festival-bar"] { visibility: hidden !important }' })
+  return { png: await page.screenshot({ clip: stage.box }), box: stage.box, barsBottom }
+}
+
+/** Rewrites the stored document and reloads (the app reads `fft:data` again), then captures the festival's cast stage. */
+export async function reopenWith(page: Page, doc: AppData, festivalId: string): Promise<StageCapture> {
+  await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(doc))
+  await page.reload()
+  return captureStage(page, festivalId)
+}
+
+/** Opens the card of `festivalId` and captures its stage once drawn. */
+export async function cardShot(page: Page, festivalId: string): Promise<Png> {
+  await bars(page, festivalId).first().click()
+  const stage = cardStage(page)
+  await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
+  return stage.screenshot()
 }
 
 /** A drawn character's head on the calendar canvas, client px (006 T120). */

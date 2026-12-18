@@ -1,33 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { FestivalFormValues } from '@/domain/schema'
-import type { AppData, Festival } from '@/domain/types'
+import type { AppData } from '@/domain/types'
 import { createAppStore, DATA_KEY, deleteFestival, loadState, updateFestival, useAppData } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
+import { festival, NOW, OLD } from '../support/records'
 
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
-
-const created = '2027-05-01T10:00:00.000Z'
-const stamp = '2027-06-01T08:00:00.000Z'
-const now = () => new Date(stamp)
-
-const festival = (id: string): Festival => ({
-  id,
-  name: id,
-  startDate: '2027-06-18',
-  endDate: '2027-06-21',
-  startTime: null,
-  endTime: null,
-  camping: false,
-  musicStyle: '',
-  volunteering: false,
-  eventUrl: null,
-  ticketUrl: null,
-  notes: '',
-  createdAt: created,
-  updatedAt: created,
-})
+const now = () => new Date(NOW)
 
 const data: AppData = {
   version: 4,
@@ -59,15 +38,15 @@ const edited: FestivalFormValues = {
 
 describe('updateFestival (pure)', () => {
   test('replaces the fields, keeps id, createdAt and attendance, sets updatedAt', () => {
-    const next = updateFestival(data, 'f2', edited, stamp)
-    expect(next.festivals[1]).toEqual({ ...edited, id: 'f2', createdAt: created, updatedAt: stamp })
+    const next = updateFestival(data, 'f2', edited, NOW)
+    expect(next.festivals[1]).toEqual({ ...edited, id: 'f2', createdAt: OLD, updatedAt: NOW })
     expect(next.festivals[0]).toBe(data.festivals[0])
     expect(next.attendance).toEqual(data.attendance)
     expect(data.festivals[1].name).toBe('f2') // input untouched
   })
 
   test('an unknown id changes nothing', () => {
-    expect(updateFestival(data, 'ghost', edited, stamp)).toEqual(data)
+    expect(updateFestival(data, 'ghost', edited, NOW)).toEqual(data)
   })
 })
 
@@ -87,7 +66,7 @@ describe('store.updateFestival / store.deleteFestival', () => {
     const store = createAppStore(storage, now)
     expect(store.updateFestival('f1', edited)).toBe(true)
     const saved = loadState(storage, now).data
-    expect(saved.festivals[0]).toEqual({ ...edited, id: 'f1', createdAt: created, updatedAt: stamp })
+    expect(saved.festivals[0]).toEqual({ ...edited, id: 'f1', createdAt: OLD, updatedAt: NOW })
     expect(saved.attendance).toEqual(data.attendance)
   })
 

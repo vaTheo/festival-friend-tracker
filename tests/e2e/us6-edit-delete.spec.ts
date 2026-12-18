@@ -1,14 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { barDays, bars, scroller, storedData } from './helpers'
+import { barDays, bars, dialog, openCardTitled, scroller, storedData } from './helpers'
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const confirmDialog = (page: Page) => page.getByRole('alertdialog')
-
-async function openCard(page: Page, festivalId: string, name: string) {
-  await bars(page, festivalId).first().click()
-  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
-}
 
 test.describe('Story 6: edit or delete a festival', () => {
   test('editing the end date changes the bar length and the card, and survives a reload', async ({ page }) => {
@@ -17,7 +11,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     const id = festivals.nuitsSonores.id
     expect(await barDays(page, id)).toEqual(['2027-06-09', '2027-06-10', '2027-06-11', '2027-06-12', '2027-06-13'])
 
-    await openCard(page, id, 'Nuits sonores')
+    await openCardTitled(page, id, 'Nuits sonores')
     await dialog(page).getByRole('button', { name: 'Modifier' }).click()
 
     // The same panel now shows the form, pre-filled with the festival.
@@ -49,7 +43,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     await seed(page)
     await page.goto('/')
     const id = festivals.nuitsSonores.id
-    await openCard(page, id, 'Nuits sonores')
+    await openCardTitled(page, id, 'Nuits sonores')
     await dialog(page).getByRole('button', { name: 'Modifier' }).click()
 
     const form = dialog(page)
@@ -75,7 +69,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     const before = await scroller(page).evaluate((el) => el.scrollTop)
     const id = festivals.hellfest.id
 
-    await openCard(page, id, 'Hellfest')
+    await openCardTitled(page, id, 'Hellfest')
     await dialog(page).getByRole('button', { name: 'Supprimer' }).click()
     const confirm = confirmDialog(page)
     await expect(confirm).toContainText('Supprimer ce festival ?')
@@ -100,7 +94,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     await seed(page)
     await page.goto('/')
     const id = festivals.hellfest.id
-    await openCard(page, id, 'Hellfest')
+    await openCardTitled(page, id, 'Hellfest')
     await dialog(page).getByRole('button', { name: 'Supprimer' }).click()
     await confirmDialog(page).getByRole('button', { name: 'Annuler' }).click()
 

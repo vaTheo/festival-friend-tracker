@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed } from './fixtures'
-import { bars } from './helpers'
+import { bars, dialog } from './helpers'
 
 // T049 accessibility pass.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 /** Form controls inside `root` that have no accessible name. */
 async function unnamedControls(page: Page): Promise<string[]> {

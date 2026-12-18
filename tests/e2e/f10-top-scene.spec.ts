@@ -2,7 +2,10 @@ import { isDeepStrictEqual } from 'node:util'
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festival, people, seed, stamp } from './fixtures'
-import { driveUntil, hoverStage, rafCallsOver500ms, sceneHeads, sceneStages, sceneState, scrollAndAwait, scroller, setTabHidden, type SceneStageMarker } from './helpers'
+import {
+  dialog, driveUntil, hoverStage, overlay, rafCallsOver500ms, sceneHeads, sceneStages, sceneState,
+  scrollAndAwait, scroller, setTabHidden, type SceneStageMarker,
+} from './helpers'
 
 // 010 T195 (US1, FR-001 to FR-005, FR-007 to FR-009): on a touch screen the topmost fully visible
 // stage runs at the smooth rate, chosen 300 ms after the last scroll, resize or card change. The
@@ -26,8 +29,6 @@ const topData: AppData = {
 
 const ROW = 215
 const key = (s: SceneStageMarker) => `${s.festivalId}:${s.segment}`
-const dialog = (page: Page) => page.getByRole('dialog')
-const overlay = (page: Page) => page.getByTestId('scene-overlay')
 
 /** Opens the calendar and returns its first scrollTop: the page opens on today's week, not on 0. */
 async function openCalendar(page: Page): Promise<number> {
@@ -71,22 +72,27 @@ async function scrollAndSettle(page: Page, top: number) {
   await page.clock.runFor(400)
 }
 
+type Boost = { key: string; at: number }
+// The watchers keep their log on the page's window, read back by a later `evaluate` (optional: a cast from `window` needs it).
+type BoostWindow = Window & { __boostAt?: Boost[]; __boostObserver?: MutationObserver }
+type MarksWindow = Window & { __marks?: string[]; __marksObserver?: MutationObserver }
+
 /** Records the page time at which each stage gains `data-boosted`; returns the reader. */
 async function watchBoostTimes(page: Page): Promise<() => Promise<{ key: string; at: number }[]>> {
   await page.evaluate(() => {
-    const w = window as unknown as { __boostAt: { key: string; at: number }[]; __boostObserver?: MutationObserver }
+    const w = window as BoostWindow
     // The page is shared (017): a second watcher would log each boost twice.
     w.__boostObserver?.disconnect()
-    w.__boostAt = []
+    const log: Boost[] = (w.__boostAt = [])
     w.__boostObserver = new MutationObserver((records) => {
       for (const r of records) {
         const el = r.target as HTMLElement
-        if (el.dataset.boosted === 'true') w.__boostAt.push({ key: `${el.dataset.festivalId}:${el.dataset.segment}`, at: performance.now() })
+        if (el.dataset.boosted === 'true') log.push({ key: `${el.dataset.festivalId}:${el.dataset.segment}`, at: performance.now() })
       }
     })
     w.__boostObserver.observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted'] })
   })
-  return () => page.evaluate(() => (window as unknown as { __boostAt: { key: string; at: number }[] }).__boostAt)
+  return () => page.evaluate(() => (window as BoostWindow).__boostAt!)
 }
 
 /**
@@ -107,19 +113,19 @@ async function expectBoostAfter(page: Page, boostTimes: () => Promise<{ key: str
 /** Logs every `data-boosted` and `data-smooth` change as `festivalId:attribute`; returns the reader. */
 async function watchMarks(page: Page): Promise<() => Promise<string[]>> {
   await page.evaluate(() => {
-    const w = window as unknown as { __marks: string[]; __marksObserver?: MutationObserver }
+    const w = window as MarksWindow
     // The page is shared (017): a second watcher would log each change twice.
     w.__marksObserver?.disconnect()
-    w.__marks = []
+    const log: string[] = (w.__marks = [])
     w.__marksObserver = new MutationObserver((records) => {
       for (const r of records) {
         const el = r.target as HTMLElement
-        w.__marks.push(`${el.dataset.festivalId}:${r.attributeName}`)
+        log.push(`${el.dataset.festivalId}:${r.attributeName}`)
       }
     })
     w.__marksObserver.observe(document.querySelector('[data-testid="scene-overlay"]')!, { subtree: true, attributes: true, attributeFilter: ['data-boosted', 'data-smooth'] })
   })
-  return () => page.evaluate(() => (window as unknown as { __marks: string[] }).__marks)
+  return () => page.evaluate(() => (window as MarksWindow).__marks!)
 }
 
 /** Waits until two reads 100 ms of page time apart give the same marker boxes: the scroll has reached the markers. */

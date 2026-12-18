@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { AppData, Festival, Person } from '../../src/domain/types'
-import { festival as festivalOf, people, seed, stamp } from './fixtures'
-import { bars, driveUntil, sceneHeads, sceneStages, scenesReady } from './helpers'
+import type { AppData, Person } from '../../src/domain/types'
+import { festival as festivalOf, people, seed } from './fixtures'
+import { bars, calendarReady, driveUntil, looks, openPeople, peopleSheet, personRow, sceneData, sceneHeads, scenesReady } from './helpers'
 
 // 007 Story 3 (FR-008, FR-013, SC-003 local half, SC-006), as 009 reads it (the shirt colour is the
 // person colour): a save shows on every stage of that person without reload, friends in the same colour
@@ -10,30 +10,14 @@ import { bars, driveUntil, sceneHeads, sceneStages, scenesReady } from './helper
 // The picker save on every stage within 1 s, without reload, and a second save replacing the first are
 // `f9-shirt-dot.spec.ts` « save a colour » (017: the two item-save tests here were the same flow).
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const line = (page: Page, name: string) => sheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
-
 const first = festivalOf({ id: 'f-un', name: 'Premier rendez-vous', startDate: '2027-06-07', endDate: '2027-06-09' })
 const second = festivalOf({ id: 'f-deux', name: 'Second rendez-vous', startDate: '2027-06-14', endDate: '2027-06-16' })
 const SAVE_WITHIN_MS = 1000 // SC-003
 
-const coming = (festival: Festival, who: readonly Person[]) => who.map((p) => ({ festivalId: festival.id, personId: p.id, updatedAt: stamp }))
-
-function sceneData(who: Person[], ...at: Festival[][]): AppData {
-  const festivals = at.flat()
-  return { version: 4, people: who, festivals, attendance: festivals.flatMap((f) => coming(f, who)) }
-}
-
-/** `data-outfits` of the cast stage of each festival, in the order given. */
-async function looks(page: Page, ...festivals: Festival[]) {
-  const stages = await sceneStages(page)
-  return festivals.map((f) => stages.find((s) => s.festivalId === f.id && s.cast)?.outfits ?? null)
-}
-
 async function openStages(page: Page, data: AppData, clock: 'fixed' | 'install' = 'fixed') {
   await seed(page, { webgl: true, data, clock })
   await page.goto('/')
-  await expect(bars(page, first.id).first()).toBeAttached()
+  await calendarReady(page)
   const drawn = async () => (await looks(page, first, second)).every((l) => l !== null)
   // The paused clock draws nothing until frames are driven.
   if (clock === 'install') await driveUntil(page, drawn, true)
@@ -42,11 +26,6 @@ async function openStages(page: Page, data: AppData, clock: 'fixed' | 'install' 
     await expect.poll(drawn).toBe(true)
     await scenesReady(page)
   }
-}
-
-async function openPeople(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-  await expect(sheet(page)).toBeVisible()
 }
 
 test.describe('007 outfits in the scenes', () => {
@@ -80,10 +59,10 @@ test.describe('007 outfits in the scenes', () => {
     expect(await looks(page, first, second)).toEqual(Array(2).fill('p-lea=#16A34A|none p-sam=#DC2626|none'))
     await openPeople(page)
     for (const name of ['Léa', 'Sam']) {
-      await line(page, name).getByRole('button', { name: 'Modifier' }).click()
-      await sheet(page).getByRole('radio', { name: 'Rose' }).check()
-      await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
-      await expect(sheet(page).getByLabel('Nom')).toHaveValue('')
+      await personRow(page, name).getByRole('button', { name: 'Modifier' }).click()
+      await peopleSheet(page).getByRole('radio', { name: 'Rose' }).check()
+      await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(peopleSheet(page).getByLabel('Nom')).toHaveValue('')
     }
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual(Array(2).fill('p-lea=#DB2777|none p-sam=#DB2777|none'))
     await page.keyboard.press('Escape')
@@ -103,7 +82,7 @@ test.describe('007 outfits in the scenes', () => {
       ['Rose', 'p-lea=#DB2777|none', 'rgb(219, 39, 119)'],
       ['Torse nu', 'p-lea=bare|none', 'rgb(255, 255, 255)'],
     ] as const) {
-      await line(page, 'Léa').getByRole('button', { name: 'Personnage' }).click()
+      await personRow(page, 'Léa').getByRole('button', { name: 'Personnage' }).click()
       const picker = page.getByTestId('outfit-picker')
       await picker.getByRole('radio', { name: swatch }).click()
       await picker.getByRole('button', { name: 'Enregistrer' }).click()

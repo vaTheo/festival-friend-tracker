@@ -3,9 +3,9 @@ import { PERSON_COLORS } from '../../src/domain/palette'
 import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { AppData, Outfit, Person } from '../../src/domain/types'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
-import { changedPixels, type Box, type Png } from '../support/pixels'
+import { changedPixels } from '../support/pixels'
 import { seed, stamp } from './fixtures'
-import { bars, sceneStages, scenesReady } from './helpers'
+import { bars, captureStage, reopenWith, type StageCapture } from './helpers'
 
 // 007 T163 @scenes (opt-in, like f6-pixels: `npm run scenes`, never in `npm run e2e`). Reads the drawn
 // pixels at deviceScaleFactor 2 (FR-034). Reduced motion gives the still picture, so two captures of the
@@ -20,34 +20,10 @@ const MIN_PIXELS = 12
 const MSAA_PX = 2
 const FESTIVAL = castFestival('camp').id
 
-interface Capture {
-  png: Png
-  box: Box
-  barsBottom: number
-}
-
-/** Waits for the cast stage of the open page and captures it with the bars hidden (they would cover the band under test). */
-async function captureStage(page: Page): Promise<Capture> {
-  // Ready first: under software GL the engine's first load can hold the page longer than a poll's budget.
-  await scenesReady(page)
-  await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === FESTIVAL && s.cast).length).toBe(1)
-  const stage = (await sceneStages(page)).find((s) => s.festivalId === FESTIVAL && s.cast)!
-  const barsBottom = Math.max(...(await bars(page, FESTIVAL).evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().bottom))))
-  await page.addStyleTag({ content: '[data-testid="festival-bar"] { visibility: hidden !important }' })
-  return { png: await page.screenshot({ clip: stage.box }), box: stage.box, barsBottom }
-}
-
-async function open(page: Page, data: AppData): Promise<Capture> {
+async function open(page: Page, data: AppData): Promise<StageCapture> {
   await seed(page, { webgl: true, data, now: UNDER_WAY })
   await page.goto('/')
-  return captureStage(page)
-}
-
-/** Rewrites the stored document and reloads: the app reads `fft:data` again. */
-async function reopenWith(page: Page, doc: AppData): Promise<Capture> {
-  await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(doc))
-  await page.reload()
-  return captureStage(page)
+  return captureStage(page, FESTIVAL)
 }
 
 const withOutfits = (data: AppData, edit: (p: Person, i: number) => Person): AppData => ({ ...data, people: data.people.map(edit) })
@@ -67,7 +43,7 @@ test.describe('@scenes outfit pixels', () => {
       test(`${scene}, cast ${cast}: no item in the bar band`, async ({ page }) => {
         const dressed = castData(scene, castPeople(cast))
         const full = await open(page, dressed)
-        const bare = await reopenWith(page, withOutfits(dressed, (p) => ({ ...p, outfit: { ...(p.outfit as Outfit), item: 'none' } })))
+        const bare = await reopenWith(page, withOutfits(dressed, (p) => ({ ...p, outfit: { ...(p.outfit as Outfit), item: 'none' } })), FESTIVAL)
 
         const band = Math.max(0, Math.round((full.barsBottom - full.box.y) * 2) - MSAA_PX)
         const stage = await changedPixels(page, full.png, bare.png, Infinity)
@@ -98,11 +74,11 @@ test.describe('@scenes outfit pixels', () => {
     test(`${scene}: { X, own } and the legacy { Y, X } draw the same shirt and dot`, async ({ page }) => {
       const own = await open(page, firstWears(scene, X, 'own'))
       await expect(firstDot(page)).toHaveCSS('background-color', rgb(X))
-      const legacy = await reopenWith(page, firstWears(scene, crew[0].color, X))
+      const legacy = await reopenWith(page, firstWears(scene, crew[0].color, X), FESTIVAL)
       await expect(firstDot(page)).toHaveCSS('background-color', rgb(X))
       expect((await changedPixels(page, own.png, legacy.png, Infinity)).count).toBe(0)
 
-      const other = await reopenWith(page, firstWears(scene, Z, 'own'))
+      const other = await reopenWith(page, firstWears(scene, Z, 'own'), FESTIVAL)
       await expect(firstDot(page)).toHaveCSS('background-color', rgb(Z))
       expect((await changedPixels(page, own.png, other.png, Infinity)).count).toBeGreaterThanOrEqual(MIN_PIXELS)
     })

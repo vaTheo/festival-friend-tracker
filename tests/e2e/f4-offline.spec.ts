@@ -1,33 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
-import { FakeSupabase } from '../support/fake-supabase'
-import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, drag, onBar, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
-import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
+import type { FakeSupabase } from '../support/fake-supabase'
+import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
+import { enableSync, fakeRows, festivalId, groupServer, mockSupabase, newDevice, openJoined, personId, rpcCalls, shared, syncByFocus } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
 // signal; changes wait in the queue, are counted by the indicator and sent when the network returns.
 
-const shared: AppData = withUuids(seedData)
-const festivalId = (name: string) => shared.festivals.find((f) => f.name === name)!.id
-const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
 const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 const DOWNLOAD = festivalId('Download Festival')
 const THEO = personId('Théo')
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const status = (page: Page) => page.getByTestId('sync-status')
-const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const personRow = (page: Page, name: string) =>
-  peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
-
-function groupServer(): FakeSupabase {
-  const fake = new FakeSupabase({ now: () => SEED_NOW.getTime() + 3_600_000 })
-  fake.changeCode(GROUP_CODE)
-  fillFake(fake, shared)
-  return fake
-}
 
 /** A joined device (Théo) whose start-up cycle is done, indicator `synced`. */
 async function openSynced(page: Page, fake: FakeSupabase) {
@@ -41,11 +25,6 @@ async function debouncedCycle(page: Page, state: 'offline' | 'synced', pending: 
   await page.clock.runFor(2_000)
   await expect(status(page)).toHaveAttribute('data-sync-state', state)
   await expect(status(page)).toHaveAttribute('data-pending', String(pending))
-}
-
-async function openCard(page: Page, id: string) {
-  await bars(page, id).first().click()
-  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
 }
 
 async function closePanel(page: Page) {
@@ -64,20 +43,6 @@ async function addFestival(page: Page, name: string, toggle: string[] = []) {
   await form.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(dialog(page)).toBeHidden()
   return (await storedData(page)).festivals.find((f) => f.name === name)!.id
-}
-
-async function renameFestival(page: Page, id: string, name: string) {
-  await openCard(page, id)
-  await dialog(page).getByRole('button', { name: 'Modifier' }).click()
-  await dialog(page).getByLabel('Nom', { exact: true }).fill(name)
-  await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
-  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
-  await closePanel(page)
-}
-
-async function openPeople(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-  await expect(peopleSheet(page)).toBeVisible()
 }
 
 async function renamePerson(page: Page, from: string, to: string) {

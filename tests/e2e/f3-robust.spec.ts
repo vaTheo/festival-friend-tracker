@@ -10,6 +10,7 @@ import {
   hoverStage,
   isSceneEngineRequest,
   loseContext,
+  overlay,
   rafCallsOver500ms,
   restoreContext,
   sceneStages,
@@ -26,7 +27,6 @@ import { newDevice } from './supabase-mock'
 // T056 (003 Story 4): calm and robust scenes (FR-023 to FR-027, SC-010). States are read on the
 // `scene-overlay` root (data-model.md "Runtime state"), never on the canvas pixels.
 
-const overlay = (page: Page) => page.getByTestId('scene-overlay')
 const stageMarkers = (page: Page) => page.getByTestId('scene-stage')
 
 // Hellfest week: stages on 14–20 June 2027. March 2028 holds no festival at all, so a viewport
