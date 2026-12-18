@@ -46,9 +46,9 @@ under the person's fingers.
 - The first visit downloads the whole build (largest chunk, the scene engine, about 0.9 MB), even at the
   code screen. `perf.spec.ts` and `perf-scenes.spec.ts` set `serviceWorkers: 'block'` so budgets keep
   measuring the app, not this download.
-- An open app never changes version; a phone that only suspends the app keeps the old version until the
-  system kills it.
-- The generated worker carries a `SKIP_WAITING` message listener that nothing sends.
+- Superseded by the 2026-12-15 revision above: an open app now takes a waiting worker and reloads once it is idle (`app-update.ts`). Originally, an open app never changed version; a phone that only suspended the app kept the old version until the
+  system killed it.
+- Superseded by the same revision: the generated worker's `SKIP_WAITING` message listener is now used; `app-update.ts` sends the message. Originally nothing sent it.
 - Another `registerRoute` or an absolute precache URL fails `npm run pwa` and the build job.
 - An iPhone home-screen app has its own storage: the group code is typed again.
 - Amends constitution principle I and the "Gate split" note of [Sync Client](../065-sync-client.md).

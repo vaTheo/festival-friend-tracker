@@ -31,7 +31,7 @@ the festival or stretched to change its dates, with an "Annuler" toast.
 
 - Vite 8 + React 19 + TypeScript 7 (strict).
 - Tailwind CSS 4 + shadcn/ui ([ADR-0003](700-adr/ADR-0003-shadcn-ui.md)), Sonner for toasts, Golden Hour tokens ([ADR-0005](700-adr/ADR-0005-golden-hour-design-tokens.md)).
-- three.js for the desktop scenes, in a lazy chunk ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)); fonts from `@fontsource`.
+- three.js for the scenes (every width), in a lazy chunk ([ADR-0006](700-adr/ADR-0006-webgl-scene-overlay.md)); fonts from `@fontsource`.
 - FullCalendar 7 via `@fullcalendar/react` for the day grid and range selection ([ADR-0001](700-adr/ADR-0001-fullcalendar-rolling-day-grid.md)).
 - react-hook-form + zod 4 for forms and stored-data validation.
 - Supabase (Postgres 17) for sync, reached with plain `fetch` (no SDK); SQL migration in `supabase/migrations/`.
@@ -41,7 +41,7 @@ the festival or stretched to change its dates, with an "Annuler" toast.
 
 - Configured build, before the group code: the code screen ("Code du groupe", "Entrer") instead of the whole app.
 - Calendar with a header: identity picker ("Je suis : Théo" / "Qui es-tu ?"), the sync indicator in a configured build, "Aujourd'hui", "Ajouter un festival", "Personnes".
-- Festival panel: read mode (card with a sunset stage at the top, a 3D scene on desktop, "Modifier" in its header and the attendee picker behind "Choisir"), then form mode to add or edit, with "Qui vient"; delete confirmation.
+- Festival panel: read mode (card with a sunset stage at the top, a 3D scene at every width, "Modifier" in its header and the attendee picker behind "Choisir"), then form mode to add or edit, with "Qui vient"; delete confirmation.
 - People screen: add, rename, recolour, delete people.
 
 Full behavior: [001 spec.md](../../../../specs/001-festival-calendar-ui/spec.md), then [002 spec.md](../../../../specs/002-fullpage-edit-participants/spec.md) (full-page calendar, several participants, editing), then [003 spec.md](../../../../specs/003-golden-hour-design/spec.md) (Golden Hour design and scenes), then [004 spec.md](../../../../specs/004-multi-device-sync/spec.md) (multi-device sync). Technical plan: [plan.md](../../../../specs/001-festival-calendar-ui/plan.md).

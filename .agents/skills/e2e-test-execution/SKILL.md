@@ -60,11 +60,11 @@ Ouvrir chaque image concernée (outil Read) avant de déclarer un travail d'UI t
 ```bash
 npm run perf
 ```
-- Un autre `vite preview` de ce projet (même sur un autre port) bloque celui de Playwright (« Found another Vite preview process ») : l'arrêter, ou choisir d'autres ports (`FFT_PREVIEW_PORT`, voir « Ports » plus bas).
+- Un autre `vite preview` de ce projet bloque celui de Playwright, même sur un autre port : voir « Ports et serveurs occupés » plus bas.
 - Dans un test `@perf`, ne pas attendre avec `getByText` : chaque essai lit le texte des ~735 cellules du calendrier et ce temps est mesuré. Préférer un sélecteur CSS ciblé (`[data-sonner-toast]`) ou une mesure dans la page.
 - `perf.spec.ts` (T061) : `reducedMotion: 'no-preference'` et `trace: 'off'` pour tout le fichier (la trace photographie le DOM à chaque action et ajoutait ~150 ms par chargement) ; « load to first bar » horodaté par la page (boucle rAF + `page.exposeFunction`), pas par les relances de `expect` (paliers de 100 / 250 / 500 ms) ; attente de `data-scene-state="running"` (desktop, après `hoverStage` sur une scène visible depuis T090) ou `off` (phone) avant défilement et glisser ; SC-011 compare la médiane des 5 à `BASELINE_MEDIAN × 1,10` par projet.
 - Comparer à la référence SC-011 sous la même charge : un worktree jetable du commit de référence (`git worktree add --detach <scratchpad>/base 24b4d16`, `npm ci` dedans), on y recopie la fonction de mesure, puis on alterne `E2E_PREVIEW=1 npx playwright test --grep "load, scroll" --workers 1` entre ce worktree et le dépôt (après un `vite build` de chaque côté). Supprimer le worktree ensuite (`git worktree remove`).
-- `pkill -f "vite preview"` tue aussi le shell qui lance la commande (sa ligne contient le motif) : arrêter un `preview` par le PID que donne `ss -ltnp`.
+- Arrêter un `preview` que l'on a lancé : par son PID (`ss -ltnp`), jamais par `pkill -f` (voir « Ports et serveurs occupés »).
 
 ### `npm run pwa` - installation et hors ligne (feature 016)
 Build avec `VITE_SUPABASE_URL=https://fft-e2e.supabase.test` et `VITE_SUPABASE_KEY=sb_publishable_e2e` (l'appareil rejoint et l'écran du code tournent sur le preview), `node scripts/check-bundle.mjs`, puis `E2E_PREVIEW=1 playwright test --grep @pwa --workers 2` sur `dist/` servi en 4173. Le serveur de dev n'enregistre aucun worker, donc jamais de `@pwa` sur le dev.
@@ -87,14 +87,20 @@ npm run pwa
 | Performance, 50 festivals / 10 personnes | `npm run perf` |
 | Worker, manifeste, icônes, hors ligne | `npm run pwa` |
 
+## Ports et serveurs occupés
+
+Règle unique ; les autres documents y renvoient. Source : `playwright.config.ts` (`webServer`) et le verrou de commande de Vite.
+
+- `FFT_DEV_PORT` (défaut 5173) et `FFT_PREVIEW_PORT` (défaut 4173) fixent le port du `webServer` et le `baseURL`. Le `webServer` lance `npm run dev -- --port <port> --strictPort` (ou `preview` pour `npm run perf` / `bench` / `pwa`) : si le port est pris par un autre programme, Vite échoue au lieu d'en changer. Hors CI, un serveur déjà ouvert sur ce port est réutilisé tel quel.
+- Avant un run : `ss -ltnp | grep -E ':5173|:4173'`. Un serveur d'un autre checkout ou d'une autre session sur le port visé serait réutilisé sans erreur et le run testerait l'autre code (autre `node_modules/.vite`). Dans un second worktree, toujours d'autres ports : `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183 npm run e2e` (aucune config temporaire n'est nécessaire).
+- Verrou de Vite : un autre `vite dev` (ou `vite preview`) du même projet, même racine, même config, même mode, fait échouer le `webServer` (« Found another Vite dev process »), quel que soit son port ; changer de port ne le contourne pas. Si ce serveur est celui de ce checkout, pointer `FFT_DEV_PORT` (ou `FFT_PREVIEW_PORT`) sur son port : Playwright le réutilise. Sinon, attendre ou demander à la personne qui l'a lancé de l'arrêter. `--bypass-lock` existe dans Vite, mais le `webServer` ne le passe pas.
+- Ne jamais arrêter un serveur qu'on n'a pas lancé soi-même (surtout celui que la personne regarde sur 5173). Arrêter un serveur qu'on a lancé : par son PID (`ss -ltnp`), jamais `pkill -f "vite …"`, dont le motif tue aussi le shell qui lance la commande.
+
 ## Notes
 
-- Ports : `FFT_DEV_PORT` (défaut 5173) et `FFT_PREVIEW_PORT` (défaut 4173) fixent le port du `webServer` et le `baseURL` de `playwright.config.ts` (dev : `npm run dev -- --port <FFT_DEV_PORT> --strictPort`, réutilisé s'il est déjà ouvert hors CI ; preview pour `npm run perf` / `npm run bench`). Avant un run, vérifier que les ports visés sont libres (`ss -ltnp | grep -E ':5173|:4173'`, ou les ports choisis) : un serveur d'une autre session ou d'un autre worktree servirait le run à sa place (ancien code, autre `node_modules/.vite`). Ne pas tuer le serveur de dev de l'utilisateur ; si le port est pris, choisir d'autres ports par ces variables, par exemple dans un second worktree `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183 npm run e2e` (aucune config temporaire n'est nécessaire).
-- Attention aux ports dans un second worktree : un `npm run dev` d'un autre checkout sur 5173 est réutilisé par Playwright sans erreur, et le run teste alors l'autre code. Dans le worktree de la feature 004, toujours `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183` pour `npm run e2e`, `npm run screenshots` et `npm run perf`.
 - Synchro (feature 004) : le `webServer` reçoit `VITE_SUPABASE_URL=''` et `VITE_SUPABASE_KEY=''` (l'environnement du processus l'emporte sur un `.env.local`), donc chaque run est un build local sans synchro. Une spec qui veut la synchro pose la surcharge de dev `window.__FFT_SYNC_CONFIG__` par `enableSync(page)` (URL `https://fft-e2e.supabase.test`) puis `mockSupabase(page, fake)` de `tests/e2e/supabase-mock.ts` : chaque appel RPC est servi par un `FakeSupabase` en mémoire, et toute requête hors origine fait échouer le test. Jamais un vrai projet Supabase. Deux appareils : `newDevice(browser, testInfo)` ; hors ligne : `fake.offline` puis l'évènement `online` ; intervalle de 30 s : horloge installée (`openJoined`).
 - Locale : `locale: 'fr-FR'` ne suffit pas pour les champs date et heure ; la config passe `LANG=fr_FR.UTF-8` et `LANGUAGE=fr` au navigateur. Ne pas retirer ces variables.
 - Loader de page (T082) : sur desktop avec `reducedMotion: 'no-preference'`, `page-loader` couvre la page jusqu'au premier `data-scenes-ready="true"` (ou 5 s de temps de page, ou le premier appui) ; il est `pointer-events: none`, les clics passent. Une capture attend qu'il ait disparu (`settled`, `shootDriven`).
-- Verrou de commande Vite : un autre processus Vite de ce projet fait échouer le `webServer` (« Found another Vite dev process ») ; arrêter l'autre processus, ou choisir d'autres ports (`FFT_DEV_PORT`, voir « Ports » ci-dessus).
 - Mouvement : `reducedMotion: 'reduce'` par défaut (runs déterministes). Une spec qui mesure une animation se met en `test.use({ reducedMotion: 'no-preference' })` en tête de fichier ou de `describe` (`f3-motion`, `perf`, `f6-scenes`, `f3-robust`, `screenshots`), jamais en changeant la config ; pour basculer en cours de test, `page.emulateMedia({ reducedMotion })`.
 - WebGL : `launchOptions.args: ['--enable-unsafe-swiftshader']` donne un contexte WebGL2 en headless sans GPU. Ne pas retirer ce flag : le Chromium actuel a encore un repli SwiftShader implicite, mais `f3-webgl-smoke.spec.ts` (desktop) attrapera sa disparition.
 - WebGL coupé par défaut dans `seed()` (006 R19) : une spec de scènes passe `seed(page, { webgl: true })`.

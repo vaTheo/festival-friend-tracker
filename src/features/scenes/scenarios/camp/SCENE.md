@@ -244,7 +244,7 @@ What this scene adds for the items held in the hands (totem, poi, chai cup, didg
 - Last goodbye: the only person left at 4; look at 4.4, 5.4, 5.9; empty and still at 6.6.
 - Name bubble: four people at 5 with every bubble shown.
 
-**Cost** (three days, measured on the prototype; to measure again once the scene is on the calendar): 34 to 35 draw calls at 8 people (picture 1, characters 29 to 30, moving parts
+**Cost** (three days, measured on the prototype; not measured again on the calendar; the scene is on the calendar now): 34 to 35 draw calls at 8 people (picture 1, characters 29 to 30, moving parts
 4: river 1, fire 2, duck 1). 18 to 20 at 1 person, 24 to 26 at 4, 42 to 43 at 12. The still picture
 takes 10 draw calls and about 61,000 triangles (about 23,000 of them flowers), drawn once per change.
 

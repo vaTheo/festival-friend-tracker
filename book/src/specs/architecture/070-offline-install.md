@@ -14,7 +14,7 @@ Constitution principle I (3.3.0) allows the worker, with the limits below.
 | `vite.config.ts` | Registers `VitePWA(pwaOptions)`. |
 | `dist/sw.js` | Generated worker (Workbox `generateSW`): precache list plus one navigation route. |
 | `dist/manifest.webmanifest` | Generated app description, at the Vite `base`. |
-| `dist/registerSW.js` | Tiny script injected in `index.html`; it only calls `navigator.serviceWorker.register`. |
+| `src/features/shell/app-update.ts` | Registers `sw.js` itself (`injectRegister: false`, so no `registerSW.js` is generated), checks for updates and sends `SKIP_WAITING` once the page is idle. |
 | `public/icons/`, `public/favicon.svg` | Icon sources and PNGs. |
 
 The dev server registers no worker (`devOptions.enabled: false`), so every offline behaviour is tested on a

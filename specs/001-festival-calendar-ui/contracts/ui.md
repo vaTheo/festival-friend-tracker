@@ -40,7 +40,7 @@ Overlay inside `[data-testid="calendar"]`, behind the scroller content. No scene
 - `data-scenes-ready`: `"true"` once every visible stage has drawn its first frame since the last stage change; also `"true"` in `unsupported` and `paused`.
 - `<div data-testid="scene-stage">` (inside the overlay, empty, invisible), one per drawn stage, its box equal to the stage's day-cell area:
   - `data-festival-id`, `data-segment`;
-  - `data-scene` = `dance-circle` | `spin-jam` | `camp` | `games` | `living-festival` | `swim` | `parade` (feature 006; every festival shows `dance-circle` until the seven scenes are wired);
+  - `data-scene` = `dance-circle` | `spin-jam` | `camp` | `games` | `living-festival` | `swim` | `parade` (feature 006; history: every festival showed `dance-circle` until the seven scenes were wired, now `effectiveScene` in `src/domain/scene-pick.ts` gives the picked or the automatic scene);
   - `data-cast` = `"true"` on the festival's cast segment (at most one per festival: at least 90 px wide, the one holding today during the festival, else the widest), absent elsewhere;
   - `data-ambiance` = `before` | `during` | `after` (from today and the festival dates);
   - `data-characters`: characters drawn on this stage, leavers included (the cast size on the cast segment, 0 elsewhere); `data-attendee-characters`: the cast size on the cast segment, 0 elsewhere;
