@@ -11,12 +11,12 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`, `sync`).
 - `src/sync/` : couche de synchronisation pure (diff, file d'attente, fusion, transport) ; aucun import React ni accès au stockage.
 - `src/features/sync/` : UI de la synchronisation (écran du code, indicateur).
-- `supabase/migrations/` : migrations SQL du projet Supabase (seule définition du backend).
+- `supabase/migrations/` : migrations SQL du projet Supabase (seule définition du backend) ; obligations dans `supabase/AGENTS.md`.
 - `pwa.config.ts` : description de l'app installable et réglages du service worker (feature 016) ; `public/icons/` et `public/favicon.svg` : icônes « Copaines au coucher du soleil » (SVG sources, PNG rendus par `node scripts/make-icons.mjs`).
 - `src/components/ui/` : composants shadcn/ui générés par la CLI ; ne les modifier qu'en connaissance de cause.
 - `tests/unit/` (Vitest + Testing Library), `tests/e2e/` (Playwright), `tests/sql/` (tests SQL sur conteneur jetable) et `tests/support/` (faux serveur et outils partagés) ; obligations dans `tests/AGENTS.md`.
 - `specs/<NNN-feature>/` : artefacts spec-kit par fonctionnalité (spec, plan, research, data-model, contracts, quickstart, tasks).
-- `src/features/scenes/scenarios/<scène>/` : un dossier par scène, avec son code et son `SCENE.md` (décor, parties mobiles, actes par taille de groupe, clic, objets de tenue (« Outfit items », feature 007), idées, « As built », journal). **Toute modification d'une scène met à jour son `SCENE.md` dans le même commit** ; les règles communes à toutes les scènes vivent dans `specs/006-living-scenes/scenes.md`. C'est la seule exception à la règle mdBook ci-dessous.
+- `src/features/scenes/scenarios/<scène>/` : un dossier par scène, avec son code et son `SCENE.md` (décor, parties mobiles, actes par taille de groupe, clic, objets de tenue (« Outfit items », feature 007), idées, « As built », journal). **Toute modification d'une scène met à jour son `SCENE.md` dans le même commit** ; les règles communes à toutes les scènes vivent dans `specs/006-living-scenes/scenes.md`. Les `AGENTS.md` de périmètre (`tests/`, `supabase/`) et les `SCENE.md` sont les seules exceptions à la règle mdBook ci-dessous.
 - La documentation officielle vit **exclusivement** dans le mdBook `book/` (sources sous `book/src/`, config `book/book.toml`, sommaire `book/src/SUMMARY.md`).
 - **INTERDIT : répertoire `docs/`.** Ne jamais créer de `docs/` ni de notes ad hoc à la racine. Toute page va dans `book/src/specs/` au bon emplacement (`architecture/`, `dev-guide/`, `implementation/`) et doit être déclarée dans `book/src/SUMMARY.md` dans le même lot.
 
