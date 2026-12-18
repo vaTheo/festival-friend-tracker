@@ -12,17 +12,22 @@ const FILE = path.resolve(import.meta.dirname, '../../../specs/020-codebase-tidy
 
 type Colored = THREE.Material & { color?: THREE.Color }
 
-/** One line per material: id, type, colour and what moves it between the opaque and transparent lists. */
-function describeMaterial(id: number, m: Colored): string {
-  return `${id} ${m.type} ${m.color ? m.color.getHexString() : '-'} transparent=${m.transparent} opacity=${m.opacity} vertexColors=${m.vertexColors}`
+/** The first `src/` file on the stack, relative to `src/`, without line numbers (comments must not move it). */
+function creatingFile(stack: string | undefined): string {
+  return /\/src\/([^:)\s]+):\d+:\d+/.exec(stack ?? '')?.[1] ?? '?'
+}
+
+/** One line per material: id, creating file, type, colour and what moves it between the opaque and transparent lists. */
+function describeMaterial(id: number, file: string, m: Colored): string {
+  return `${id} ${file} ${m.type} ${m.color ? m.color.getHexString() : '-'} transparent=${m.transparent} opacity=${m.opacity} vertexColors=${m.vertexColors}`
 }
 
 /** Materials created while `load` runs: three numbers each one through `Object.defineProperty(this, 'id')`. */
 async function materialsCreatedBy(load: () => Promise<unknown>): Promise<string[]> {
-  const made: [number, Colored][] = []
+  const made: [number, string, Colored][] = []
   const define = Object.defineProperty
   Object.defineProperty = function <T>(o: T, p: PropertyKey, d: PropertyDescriptor & ThisType<unknown>): T {
-    if (p === 'id' && o instanceof THREE.Material) made.push([d.value as number, o])
+    if (p === 'id' && o instanceof THREE.Material) made.push([d.value as number, creatingFile(new Error().stack), o])
     return define(o, p, d)
   }
   try {
@@ -31,7 +36,7 @@ async function materialsCreatedBy(load: () => Promise<unknown>): Promise<string[
     Object.defineProperty = define
   }
   // Read after the load: type and colour are set after the id in each constructor.
-  return made.map(([id, m]) => describeMaterial(id, m))
+  return made.map(([id, file, m]) => describeMaterial(id, file, m))
 }
 
 // Given the scene engine module, loaded the way the overlay's dynamic import loads it
