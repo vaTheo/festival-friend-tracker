@@ -75,6 +75,8 @@ function layerViolations(layers: string[]): string[] {
 
 // Rule 4: the arrows between features. Any other edge, a loop included, is a violation; the
 // features/scenes root (today's SceneOverlay, useStages…) has no arrow until it moves to overlay/.
+// The overlay takes engine values by dynamic import, so `three` stays out of the calendar chunk; a
+// three-free engine module (governor.ts) may be imported statically.
 const OVERLAY = 'features/scenes/overlay'
 const ENGINE = 'features/scenes/engine'
 const SCENARIOS = 'features/scenes/scenarios'
@@ -89,10 +91,18 @@ const FEATURE_MAY: Record<string, string[]> = {
   [ENGINE]: [SCENARIOS],
 }
 
+/** The static value imports from `file` reach `three`: such an engine module stays behind a dynamic import. */
+function reachesThree(file: string, seen = new Set<string>()): boolean {
+  if (seen.has(file)) return false
+  seen.add(file)
+  const imports = modules.find((m) => m.file === file)?.imports ?? []
+  return imports.some((e) => !e.typeOnly && !e.dynamic && (/^three(?:\/|$)/.test(e.target) || reachesThree(e.target, seen)))
+}
+
 function featureEdgeAllowed(from: string, to: string, file: string, edge: ImportEdge): boolean {
   if (from === to || !to.startsWith('features/')) return true
   if (!(FEATURE_MAY[from] ?? []).includes(to)) return false
-  if (from === OVERLAY) return edge.typeOnly || edge.dynamic
+  if (from === OVERLAY) return edge.typeOnly || edge.dynamic || !reachesThree(edge.target)
   if (from === ENGINE) return file === '/src/features/scenes/engine/scene-engine.ts'
   return true
 }
@@ -200,7 +210,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les modules de chaque feature
   // When on lit leurs imports vers une autre feature
   // Then chaque arête suit une flèche du contrat, donc sans boucle
-  test.fails('rule 4: feature direction (live at T033)', () => {
+  test.fails('rule 4: feature direction (live at T038)', () => {
     const violations = internalEdges(
       modules.filter((m) => area(m.file).startsWith('features/')),
       (m, edge) => !featureEdgeAllowed(area(m.file), area(edge.target), m.file, edge),
