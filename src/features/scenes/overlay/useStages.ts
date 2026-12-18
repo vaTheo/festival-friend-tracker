@@ -67,7 +67,8 @@ function derive({ festivals }: StagesInput): Derived {
   }
 }
 
-const sameCast = (a: readonly CastMember[], b: readonly CastMember[]) =>
+// Every field, names included, unlike the stage's sameDrawnCast: a rename publishes a new cast array.
+const sameCastAndNames = (a: readonly CastMember[], b: readonly CastMember[]) =>
   a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.name === b[i].name && m.look === b[i].look)
 
 /**
@@ -79,7 +80,7 @@ function castFor(input: StagesInput, derived: Derived, shown: Map<string, readon
   if (!cast) {
     const next = castOf(input, festivalId)
     const before = shown.get(festivalId)
-    cast = before && sameCast(before, next) ? before : next
+    cast = before && sameCastAndNames(before, next) ? before : next
     derived.casts.set(festivalId, cast)
   }
   return cast
