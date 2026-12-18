@@ -29,6 +29,7 @@
     "vite.config.ts",
     "pwa.config.ts",
     "vitest.sql.config.ts",
+    "vitest.poses.config.ts",
     "tests/sql"
   ]
 }

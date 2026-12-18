@@ -1,0 +1,203 @@
+{
+  "bench": {
+    "framesFifty": {
+      "exact": {
+        "characters": 49,
+        "liveGl": {
+          "Buffer": 222,
+          "Framebuffer": 12,
+          "Program": 44,
+          "Renderbuffer": 0,
+          "Shader": 24,
+          "Texture": 61,
+          "VertexArray": 119
+        },
+        "rendererInfo": {
+          "geometries": 61,
+          "programs": 44,
+          "textures": 57
+        },
+        "stages": 9
+      },
+      "within5": {
+        "drawCallsPerFrame": 32.8,
+        "trianglesPerFrame": 10375.9
+      }
+    },
+    "framesHadra": {
+      "exact": {
+        "characters": 1,
+        "drawCallsPerFrame": 6,
+        "liveGl": {
+          "Buffer": 48,
+          "Framebuffer": 4,
+          "Program": 41,
+          "Renderbuffer": 0,
+          "Shader": 24,
+          "Texture": 12,
+          "VertexArray": 22
+        },
+        "rendererInfo": {
+          "calls": 7,
+          "geometries": 14,
+          "programs": 41,
+          "textures": 8,
+          "triangles": 4668
+        },
+        "stages": 1,
+        "trianglesPerFrame": 2608
+      }
+    },
+    "framesJune": {
+      "exact": {
+        "characters": 7,
+        "liveGl": {
+          "Buffer": 126,
+          "Framebuffer": 8,
+          "Program": 43,
+          "Renderbuffer": 0,
+          "Shader": 24,
+          "Texture": 35,
+          "VertexArray": 61
+        },
+        "rendererInfo": {
+          "geometries": 34,
+          "programs": 43,
+          "textures": 31
+        },
+        "stages": 5
+      },
+      "within5": {
+        "drawCallsPerFrame": 16.1,
+        "trianglesPerFrame": 5179
+      }
+    },
+    "load": {
+      "exact": {
+        "glProgramsAfterLoad": 43
+      }
+    },
+    "memoryScroll6Months": {
+      "exact": {
+        "after": {
+          "Buffer": 298,
+          "Framebuffer": 12,
+          "Program": 44,
+          "Renderbuffer": 0,
+          "Shader": 20,
+          "Texture": 66,
+          "VertexArray": 224
+        },
+        "before": {
+          "Buffer": 218,
+          "Framebuffer": 12,
+          "Program": 44,
+          "Renderbuffer": 0,
+          "Shader": 26,
+          "Texture": 61,
+          "VertexArray": 117
+        }
+      }
+    },
+    "toggleCardOpen": {
+      "exact": {
+        "cardLiveGl": {
+          "Buffer": 38,
+          "Framebuffer": 4,
+          "Program": 15,
+          "Renderbuffer": 0,
+          "Shader": 0,
+          "Texture": 11,
+          "VertexArray": 13
+        },
+        "rendererInfo": {
+          "calendar": {
+            "geometries": 63,
+            "programs": 43,
+            "textures": 49
+          },
+          "card": {
+            "geometries": 11,
+            "programs": 15,
+            "textures": 7
+          }
+        }
+      },
+      "within5": {
+        "calendarCalls": 54,
+        "cardDrawCallsPerFrame": 6,
+        "cardTrianglesPerFrame": 3438.5
+      }
+    }
+  },
+  "commit": "6bba543",
+  "date": "2026-12-18",
+  "frameTimes": {
+    "fps": {
+      "framesFifty": 13.1,
+      "framesHadra": 49.9,
+      "framesJune": 36
+    },
+    "note": "informative only (bench-1)"
+  },
+  "perf": {
+    "desktop": {
+      "note": "Per-run medians of 5 as perf.spec.ts prints them, each run started at 1-minute load < 3. Run 1 failed the SC-011 gate, so the test stopped before scroll, open and toggle: those are a single sample (run 2). The 5 % median rule cannot be applied to a single sample; compare with alternating reruns at equal load.",
+      "runs": [
+        {
+          "gate": "failed (load 808 > 694)",
+          "load": 808,
+          "open": "not measured (gate)",
+          "run": 1,
+          "scroll": "not measured (gate)",
+          "toggle": "not measured (gate)"
+        },
+        {
+          "gate": "passed",
+          "load": 608,
+          "open": 428,
+          "run": 2,
+          "scroll": 592,
+          "toggle": 92
+        }
+      ]
+    },
+    "phone": {
+      "note": "Per-run medians of 5 as perf.spec.ts prints them, each run started at 1-minute load < 3. Both runs passed the gate, but they differ by up to 45 % (load 605 / 499, scroll 365 / 201, toggle 254 / 151; open 474 / 483), more than the 5 % median rule allows between two runs of unchanged code: the rule cannot be applied to these values; compare with alternating reruns at equal load.",
+      "runs": [
+        {
+          "gate": "passed",
+          "load": 605,
+          "open": 474,
+          "run": 1,
+          "scroll": 365,
+          "toggle": 254
+        },
+        {
+          "gate": "passed",
+          "load": 499,
+          "open": 483,
+          "run": 2,
+          "scroll": 201,
+          "toggle": 151
+        }
+      ]
+    }
+  },
+  "sizes": {
+    "css": {
+      "gzip": 17868,
+      "raw": 94859
+    },
+    "entry": {
+      "file": "index",
+      "gzip": 132165,
+      "raw": 428874
+    },
+    "entryStaticChunks": [],
+    "js": {
+      "gzip": 545537,
+      "raw": 1819802
+    }
+  }
+}

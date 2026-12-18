@@ -17,6 +17,18 @@ npx vitest run tests/unit/store.test.ts   # un fichier
 - Domaine, schémas, store et calendrier sans navigateur ; le stockage est un `FakeStorage` injecté.
 - Configuration : bloc `test` de `vite.config.ts`, setup `tests/unit/setup.ts`.
 
+## Relevé des poses (`npm run poses`, feature 020)
+
+```bash
+npm run poses              # compare avec specs/020-codebase-tidy-up/baseline/poses.json : « poses: equal » ou les 20 premières valeurs qui diffèrent (sortie 1)
+npm run poses -- --write   # réécrit le relevé (sur le code de référence seulement)
+```
+
+- `tests/unit/scenes/pose-record.ts` (config `vitest.poses.config.ts`, lancé par `scripts/poses.mjs`), hors de `npm run test` : garde de refactorisation, pas un test de comportement ; il change à chaque modification voulue d'une scène.
+- Les sept scènes sur une scène vivante sans renderer (graine `fest-1`) à 170, 510 et 1190 px, distributions 1, 2, 5, 8, les trois ambiances. À 510 px, huit instants (installation, boucle, clic sur `p0` à 12 s, arrivée d'une personne à 20 s, son départ à 40 s) ; à 170 et 1190 px, quatre (boucle, clic, arrivée, départ) ; la distribution de 5 rejouée avec le lot multi-draw (`/multi`). Un test par scène et largeur (`pose record: <clé>/<largeur>`) ; `--write` n'écrit le fichier que si les 21 ont tourné.
+- Par personnage (partants compris) : position monde, rotation et échelle de la racine, visibilité, position, rotation et échelle de chaque membre, arrondies à 1e-4. Par instant : maillages, maillages instanciés, triangles dessinés ; une empreinte par enfant de premier niveau du graphe vivant (`live`) et de la partie fixe (`still` : géométrie, couleurs de sommet et de matériau, opacité, transparence, face, texture, uniformes des shaders du ciel et de l'eau, placement) ; une empreinte des tampons de chaque maillage instancié ou lot (`instances` : matrices, couleurs, visibilité), par chemin `index:nom`. Une fois par scène et ambiance à 510 px, une empreinte par maillage de la partie fixe (`<clé>/510/<ambiance>/still`).
+- Écrire et vérifier le relevé avec la même version majeure de Node : `Math.sin`, `cos` et `atan2` exacts dépendent de V8.
+
 ## Tests SQL (`npm run test:sql`, feature 004)
 
 ```bash

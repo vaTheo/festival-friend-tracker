@@ -7,3 +7,6 @@ playwright-report/
 
 # Brainstorm mockups (superpowers visual companion)
 .superpowers/
+
+# Capture images of the 020 tidy-up baseline (manifest: specs/020-codebase-tidy-up/baseline/captures.json)
+.tidy-baseline/
