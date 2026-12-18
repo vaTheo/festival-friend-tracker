@@ -1,3 +1,4 @@
+// Ids of new festivals and people: UUIDs, so two devices of a synced group never mint the same id.
 type CryptoLike = Partial<Pick<Crypto, 'randomUUID' | 'getRandomValues'>>
 
 /**

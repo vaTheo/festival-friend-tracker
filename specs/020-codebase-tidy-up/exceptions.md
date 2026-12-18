@@ -8,8 +8,14 @@ At most 5 rows.
 
 | File | Lines | The single job it does | Why a split would read worse |
 |---|---|---|---|
-| `src/features/scenes/engine/scene-engine.ts` | 573 | `createSceneEngine`: one closure (about 380 lines) that owns the canvas, the stage map, the frame loop, hover and context loss, plus the public types of the engine | The closure's functions share its state (stages, timers, hover, loss history); split, each piece would take that state as parameters and the call shapes would change. Moving out only the types and the warm-up samples leaves the file over 400. Its path is a `check-bundle.mjs` literal |
-| `src/features/scenes/engine/living-stage.ts` | 562 | `Living`: one class (about 400 lines) that builds, poses, paints and frees one festival stage, with its interface | Its methods share the private fields (cast, leavers, farewells, drawer, accents, clicks); the class alone is over 400 lines, so moving the interface and the small helpers out would not bring it under the limit and would split one job |
+| `src/features/scenes/engine/scene-engine.ts` | over 550 | `createSceneEngine`: one closure (about 380 lines) that owns the canvas, the stage map, the frame loop, hover and context loss, plus the public types of the engine | The closure's functions share its state (stages, timers, hover, loss history); split, each piece would take that state as parameters and the call shapes would change. Moving out only the types and the warm-up samples leaves the file over 400. Its path is a `check-bundle.mjs` literal |
+| `src/features/scenes/engine/living-stage.ts` | over 550 | `Living`: one class (about 400 lines) that builds, poses, paints and frees one festival stage, with its interface | Its methods share the private fields (cast, leavers, farewells, drawer, accents, clicks); the class alone is over 400 lines, so moving the interface and the small helpers out would not bring it under the limit and would split one job |
+
+## Spec references kept in shipped text
+
+| Where | Kept | Why |
+|---|---|---|
+| `src/features/scenes/engine/shaders.ts`, the sky fragment shader's moon comment | "(T3)" | The comment sits inside the GLSL template string, so it is part of the shipped shader text; editing it changes the bundle and the compiled program source, which a tidy-up does not do |
 
 ## Code used only by tests kept
 
