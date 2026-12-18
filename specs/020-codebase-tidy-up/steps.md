@@ -112,3 +112,59 @@ One record per step (task), in task order. Classes, required evidence and pass r
 - bench: two `npm run bench` runs (11:47 and 11:49, load ~7, same `src/`): every exact field equal; within-5 % fields: Fifty draw calls per frame 32.8 / 33.7, triangles per frame 10 376 / 10 769 (3.8 %), June 16.1 / 16.1 and 5179 / 5178, card toggle calendar calls 54 / 53, card 6 / 6 and 3439 / 3442
 - `npx tsc -b` ✔
 **Removed tests**: none
+
+### T010 — Layout guard test  (class T)
+**Searched**: `import.meta.glob` guards (`no-color-literals`, `parade-outfits`), import parsers under `tests/` and `scripts/` (none reusable; `check-bundle.mjs` reads built chunks), `localStorage`/`getItem`/`fft:` outside `src/storage/`, module-level declarations of the 9 singletons, file names and line counts under `src/` → 2 test files, 1 support folder, 0 documents to change
+**Changed**: new `tests/unit/layout-rules.test.ts` (the ten rules of contracts/layout.md, rules 2 and 3 each split along T027/T033, plus 2 scanner self-tests); new `tests/support/source-scan.ts` (comment splitter, import edges, colour scanner); `no-color-literals.test.ts` imports the shared `colorLiterals`; fix round 1: contracts/layout.md rule 3 amended (`lib` and `components` import `domain` and `lib`), rule 7 binds each singleton to its file's basename, rule 5 asserts both roots exist, rule 1 keeps strings on purpose (comment)
+**Kept as is**: `no-color-literals.test.ts` scope (T033 widens it); rule 5's bundle half stays in `scripts/check-bundle.mjs`
+**Evidence**: commits `b913159`, `e80650c` · violations today: rule 1: 0 · 2a (domain/sync/storage): 1 → `test.fails` T027 · 2b (engine/scenarios): 0 · 3a (domain/sync/storage): 1 → `test.fails` T027 · 3b (lib/components): 0 · 4: 26 edges → `test.fails` T033 · 5: 0 · 6: 12 files → `test.fails` T057 · 7: 0 · 8: 3 → `test.fails` T056 · 9: 0 · 10: 361 lines / 102 files (437 matches) → `test.fails` T064. Each live rule was proved red by a temporary `src/` change (1, 2b, 3b, 5, 7, 9); fix round 1: a planted `components/` file importing `@/lib/utils` and an unrelated `const slot` stay green, a second `slot` in another `card-engine.ts` turns rule 7 red. `vitest run layout-rules` 8 ✔ + 6 expected fail (10 ✔ with no-color-literals) · typecheck ✔ · full unit suite (`--maxWorkers=4`) 2351 ✔ + 6 expected fail
+**Removed tests**: none
+
+### T011 — Stale worktree  (class T)
+**Searched**: `git worktree list`, branch log and status of `.claude/worktrees/agent-a9c27f73d0e2664fd` → fully merged, clean
+**Changed**: worktree removed by the controller
+**Kept as is**: nothing
+**Evidence**: no unmerged commit, no uncommitted file
+**Removed tests**: none
+
+### T067 — Stale book statements  (class D)
+**Searched**: `scenesOn`, "until the seven scenes", "no editor", `useStages(` → 4 book pages, 1 source file read
+**Changed**: 040-design-system, 050-scene-overlay, 040-golden-hour-tokens, 800-limits-roadmap, specs/README
+**Kept as is**: nothing
+**Evidence**: every cited path and name grepped in `src/`; mdbook absent
+**Removed tests**: none
+
+### T068 — Implementation index and CI jobs  (class D)
+**Searched**: `git log --merges origin/main`, `specs/*/`, `.github/workflows/ci.yml`
+**Changed**: implementation/README (001-020), 001-getting-started CI paragraph
+**Kept as is**: 005 and 008 listed as folder-less
+**Evidence**: PR numbers from git log; links point to existing files
+**Removed tests**: none
+
+### T069 — Storage contract and data model to version 4  (class D)
+**Searched**: `DATA_VERSION`, `load` in store.ts, 006/007/009/012/019 data-model and design files
+**Changed**: feature 001 contracts/storage.md and data-model.md
+**Kept as is**: version 1 to 2 migration text as history
+**Evidence**: version numbers match `src/domain/types.ts` and `src/storage/store.ts`
+**Removed tests**: none
+
+### T070 — Plan steps and command lists  (class D)
+**Searched**: unticked boxes in plans 012-019, `git log`, `package.json`
+**Changed**: five plan files, README.md, AGENTS.md
+**Kept as is**: three upkeep steps untouched, annotated
+**Evidence**: `grep -c "\- \[ \]"` before and after; script names in package.json
+**Removed tests**: none
+
+### T075 — supabase/AGENTS.md  (class D)
+**Searched**: migration file, `tests/sql/*`, `vitest.sql.config.ts`
+**Changed**: new supabase/AGENTS.md; root AGENTS.md two lines
+**Kept as is**: nothing
+**Evidence**: port, container name, replay test, grants verified in tests/sql and the migration
+**Removed tests**: none
+
+### T077 — Reconcile duplicated rules  (class D)
+**Searched**: capture sizes, `bypass-lock`, `--port`, gate lists in AGENTS.md, two skills, PR template, constitution
+**Changed**: AGENTS.md, global-rules skill, e2e skill, PR template
+**Kept as is**: tests/AGENTS.md untouched
+**Evidence**: grep shows no remaining `5174` / two-size capture statements
+**Removed tests**: none
