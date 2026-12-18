@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { AppData, Festival, Person } from '../../src/domain/types'
-import { festival as festivalOf, people, seed, stamp } from './fixtures'
-import { bars, driveUntil, openPeople, peopleSheet, personRow, sceneHeads, sceneStages, scenesReady } from './helpers'
+import type { AppData, Person } from '../../src/domain/types'
+import { festival as festivalOf, people, seed } from './fixtures'
+import { bars, driveUntil, looks, openPeople, peopleSheet, personRow, sceneData, sceneHeads, scenesReady } from './helpers'
 
 // 007 Story 3 (FR-008, FR-013, SC-003 local half, SC-006), as 009 reads it (the shirt colour is the
 // person colour): a save shows on every stage of that person without reload, friends in the same colour
@@ -13,19 +13,6 @@ import { bars, driveUntil, openPeople, peopleSheet, personRow, sceneHeads, scene
 const first = festivalOf({ id: 'f-un', name: 'Premier rendez-vous', startDate: '2027-06-07', endDate: '2027-06-09' })
 const second = festivalOf({ id: 'f-deux', name: 'Second rendez-vous', startDate: '2027-06-14', endDate: '2027-06-16' })
 const SAVE_WITHIN_MS = 1000 // SC-003
-
-const coming = (festival: Festival, who: readonly Person[]) => who.map((p) => ({ festivalId: festival.id, personId: p.id, updatedAt: stamp }))
-
-function sceneData(who: Person[], ...at: Festival[][]): AppData {
-  const festivals = at.flat()
-  return { version: 4, people: who, festivals, attendance: festivals.flatMap((f) => coming(f, who)) }
-}
-
-/** `data-outfits` of the cast stage of each festival, in the order given. */
-async function looks(page: Page, ...festivals: Festival[]) {
-  const stages = await sceneStages(page)
-  return festivals.map((f) => stages.find((s) => s.festivalId === f.id && s.cast)?.outfits ?? null)
-}
 
 async function openStages(page: Page, data: AppData, clock: 'fixed' | 'install' = 'fixed') {
   await seed(page, { webgl: true, data, clock })

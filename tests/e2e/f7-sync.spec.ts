@@ -4,7 +4,7 @@ import type { Outfit } from '../../src/domain/types'
 import type { Change } from '../../src/sync/types'
 import type { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW } from './fixtures'
-import { bars, peopleSheet, personRow, picker, storedData } from './helpers'
+import { bars, peopleSheet, personRow, picker, rgbOf, storedData } from './helpers'
 import { fakeRows, groupServer, openJoined, personId, shared, syncByFocus, twoDevices } from './supabase-mock'
 
 // 007 Story 4 (FR-014, SC-003 sync half, SC-007), as 009 reads it: the outfit travels with the person
@@ -46,10 +46,6 @@ const colourOf = async (page: Page, name: string): Promise<string | undefined> =
   (await storedData(page)).people.find((p) => p.name === name)?.color
 const EUROCKS = shared.festivals.find((f) => f.name === 'Les Eurockéennes')!.id
 const dotOf = (page: Page, name: string) => bars(page, EUROCKS).first().locator(`[data-testid="attendee-dot"][title="${name}"]`)
-const rgbOf = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
-}
 
 const serverOutfit = (fake: FakeSupabase, id: string) =>
   (fakeRows(fake).people.find((p) => p.id === id)?.data as { outfit?: Outfit } | null)?.outfit

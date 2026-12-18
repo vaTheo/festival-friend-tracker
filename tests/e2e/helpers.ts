@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
 import { expect, type Locator, type Page, type Route } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
-import { festivals, people } from './fixtures'
+import type { AppData, Festival, Person } from '../../src/domain/types'
+import type { Box, Png } from '../support/pixels'
+import { festivals, people, stamp } from './fixtures'
 
 export { disableWebGL } from './fixtures'
 
@@ -321,6 +322,57 @@ export async function hoverStage(page: Page, festivalId: string, segment?: numbe
   await page.mouse.move(at.x - 4, at.y - 4)
   await page.mouse.move(at.x, at.y)
   return stage
+}
+
+/** `#RRGGBB` as a computed style writes it, `rgb(r, g, b)`. */
+export const rgbOf = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
+}
+
+/** A document where everyone in `who` comes to every festival of `at`. */
+export function sceneData(who: Person[], ...at: Festival[][]): AppData {
+  const all = at.flat()
+  const coming = all.flatMap((f) => who.map((p) => ({ festivalId: f.id, personId: p.id, updatedAt: stamp })))
+  return { version: 4, people: who, festivals: all, attendance: coming }
+}
+
+/** `data-outfits` of the cast stage of each festival, in the order given. */
+export async function looks(page: Page, ...which: Festival[]) {
+  const stages = await sceneStages(page)
+  return which.map((f) => stages.find((s) => s.festivalId === f.id && s.cast)?.outfits ?? null)
+}
+
+export interface StageCapture {
+  png: Buffer
+  box: Box
+  barsBottom: number
+}
+
+/** Waits for the festival's cast stage and captures it with the bars hidden (they would cover the band under test). */
+export async function captureStage(page: Page, festivalId: string): Promise<StageCapture> {
+  // Ready first: under software GL the engine's first load can hold the page longer than a poll's budget.
+  await scenesReady(page)
+  await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === festivalId && s.cast).length).toBe(1)
+  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivalId && s.cast)!
+  const barsBottom = Math.max(...(await bars(page, festivalId).evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().bottom))))
+  await page.addStyleTag({ content: '[data-testid="festival-bar"] { visibility: hidden !important }' })
+  return { png: await page.screenshot({ clip: stage.box }), box: stage.box, barsBottom }
+}
+
+/** Rewrites the stored document and reloads (the app reads `fft:data` again), then captures the festival's cast stage. */
+export async function reopenWith(page: Page, doc: AppData, festivalId: string): Promise<StageCapture> {
+  await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(doc))
+  await page.reload()
+  return captureStage(page, festivalId)
+}
+
+/** Opens the card of `festivalId` and captures its stage once drawn. */
+export async function cardShot(page: Page, festivalId: string): Promise<Png> {
+  await bars(page, festivalId).first().click()
+  const stage = cardStage(page)
+  await expect(stage).toHaveAttribute('data-scenes-ready', 'true')
+  return stage.screenshot()
 }
 
 /** A drawn character's head on the calendar canvas, client px (006 T120). */

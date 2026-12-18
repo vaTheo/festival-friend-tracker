@@ -5,9 +5,9 @@ import { PERSON_COLORS } from '../../src/domain/palette'
 import type { SceneKey } from '../../src/domain/scene-pick'
 import type { AppData, Festival, Person } from '../../src/domain/types'
 import { festival, seed, stamp } from './fixtures'
-import { changedPixels, rgba, type Box, type Rgba } from '../support/pixels'
+import { changedPixels, rgba, type Rgba } from '../support/pixels'
 import { PROBE } from '../support/sky-probe'
-import { bars, sceneStages, scenesReady } from './helpers'
+import { captureStage, reopenWith, type StageCapture } from './helpers'
 
 // 006 T131 @scenes (opt-in, like @perf: `npm run scenes`, never in `npm run e2e`). The only suite that reads
 // the drawn pixels: the camp at 8 people, at deviceScaleFactor 2 (FR-034). Reduced motion gives the still
@@ -37,30 +37,6 @@ const data: AppData = {
   attendance: crew.map((p) => ({ festivalId: camp.id, personId: p.id, updatedAt: stamp })),
 }
 
-interface Capture {
-  png: Buffer
-  box: Box
-  barsBottom: number
-}
-
-/** Waits for the festival's cast stage (the camp by default) and captures it with the bars hidden (they would cover the band under test). */
-async function captureStage(page: Page, festivalId = camp.id): Promise<Capture> {
-  // Ready first: under software GL the engine's first load can hold the page longer than a poll's budget.
-  await scenesReady(page)
-  await expect.poll(async () => (await sceneStages(page)).filter((s) => s.festivalId === festivalId && s.cast).length).toBe(1)
-  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivalId && s.cast)!
-  const barsBottom = Math.max(...(await bars(page, festivalId).evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().bottom))))
-  await page.addStyleTag({ content: '[data-testid="festival-bar"] { visibility: hidden !important }' })
-  return { png: await page.screenshot({ clip: stage.box }), box: stage.box, barsBottom }
-}
-
-/** Rewrites the stored document and reloads: the app reads `fft:data` again. */
-async function reopenWith(page: Page, doc: AppData): Promise<Capture> {
-  await page.evaluate((raw) => localStorage.setItem('fft:data', raw), JSON.stringify(doc))
-  await page.reload()
-  return captureStage(page)
-}
-
 const recolour = (index: number): AppData => ({
   ...data,
   people: data.people.map((p, i) => (i === index ? { ...p, color: OTHER_COLOR } : p)),
@@ -78,10 +54,10 @@ test.describe('@scenes pixels', () => {
   test('camp, 8 people: nothing of the cast in the bar band', async ({ page }) => {
     await seed(page, { webgl: true, data, now: NOW })
     await page.goto('/')
-    const full = await captureStage(page)
+    const full = await captureStage(page, camp.id)
     mkdirSync(CLOSE_UPS, { recursive: true })
     writeFileSync(`${CLOSE_UPS}/camp-8-closeup.png`, full.png)
-    const empty = await reopenWith(page, { ...data, attendance: [] })
+    const empty = await reopenWith(page, { ...data, attendance: [] }, camp.id)
 
     const band = Math.max(0, Math.round((full.barsBottom - full.box.y) * 2) - MSAA_PX)
     const wholeStage = await changedPixels(page, full.png, empty.png, Infinity)
@@ -99,8 +75,8 @@ test.describe('@scenes pixels', () => {
     test(`camp, 8 people: a shirt pixel for ${person.name} (${person.color})`, async ({ page }) => {
       await seed(page, { webgl: true, data, now: NOW })
       await page.goto('/')
-      const full = await captureStage(page)
-      const changed = await reopenWith(page, recolour(i))
+      const full = await captureStage(page, camp.id)
+      const changed = await reopenWith(page, recolour(i), camp.id)
       expect((await changedPixels(page, full.png, changed.png, Infinity)).count).toBeGreaterThanOrEqual(MIN_SHIRT_PIXELS)
     })
   }
@@ -124,7 +100,7 @@ const luma = ([r, g, b]: number[]) => 0.299 * r + 0.587 * g + 0.114 * b
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
 /** The sky band behind the bars (bars hidden): the stage rows above the bars' bottom, less the msaa edge. */
-async function skyBand(page: Page, capture: Capture): Promise<Rgba> {
+async function skyBand(page: Page, capture: StageCapture): Promise<Rgba> {
   const rows = Math.max(1, Math.floor(capture.barsBottom - capture.box.y) - 1)
   return rgba(page, await page.screenshot({ clip: { ...capture.box, height: rows } }))
 }
@@ -169,7 +145,7 @@ test.describe('@scenes sky pixels', () => {
     const sky = SCENE_SKIES.camp
     await seed(page, { webgl: true, data: skyOnly(camp), now: NOW })
     await page.goto('/')
-    const capture = await captureStage(page)
+    const capture = await captureStage(page, camp.id)
     mkdirSync(CLOSE_UPS, { recursive: true })
     writeFileSync(`${CLOSE_UPS}/014-camp-night.png`, capture.png)
     // The day number chips are bright pills with dark digits in the band: hidden, as the bars are.
@@ -239,9 +215,9 @@ test.describe('@scenes sky pixels', () => {
   test('still sky is identical across captures', async ({ page }) => {
     await seed(page, { webgl: true, data: skyOnly(camp), now: NOW })
     await page.goto('/')
-    const one = await skyBand(page, await captureStage(page))
+    const one = await skyBand(page, await captureStage(page, camp.id))
     await page.reload()
-    const other = await skyBand(page, await captureStage(page))
+    const other = await skyBand(page, await captureStage(page, camp.id))
     expect([other.width, other.height]).toEqual([one.width, one.height])
     expect(Buffer.from(other.data).equals(Buffer.from(one.data))).toBe(true)
   })

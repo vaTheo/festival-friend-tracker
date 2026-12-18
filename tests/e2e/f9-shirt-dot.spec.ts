@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData, Festival, Person } from '../../src/domain/types'
-import { festival as festivalOf, festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, driveUntil, openPeople, peopleSheet, personRow, picker, sceneHeads, sceneStages, scenesReady, storedData } from './helpers'
+import { festival as festivalOf, festivals, people, seed, seedData } from './fixtures'
+import { bars, driveUntil, looks, openPeople, peopleSheet, personRow, picker, sceneData, sceneHeads, scenesReady, storedData } from './helpers'
 
 // 009 US2: a topless person's dot is white with an ink border, everywhere a dot shows (FR-002, FR-003,
 // FR-007). Computed styles, so the test reads what the eye sees.
@@ -57,11 +57,10 @@ test.describe('white dot visible (US2)', () => {
     await expectWhiteDot(dotOf(page.getByRole('banner').getByRole('button', { name: /Je suis : Léa/ })))
 
     await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-    const sheet = page.getByRole('dialog', { name: 'Personnes' })
-    const line = sheet.getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    const line = personRow(page, 'Léa')
     await expectWhiteDot(dotOf(line))
     await page.keyboard.press('Escape')
-    await expect(sheet).toBeHidden()
+    await expect(peopleSheet(page)).toBeHidden()
 
     await bars(page, festivals.eurockeennes.id).first().click()
     const card = page.getByRole('dialog')
@@ -81,7 +80,7 @@ test.describe('swatches (FR-015)', () => {
     await seed(page)
     await page.goto('/')
     await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-    const line = page.getByRole('dialog', { name: 'Personnes' }).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    const line = personRow(page, 'Léa')
     await line.getByRole('button', { name: 'Personnage' }).click()
     await expect(picker(page)).toBeVisible()
   }
@@ -184,18 +183,6 @@ const second = festivalOf({ id: 'f-deux', name: 'Second rendez-vous', startDate:
 const swatchOf = (page: Page, name: string) => picker(page).getByRole('radiogroup', { name: 'Haut' }).getByRole('radio', { name, exact: true })
 const dotsOf = (page: Page, festival: Festival, name: string) =>
   bars(page, festival.id).first().locator(`[data-testid="attendee-dot"][title="${name}"]`)
-
-function sceneData(who: Person[], ...at: Festival[][]): AppData {
-  const all = at.flat()
-  const coming = all.flatMap((f) => who.map((p) => ({ festivalId: f.id, personId: p.id, updatedAt: stamp })))
-  return { version: 4, people: who, festivals: all, attendance: coming }
-}
-
-/** `data-outfits` of the cast stage of each festival, in the order given. */
-async function looks(page: Page, ...which: Festival[]) {
-  const stages = await sceneStages(page)
-  return which.map((f) => stages.find((s) => s.festivalId === f.id && s.cast)?.outfits ?? null)
-}
 
 async function openStages(page: Page, data: AppData, me: string, clock: 'fixed' | 'install' = 'fixed') {
   await seed(page, { webgl: true, data, me, clock })
