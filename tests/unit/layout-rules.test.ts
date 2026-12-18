@@ -257,7 +257,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les noms de fichiers de src/
   // When on les compare aux deux formes permises
   // Then un composant est en PascalCase.tsx et tout autre module en kebab-case
-  test.fails('rule 8: names (live at T056)', () => {
+  test('rule 8: names', () => {
     const misnamed = modules
       .map((m) => m.file)
       .filter((file) => {

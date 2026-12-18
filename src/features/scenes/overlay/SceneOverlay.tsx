@@ -15,7 +15,7 @@ import { loadSceneEngine, type EngineModule } from './card-engine'
 import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget, type HeadPoint } from './NameBubbles'
 import { coveredBox, stageAt } from './overlay-geometry'
 import { StageMarker } from './StageMarker'
-import { stageKeyOf, useStages, type StagesLayout } from './useStages'
+import { stageKeyOf, useStages, type StagesLayout } from './use-stages'
 
 type SceneState = 'loading' | 'unsupported' | EngineState
 /** `touch`: the topmost fully visible stage gets the smooth rate when no mouse hovers one (010 R8). */

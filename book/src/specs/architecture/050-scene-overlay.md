@@ -8,7 +8,7 @@ the overlay is wired today; the decisions behind it are in
 (R1 to R9, R12, R20).
 
 The code lives under `src/features/scenes/` in three folders: `overlay/` (the React side: `SceneOverlay.tsx`,
-`StageMarker.tsx`, `overlay-geometry.ts`, `useStages.ts`, `NameBubbles.tsx`, `measure.ts`, `ambiance-store.ts`, `after-open.ts`, `after-paint.ts` and the
+`StageMarker.tsx`, `overlay-geometry.ts`, `use-stages.ts`, `NameBubbles.tsx`, `measure.ts`, `ambiance-store.ts`, `after-open.ts`, `after-paint.ts` and the
 warm card engine `card-engine.ts`), `engine/` (drawing, no React; it owns the `SceneStage` type) and
 `scenarios/` (one folder per scene). The overlay takes engine types statically and engine values only by
 dynamic import, except the three-free `engine/governor.ts`; the festival card and the outfit preview reach

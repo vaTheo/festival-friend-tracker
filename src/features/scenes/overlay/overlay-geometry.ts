@@ -1,6 +1,6 @@
 // Box math of the overlay: what dialogs cover and which stage lies under a scroller point.
 import type { Box } from '@/domain/stage-layout'
-import { stageKeyOf, type StagesLayout } from './useStages'
+import { stageKeyOf, type StagesLayout } from './use-stages'
 
 /** Box bounding every open `[role=dialog]`, in scroller coordinates; null when none shows (010 R7). */
 export function coveredBox(scroller: HTMLElement): Box | null {

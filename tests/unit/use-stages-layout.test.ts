@@ -9,7 +9,7 @@ import type { StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, Person } from '@/domain/types'
 import type { SceneStage } from '@/features/scenes/engine/scene-engine'
 import type { GridMeasure } from '@/features/scenes/overlay/measure'
-import { markStagesDirty, sameLayout, useStages, type StagesLayout } from '@/features/scenes/overlay/useStages'
+import { markStagesDirty, sameLayout, useStages, type StagesLayout } from '@/features/scenes/overlay/use-stages'
 
 /** Stamp of every person and row already stored (`fft:data` version 2). */
 const OLD = '2027-05-01T10:00:00.000Z'

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { useSync } from '@/features/sync/useSync'
+import { useSync } from '@/features/sync/use-sync'
 import { createAppStore } from '@/storage/store'
 import type { SyncEngine } from '@/sync/engine'
 
