@@ -691,3 +691,68 @@ One text change: the `replaceOnce` error message now says `update draw-helpers.t
 **Kept as is**: `scene-engine.ts`, `living-stage.ts` over 400 (exceptions.md)
 **Evidence**: typecheck ✔ · unit 2343 ✔ · e2e 430 titles equal (`f3-offline:39`, `f3-identity:273` phone timed out at load 11–14, passed alone) · scenes 40 · check-bundle OK, sizes within 0.1 % · poses + material order equal (23 tests) · bench: 2 of 3 runs exact on R4 fields, 1 run with Fifty in `still` (governor) not compared · captures 600, 0 differ (evidence `.superpowers/sdd/tasks/w6-gate.md`)
 **Removed tests**: none
+
+### T065 checker
+- Kept as a unit test, so it runs in `npm run test`. Fixed page list `PAGES` (README.md, 010-source-layout.md).
+- For T078: run any other pages with `DOC_PATHS="a/AGENTS.md b/SKILL.md" npx vitest run tests/unit/docs-paths.test.ts` (space separated paths, relative to the repo root), or add them to `PAGES`.
+- Checks: each backticked token that looks like a path (has `/` or a known extension) exists in `git ls-files` (tracked + untracked, not ignored), as a file or folder, relative to the root or the page, or as a suffix (shorthand like `domain/edits.ts`); each markdown link target exists relative to the page; each `npm run X` names a script in `package.json`. Skipped: generated paths (`dist/`, `test-results/`, `node_modules/`, `.env.local`), `origin/...`, URLs, globs, placeholders, tokens with spaces.
+- Limit: suffix matching is lenient (a shorthand path matches any file ending with it). It does not check function names; I checked those separately (below).
+- Result: `npx vitest run tests/unit/docs-paths.test.ts`: 3 passed. `npm run typecheck`: clean. `layout-rules.test.ts`: 14 passed, 1 expected fail (unchanged).
+
+### T066 010-source-layout
+- Rewrote the `src/` section from the final tree: every folder and file group of `domain`, `storage`, `sync`, `lib`, `components`, the six feature folders, and `scenes/{overlay,engine,scenarios}` (all 19 domain files, 5 lib files, 9 sync files, 3 storage files, every calendar, festival, people, shell, sync, overlay and engine file; the seven scenes with the per-scene extra files); new sections for `tests/` (unit, unit/scenes, e2e naming, sql, support), `scripts/` (poses, quick-test, quick-select, bundle-sizes, compare-captures), root configs. Layout rules by link to `tests/unit/layout-rules.test.ts` and `specs/020-codebase-tidy-up/contracts/layout.md`. Numbers: 21 colours (`PERSON_COLORS`), 18 items, 220 px card stage (`STAGE_HEIGHT` in `CardStage.tsx`), seven scenes, 12 fps beat and 30 hover.
+- Displaced detail from the four wave 7 reports placed: ambiance acts, batching design, `dress`/`outfits`, picking radius, picker layout and draft, `app-update` behaviour, card stage warm engine, loader on every width, shaders, props and festoon, renderer scissor, scene-engine scheduling and capped losses. Task and requirement numbers dropped from the page (none kept in prose except feature numbers in the tests section).
+- Removed from the old page: stale "ported so far: dance-circle" text, "T124"/"T092"/"T082" numbers, the old claim that the 003 background is shared with the 006 stages.
+- Checked: the page passes the docs-paths test; every function, constant and type named in backticks was grepped in `src/`, `tests/`, `scripts/` (all found; also `DATA_KEY`, `ME_KEY`, `SYNC_KEY`, `CSS_TOKENS`, `BAR_PAIRS`, `StageView`, `markStagesDirty`, `hideStagesOf`, `acquireWarmEngine`, `FAREWELL_S`, `STILL_TIME`, `MAX_ACCENTS`). Page already declared in `book/src/SUMMARY.md`.
+- Not verified against wave 7 (branch `020-w7-core` not on main): the page describes file roles, not comment text, so wave 7 does not affect it.
+
+### T070 README (rest)
+- Added `npm run poses` to the command table (`bench` and `scenes` were already there); structure block now lists `src/{domain,storage,sync,lib,components,features}`, `scripts/`; link to the source layout page.
+- Plan ticks (done earlier in `eaa9c7b`) checked: the only unticked boxes left are the three "not done here" backlog-memory/branch steps in `specs/012-skin-tone/plan.md:120`, `specs/018-quick-tests/plan.md:74`, `specs/019-hair-colour/plan.md:117`, each with a reason in the line, plus the template line at the top of each plan. `013` and `017` have no unticked step. No change needed.
+- `mdbook build`: not run, `mdbook` is not installed here. The 010 page uses only plain markdown and relative links, which the docs-paths test checks.
+
+
+### T071 — Root AGENTS.md  (class D)
+**Searched**: package.json scripts, the final `src/` tree, constitution gates, scoped guides
+**Changed**: structure (six feature folders, scenes/{engine,scenarios,overlay}, src/lib, src/components, scripts), `npm run poses`, language policy, gates, one dev-server port rule, the three scoped guides linked as the exception to the book-only rule, new skills listed; review fixes: lazy boundary rule with its two guards (check-bundle.mjs, layout rule 5), link to 070-offline-install.md
+**Kept as is**: CLAUDE.md and .claude/skills symlinks
+**Evidence**: every path checked (docs-paths test guards the page); review: claims true
+**Removed tests**: none
+
+### T072 — tests/AGENTS.md keeps the rules  (class D)
+**Searched**: tests/AGENTS.md sections "Organisation des dossiers", "Captures"; skills pointing at them
+**Changed**: inventory and per-feature capture lists moved verbatim to `book/src/specs/dev-guide/003-testing.md` (+ "Specs des fonctionnalités 009 à 019"); link stubs; the helpers rules kept in "Règles"; test-creation skill repointed (b88d157); 62 670 → 20 442 bytes
+**Kept as is**: the numbered list and "Règles"
+**Evidence**: review compared old file with new file + 003-testing.md: no content lost
+**Removed tests**: none
+
+### T073 — Scenes guide  (class D)
+**Searched**: scenes folders, layout rule 4, ADR-0006/0007/0009/0010, 050 page, guards (poses, material order, scenes, bench, captures)
+**Changed**: new `src/features/scenes/AGENTS.md` (97 lines); review fix: `three` is imported by engine/ and scenarios/ behind the one dynamic import; the overlay rule as rule 4 states it; capture sizes by link to the root loop
+**Kept as is**: n/a
+**Evidence**: paths checked, guarded by docs-paths test
+**Removed tests**: none
+
+### T074 — Scene and outfit procedures  (class D)
+**Searched**: registration points (SCENE_KEYS, SCENE_SKIES, SCENARIOS, pose-record SCENES), outfit files (outfit.ts ITEMS, engine/outfits.ts ART, dress.ts, OutfitPicker.tsx), git history of 011, 012, 015, 019
+**Changed**: skills `add-living-scene` and `add-outfit-item`; review fixes (which scenes lack pose.ts / reactions.ts, swim as a short example)
+**Kept as is**: n/a
+**Evidence**: paths and symbols checked; skills guarded by docs-paths test (front matter)
+**Removed tests**: none
+
+### T076 — Stored format and spec cycle procedures  (class D)
+**Searched**: DATA_VERSION, read.ts readers, keys.ts, fft:sync schema, store tests per version, specs numbering (005, 008 absent), create-new-feature.sh
+**Changed**: skills `stored-format-change` and `spec-cycle`; storage contract names the split modules (851d7e2)
+**Kept as is**: n/a
+**Evidence**: facts checked against the code
+**Removed tests**: none
+
+### T078 — Docs checker over every guide and skill  (class D)
+- `tests/unit/docs-paths.test.ts` made precise: `@/x` and `/src/x` resolve to `src/x` (extension or folder); skipped: bare extensions, `Europe/...`, slash commands, `/tmp`, Tailwind `name/NN`, slash tokens with no extension and no existing folder (test titles); lines saying where a file is written (`->`, "écrit", "written") or forbidding a folder (INTERDIT) are not checked. Rules in two constants with comments.
+- PAGES now: README, AGENTS.md, scenes/tests/supabase AGENTS.md, 010, 050, 003-testing, and 7 project skills (not speckit-*).
+- New test: every `.agents/skills/*/SKILL.md` has `name` and `description`; every skill named in root AGENTS.md exists.
+- Real finding fixed: `perf-scenes.json` named without its folder in `003-testing.md` (lines 459, 478), now `test-results/perf-scenes.json`.
+- Result: `npx vitest run tests/unit/docs-paths.test.ts`: 17 passed (17); typecheck clean.
+
+
+**Review**: docs review (sonnet): ~60 claims checked, 4 false fixed (a67dd3c); cold-agent prompts answerable 10 → 11 after the lazy-boundary rule; no content lost; policy ok
