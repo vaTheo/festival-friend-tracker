@@ -4,7 +4,7 @@
 // world space, scale them by bounds.characterScale. Never dispose these geometries.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { G, toon } from './characters'
+import { G, toon } from './materials'
 
 function part(geometry: THREE.BufferGeometry, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0, rz = 0): THREE.BufferGeometry {
   const g = geometry.clone()

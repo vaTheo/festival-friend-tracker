@@ -206,7 +206,7 @@ const OUTFIT_CAST: Outfit[] = [
 const AMBIANCE_RADIOS = [['Avant', 'before'], ['Pendant', 'during'], ['Après', 'after']] as const
 
 // Scene time is page time (rAF ms); the "before" act loops every 30 s and its campers sit by pitched
-// tents, backpacks down, from 9 to 23 s (BEFORE_LOOP, SETTLED in src/features/scenes/engine/ambiances.ts).
+// tents, backpacks down, from 9 to 23 s (BEFORE_LOOP, SETTLED in src/features/scenes/engine/ambiance-acts.ts).
 const BEFORE_LOOP_S = 30
 const SETTLED_AT_S = 12
 

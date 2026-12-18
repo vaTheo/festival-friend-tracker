@@ -8,6 +8,8 @@ At most 5 rows.
 
 | File | Lines | The single job it does | Why a split would read worse |
 |---|---|---|---|
+| `src/features/scenes/engine/scene-engine.ts` | 573 | `createSceneEngine`: one closure (about 380 lines) that owns the canvas, the stage map, the frame loop, hover and context loss, plus the public types of the engine | The closure's functions share its state (stages, timers, hover, loss history); split, each piece would take that state as parameters and the call shapes would change. Moving out only the types and the warm-up samples leaves the file over 400. Its path is a `check-bundle.mjs` literal |
+| `src/features/scenes/engine/living-stage.ts` | 562 | `Living`: one class (about 400 lines) that builds, poses, paints and frees one festival stage, with its interface | Its methods share the private fields (cast, leavers, farewells, drawer, accents, clicks); the class alone is over 400 lines, so moving the interface and the small helpers out would not bring it under the limit and would split one job |
 
 ## Code used only by tests kept
 
@@ -15,7 +17,7 @@ At most 5 rows.
 |---|---|
 | `DOT_EDGE` (`src/domain/golden-hour.ts`) | Token mirror guard: `tests/unit/contrast.test.ts` pins the dot edge to `INK` and its contrast on every background (constitution V, ADR-0005) |
 | `CSS_TOKENS` (`src/domain/golden-hour.ts`) | Token mirror guard: `tests/unit/tokens.test.ts` checks each entry against `:root` in `src/index.css`, `tests/unit/bar-colors.test.ts` reads it too (constitution V, ADR-0005) |
-| `swayingFlower` (`src/features/scenes/engine/accents.ts`) | Planned work: the swim `SCENE.md` lists "A swaying flower as a moving part" under "Ideas not used yet"; its cases in `tests/unit/scene-decor.test.ts` (`accents`) stay |
+| `swayingFlower` (`src/features/scenes/engine/accent-living.ts`) | Planned work: the swim `SCENE.md` lists "A swaying flower as a moving part" under "Ideas not used yet"; its cases in `tests/unit/scene-decor.test.ts` (`accents`) stay |
 
 ## Removed tests
 

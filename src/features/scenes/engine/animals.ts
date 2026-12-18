@@ -3,7 +3,7 @@
 // About 0.15 (frog) to 0.45 (goose) world units tall. Plain toon parts: they merge in a backdrop.
 import * as THREE from 'three'
 import { ANIMAL_COLOURS, BEAK, BUTTERFLY_SPOT, DOG_EAR, EYE, FROG_MOUTH, OWL_BELLY, WHITE, type AnimalKind } from '@/domain/golden-hour'
-import { G, mesh, toon } from './characters'
+import { G, mesh, toon } from './materials'
 
 export type { AnimalKind }
 export const ANIMAL_KINDS: readonly AnimalKind[] = ['bird', 'duck', 'dog', 'cat', 'frog', 'goose', 'owl', 'butterfly']

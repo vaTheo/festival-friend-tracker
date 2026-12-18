@@ -151,15 +151,18 @@ function lineCount(source: string): number {
 // keeps the rule green and a same-named variable elsewhere is ignored; a split that moves a cache to
 // a new basename (W6) updates its binding here.
 const SINGLETONS: Record<string, string> = {
-  toonCache: 'characters.ts',
-  flatCache: 'props.ts',
-  instanceMaterials: 'batching.ts',
-  stageMaterial: 'batching.ts',
-  prepared: 'batching.ts',
+  toonCache: 'materials.ts',
+  flatCache: 'prop-materials.ts',
+  mappedCache: 'prop-materials.ts',
+  lycraCache: 'prop-materials.ts',
+  instanceMaterials: 'draw-helpers.ts',
+  stageMaterial: 'draw-helpers.ts',
+  prepared: 'draw-helpers.ts',
   slot: 'card-engine.ts', // the warm engine
   reached: 'page-ready.ts',
   overrides: 'ambiance-store.ts', // the ambiance store's map
   defaultStore: 'store.ts',
+  pendingLoss: 'context-claims.ts', // the canvases whose context loss waits a microtask
 }
 
 const PASCAL_COMPONENT = /^[A-Z][A-Za-z0-9]*\.tsx$/
@@ -235,7 +238,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les fichiers de src/ hors components/ui/ et la liste d'exceptions.md
   // When on compte leurs lignes
   // Then aucun ne dépasse 400 lignes sans figurer dans la liste, qui a au plus 5 lignes
-  test.fails('rule 6: size (live at T057)', () => {
+  test('rule 6: size', () => {
     const allowed = longFileExceptions(exceptionsDoc)
     expect(allowed.length).toBeLessThanOrEqual(5)
     const long = modules.filter((m) => lineCount(m.source) > 400 && !allowed.includes(m.file))
@@ -257,7 +260,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les noms de fichiers de src/
   // When on les compare aux deux formes permises
   // Then un composant est en PascalCase.tsx et tout autre module en kebab-case
-  test.fails('rule 8: names (live at T056)', () => {
+  test('rule 8: names', () => {
     const misnamed = modules
       .map((m) => m.file)
       .filter((file) => {

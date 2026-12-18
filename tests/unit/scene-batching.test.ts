@@ -4,18 +4,12 @@ import { DUSK, SAND, TERRACOTTA, WHITE } from '@/domain/golden-hour'
 import { ITEM_KEYS, type ItemKey } from '@/domain/outfit'
 import { PERSON_COLORS } from '@/domain/palette'
 import type { CastMember } from '@/domain/scene-people'
-import {
-  BATCH_NORMAL,
-  INSTANCE_NORMAL,
-  createCastDraw,
-  createCharacterInstances,
-  createFxInstances,
-  createStageBatch,
-  hasMultiDraw,
-  patchBatchShader,
-  patchInstanceShader,
-} from '@/features/scenes/engine/batching'
-import { createCharacter, toon, toonVertexColors } from '@/features/scenes/engine/characters'
+import { createCastDraw, hasMultiDraw } from '@/features/scenes/engine/batching'
+import { createCharacterInstances } from '@/features/scenes/engine/character-instancing'
+import { BATCH_NORMAL, INSTANCE_NORMAL, patchBatchShader, patchInstanceShader } from '@/features/scenes/engine/draw-helpers'
+import { createFxInstances, createStageBatch } from '@/features/scenes/engine/stage-batch'
+import { createCharacter } from '@/features/scenes/engine/characters'
+import { toon, toonVertexColors } from '@/features/scenes/engine/materials'
 import type { Character } from '@/features/scenes/engine/scenario'
 
 // 006 T106 (research R7, FR-039): with WEBGL_multi_draw every plain opaque part of the cast root is
@@ -350,7 +344,7 @@ describe('fallback instancing', () => {
 
 describe('three shader chunk guard', () => {
   // Given la version de three installée
-  // When les chunks que batching.ts remplace sont relus
+  // When les chunks que draw-helpers.ts remplace sont relus
   // Then ils contiennent encore le texte remplacé ; sinon ce test échoue avant toute image fausse
   test('three still ships the normal code and the includes the patches replace', () => {
     expect(THREE.ShaderChunk.defaultnormal_vertex).toContain(BATCH_NORMAL)

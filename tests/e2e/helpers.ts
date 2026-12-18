@@ -485,7 +485,7 @@ export async function setTabHidden(page: Page, hidden: boolean) {
 
 /**
  * Counts the page's `requestAnimationFrame` calls while the paused clock runs 500 ms (≈ 31 frames).
- * Wraps the global after load: the engine looks it up on each call (renderer.ts `createFrameLoop`).
+ * Wraps the global after load: the engine looks it up on each call (frame-loop.ts `createFrameLoop`).
  */
 export async function rafCallsOver500ms(page: Page): Promise<number> {
   await page.evaluate(() => {

@@ -150,17 +150,17 @@ Then write the step record in `specs/020-codebase-tidy-up/steps.md` (format in c
 
 **Branch**: `020-w6-long-files`
 
-- [ ] T047 [P] [US3] Split `src/features/scenes/engine/accents.ts` (578) into one file per accent family on a shared helper file [G]
-- [ ] T048 [P] [US3] Split `src/features/scenes/engine/props.ts` (442) into materials-and-caches and catalogue; `flatCache`, `mappedCache`, `lycraCache` stay single [G]
-- [ ] T049 [P] [US3] Split `src/features/scenes/engine/scenery.ts` (424) into catalogue, outside-and-treeline, static merge [G]
-- [ ] T050 [US3] Split `src/features/scenes/engine/batching.ts` (490) into draw helpers and instancing / stage batching; `instanceMaterials`, `stageMaterial`, `prepared` and the scratch objects live in one file both import [G]
-- [ ] T051 [US3] Split `src/features/scenes/engine/ambiances.ts` (654) into pile-and-tent layout / poses and acts / stage; hoist the nested functions of L527–635 that capture nothing [G]
-- [ ] T052 [US3] Split `src/features/scenes/engine/characters.ts` (582) into materials-and-geometry-table / character builder; `toonCache` and the shared materials stay single; update the five engine files that import `toon`, `G`, `bakeParts` [G]
-- [ ] T053 [US3] Split `src/features/scenes/engine/renderer.ts` (580) into types / context-loss claims / frame loop / renderer; update the `vi.mock('…/engine/renderer')` in `tests/unit/scene-engine-loop.test.ts` if the mocked members move [G]
+- [x] T047 [P] [US3] Split `src/features/scenes/engine/accents.ts` (578) into one file per accent family on a shared helper file [G]
+- [x] T048 [P] [US3] Split `src/features/scenes/engine/props.ts` (442) into materials-and-caches and catalogue; `flatCache`, `mappedCache`, `lycraCache` stay single [G]
+- [x] T049 [P] [US3] Split `src/features/scenes/engine/scenery.ts` (424) into catalogue, outside-and-treeline, static merge [G]
+- [x] T050 [US3] Split `src/features/scenes/engine/batching.ts` (490) into draw helpers and instancing / stage batching; `instanceMaterials`, `stageMaterial`, `prepared` and the scratch objects live in one file both import [G]
+- [x] T051 [US3] Split `src/features/scenes/engine/ambiances.ts` (654) into pile-and-tent layout / poses and acts / stage; hoist the nested functions of L527–635 that capture nothing [G]
+- [x] T052 [US3] Split `src/features/scenes/engine/characters.ts` (582) into materials-and-geometry-table / character builder; `toonCache` and the shared materials stay single; update the five engine files that import `toon`, `G`, `bakeParts` [G]
+- [x] T053 [US3] Split `src/features/scenes/engine/renderer.ts` (580) into types / context-loss claims / frame loop / renderer; update the `vi.mock('…/engine/renderer')` in `tests/unit/scene-engine-loop.test.ts` if the mocked members move [G]
 - [x] T054 [P] [US3] Split `src/features/calendar/RollingCalendar.tsx` (452): render callbacks and class constants to a sibling file, position helpers to `src/lib/grid-dom.ts` if they are grid knowledge [U]
-- [ ] T055 [P] [US3] Split `src/features/scenes/overlay/SceneOverlay.tsx` (433): geometry helpers and the stage marker to sibling files [G]
-- [ ] T056 [US3] Rename the hook files to kebab-case (`use-sync.ts`, `use-stages.ts`, `use-drag-auto-scroll.ts`) and update importers; hoist the nested functions of `src/features/shell/app-update.ts` and `src/sync/engine.ts` that capture nothing, list those kept (research R7); make layout rule 8 live [U]
-- [ ] T057 [US3] Decide `engine/living-stage.ts` (559) and `engine/scene-engine.ts` (558): split if a seam reads better, otherwise write each in `specs/020-codebase-tidy-up/exceptions.md` with its reason; make the 400-line rule live in `tests/unit/layout-rules.test.ts`; update `010-source-layout.md` and the `SCENE.md` files for renamed engine files; wave gate (`typecheck`, `test`, `e2e`, `scenes`, captures, gallery, poses, bench counts, bundle, sizes), pull request, CI green, merge [G]
+- [x] T055 [P] [US3] Split `src/features/scenes/overlay/SceneOverlay.tsx` (433): geometry helpers and the stage marker to sibling files [G]
+- [x] T056 [US3] Rename the hook files to kebab-case (`use-sync.ts`, `use-stages.ts`, `use-drag-auto-scroll.ts`) and update importers; hoist the nested functions of `src/features/shell/app-update.ts` and `src/sync/engine.ts` that capture nothing, list those kept (research R7); make layout rule 8 live [U]
+- [x] T057 [US3] Decide `engine/living-stage.ts` (559) and `engine/scene-engine.ts` (558): split if a seam reads better, otherwise write each in `specs/020-codebase-tidy-up/exceptions.md` with its reason; make the 400-line rule live in `tests/unit/layout-rules.test.ts`; update `010-source-layout.md` and the `SCENE.md` files for renamed engine files; wave gate (`typecheck`, `test`, `e2e`, `scenes`, captures, gallery, poses, bench counts, bundle, sizes), pull request, CI green, merge [G]
 
 ---
 

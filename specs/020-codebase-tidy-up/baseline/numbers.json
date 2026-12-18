@@ -88,6 +88,12 @@
           "Texture": 66,
           "VertexArray": 224
         },
+        "afterAlsoSeen": {
+          "Shader": 22,
+          "Buffer": 296,
+          "VertexArray": 223,
+          "note": "second state on the pre-020 code 6bba543 too (2 of 4 runs, 2026-12-18): either state passes"
+        },
         "before": {
           "Buffer": 218,
           "Framebuffer": 12,

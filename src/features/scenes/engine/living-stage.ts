@@ -11,12 +11,14 @@ import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, dust, riverWater, type Background, type Dust, type RiverWater, type StageSize } from './background'
 import { ambianceStage } from './ambiances'
 import { makeBounds } from './bounds'
-import { createCastDraw, type Drawer } from './batching'
-import { createCharacter, G, mesh, stretch, toon } from './characters'
+import { createCastDraw } from './batching'
+import type { Drawer } from './draw-helpers'
+import { createCharacter } from './characters'
+import { G, mesh, stretch, toon } from './materials'
 import { dress } from './dress'
 import { disposeFarewell, poseFarewells, runningChained, type Farewell } from './farewells'
 import { characterTarget, type PickTarget } from './picking'
-import { flat } from './props'
+import { flat } from './prop-materials'
 import {
   MAX_ACCENTS,
   STILL_TIME,
@@ -31,7 +33,7 @@ import {
   type ScenarioContext,
   type Stage,
 } from './scenario'
-import { mergeStatic } from './scenery'
+import { mergeStatic } from './static-merge'
 import { blitCamera, blitScene } from './still-picture'
 
 /** Scene seconds a click stays visible to the scene (data-model "Scenario input"). */

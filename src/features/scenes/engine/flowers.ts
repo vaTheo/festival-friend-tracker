@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { FLOWER_COLOURS, FLOWER_STEM, HEART, HEART_DARK } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
-import { G, mesh, toon } from './characters'
+import { G, mesh, toon } from './materials'
 
 /** Head shapes: daisy (flat disc and a heart, faces the camera), tulip (cup), pompom (ball), bell (hanging cone). */
 export type FlowerKind = 'daisy' | 'tulip' | 'pompom' | 'bell'

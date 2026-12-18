@@ -2,7 +2,7 @@
 // enough, the shirt may be hidden.) Rays are cast from the stage camera through a grid over the head;
 // a ray that reaches it but first meets someone else's mesh (body, limb or outfit item) is covered.
 import * as THREE from 'three'
-import { G } from '@/features/scenes/engine/characters'
+import { G } from '@/features/scenes/engine/materials'
 import type { Character } from '@/features/scenes/engine/scenario'
 
 /** Share of a head that may be hidden: an arm or a neighbour may brush its edge, never cover it. */

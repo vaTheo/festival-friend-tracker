@@ -20,7 +20,7 @@ import { computeRowHeight } from '@/domain/rows'
 import { coveredDays } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
 import { SceneOverlay } from '@/features/scenes/overlay/SceneOverlay'
-import { hideStagesOf, markStagesDirty } from '@/features/scenes/overlay/useStages'
+import { hideStagesOf, markStagesDirty } from '@/features/scenes/overlay/use-stages'
 import { restorePosition, scrollToWeek, topPosition, topWeek, visibleTop, type CalendarPosition } from '@/lib/grid-dom'
 import { TOUCH_QUERY, useMediaQuery, WIDE_QUERY } from '@/lib/use-media-query'
 import { AttendeeBoardContext, createAttendeeBoard } from './attendee-board'
@@ -37,7 +37,7 @@ import {
   VIEW_CLASS,
 } from './calendar-surface'
 import { MonthLabel } from './MonthLabel'
-import { useDragAutoScroll } from './useDragAutoScroll'
+import { useDragAutoScroll } from './use-drag-auto-scroll'
 import { initialRange, monthLabel, widenRange, type CalendarRange } from './range'
 
 export interface RollingCalendarHandle {

@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { angleTo, clamp, lerp, type Spot } from '@/domain/motion'
 import { FAREWELL_S, type PeopleChange } from '@/domain/scene-people'
-import { G } from './characters'
+import { G } from './materials'
 import type { Bounds, Character, Side } from './scenario'
 
 /** Walk-cycle radians per world unit walked (one stride pair ≈ 0.7 world units). */
