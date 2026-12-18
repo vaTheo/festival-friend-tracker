@@ -47,7 +47,7 @@ function paint(width: number, height: number, color: (x: number, y: number) => s
 // Its colour stays white (a palette constant): the colours live in the texture.
 const mappedCache = new Map<string, THREE.MeshToonMaterial>()
 // Big-top fabrics are keyed by a shuffled palette (thousands of orders): the least recently used
-// ones are freed past this many (P17). Well above the big-tops one screen can show (~10 stages),
+// ones are freed past this many. Well above the big-tops one screen can show (~10 stages),
 // so a fabric still drawn is never evicted and uploaded again mid-scroll.
 const RAINBOW_CAP = 64
 
@@ -104,7 +104,7 @@ export function lycra(color: string, opacity = 1): THREE.MeshToonMaterial {
   const cached = lycraCache.get(key)
   if (cached) return cached
   // A translucent lycra is a flat shape (petal, shine, sail, flag): one pass paints the same pixels as
-  // three's back-then-front pair, at half the draws and without re-resolving the program (G5).
+  // three's back-then-front pair, at half the draws and without re-resolving the program.
   const material = new THREE.MeshToonMaterial({ color, gradientMap, side: THREE.DoubleSide, transparent: opacity < 1, opacity, forceSinglePass: opacity < 1 })
   lycraCache.set(key, material)
   return material

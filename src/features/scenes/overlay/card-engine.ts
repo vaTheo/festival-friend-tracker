@@ -1,5 +1,5 @@
-// The one warm scene engine shared by the festival card stage and the outfit picker's preview (never
-// visible together): one canvas and one WebGL context are reused, so the page keeps two contexts at most.
+// The one warm scene engine shared by the festival card stage and the outfit picker's preview (never visible together):
+// one canvas and one WebGL context, so the page keeps two at most. The lease ignores the governor: a card stage always holds its whole cast.
 import type { EngineMode, EngineState, HoverEngine, SceneHit, SceneStage, StageStatuses } from '@/features/scenes/engine/scene-engine'
 
 // The one lazy load of the engine chunk, for the calendar overlay too; the card stage and the

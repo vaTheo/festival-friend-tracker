@@ -169,8 +169,9 @@ const PASCAL_COMPONENT = /^[A-Z][A-Za-z0-9]*\.tsx$/
 const KEBAB_MODULE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*\.tsx?$/
 
 // Rule 10: task (T042), requirement (FR-012a, SC-004, US3, Story 5), research or decision (R12, D69).
+// Also feature references ("(012, 019)", "feature 014"), perf-pass items (P01-P99) and gate codes (G1-G9).
 // ADR-0009 stays allowed: ADRs live in the book, which outlasts the feature folders.
-const SPEC_NUMBER = /\b(?:T\d{1,3}|(?:FR|SC)-\d{3}[a-z]?|US\d{1,2}|Story \d+|[RD]\d{1,2})\b/g
+const SPEC_NUMBER = /\b(?:T\d{1,3}|(?:FR|SC)-\d{3}[a-z]?|US\d{1,2}|Story \d+|[RD]\d{1,2}|P\d{2}|G[1-9]|feature 0\d{2})\b|\(0\d{2}\b/g
 
 describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () => {
   // Given les modules de src/ lus comme texte
@@ -281,7 +282,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les commentaires de src/
   // When on y cherche un numéro de tâche, d'exigence, de recherche ou de décision
   // Then aucun n'en porte
-  test.fails('rule 10: comments (live at T064)', () => {
+  test('rule 10: comments', () => {
     const numbered = modules.flatMap((m) =>
       m.comments.flatMap((c) => [...c.text.matchAll(SPEC_NUMBER)].map((n) => `${m.file}:${c.line}: ${n[0]}`)),
     )

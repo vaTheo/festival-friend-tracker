@@ -1,6 +1,5 @@
-// Pulled rows and refused-push corrections enter the local document through this one pure merge
-//. The server already chose the latest save; only
-// this device's own unsent, newer changes may hold out against a pulled row.
+// Pulled rows and refused-push corrections enter the local document through this one pure merge: the server
+// already chose the latest save, only this device's own unsent, newer changes may hold out against a pulled row.
 import { cleanAttendance, shareUnchanged } from '@/domain/document'
 import { festivalSchema, personSchema } from '@/domain/schema'
 import type { AppData, Attendance, Festival, Person } from '@/domain/types'

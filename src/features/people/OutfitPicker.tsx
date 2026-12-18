@@ -162,7 +162,7 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
   }
   // An untouched "Haut" row saves the live stored shirt back, as shown; the store turns a picked
   // colour into `color` + 'own'. Untouched "Peau" and "Cheveux" rows keep whatever `skin` and `hair`
-  // the outfit holds, even outside the lists (012, 019).
+  // the outfit holds, even outside the lists.
   const save = () => {
     const outfit: Outfit = { ...draft.outfit, shirt: draft.shirt ?? (person.outfit ?? NO_OUTFIT).shirt }
     if (draft.skin !== null) outfit.skin = draft.skin

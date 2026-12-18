@@ -383,7 +383,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     if (state() !== 'running') refresh()
   }, loopFps)
   // Loop only while something moves: it must be stopped within a frame otherwise. `settled`:
-  // nothing changed since the last draw, so a frame whose beat is already drawn can wait (P02).
+  // nothing changed since the last draw, so a frame whose beat is already drawn can wait.
   const refresh = (settled = false) => {
     // Reduced motion or still mode: no easing, every stage frozen at once.
     if (!allowed()) mixes.clear()
@@ -394,7 +394,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       lastTick = null
     }
     if (now === 'running') {
-      // The loop then skips the rest of this beat: a scroll frame draws once (P01). No gap for the
+      // The loop then skips the rest of this beat: a scroll frame draws once. No gap for the
       // governor: its lateness comes from the loop's own frames, in rAF time. Only a frame really
       // drawn counts: a skipped one (warming, hidden) must not swallow the loop's next beat.
       if ((!settled || !loop.recent()) && draw(performance.now())) loop.touch()
@@ -420,7 +420,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return { key: item.key, festivalId: box.festivalId, personId: hit.personId, head: { x: box.left + hit.head.x, y: box.top + hit.head.y } }
   }
 
-  /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op, P04). */
+  /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op). */
   const build = (stage: SceneStage): Built => {
     const { box, freeHeight, scene, castHere, cast, ambiance } = stage
     const view = createLivingStage({ scenario: SCENARIOS[scene], seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })

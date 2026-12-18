@@ -1,8 +1,6 @@
 /**
- * The 21 preset person colours (`Person.color`): the original 12, then 8 more, then the standard CSS
- * chartreuse, kept exact at the owner's request. Each stays >= 60 RGB from every scene decor and outfit
- * colour (tests/unit/scene-colors.test.ts); six of the 8 were nudged within their name to pass.
- * The order is the People swatch order and the "Haut" row order.
+ * The 21 preset person colours (`Person.color`), in People swatch and "Haut" row order; chartreuse is the exact CSS one.
+ * Each stays >= 60 RGB from every scene decor and outfit colour (tests/unit/scene-colors.test.ts).
  */
 export const PERSON_COLORS = [
   '#DC2626',

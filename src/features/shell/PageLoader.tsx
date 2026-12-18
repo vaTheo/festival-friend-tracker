@@ -1,6 +1,5 @@
-// Festive full-page loader (owner decision 2026-11-28): a sun rising over the mandala covers the first
-// load until the scenes are ready, 5 s at most, on every width. Never takes the pointer, never shows
-// under reduced motion or without WebGL.
+// Full-page loader (owner decision 2026-11-28): a sun rising over the mandala until the scenes are ready, 5 s at most.
+// Never takes the pointer, never shows under reduced motion or without WebGL.
 import { useCallback, useEffect, useId, useState, type TransitionEvent } from 'react'
 import { MandalaWeb } from '@/components/Mandala'
 import { onScenesReady } from '@/lib/page-ready'

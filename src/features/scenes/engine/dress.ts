@@ -1,6 +1,5 @@
-// The outfit pass: after a scene posed its characters, `dress` decides where the worn item is this frame and poses its moving
-// pieces, from scene time, the pose just set and what the scene said (`busyHands`, `itemMoment`). It sets every transform it
-// touches each frame, so poses stay pure in time; copies are only shown or hidden, never re-parented (the cast batch keeps its slots).
+// The outfit pass: after a scene posed its characters, `dress` places the worn item and poses its moving pieces each frame,
+// setting every transform it touches so poses stay pure in time; copies are only shown or hidden, never re-parented.
 import * as THREE from 'three'
 import type { ItemKey } from '@/domain/outfit'
 import { fnv1a } from '@/domain/seed'

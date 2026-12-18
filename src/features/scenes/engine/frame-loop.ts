@@ -8,7 +8,7 @@ interface FrameLoop {
    * frame. In rAF time, never performance.now: the two may run on different clocks (the perf bench pins one).
    */
   touch(): void
-  /** The beat of the latest rAF frame is already drawn: a redraw now can wait (P02). */
+  /** The beat of the latest rAF frame is already drawn: a redraw now can wait. */
   recent(): boolean
 }
 

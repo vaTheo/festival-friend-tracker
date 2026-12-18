@@ -61,7 +61,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     Object.defineProperty(canvas, '__fftSceneInfo', { configurable: true, value: Object.assign(info, opts.info) })
   }
   const samples = Math.min(STILL_SAMPLES, renderer.capabilities.maxSamples)
-  // One scene holds the lights for every stage (G2): each stage scene had its own lights state, so
+  // One scene holds the lights for every stage: each stage scene had its own lights state, so
   // three re-resolved every shared material's program once per stage and frame.
   const shared = new THREE.Scene()
   shared.matrixWorldAutoUpdate = false

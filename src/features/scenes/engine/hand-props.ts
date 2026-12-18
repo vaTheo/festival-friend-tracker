@@ -1,5 +1,5 @@
-// One-draw hand props, in chibi LOCAL units (hand ≈ 0.1, character ≈ 0.9 tall), origin at the grip (palm), +y towards the shoulder.
-// Each is ONE shared geometry in ONE toon colour, so every copy batches into one draw. Never dispose them; scale thrown ones by bounds.characterScale.
+// One-draw hand props in chibi LOCAL units (hand ~0.1, character ~0.9 tall), origin at the grip, +y towards the shoulder
+// (held things stick out along -y). Each is ONE shared geometry in ONE toon colour so copies batch; never dispose them.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { G, toon } from './materials'

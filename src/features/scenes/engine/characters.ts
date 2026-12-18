@@ -51,7 +51,7 @@ const CATCHLIGHT_Y = 0.013
 const CATCHLIGHT_Z = 0.215
 
 // The face never moves inside the head: eyes, smile and catchlights are one vertex-coloured unlit draw,
-// both cheeks one blush draw, for every chibi (G9). One face whatever the skin (owner, 2026-12-14).
+// both cheeks one blush draw, for every chibi. One face whatever the skin (owner, 2026-12-14).
 const FACE_INK = faceGeometry([
   tinted(INK, facePart(G.eye, -0.075, 0, 0.178)),
   tinted(INK, facePart(G.eye, 0.075, 0, 0.178)),

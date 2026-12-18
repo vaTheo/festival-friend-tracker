@@ -1,5 +1,5 @@
-// Still picture of a stage: what never moves (background, backdrop, frozen accents) is painted once into a colour + depth target,
-// then copied WITH its depth into the stage's viewport each frame; the paint goes through a throw-away multisampled target.
+// Still picture of a stage: what never moves is painted once into a colour + depth target, then copied WITH its depth
+// into the stage's viewport each frame (the characters depth-test against it), via a throw-away multisampled target.
 import * as THREE from 'three'
 
 /** Samples of the throw-away paint target (smooth edges at the stage scale, the owner's call). */

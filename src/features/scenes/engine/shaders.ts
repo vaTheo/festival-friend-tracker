@@ -15,7 +15,7 @@ const DISC_MODE: Record<SunDisc, number> = { retro: 0, plain: 1, moon: 2 }
 
 // The ground is opaque from the horizon down and lands on the window's bottom corners, so the sky is
 // only shaded above the horizon (less a 2 px seam) and in the two bottom corner squares where the
-// ground's polygon arcs leave slivers (G7). vUv stays the same linear map of the stage as before.
+// ground's polygon arcs leave slivers. vUv stays the same linear map of the stage as before.
 const skyVS = /* glsl */ `
 uniform float uHorizon, uRadius, uInset;
 uniform vec2 uSize;
@@ -154,7 +154,7 @@ const SKY_QUADS = (() => {
 
 /**
  * The stage's sky, named `sky`: opaque, drawn last of the opaque pass with a depth test and no depth
- * write, so pixels already covered by props and characters are rejected before shading (P03).
+ * write, so pixels already covered by props and characters are rejected before shading.
  * Transparent objects still draw over it, in the same order as before.
  */
 export function skyMesh(uniforms: SkyUniforms): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {

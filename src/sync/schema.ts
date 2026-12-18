@@ -1,6 +1,5 @@
-// Zod schemas for what sync reads back: the stored `fft:sync` state and the server's answers
-// (contracts/supabase-api.md). Pulled `data` is only checked to be an object
-// here; `mergePulled` validates it with the stored festival and person schemas.
+// Zod schemas for what sync reads back: the stored `fft:sync` state and the server's answers (contracts/supabase-api.md).
+// Pulled `data` is only checked to be an object here; `mergePulled` validates it.
 import { z } from 'zod'
 import { withoutAbsentOutfit } from '@/domain/schema'
 import type { Outfit } from '@/domain/types'
