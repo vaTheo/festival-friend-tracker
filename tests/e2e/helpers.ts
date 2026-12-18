@@ -242,7 +242,7 @@ export async function scenesReady(page: Page): Promise<void> {
     .waitFor({ state: 'attached' })
 }
 
-export type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'lost' | 'unsupported'
+type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'lost' | 'unsupported'
 
 /** Runtime state read from the overlay root, which exists even when no canvas does. */
 export async function sceneState(page: Page): Promise<SceneState | null> {

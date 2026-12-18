@@ -170,7 +170,7 @@ export async function disableWebGL(target: Page | BrowserContext): Promise<void>
 }
 
 /** `fft:sync` of a device that never joined (004 data-model "Sync state"). */
-export const defaultSync: SyncState = {
+const defaultSync: SyncState = {
   version: 1,
   joined: false,
   token: null,

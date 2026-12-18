@@ -8,7 +8,7 @@ import { SEED_NOW, seed, seedData, type SeedOptions } from './fixtures'
 import { bars, disableWebGL } from './helpers'
 
 export const SYNC_URL = 'https://fft-e2e.supabase.test'
-export const SYNC_KEY_E2E = 'sb_publishable_e2e'
+const SYNC_KEY_E2E = 'sb_publishable_e2e'
 /** The group code every f4 spec sets on its fake (8 characters at least, like `fft_set_code`). */
 export const GROUP_CODE = 'soleil-de-juin'
 
