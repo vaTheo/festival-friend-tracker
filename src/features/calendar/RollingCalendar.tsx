@@ -40,8 +40,6 @@ import { MonthLabel } from './MonthLabel'
 import { useDragAutoScroll } from './useDragAutoScroll'
 import { initialRange, monthLabel, widenRange, type CalendarRange } from './range'
 
-export type { CalendarPosition }
-
 export interface RollingCalendarHandle {
   /** Scrolls so the week of today is the top row. */
   scrollToToday(): void
