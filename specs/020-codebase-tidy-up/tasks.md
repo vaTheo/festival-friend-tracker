@@ -97,12 +97,12 @@ Then write the step record in `specs/020-codebase-tidy-up/steps.md` (format in c
 
 **Branch**: `020-w3-storage`
 
-- [ ] T027 [US3] Make the guard rules "storage is React-free" and "sync imports no storage" live in `tests/unit/layout-rules.test.ts` (red now, green at T031)
-- [ ] T028 [US3] Move the pure edits (`addFestival`, `updateFestival`, `deleteFestival`, `toggleAttendance`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `setOutfit`, `deletePerson`, `emptyData`) from `src/storage/store.ts` to `src/domain/edits.ts`; update the importing tests' paths only [S]
-- [ ] T029 [US3] Cut `src/storage/keys.ts` (key names, `storageMessages`, `StorageLike`, store types) and `src/storage/read.ts` (`readData`, `migrateV1`, `backUpUnreadable`, `loadState`, `readMe`, `validMe`, `readSync`, `latestBackup`, `entryId`, `keepQueuedMeanwhile`, `restore`) out of `src/storage/store.ts`; `createAppStore`, `browserStorage`, `getAppStore`, `defaultStore` and the cross-tab listener stay in `store.ts` with the write order and rollback untouched; no re-export shim; update importers (`src/main.tsx`, `src/App.tsx`, `src/features/sync/CodeScreen.tsx`, tests) [U, with `npm run pwa`]
-- [ ] T030 [US3] Move `useAppData` to `src/features/shell/use-app-data.ts`; update `src/features/shell/CalendarApp.tsx` and the 6 test files that import it [U]
-- [ ] T031 [US3] In `src/sync/engine.ts`, declare the store port the engine needs and drop the type import from `@/storage/store`; `AppStore` must satisfy it structurally (a type test, no cast) [S]
-- [ ] T032 [US3] Follow-ups of the move in the same wave: `scripts/quick-select.mjs` rules and `tests/unit/e2e-links.test.ts` if a path rule changes; `book/src/specs/architecture/020-data-and-storage.md`; the storage lines of `AGENTS.md`; wave gate (`typecheck`, `test`, `e2e` including cross-tab, offline and sync specs, `pwa`, size check), pull request, CI green, merge [D]
+- [x] T027 [US3] Make the guard rules "storage is React-free" and "sync imports no storage" live in `tests/unit/layout-rules.test.ts` (red now, green at T031)
+- [x] T028 [US3] Move the pure edits (`addFestival`, `updateFestival`, `deleteFestival`, `toggleAttendance`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `setOutfit`, `deletePerson`, `emptyData`) from `src/storage/store.ts` to `src/domain/edits.ts`; update the importing tests' paths only [S]
+- [x] T029 [US3] Cut `src/storage/keys.ts` (key names, `storageMessages`, `StorageLike`, store types) and `src/storage/read.ts` (`readData`, `migrateV1`, `backUpUnreadable`, `loadState`, `readMe`, `validMe`, `readSync`, `latestBackup`, `entryId`, `keepQueuedMeanwhile`, `restore`) out of `src/storage/store.ts`; `createAppStore`, `browserStorage`, `getAppStore`, `defaultStore` and the cross-tab listener stay in `store.ts` with the write order and rollback untouched; no re-export shim; update importers (`src/main.tsx`, `src/App.tsx`, `src/features/sync/CodeScreen.tsx`, tests) [U, with `npm run pwa`]
+- [x] T030 [US3] Move `useAppData` to `src/features/shell/use-app-data.ts`; update `src/features/shell/CalendarApp.tsx` and the 6 test files that import it [U]
+- [x] T031 [US3] In `src/sync/engine.ts`, declare the store port the engine needs and drop the type import from `@/storage/store`; `AppStore` must satisfy it structurally (a type test, no cast) [S]
+- [x] T032 [US3] Follow-ups of the move in the same wave: `scripts/quick-select.mjs` rules and `tests/unit/e2e-links.test.ts` if a path rule changes; `book/src/specs/architecture/020-data-and-storage.md`; the storage lines of `AGENTS.md`; wave gate (`typecheck`, `test`, `e2e` including cross-tab, offline and sync specs, `pwa`, size check), pull request, CI green, merge [D]
 
 ---
 
