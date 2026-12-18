@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, festivals, seed, seedData } from './fixtures'
-import { bars, cardStage, dialog, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, cardStage, dialog, driveUntil, openCardTitled, sceneStages, scenesReady, scrollToWeek } from './helpers'
 import { fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // 006 T124 (US4, FR-023 to FR-026a): the ambiance follows today's date, the card's "Avant" / "Pendant" /
@@ -18,10 +18,7 @@ const DATES = [
   { now: new Date(2027, 5, 25, 12), ambiance: 'after', button: 'Après' },
 ] as const
 
-async function openCard(page: Page) {
-  await bars(page, hellfest.id).first().click()
-  await expect(dialog(page).getByRole('heading', { name: 'Hellfest' })).toBeVisible()
-}
+const openCard = (page: Page) => openCardTitled(page, hellfest.id, 'Hellfest')
 
 /** Ambiances of every Hellfest stage on the calendar (every width since T129). */
 async function calendarAmbiances(page: Page): Promise<string[]> {

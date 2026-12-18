@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, dialog, drag, onBar, sameSpotIn, storedData } from './helpers'
+import { barDays, bars, dialog, drag, onBar, openCard, sameSpotIn, storedData } from './helpers'
 import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
 
 // Feature 004 US2 (FR-009–FR-016, SC-001, SC-002): two joined devices share one calendar; every
@@ -41,11 +41,6 @@ async function twoDevices(page: Page, browser: Browser, testInfo: TestInfo, fake
 async function aThenB(a: Page, b: Page, fake: FakeSupabase) {
   await syncByFocus(a, fake)
   await syncByFocus(b, fake)
-}
-
-async function openCard(page: Page, id: string) {
-  await bars(page, id).first().click()
-  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
 }
 
 /** Titles of the dots on a festival's first bar segment, sorted. */

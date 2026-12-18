@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, dialog, readAfterLateReload, storedData } from './helpers'
+import { bars, dialog, openCardTitled, readAfterLateReload, storedData } from './helpers'
 
 // Feature 002, Story 2: several participants per festival (FR-004 to FR-007).
 
@@ -30,11 +30,6 @@ async function dotTitles(page: Page, festivalId: string): Promise<string[]> {
   return titles.sort()
 }
 
-async function openCard(page: Page, festivalId: string, name: string) {
-  await bars(page, festivalId).first().click()
-  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
-}
-
 async function fillNewFestival(page: Page, name: string) {
   const form = dialog(page)
   await form.getByLabel('Nom', { exact: true }).fill(name)
@@ -49,7 +44,7 @@ test.describe('Story 2 (002): several participants', () => {
   test('the card picker sets exactly the ticked people', async ({ page }) => {
     await seed(page)
     await page.goto('/')
-    await openCard(page, hellfest.id, hellfest.name)
+    await openCardTitled(page, hellfest.id, hellfest.name)
 
     await dialog(page).getByRole('button', { name: 'Choisir' }).click()
     const list = picker(page)
@@ -105,7 +100,7 @@ test.describe('Story 2 (002): several participants', () => {
   test('"Annuler" in the card picker changes nothing', async ({ page }) => {
     await seed(page)
     await page.goto('/')
-    await openCard(page, hellfest.id, hellfest.name)
+    await openCardTitled(page, hellfest.id, hellfest.name)
     await dialog(page).getByRole('button', { name: 'Choisir' }).click()
     await picker(page).getByRole('checkbox', { name: 'Léa' }).click()
     await picker(page).getByRole('checkbox', { name: 'Théo' }).click()
@@ -164,7 +159,7 @@ test.describe('Story 2 (002): several participants', () => {
   test('the edit form shows and changes the participants', async ({ page }) => {
     await seed(page)
     await page.goto('/')
-    await openCard(page, nuits.id, nuits.name)
+    await openCardTitled(page, nuits.id, nuits.name)
     await dialog(page).getByRole('button', { name: 'Modifier' }).click()
 
     const list = picker(page)
@@ -192,7 +187,7 @@ test.describe('Story 2 (002): several participants', () => {
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
 
-    await openCard(page, hellfest.id, hellfest.name)
+    await openCardTitled(page, hellfest.id, hellfest.name)
     await dialog(page).getByRole('button', { name: 'Choisir' }).click()
     await expect(picker(page)).toContainText('Aucune personne pour l’instant')
     await picker(page).getByRole('button', { name: 'Gérer les personnes' }).click()
@@ -205,7 +200,7 @@ test.describe('Story 2 (002): several participants', () => {
   test('"Je viens" still toggles the identity', async ({ page }) => {
     await seed(page)
     await page.goto('/')
-    await openCard(page, hellfest.id, hellfest.name)
+    await openCardTitled(page, hellfest.id, hellfest.name)
     await dialog(page).getByRole('button', { name: 'Choisir' }).click()
     await picker(page).getByRole('checkbox', { name: 'Léa' }).click()
     await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, dialog, drag, onBar, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
+import { barDays, bars, dialog, drag, onBar, openCard, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
 import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
@@ -40,11 +40,6 @@ async function debouncedCycle(page: Page, state: 'offline' | 'synced', pending: 
   await page.clock.runFor(2_000)
   await expect(status(page)).toHaveAttribute('data-sync-state', state)
   await expect(status(page)).toHaveAttribute('data-pending', String(pending))
-}
-
-async function openCard(page: Page, id: string) {
-  await bars(page, id).first().click()
-  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
 }
 
 async function closePanel(page: Page) {

@@ -18,6 +18,18 @@ export const dialog = (page: Page) => page.getByRole('dialog')
 /** The scene stage inside the open festival card. */
 export const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 
+/** Clicks the first bar of `festivalId`; the card is open once its « Modifier » button shows. */
+export async function openCard(page: Page, festivalId: string) {
+  await bars(page, festivalId).first().click()
+  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
+}
+
+/** Clicks the first bar of `festivalId`; the card is open once its title `name` shows. */
+export async function openCardTitled(page: Page, festivalId: string, name: string) {
+  await bars(page, festivalId).first().click()
+  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
+}
+
 /**
  * Waits for the first festival bar after a `goto` or `reload`. `waitFor` has the test budget: under load
  * the lazy `CalendarApp` chunk can take more than the 5 s `expect` default to mount (018 item 16).

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, festivals, seed, seedData } from './fixtures'
-import { bars, dialog, storedData } from './helpers'
+import { bars, dialog, openCard, storedData } from './helpers'
 import { fakeRows, fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // 006 T126 (US5, FR-027 to FR-030): the "Scène" select of the festival form, "Automatique (…)"
@@ -10,11 +10,6 @@ import { fakeRows, fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from 
 
 const sceneSelect = (page: Page) => dialog(page).getByLabel('Scène', { exact: true })
 const autoLabel = (page: Page) => sceneSelect(page).locator('option').first().textContent()
-
-async function openCard(page: Page, id: string) {
-  await bars(page, id).first().click()
-  await expect(dialog(page).getByRole('button', { name: 'Modifier' })).toBeVisible()
-}
 
 async function openForm(page: Page, id: string) {
   await openCard(page, id)
