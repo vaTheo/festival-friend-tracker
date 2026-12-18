@@ -55,8 +55,7 @@ class RecordingStorage extends FakeStorage {
   }
 }
 
-export { OLD }
-export const T0 = NOW
+export { NOW, OLD }
 export const CODE = 'soleil-de-juin'
 
 export const uuid = (): string => crypto.randomUUID()
