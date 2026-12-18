@@ -291,7 +291,7 @@ a narrow one).
 - A click with 12 people on a narrow stage is a heap: the chase and the perches are hard to follow.
 - On a narrow stage the kite still flies at head height, at the right edge.
 
-**Cost** (measured on the prototype; to measure again once the scene is on the calendar). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
+**Cost** (measured on the prototype; not measured again on the calendar; the scene is on the calendar now). Draw calls per frame: 1 with nobody; 15 to 16 alone; 30 at 8 people (picture 1,
 characters and props 26, moving parts 3); 38 to 39 at 12. One more while a heart shows (its
 outline).
 - **Sun clearing (014 T3):** `decor.ts` passes `sunGap(ctx.bounds, SCENE_SKIES.games)` to `treeline`. On the phone card (220 px, 170 free) the disc sits low, on the horizon (its lift is a share of the stage height, 014 T3: left as is by the owner's ruling): a group of five or more often stands in front of it. The clearing takes at most 40 % of the stage width (`SUN_GAP_MAX_SHARE`, ruling R5), so a ~90 px phone day cell keeps most of its back decor; there the disc may sit partly behind trees.

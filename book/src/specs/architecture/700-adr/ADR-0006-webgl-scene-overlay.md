@@ -51,7 +51,7 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
   rebuilds every scene from its spec. A failed import or `createSceneEngine` gives `unsupported`,
   final for the page load, with the plain sand calendar.
 - **Readiness mirrored on the overlay root.** The overlay root always carries
-  `data-scene-state` (`off`, `loading`, `unsupported`, `running`, `still`, `paused`, `lost`) and
+  `data-scene-state` (`off` *(superseded: gone since 006 T129, see the update below)*, `loading`, `unsupported`, `running`, `still`, `paused`, `lost`) and
   `data-scenes-ready`, which turns `true` only after a complete draw of the current stage set.
   The canvas mirrors both once it exists, and invisible `scene-stage` markers expose each drawn
   stage. Tests and screenshots wait on these, never on time.
@@ -65,7 +65,7 @@ festival's day cells, and Story 5 a larger one at the top of the festival card. 
 - A FullCalendar layout change is followed automatically, at the price of a measure pass per
   dirty frame; the measure code must skip FullCalendar's hidden measuring copies.
 - The entry bundle carries no `three`; the first scene appears after an idle period, not on the
-  first paint. Phone widths never download the engine.
+  first paint. *Superseded (006 T129, see the update below):* phone widths used to skip the engine; phones now download it and draw the same scenes.
 - Every dependency change needs the dev server stopped and `node_modules/.vite` deleted
   (testing guide), because of the pre-bundled `three`.
 - e2e runs need WebGL in headless Chromium (SwiftShader flag) and a paused page clock for the
