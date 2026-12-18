@@ -156,8 +156,17 @@ export function fakeRows(fake: FakeSupabase): Extract<PullPayload, { status: 'ok
   return answer
 }
 
-/** The seed document with UUID ids, as the group server of the f4 and f7 sync specs holds it. */
-export const shared: AppData = withUuids(seedData)
+/** Freezes `value` and everything under it: a spec that writes to a shared fixture throws instead of leaking. */
+function deepFreeze<T>(value: T): Readonly<T> {
+  if (value && typeof value === 'object') for (const inner of Object.values(value)) deepFreeze(inner)
+  return Object.freeze(value)
+}
+
+/**
+ * The seed document with UUID ids, as the group server of the f4 and f7 sync specs holds it. One copy per
+ * worker for every spec that imports it: frozen, so build a changed document with spreads.
+ */
+export const shared: Readonly<AppData> = deepFreeze(withUuids(seedData))
 export const festivalId = (name: string) => shared.festivals.find((f) => f.name === name)!.id
 export const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
 

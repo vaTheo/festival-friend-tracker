@@ -97,7 +97,7 @@ const DAY_TOPS = '.scene-cell *'
 const STAR_RING = 4
 
 const luma = ([r, g, b]: number[]) => 0.299 * r + 0.587 * g + 0.114 * b
-const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const rgbChannels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
 /** The sky band behind the bars (bars hidden): the stage rows above the bars' bottom, less the msaa edge. */
 async function skyBand(page: Page, capture: StageCapture): Promise<Rgba> {
@@ -156,7 +156,7 @@ test.describe('@scenes sky pixels', () => {
     const channels: number[][] = [[], [], []]
     for (let i = 0; i < band.data.length; i += 4) for (let k = 0; k < 3; k++) channels[k].push(band.data[i + k])
     const median = channels.map((list) => list.sort((a, b) => a - b)[list.length >> 1])
-    const [top, mid] = [rgbOf(sky.top), rgbOf(sky.mid)]
+    const [top, mid] = [rgbChannels(sky.top), rgbChannels(sky.mid)]
     median.forEach((v, k) => expect(Math.abs(v - (top[k] + mid[k]) / 2)).toBeLessThanOrEqual(40))
     expect(luma(median)).toBeLessThan(80)
     expect(starPixels(band, sky.sunX * band.width, MOON_CLEAR * capture.box.height * 2)).toBeGreaterThanOrEqual(3)
@@ -173,12 +173,12 @@ test.describe('@scenes sky pixels', () => {
       const image = await probeSky(page, scene, 400, 160)
       const [cx, cy, r] = [PROBE.sunX * image.width, (1 - PROBE.sunY) * image.height, PROBE.sunR * image.height]
       const at = (dx: number, dy: number) => pixel(image, Math.round(cx + dx * r), Math.round(cy - dy * r))
-      const lit = (c: number[]) => c.every((v, k) => Math.abs(v - rgbOf(sky.sun)[k]) <= 3)
+      const lit = (c: number[]) => c.every((v, k) => Math.abs(v - rgbChannels(sky.sun)[k]) <= 3)
       expect(lit(at(-0.85, 0)), `${scene} left of the disc`).toBe(true)
       expect(lit(at(0, -0.9)), `${scene} bottom of the disc`).toBe(true)
       expect(lit(at(1.3, 0)), `${scene} outside the disc`).toBe(false)
       for (const [dx, dy] of [[0, 0], [0.3, 0.3]]) {
-        if (sky.disc === 'moon') expect(luma(at(dx, dy)), `${scene} bite at ${dx},${dy}`).toBeLessThan(luma(rgbOf(sky.sun)) - 60)
+        if (sky.disc === 'moon') expect(luma(at(dx, dy)), `${scene} bite at ${dx},${dy}`).toBeLessThan(luma(rgbChannels(sky.sun)) - 60)
         else expect(lit(at(dx, dy)), `${scene} whole disc at ${dx},${dy}`).toBe(true)
       }
       // Rays turn with the angle and break the left/right mirror; the gradient and the glow keep it.
