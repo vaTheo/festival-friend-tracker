@@ -5,7 +5,7 @@ et « Generated Code Objectives ») ; cette page en donne le résumé et le pour
 
 ## Structure
 
-- Logique métier pure dans `src/domain/` et `src/storage/store.ts`, sans React : elle se teste vite en unitaire.
+- Logique métier pure dans `src/domain/` (modifications du document dans `edits.ts`), sans React : elle se teste vite en unitaire.
 - UI par fonctionnalité dans `src/features/<feature>/` ; composants shadcn/ui dans `src/components/ui/`.
 - Une seule porte vers `localStorage` : `src/storage/store.ts`.
 

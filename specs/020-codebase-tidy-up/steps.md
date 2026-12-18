@@ -317,3 +317,51 @@ Result: 7 `as unknown as` removed, 4 kept with a reason. One new single cast was
 **Kept as is**: `swayingFlower` (swim SCENE.md idea), `markComing` / `AppState` / `SYNC_BACKUP_PREFIX` (callers in store.ts, un-exported only), `temporal-polyfill` (runtime import of @full-ui/headless-calendar, required peer of @fullcalendar); the T026 list is 17 files / 26 symbols (tasks.md said 14 files)
 **Evidence**: typecheck ✔ · unit 2340 ✔ (17 removed = exceptions.md "Removed tests"; +14 layout-rules) · e2e 393 ✔ + 37 skipped = 430, titles equal · scenes 40 equal · poses equal · build: entry 428 880 B (+6 B), JS gzip equal · captures fresh run 600, 0 differ after the fold (evidence `.superpowers/sdd/tasks/s1-gate2.md`)
 **Removed tests**: 17, listed in exceptions.md
+
+### T027 — Make layout rules 2 and 3 (domain, sync, storage) live  (class T)
+**Searched**: `test.fails` in `tests/unit/layout-rules.test.ts` → 1 test file.
+**Changed**: `test.fails('rule 2 … (live at T027)')` and `test.fails('rule 3 … (live at T027)')` → `test(...)`. Seen red with the expected causes: `/src/storage/store.ts → react` (rule 2), `/src/sync/engine.ts → /src/storage/store.ts (type)` (rule 3).
+**Kept as is**: nothing else in the file.
+**Evidence**: `npx vitest run tests/unit/layout-rules.test.ts`: 2 failed (the two rules), 8 passed, 4 expected fail. Committed red, as the task says.
+**Removed tests**: none.
+
+### T028 — Move the pure edits to `src/domain/edits.ts`  (class S)
+**Searched**: `@/storage/store` importers, each symbol name across `src/`, `tests/`, `scripts/`, `book/`, `AGENTS.md` → 1 source file (`store.ts`), 7 tests (`attendance`, `attendees`, `festival-edit`, `move-dates`, `people`, `store-v4`, `store`), 0 scripts; e2e `emptyData` is a separate fixture of `tests/e2e/fixtures.ts`, unrelated.
+**Changed**: `emptyData`, `CreateOptions`, `addFestival`, `updateFestival`, `deleteFestival`, `toggleAttendance`, `setAttendees`, `moveFestivalDates`, `addPerson`, `updatePerson`, `setOutfit`, `deletePerson` moved verbatim; `markComing` moved too (pure edit used by the store's `markComing` action) and is exported from `edits.ts` as the move requires. Tests: import paths only.
+**Kept as is**: comments moved verbatim (spec numbers stay for W7).
+**Evidence**: typecheck ✔; 10 store/edit unit files 185 passed; build ✔, check-bundle OK; entry 428 880 → 428 890 B raw (see sizes).
+**Removed tests**: none.
+
+### T029 — Cut `keys.ts` and `read.ts` out of `store.ts`  (class U, pwa left to the gate)
+**Searched**: `@/storage/store` importers → 6 source files (`App.tsx`, `CalendarApp.tsx`, `CodeScreen.tsx`, `useSync.ts`, `sync/engine.ts`, `main.tsx`), 18 test files + `tests/support/fake-browser.ts` + `tests/unit/fake-storage.ts`; no `vi.mock` of the store; `check-bundle.mjs` has no storage literal.
+**Changed**: `keys.ts` = `DATA_KEY`, `ME_KEY`, `BACKUP_PREFIX`, `SYNC_KEY`, `SYNC_BACKUP_PREFIX` (now exported, read.ts needs it), `storageMessages`, `StorageLike`, `AppState` (now exported), `AppStore`. `read.ts` = `MIGRATED_AT`, `migrateV1`, `ReadResult`, `readData`, `backUpUnreadable`, `readMe`, `validMe`, `readSync`, `latestBackup`, `entryId`, `keepQueuedMeanwhile`, `restore`, `loadState` (the ones store.ts calls are exported). `store.ts` keeps `browserStorage`, `createAppStore`, `defaultStore`, `getAppStore`, the cross-tab listener; body untouched (write order, rollback). The old `export { shareUnchanged }` re-export is dropped (no shim): `store-sharing.test.ts` imports it from `@/domain/document`. `main.tsx` needed no change (imports `createAppStore` only).
+**Kept as is**: function bodies verbatim; `store.ts` header comment rewritten for its new job.
+**Evidence**: typecheck ✔; 17 unit files 265 passed; build ✔, check-bundle OK; entry 428 899 B raw. Entry content compared with the base build (prettier + identifier normalisation, then sorted lines): identical except the CalendarApp chunk hash and two declarations reordered (`storageMessages` group now before the code screen, as `CodeScreen` imports `keys.ts`). The +19 B is minifier naming/grouping only.
+**Removed tests**: none.
+
+### T030 — Move `useAppData` to `src/features/shell/use-app-data.ts`  (class U)
+**Searched**: `useAppData` → 1 source (`CalendarApp.tsx`), 6 tests (`store`, `people`, `attendance`, `attendees`, `festival-edit`, `move-dates`), 1 doc (`book/.../010-source-layout.md`, owned by S3, see concerns).
+**Changed**: hook moved verbatim; `store.ts` no longer imports React. Importers: paths only.
+**Evidence**: typecheck ✔; 7 unit files 107 passed; layout rule 2 green; build ✔, check-bundle OK; entry 428 352 B raw (−528 B: the hook left the entry for the calendar chunk, its only user).
+**Removed tests**: none.
+
+### T031 — Store port of the sync engine  (class S)
+**Searched**: `store.` uses in `src/sync/engine.ts` → `getState().sync/.readOnly`, `subscribe`, `subscribeEdits`, `applySync`.
+**Changed**: `engine.ts` declares `export interface SyncStore { getState(): { sync: SyncState | null; readOnly: boolean }; subscribe; subscribeEdits; applySync(change: SyncTransform, options?) }`, `EngineOptions.store: SyncStore`, and drops the storage import. Type test in `tests/unit/sync-engine.test.ts` ("store port"): `const port: SyncStore = createAppStore(...)`, no cast. Proved it bites: adding a member to `SyncStore` makes tsc fail on that line (TS2741), then reverted.
+**Evidence**: typecheck ✔; sync unit files 58 passed; layout rules 10 passed, 4 expected fail (rules 2 and 3 green); build ✔, check-bundle OK; entry unchanged from T030.
+**Removed tests**: none. Added: 1 (`the app store satisfies SyncStore structurally`).
+
+### T032 — Follow-ups  (class D)
+**Searched**: `storage/store`, `useAppData`, `store.ts` in `book/`, `AGENTS.md`, `.agents/`, `scripts/quick-select.mjs`, `tests/unit/e2e-links.test.ts`.
+**Changed**: `book/src/specs/architecture/020-data-and-storage.md` ("Implementation" becomes a module table); `book/src/specs/architecture/065-sync-client.md` (sync imports nothing from storage, `SyncStore` port); `book/src/specs/dev-guide/002-coding-rules.md` (pure logic in `src/domain/`, edits in `edits.ts`); `AGENTS.md` storage lines (line 10 and the "Architecture First" pure-transform line).
+**Kept as is**: `quick-select.mjs` and `e2e-links.test.ts`: no rule changes; `src/storage/` and `src/features/shell/` are already FULL_RUN, `src/domain/edits.ts` reaches full through its importer `store.ts` (`npm run quick -- --list` → full run).
+**Evidence**: every statement checked against the files; `mdbook` is not installed on this machine, so `mdbook build` was not run (only existing links reused).
+**Removed tests**: none.
+
+
+### T032 (gate) — Wave 3 gate  (class U)
+**Searched**: n/a
+**Changed**: nothing
+**Kept as is**: n/a
+**Evidence**: typecheck ✔ · unit 2341 ✔ (17 removed per exceptions.md; +14 layout-rules +1 T031 store-port test) · e2e 430 titles equal, cross-tab, offline and sync ✔ (`f3-offline:39` timed out once at load 14, passed alone) · scenes 40 equal · `npm run pwa` ✔ (13 passed, 3 skipped, check-bundle OK) · entry 428 352 B (−522 B), JS raw −15 B · poses equal · captures 600, 0 differ (two rows over allowance at load 19–32, `23-undo-refused-desktop-1920` toast gone before the shot and `26-scene-spin-jam-phone`, both byte-identical to the baseline when rerun alone twice) — evidence `.superpowers/sdd/tasks/s2-gate.md`
+**Removed tests**: none

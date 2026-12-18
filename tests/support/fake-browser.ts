@@ -1,7 +1,8 @@
 // Stand-ins for the browser pieces the sync engine listens to (004 R11): page events and
 // visibility, and `navigator.locks`; plus shared builders for engine and join tests.
 import type { AppData, Festival } from '@/domain/types'
-import { createAppStore, DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/store'
+import { DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/keys'
+import { createAppStore } from '@/storage/store'
 import { createSyncEngine, type SyncEvent, type SyncLocks, type SyncTarget } from '@/sync/engine'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'

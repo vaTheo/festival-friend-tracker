@@ -3,16 +3,11 @@ import { describe, expect, test } from 'vitest'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
 import { freeColor, personFormDefaults } from '@/domain/people'
 import type { AppData, Person } from '@/domain/types'
-import {
-  addPerson,
-  createAppStore,
-  DATA_KEY,
-  deletePerson,
-  loadState,
-  ME_KEY,
-  updatePerson,
-  useAppData,
-} from '@/storage/store'
+import { addPerson, deletePerson, updatePerson } from '@/domain/edits'
+import { useAppData } from '@/features/shell/use-app-data'
+import { DATA_KEY, ME_KEY } from '@/storage/keys'
+import { loadState } from '@/storage/read'
+import { createAppStore } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 import { festival, NOW, OLD } from '../support/records'
 

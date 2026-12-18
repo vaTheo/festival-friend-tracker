@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { loadCalendar, loadedCalendar } from '@/features/shell/calendar-loader'
 import { CodeScreen } from '@/features/sync/CodeScreen'
 import { useSync } from '@/features/sync/useSync'
-import { getAppStore, type AppStore } from '@/storage/store'
+import type { AppStore } from '@/storage/keys'
+import { getAppStore } from '@/storage/store'
 import type { SyncConfig } from '@/sync/types'
 
 interface AppProps {

@@ -1,4 +1,4 @@
-import type { StorageLike } from '@/storage/store'
+import type { StorageLike } from '@/storage/keys'
 
 /** In-memory storage; `failWrites` makes writes throw like a full or blocked storage. */
 export class FakeStorage implements StorageLike {

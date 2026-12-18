@@ -3,7 +3,8 @@
 // touched (004 contracts/storage.md "Key fft:sync", "Store API additions").
 import { describe, expect, test } from 'vitest'
 import type { AppData } from '@/domain/types'
-import { createAppStore, DATA_KEY, ME_KEY, storageMessages } from '@/storage/store'
+import { DATA_KEY, ME_KEY, storageMessages } from '@/storage/keys'
+import { createAppStore } from '@/storage/store'
 import { diffChanges } from '@/sync/diff'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
