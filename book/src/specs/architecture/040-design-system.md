@@ -39,7 +39,7 @@ values and the mock-up port map: [research.md](../../../../specs/003-golden-hour
 ## Shell and calendar surface
 
 - Header: dusk with sand text, a 6 px sunset strip at its bottom edge, the abstract string-art
-  mandala (`src/features/shell/Mandala.tsx`, decorative, hidden below 700 px), "Ajouter un festival"
+  mandala (`src/components/Mandala.tsx`, decorative, hidden below 700 px), "Ajouter un festival"
   as a sun → tangerine → coral pill.
 - Month label in Shrikhand with a magenta → terracotta deep gradient (the mock-up's tangerine end
   fails AA on sand).
@@ -86,7 +86,7 @@ covers the first load while the scenes get ready, up to about 5 s.
   bottom. Tokens only (`src/features/shell/PageLoader.tsx`, keyframes in `src/index.css`).
 - Lifecycle (`usePageLoader`): shown from the first render at every width (006 T129), motion
   allowed and WebGL2 present. It fades out (`--dur-glow`) on the first scenes-ready signal
-  (`src/features/shell/page-ready.ts`, latched by `SceneOverlay`), the first pointer down or key
+  (`src/lib/page-ready.ts`, latched by `SceneOverlay`), the first pointer down or key
   press, or 5 s after navigation start; it disappears without fade when scenes are `unsupported`
   or reduced motion turns on.
 - It never blocks: `pointer-events: none` from its first frame, so the calendar under it is already

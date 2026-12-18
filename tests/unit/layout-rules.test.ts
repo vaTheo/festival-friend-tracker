@@ -73,8 +73,8 @@ function layerViolations(layers: string[]): string[] {
   )
 }
 
-// Rule 4: the arrows between features. Any other edge, a loop included, is a violation; the
-// features/scenes root (today's SceneOverlay, useStages…) has no arrow until it moves to overlay/.
+// Rule 4: the arrows between features. Any other edge, a loop included, is a violation; a module
+// left at the features/scenes root, outside overlay/, engine/ and scenarios/, has no arrow.
 // The overlay takes engine values by dynamic import, so `three` stays out of the calendar chunk; a
 // three-free engine module (governor.ts) may be imported statically.
 const OVERLAY = 'features/scenes/overlay'

@@ -150,7 +150,7 @@ The scenarios import them and hold no colour literal (`no-color-literals`).
 
 ## Header mandala
 
-`src/features/shell/Mandala.tsx` draws two abstract string-art webs (24 lines skip 9 and 12 lines
+`src/components/Mandala.tsx` draws two abstract string-art webs (24 lines skip 9 and 12 lines
 skip 4, built once at module level), stroked with `stroke-sun`, `stroke-tangerine` and
 `stroke-magenta`. The large one (260 px, opacity .42, `data-testid="header-mandala"`) turns once per
 `--dur-mandala`; the small one (180 px, opacity .25, no test id) turns in reverse in
