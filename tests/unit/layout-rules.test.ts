@@ -238,7 +238,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les fichiers de src/ hors components/ui/ et la liste d'exceptions.md
   // When on compte leurs lignes
   // Then aucun ne dépasse 400 lignes sans figurer dans la liste, qui a au plus 5 lignes
-  test.fails('rule 6: size (live at T057)', () => {
+  test('rule 6: size', () => {
     const allowed = longFileExceptions(exceptionsDoc)
     expect(allowed.length).toBeLessThanOrEqual(5)
     const long = modules.filter((m) => lineCount(m.source) > 400 && !allowed.includes(m.file))
