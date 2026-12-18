@@ -92,7 +92,7 @@ One record per step (task), in task order. Classes, required evidence and pass r
 
 ### T006 — Capture baseline  (class T)
 **Searched**: first attempt (two runs, report in `.superpowers/sdd/tasks/unitC-report.md`) → 98/600 noisy, a third run → 120; causes seen in the images: the header and code-screen mandalas (CSS `spin`, real clock, `page.clock` cannot hold them), scene page time reached by `driveUntil`, the gallery phone cut-out's rounded corners, a few antialiased edge pixels, and capture 28's festival added through the form (random id → bar colour pair and stage decor)
-**Changed**: `tests/e2e/screenshots.spec.ts`: `freezeMandalas` pins every running `spin` CSS animation (not the loader's) at 0 ms, called at the end of `settled` and before each `shootDriven` capture (test-only; `src/` untouched); `scripts/compare-captures.mjs`: `classify` takes 2 or more runs (run-1 is the reference), a noisy row's allowance carries the union box of the diffs plus 2 px and the largest pixel count; `check` judges noisy rows by `cause` (`scene-time` reported only, `corner` / `antialias` / `new-id` inside the box and under the count), pass line `N captures, 0 differ, …`; contracts/verification.md, quickstart.md, data-model.md, research.md R2, tests/AGENTS.md updated; `baseline/captures.json` written from three runs after the freeze
+**Changed**: `tests/e2e/screenshots.spec.ts`: `freezeMandalas` pins every running `spin` CSS animation (not the loader's) at 0 ms, called at the end of `settled` and before each `shootDriven` capture (test-only; `src/` untouched); `scripts/compare-captures.mjs`: `classify` takes 2 or more runs (run-1 is the reference), a noisy row's allowance carries the union box of the diffs plus 2 px and the largest pixel count; `check` judges noisy rows by `cause` (`scene-time` must stay inside its box with any pixel count (fix round 1), `corner` / `antialias` / `new-id` inside the box and under the count), pass line `N captures, 0 differ, …`; contracts/verification.md, quickstart.md, data-model.md, research.md R2, tests/AGENTS.md updated; `baseline/captures.json` written from three runs after the freeze
 **Kept as is**: scene captures driven by `driveUntil` (making their page time fixed would change the tests' waiting logic; the pose record proves the scenes exactly); the `rAF` wait in `settled` that times out on 53 / 56 / 37 under load (pre-existing, same tests before the freeze)
 **Evidence** (2026-12-18, `git diff --stat 6bba543 -- src` empty, every pass started at load < 8):
 - freeze proof: `36-scene-hover-name-desktop`, `-desktop-1920`, `30-toast-undo-desktop-1920` byte-identical over two runs (header strip differed before); mandala still drawn (crop checked); over the three runs no capture differs in the header strip (rows 0–61, 0–131 at 2×) except `11-delete-confirmation-desktop` (2 px at the dialog's « Modifier » button edge, drawn over that strip)
@@ -169,4 +169,11 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Changed**: AGENTS.md, global-rules skill, e2e skill, PR template
 **Kept as is**: tests/AGENTS.md untouched
 **Evidence**: grep shows no remaining `5174` / two-size capture statements
+**Removed tests**: none
+
+### T012 — Wave 0 gate  (class T)
+**Searched**: `git diff --stat origin/main -- src` → empty
+**Changed**: nothing (gate only); branch rebased on origin/main (includes PR #33)
+**Kept as is**: n/a
+**Evidence**: typecheck ✔ · unit 2351 ✔ + 6 expected fail (layout guard) · e2e 393 ✔ + 37 skipped = 430, equal to baseline/tests.json (338 desktop + 92 phone) · load ~1 during the run
 **Removed tests**: none
