@@ -47,7 +47,7 @@ export function fakeLocks(available: boolean): SyncLocks & { names: string[] } {
 }
 
 /** Storage that records the keys it writes. */
-export class RecordingStorage extends FakeStorage {
+class RecordingStorage extends FakeStorage {
   writes: string[] = []
   setItem(key: string, value: string) {
     super.setItem(key, value)

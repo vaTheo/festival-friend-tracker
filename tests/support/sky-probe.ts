@@ -6,7 +6,7 @@ import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { SceneKey } from '@/domain/scene-pick'
 import { skyMesh, skyUniforms } from '@/features/scenes/engine/shaders'
 
-export interface SkyProbe {
+interface SkyProbe {
   /** CSS pixels, pixel ratio 1. */
   width: number
   height: number

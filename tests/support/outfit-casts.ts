@@ -6,10 +6,10 @@
 import { ITEM_KEYS } from '../../src/domain/outfit'
 import { PERSON_COLORS } from '../../src/domain/palette'
 import type { SceneKey } from '../../src/domain/scene-pick'
-import type { AppData, Outfit, Person } from '../../src/domain/types'
+import type { AppData, Person } from '../../src/domain/types'
 import { festival, stamp } from '../e2e/fixtures'
 
-export const CAST_NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max', 'Nina', 'Jade'] as const
+const CAST_NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max', 'Nina', 'Jade'] as const
 export const CAST_KEYS = { a: ITEM_KEYS.slice(0, 9), b: ITEM_KEYS.slice(9) } as const
 export type CastName = keyof typeof CAST_KEYS
 
@@ -20,8 +20,6 @@ const LEGACY_COLORS = PERSON_COLORS.slice(0, 12)
 export function shirtOf(i: number): string {
   return ['own', LEGACY_COLORS[(i * 5 + 3) % LEGACY_COLORS.length], 'bare'][i % 3]
 }
-
-export const outfitsOf = (cast: CastName): Outfit[] => CAST_KEYS[cast].map((item, i) => ({ shirt: shirtOf(i), item }))
 
 export const castPeople = (cast: CastName): Person[] =>
   CAST_KEYS[cast].map((item, i) => ({
