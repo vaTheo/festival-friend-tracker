@@ -66,7 +66,7 @@ export function queue(L: Layout, n: number, i: number, t: number): Pose {
   const local = t - i * Q.slot
   const tau = wrap(local, Q.total)
   const g = Math.floor(local / Q.total) * n + i
-  const style = ((g % 5) + 5) % 5
+  const style = wrap(g, 5)
   const judgeSlot = ((g % (Q.m + 1)) + Q.m + 1) % (Q.m + 1)
   const { index, u } = timeline(tau, Q.durations)
   const t0 = t - u * Q.durations[index]

@@ -1,6 +1,6 @@
 // Le spin jam, where things stand: ONE pure function of the stage bounds shared by the backdrop, the
 // accents and the acts. Pure numbers, no three.js.
-import { clamp } from '@/domain/motion'
+import { clamp, wrap } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
 /**
@@ -61,7 +61,7 @@ export function landmarks(b: Bounds): Landmarks {
 
 /** Group centre for loop k: still on one and three days, travelling between stations on seven. */
 export function centre(L: Landmarks, k: number): number {
-  return L.wide ? STATIONS[((k % 4) + 4) % 4] : 0
+  return L.wide ? STATIONS[wrap(k, 4)] : 0
 }
 
 /** Before / after (engine/ambiances.ts): tents and the pile in the middle ground, clear of the slackline and the caravan. */

@@ -16,7 +16,8 @@ export function cleanAttendance(data: AppData): AppData {
   return { ...data, attendance }
 }
 
-const isPlainRecord = (value: unknown): value is object =>
+/** An object that is not an array or null: a JSON record. */
+export const isPlainRecord = (value: unknown): value is object =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function sameEntries(a: object, b: object, nested: boolean): boolean {

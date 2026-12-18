@@ -5,7 +5,7 @@ import { CORAL, SCENE_SKIES, SUN, WHITE } from '@/domain/golden-hour'
 import { clamp, lerp, lerpAngle, smoothstep, type Spot, type TimedClick } from '@/domain/motion'
 import { changeProgress, FAREWELL_S } from '@/domain/scene-people'
 import { club, frisbee } from '@/features/scenes/engine/hand-props'
-import { goodbye, STRIDE } from '@/features/scenes/engine/kit'
+import { EXIT_MARGIN, goodbye, STRIDE } from '@/features/scenes/engine/kit'
 import { mark } from '@/features/scenes/engine/marks'
 import { camSide, type Bounds, type Character, type Scenario, type ScenarioContext, type Side, type Stage } from '@/features/scenes/engine/scenario'
 import { mergeStatic } from '@/features/scenes/engine/static-merge'
@@ -188,7 +188,7 @@ function frontExit(c: Character, from: Place, time: number, at: number, b: Bound
   const side = from.x < mid ? -1 : 1
   const zF = Math.min(0.92, b.near - 0.3)
   const a: Spot = { x: from.x + side * 0.45, z: zF }
-  const exit: Spot = { x: side * (b.width / 2 + 0.6), z: zF }
+  const exit: Spot = { x: side * (b.width / 2 + EXIT_MARGIN), z: zF }
   const d1 = Math.hypot(a.x - from.x, a.z - from.z)
   const d2 = Math.abs(exit.x - a.x)
   // Off stage inside the farewell (the stage stops drawing leavers at FAREWELL_S): it jogs when far.

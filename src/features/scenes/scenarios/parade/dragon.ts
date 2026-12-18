@@ -1,6 +1,6 @@
 // La parade, the fabric dragon for three and more: ONE pure path P(s), each carrier at s = sHead - i x
 // spacing. 3-5 loop over the stage; 6+ chase and bite the tail; narrow 6+ zigzag in place.
-import { bump, clamp, easeInOut, lerp, smoothstep, TAU, timeline } from '@/domain/motion'
+import { bump, clamp, easeInOut, lerp, smoothstep, TAU, timeline, wrap } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
 import { centreX, halfUsable, isNarrow, turnSoft, type IndexedClick, type Place } from './common'
 import { stallXs } from './decor'
@@ -82,8 +82,8 @@ function snackClock(loop: Loop, t: number): { w: number; snack: number } {
   const lost = SNACK - SLOW
   const lapT = lapWalk + loop.snacks.length * lost
   // Walking time of each stop in a lap (the head starts at s = 1.5), and its real start time.
-  const w0 = ((((loop.snacks[0] - 1.5) % loop.perim) + loop.perim) % loop.perim) / SPEED
-  const ws = loop.snacks.map((f) => w0 + ((((f - loop.snacks[0]) % loop.perim) + loop.perim) % loop.perim) / SPEED)
+  const w0 = wrap(loop.snacks[0] - 1.5, loop.perim) / SPEED
+  const ws = loop.snacks.map((f) => w0 + wrap(f - loop.snacks[0], loop.perim) / SPEED)
   const k = Math.floor((t - w0) / lapT)
   const tau = t - w0 - k * lapT
   let i = ws.length - 1
@@ -135,7 +135,7 @@ function gapAt(tau: number): number {
 /** Arc-length place on the stadium (front straight first, moving right). */
 function pathPoint(loop: Loop, s: number, t: number): { x: number; z: number } {
   const { a, r, zc, perim } = loop
-  const f = ((s % perim) + perim) % perim
+  const f = wrap(s, perim)
   let x: number
   let z: number
   // Start at the middle of the front straight.

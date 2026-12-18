@@ -1,7 +1,7 @@
 // Lazy entry of the scene engine, reached only through `import()` from SceneOverlay: owns the runtime states `running` / `still` /
 // `paused` / `lost` and the shared 12 fps beat (hovered stage eases to 30, frozen stages are one blit), and builds the stages on the one surface.
 import type { Ambiance } from '@/domain/ambiance'
-import { easeInOut } from '@/domain/motion'
+import { easeInOut, lerp } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, type CastMember } from '@/domain/scene-people'
 import type { StageBox } from '@/domain/stage-layout'
@@ -118,7 +118,7 @@ const MAX_HOLD_S = 0.1
 const FADE_S = 0.3
 
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
-const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * easeInOut(mix)
+const rateOf = (mix: number) => lerp(AMBIENT_FPS, HOVER_FPS, easeInOut(mix))
 
 // The seven scenes and the picker's portrait: a full Record, so a key without a scenario fails the typecheck.
 const SCENARIOS: Record<StageScene, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim, portrait }

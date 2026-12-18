@@ -170,7 +170,7 @@ function squeezed(slots: PileSlot[], span: Interval, ground: Ground, half: numbe
   if (span.lo <= span.hi) return placed(slots, clamp(at, span.lo, span.hi))
   // Down to 2 % of the spacing: still never one spot twice (each step keeps them apart).
   for (let k = 0.9; k > 0.02; k *= 0.8) {
-    const tight = slots.map((s) => ({ ...s, x: slots[0].x + (s.x - slots[0].x) * k }))
+    const tight = slots.map((s) => ({ ...s, x: lerp(slots[0].x, s.x, k) }))
     const sp = feasible(tight, ground, half, body)
     if (sp.lo <= sp.hi) return placed(tight, clamp(at, sp.lo, sp.hi))
   }

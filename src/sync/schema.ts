@@ -1,6 +1,7 @@
 // Zod schemas for what sync reads back: the stored `fft:sync` state and the server's answers (contracts/supabase-api.md).
 // Pulled `data` is only checked to be an object here; `mergePulled` validates it.
 import { z } from 'zod'
+import { isPlainRecord } from '@/domain/document'
 import { withoutAbsentOutfit } from '@/domain/schema'
 import type { Outfit } from '@/domain/types'
 import type {
@@ -19,12 +20,11 @@ import type {
 } from './types'
 
 const iso = z.iso.datetime()
-const isObject = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
-const festivalData = z.custom<FestivalData>(isObject)
+const festivalData = z.custom<FestivalData>(isPlainRecord)
 // The outfit is only checked to be an object here: `mergePulled` cleans it with the person schema, and a junk
 // outfit must never reject a person row (contracts/storage.md).
 const personData = z
-  .object({ name: z.string(), color: z.string(), outfit: z.custom<Outfit>(isObject).optional().catch(undefined) })
+  .object({ name: z.string(), color: z.string(), outfit: z.custom<Outfit>(isPlainRecord).optional().catch(undefined) })
   .transform(withoutAbsentOutfit)
 const keyWith = <K extends string>(prefix: string) => z.custom<K>((v) => typeof v === 'string' && v.startsWith(prefix))
 

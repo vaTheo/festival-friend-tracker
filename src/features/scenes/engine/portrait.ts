@@ -1,7 +1,7 @@
 // The picker preview's scenario, never a festival scene: the person stands alone on a plain circus ground, a little turned, swaying,
 // drawn 1.6 times larger than in the scenes (1.18 with the star beanie). A back item turns the character away for 1.2 s; reduced motion freezes it.
 import { PORTRAIT_SKY } from '@/domain/golden-hour'
-import { easeInOut } from '@/domain/motion'
+import { easeInOut, lerp } from '@/domain/motion'
 import { ITEMS, outfitOfLook, type ItemKey } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { onStage, type Restyle, type Scenario, type ScenarioContext, type Stage } from './scenario'
@@ -49,7 +49,7 @@ function build(ctx: ScenarioContext): Stage {
       characters.forEach((c, i) => {
         const landed = landings[i]
         const turn = landed === null ? 0 : turnAmount(time - landed)
-        c.face(VIEW_YAW + (Math.PI - VIEW_YAW) * turn).bounce(time, 0.45, 0.4)
+        c.face(lerp(VIEW_YAW, Math.PI, turn)).bounce(time, 0.45, 0.4)
       })
     },
   }
