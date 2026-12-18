@@ -6,7 +6,7 @@ import type { StageSize } from '@/features/scenes/engine/background'
 import { createLivingStage } from '@/features/scenes/engine/living-stage'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { games } from '@/features/scenes/scenarios/games'
-import { gameOf, layout } from '@/features/scenes/scenarios/games/layout'
+import { layout } from '@/features/scenes/scenarios/games/layout'
 import { castOf, direct, ids, joining, leaving, LOOP, shown, SIZES, type Direct } from './games-harness'
 import { overBars } from './outfit-checks'
 
@@ -92,23 +92,12 @@ describe('width classes and games', () => {
   // Then one plays bubbles, two frisbee, three to five tag, six and more soleil + limbo (limbo only without room)
   test('game per size and width', () => {
     const L = (size: StageSize) => layout(direct([], size).bounds)
-    for (const size of Object.values(SIZES)) expect([1, 2, 3, 5].map((n) => gameOf(L(size), n))).toEqual(['bubbles', 'frisbee', 'tag', 'tag'])
-    expect(gameOf(L(SIZES.medium), 6)).toBe('soleil')
-    expect(gameOf(L(SIZES.wide), 12)).toBe('soleil')
-    expect(gameOf(L(SIZES.narrow), 6)).toBe('limbo')
-    expect(gameOf(L(SIZES.tiny), 8)).toBe('limbo')
-    expect(gameOf(L(SIZES.card), 8)).toBe('limbo')
+    // Six and more play soleil (then limbo) only on a roomy stage, limbo alone otherwise (group.ts).
+    expect([SIZES.medium, SIZES.wide].map((size) => L(size).roomy)).toEqual([true, true])
+    expect([SIZES.narrow, SIZES.tiny, SIZES.card].map((size) => L(size).roomy)).toEqual([false, false, false])
     // Only a wide stage plays the two games at its two ends.
     expect(L(SIZES.wide).shift).toBeGreaterThan(0)
     expect(L(SIZES.medium).shift).toBe(0)
-  })
-
-  // Given a narrow (one-day phone) stage
-  // When the game is chosen for nobody, three to five, thirteen and more
-  // Then nobody plays nothing, three to five play tag, thirteen and more play limbo
-  test('narrow: 0, 3-5 and 13+ people', () => {
-    const L = layout(direct([], SIZES.narrow).bounds)
-    expect([0, 3, 4, 5, 13, 15].map((n) => gameOf(L, n))).toEqual(['none', 'tag', 'tag', 'tag', 'limbo', 'limbo'])
   })
 
   // Given fifteen friends on a wide stage
@@ -117,7 +106,6 @@ describe('width classes and games', () => {
   test('wide, 15 people: soleil at the left end, limbo at the right end', () => {
     const d = direct(castOf(15), SIZES.wide)
     const L = layout(d.bounds)
-    expect(gameOf(L, 15)).toBe('soleil')
     d.pose(1)
     const caller = d.characters.find((c) => Math.abs(c.root.position.x - L.callTree.x) < 0.05 && c.root.position.z < -0.8)
     expect(caller?.root.position.x).toBeLessThan(L.mid)
@@ -134,7 +122,6 @@ describe('width classes and games', () => {
   // Then they play limbo: the pole is held from the start
   test('narrow, 15 people: limbo', () => {
     const d = direct(castOf(15), SIZES.narrow)
-    expect(gameOf(layout(d.bounds), 15)).toBe('limbo')
     d.pose(3)
     expect(shown(d, 'games-pole')).toHaveLength(1)
   })

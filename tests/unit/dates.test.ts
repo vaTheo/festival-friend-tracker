@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest'
 import {
   addDays,
   dayCount,
-  displayToIso,
   formatDateRange,
   isoToDisplay,
   isValidIsoDate,
@@ -26,17 +25,6 @@ describe('dayCount (inclusive)', () => {
 describe('ISO ↔ dd/MM/yyyy', () => {
   test('formats an ISO date for display', () => {
     expect(isoToDisplay('2027-06-18')).toBe('18/06/2027')
-  })
-
-  test('parses a displayed date back to ISO', () => {
-    expect(displayToIso('18/06/2027')).toBe('2027-06-18')
-    expect(displayToIso(' 1/6/2027 ')).toBe('2027-06-01')
-  })
-
-  test('returns null for an unreadable or impossible date', () => {
-    expect(displayToIso('2027-06-18')).toBeNull()
-    expect(displayToIso('31/02/2027')).toBeNull()
-    expect(displayToIso('')).toBeNull()
   })
 
   test('validates ISO dates', () => {

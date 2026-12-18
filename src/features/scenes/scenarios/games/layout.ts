@@ -80,17 +80,6 @@ export function layout(b: Bounds): Layout {
   }
 }
 
-type Game = 'none' | 'bubbles' | 'frisbee' | 'tag' | 'soleil' | 'limbo'
-
-/** The game of `n` friends: soleil (then limbo) needs a roomy play area. */
-export function gameOf(L: Layout, n: number): Game {
-  if (n <= 0) return 'none'
-  if (n === 1) return 'bubbles'
-  if (n === 2) return 'frisbee'
-  if (n <= 5) return 'tag'
-  return L.roomy ? 'soleil' : 'limbo'
-}
-
 /** The same layout with the play zone moved by dx (wide stage: each game at its own end). */
 export const shiftL = (L: Layout, dx: number): Layout => (dx ? { ...L, mid: L.mid + dx, x0: L.x0 + dx, x1: L.x1 + dx } : L)
 

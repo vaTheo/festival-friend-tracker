@@ -26,7 +26,6 @@ export const SCENE_NAMES: Record<SceneKey, string> = {
 
 export type PickInput = Pick<Festival, 'name' | 'startDate' | 'endDate' | 'camping' | 'musicStyle' | 'notes'>
 
-const PSY = /\b(psy|psytrance|psy trance|trance|goa|progressive trance)\b/
 const PARADE = /\b(parade|carnaval|fanfare|arts de rue)s?\b/
 const SWIM = /\b(lac|riviere|plage|baignade)s?\b/
 const SPIN = /\b(cirque|jonglage|flow|acro|atelier)s?\b/
@@ -35,10 +34,6 @@ const DANCE_STYLE = /\b(psytrance|trance|techno|electro)\b/
 /** Lower case, accents and punctuation removed, so keywords match whole words only. */
 function words(text: string): string {
   return ' ' + text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ') + ' '
-}
-
-export function isPsyStyle(musicStyle: string): boolean {
-  return PSY.test(words(musicStyle))
 }
 
 /** First matching FR-028 rule wins; the order is the contract. */

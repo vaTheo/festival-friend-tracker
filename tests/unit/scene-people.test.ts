@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { FAREWELL_S, castMember, castOf, changeProgress, farewellRunning, peopleChange, peopleDiff, sinceChange } from '@/domain/scene-people'
+import { FAREWELL_S, castMember, castOf, changeProgress, farewellRunning, peopleChange, peopleDiff } from '@/domain/scene-people'
 import type { AppData } from '@/domain/types'
 
 const stamp = '2026-01-01T00:00:00.000Z'
@@ -80,7 +80,6 @@ describe('peopleChange and peopleDiff', () => {
     expect(diff.left).toEqual(['a'])
     expect(farewellRunning(change, 10 + FAREWELL_S - 0.01)).toBe(true)
     expect(farewellRunning(change, 10 + FAREWELL_S)).toBe(false)
-    expect(sinceChange(change, 11)).toBe(1)
   })
 
   // Given the change is null (first build)
@@ -88,7 +87,6 @@ describe('peopleChange and peopleDiff', () => {
   // Then everyone is settled
   test('no change means settled', () => {
     expect(peopleDiff(['a', 'b'], null)).toEqual({ newcomers: [], previousIndex: [0, 1], left: [], leftIndex: [], at: -Infinity })
-    expect(sinceChange(null, 4)).toBe(Infinity)
     expect(farewellRunning(null, 4)).toBe(false)
     expect(peopleChange(['a'], ['a'], 1)).toBeNull()
   })
