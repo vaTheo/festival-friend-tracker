@@ -138,9 +138,44 @@ function attributeDigest(attribute: THREE.BufferAttribute | THREE.InterleavedBuf
 }
 
 /** A mesh's look: geometry positions and vertex colours, material type and colour. */
+// Pixels are digested once per texture version: the shared prop textures are read on every sample.
+const textureDigests = new WeakMap<THREE.Texture, [number, string]>()
+
+/** A texture: its size and a digest of its pixels when they are in memory (DataTexture), else its class and data type. */
+function texture(t: THREE.Texture): string {
+  const known = textureDigests.get(t)
+  if (known && known[0] === t.version) return known[1]
+  const image = t.image as { width?: number; height?: number; data?: ArrayLike<number> } | null
+  const h = image?.data ? `${image.width}x${image.height}:${digest(image.data).toString(16)}` : `${t.constructor.name}:${t.type}`
+  textureDigests.set(t, [t.version, h])
+  return h
+}
+
+/** A uniform's value: numbers, colours, vectors and matrices (toArray), textures, arrays of those. */
+function uniform(value: unknown): string {
+  if (typeof value === 'number' || typeof value === 'boolean') return String(r(Number(value)))
+  if (value instanceof THREE.Texture) return texture(value)
+  if (Array.isArray(value)) return `[${value.map(uniform).join(',')}]`
+  const v = value as { toArray?: () => number[] } | null
+  return v?.toArray ? v.toArray().map(r).join(',') : typeof value
+}
+
+/** Material type, colour, flags, map and (a shader: sky, water) every uniform in key order. */
+function material(mat: THREE.Material): string {
+  const own = mat as THREE.MeshBasicMaterial
+  const flags = `${mat.type}:${own.color?.getHexString() ?? '-'}:${r(mat.opacity)}:${mat.transparent ? 1 : 0}:${mat.vertexColors ? 1 : 0}:${mat.side}:${own.map ? texture(own.map) : '-'}`
+  const shader = mat as THREE.ShaderMaterial
+  if (!shader.isShaderMaterial) return flags
+  const uniforms = Object.keys(shader.uniforms)
+    .sort()
+    .map((k) => `${k}=${uniform(shader.uniforms[k].value)}`)
+  return `${flags}:${digest([], mix(2166136261, uniforms.join(';'))).toString(16)}`
+}
+
+/** A mesh's look: geometry positions and vertex colours, then each material. */
 function look(m: Rendered): string {
   const materials = Array.isArray(m.material) ? m.material : [m.material]
-  const colours = materials.map((mat) => `${mat.type}:${(mat as THREE.MeshBasicMaterial).color?.getHexString() ?? '-'}`)
+  const colours = materials.map(material)
   return `${attributeDigest(m.geometry.attributes.position).toString(16)}:${attributeDigest(m.geometry.attributes.color).toString(16)}:${colours.join(',')}`
 }
 
@@ -247,21 +282,49 @@ function print(record: Record<string, Sample>): string {
   return `${JSON.stringify(stable(record), null, 1).replace(/\[[^[\]{}"]*\]/g, (a) => a.replace(/\s+/g, ''))}\n`
 }
 
+/** Stage keys of a record: scene and width (`camp/510`), the part each test plays. */
+function stagesOf(record: Record<string, unknown>): Set<string> {
+  return new Set(Object.keys(record).map((k) => k.split('/').slice(0, 2).join('/')))
+}
+
+/** One test per scene and width: a run per scene took 5 s on a slow machine, the default test timeout. */
+const STAGES = SCENES.flatMap((scenario) => WIDTHS.map(([size, times]) => [`${scenario.key}/${size.width}`, scenario, size, times] as const))
+
+let baseline: Record<string, unknown> | null = null
+
+function baselineRecord(): Record<string, unknown> {
+  baseline ??= JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, unknown>
+  return baseline
+}
+
+// A filtered or failing run never truncates the baseline: the file is written only with every stage.
 afterAll(() => {
-  if (process.env.POSES_WRITE === '1') writeFileSync(FILE, print(written))
+  if (process.env.POSES_WRITE !== '1') return
+  const missing = STAGES.map(([at]) => at).filter((at) => !stagesOf(written).has(at))
+  if (missing.length > 0) throw new Error(`poses: not written, stages missing from this run: ${missing.join(', ')}`)
+  writeFileSync(FILE, print(written))
 })
 
-// Given one scene at three widths, casts 1, 2, 5, 8 and the three ambiances, seed 'fest-1'
-// When each is played through settle, loop, click, walk-in and goodbye (and cast 5 with multi-draw)
+// Given one scene at one width, casts 1, 2, 5, 8 and the three ambiances, seed 'fest-1'
+// When each is played through settle, loop, click, walk-in and goodbye (at 510 px also cast 5 with multi-draw)
 // Then its part of the record equals baseline/poses.json exactly (or is written there with --write)
-test.each(SCENES.map((s) => [s.key, s] as const))('pose record: %s', (key, scenario) => {
+test.each(STAGES)('pose record: %s', (at, scenario, size, times) => {
   const record: Record<string, Sample> = {}
-  for (const [size, times] of WIDTHS) for (const n of CASTS) for (const ambiance of AMBIANCES) play(scenario, size, times, n, ambiance, false, record)
-  for (const ambiance of AMBIANCES) play(scenario, SIZES.medium, TIMES, MULTI_CAST, ambiance, true, record)
+  for (const n of CASTS) for (const ambiance of AMBIANCES) play(scenario, size, times, n, ambiance, false, record)
+  if (size === SIZES.medium) for (const ambiance of AMBIANCES) play(scenario, size, times, MULTI_CAST, ambiance, true, record)
   if (process.env.POSES_WRITE === '1') return void Object.assign(written, record)
   expect(existsSync(FILE), `${FILE} missing: run npm run poses -- --write on the baseline`).toBe(true)
-  const baseline = JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, unknown>
-  const mine = Object.fromEntries(Object.entries(baseline).filter(([k]) => k.startsWith(`${key}/`)))
+  const mine = Object.fromEntries(Object.entries(baselineRecord()).filter(([k]) => k.startsWith(`${at}/`)))
   const found = differences(mine, JSON.parse(print(record)))
-  if (found.length > 0) throw new Error(`poses: ${found.length} values differ in ${key}\n${found.slice(0, 20).join('\n')}`)
+  if (found.length > 0) throw new Error(`poses: ${found.length} values differ in ${at}\n${found.slice(0, 20).join('\n')}`)
+})
+
+// Given the baseline file
+// When its keys are read
+// Then every key belongs to a recorded scene and width (a removed or renamed scene shows here)
+test('pose record: no other stage in the baseline', () => {
+  if (process.env.POSES_WRITE === '1' || !existsSync(FILE)) return
+  const known = new Set<string>(STAGES.map(([at]) => at))
+  const others = [...stagesOf(baselineRecord())].filter((at) => !known.has(at))
+  expect(others, 'baseline stages not recorded').toEqual([])
 })
