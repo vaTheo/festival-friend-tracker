@@ -172,7 +172,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les couches domain, sync et storage
   // When on lit leurs imports
   // Then aucune n'importe react ni react-dom
-  test.fails('rule 2: domain, sync and storage are React-free (live at T027)', () => {
+  test('rule 2: domain, sync and storage are React-free', () => {
     expect(reactImporters(['/src/domain/', '/src/sync/', '/src/storage/'])).toEqual([])
   })
 
@@ -186,7 +186,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les couches domain, sync et storage
   // When on lit leurs imports vers le reste de src/, types compris
   // Then domain n'importe rien, sync seulement domain, storage seulement domain et sync
-  test.fails('rule 3: layer direction of domain, sync and storage (live at T027)', () => {
+  test('rule 3: layer direction of domain, sync and storage', () => {
     expect(layerViolations(['domain', 'sync', 'storage'])).toEqual([])
   })
 
