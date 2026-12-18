@@ -51,6 +51,7 @@ The site installs like an app on a laptop or phone (the browser's own install, o
 | `npm run perf` | Production build + performance check |
 | `npm run bench` | Production build + the `@bench` Playwright checks (desktop, one worker) |
 | `npm run scenes` | The `@scenes` Playwright checks (desktop, one worker) |
+| `npm run poses` | Compares the scenes' pose record and material order with the stored baseline (`-- --write` rewrites it) |
 | `npm run pwa` | Production build + offline and install checks (`@pwa`) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve `dist/` on port 4173 |
@@ -60,8 +61,15 @@ CI (`.github/workflows/ci.yml`) runs the checks, the build and `npm run e2e` on 
 ## Project structure
 
 ```text
-src/            React app: domain/, storage/, features/, components/ui/
-tests/          unit/ (Vitest), e2e/ (Playwright), sql/ (migration), support/ (fake server)
+src/
+  domain/       pure types, schemas, dates, palettes, pure edits (no React, no storage)
+  storage/      the stored document: the only code that touches localStorage
+  sync/         pure multi-device sync layer (diff, queue, merge, transport, engine)
+  lib/          small shared helpers (media queries, grid DOM reads, idle callback)
+  components/   Mandala and the generated shadcn/ui components (ui/)
+  features/     calendar/, festival/, people/, sync/, shell/, scenes/ (engine/, scenarios/, overlay/)
+tests/          unit/ (Vitest), e2e/ (Playwright), sql/ (migration), support/ (fake server, shared tools)
+scripts/        bundle check, quick test selection, poses baseline, icons, measuring tools
 supabase/       SQL migration of the sync server
 specs/          spec-kit folders per feature (spec, plan, tasks, contracts)
 book/           official documentation (mdBook layout)
@@ -74,6 +82,7 @@ book/           official documentation (mdBook layout)
 - [Documentation home](book/src/specs/README.md): [architecture](book/src/specs/architecture/README.md), [dev guide](book/src/specs/dev-guide/README.md), [implementation](book/src/specs/implementation/README.md)
 - [AGENTS.md](AGENTS.md): rules for contributors and AI agents (`CLAUDE.md` links to it)
 - [tests/AGENTS.md](tests/AGENTS.md): testing rules
+- [Source layout](book/src/specs/architecture/010-source-layout.md): every folder and file group of `src/`
 - [Constitution](.specify/memory/constitution.md) and [glossary](.specify/memory/glossary.md)
 - [Feature 001 spec](specs/001-festival-calendar-ui/spec.md)
 - Multi-device sync: [owner guide to set up Supabase](book/src/specs/dev-guide/004-supabase-setup.md) and the decision [ADR-0008](book/src/specs/architecture/700-adr/ADR-0008-supabase-sync.md)

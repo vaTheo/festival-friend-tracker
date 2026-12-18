@@ -32,8 +32,8 @@ squelettes conformes. En cas de doute, `tests/AGENTS.md` tranche.
    `npm run screenshots`, ouvrir les captures desktop et phone (skill `e2e-test-execution`).
 8. `npm run quick` avant le commit ; `npm run typecheck`, `npm run test`, `npm run e2e` complet et la
    CI avant la PR.
-9. Dans le même commit : inventaire de « Organisation des dossiers » de `tests/AGENTS.md` (une ligne
-   par nouvelle spec ou nouveau fichier de test), `book/src/specs/dev-guide/003-testing.md` si une
+9. Dans le même commit : inventaire de « Organisation des dossiers » de `book/src/specs/dev-guide/003-testing.md` (une ligne
+   par nouvelle spec ou nouveau fichier de test), la même page si une
    commande ou une règle change.
 
 ## Squelette e2e (`tests/e2e/fNNN-<sujet>.spec.ts`)
