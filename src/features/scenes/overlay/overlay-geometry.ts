@@ -2,7 +2,7 @@
 import type { Box } from '@/domain/stage-layout'
 import { stageKeyOf, type StagesLayout } from './use-stages'
 
-/** Box bounding every open `[role=dialog]`, in scroller coordinates; null when none shows (010 R7). */
+/** Box bounding every open `[role=dialog]`, in scroller coordinates; null when none shows. */
 export function coveredBox(scroller: HTMLElement): Box | null {
   let cover: Box | null = null
   for (const el of document.querySelectorAll('[role="dialog"]')) {

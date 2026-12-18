@@ -1,6 +1,5 @@
-// Viewer ambiance overrides (006 R13, FR-026): page memory only, never stored nor synced, gone on
-// reload. A festival shows `override ?? ambianceFor(festival, today)`; the calendar overlay and the
-// card both read it, and today, from here, and wake on its one midnight timer (FR-023).
+// Viewer ambiance overrides: page memory only, never stored nor synced, gone on reload. The calendar
+// overlay and the card read `override ?? ambianceFor(festival, today)` and wake on one midnight timer.
 import { useSyncExternalStore } from 'react'
 import { ambianceFor, type Ambiance } from '@/domain/ambiance'
 import { toIsoDate } from '@/domain/dates'
