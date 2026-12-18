@@ -4,6 +4,7 @@
 // so a stage owns almost no GPU resource for its props (the festoon rope is the exception).
 import * as THREE from 'three'
 import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA, WHITE } from '@/domain/golden-hour'
+import { lerp } from '@/domain/motion'
 import { pick, range, shuffle } from '@/domain/seed'
 import type { Rng } from '@/domain/seed'
 import { bakeParts, G, mesh, toon } from './characters'
@@ -122,7 +123,7 @@ const SAIL = (() => {
     const b = corners[i % 4]
     const mx = (a[0] + b[0]) / 2
     const my = (a[1] + b[1]) / 2
-    shape.quadraticCurveTo(mx + (0.5 - mx) * 0.3, my + (0.5 - my) * 0.3, ...b)
+    shape.quadraticCurveTo(lerp(mx, 0.5, 0.3), lerp(my, 0.5, 0.3), ...b)
   }
   // Centred on x so the mesh origin is the sail's middle, inside the stage even at its edges.
   return new THREE.ShapeGeometry(shape, 10).translate(-0.5, 0, 0)
@@ -322,7 +323,7 @@ const FESTOON_COLORS = [GOLD, CORAL, LIME, SCENE_OUTFITS[4], PINK, SUN] as const
 export function festoon(rng: Rng, x0: number, x1: number, y: number, step: number, sag: number): Piece & { dispose(): void } {
   const group = new THREE.Group()
   const n = Math.max(5, Math.round((x1 - x0) / step))
-  const at = (u: number) => new THREE.Vector3(x0 + (x1 - x0) * u, y - Math.sin(u * Math.PI) * sag - Math.sin((u * Math.PI * n) / 3) ** 2 * sag * 0.25, 0)
+  const at = (u: number) => new THREE.Vector3(lerp(x0, x1, u), y - Math.sin(u * Math.PI) * sag - Math.sin((u * Math.PI * n) / 3) ** 2 * sag * 0.25, 0)
   const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: n * 2 + 1 }, (_, i) => at(i / (n * 2)))), ROPE)
   group.add(rope)
   // Lantern size follows the spacing, so a scaled-up festoon keeps the mock-up's proportions.

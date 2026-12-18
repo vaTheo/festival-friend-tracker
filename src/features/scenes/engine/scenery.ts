@@ -4,6 +4,7 @@
 // and animals live in flowers.ts and animals.ts.
 import * as THREE from 'three'
 import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP, WHITE, type SceneSky } from '@/domain/golden-hour'
+import { lerp } from '@/domain/motion'
 import { pick, range, type Rng } from '@/domain/seed'
 import { sunRadiusPx } from './background'
 import { bakeParts, CHARACTER_SCALE, G, mesh, toon, toonVertexColors } from './characters'
@@ -309,7 +310,7 @@ function pennantShape(): THREE.Shape {
 
 /** Point of a rope from (x0, y) to (x1, y) sagging by `sag`, at `u` in [0, 1]. */
 function ropeAt(x0: number, x1: number, y: number, sag: number, u: number): THREE.Vector3 {
-  return new THREE.Vector3(x0 + (x1 - x0) * u, y - Math.sin(u * Math.PI) * sag, 0)
+  return new THREE.Vector3(lerp(x0, x1, u), y - Math.sin(u * Math.PI) * sag, 0)
 }
 
 /** Static bunting: rope from (x0, y) to (x1, y) sagging by `sag`, small flat pennants every `step`. */
