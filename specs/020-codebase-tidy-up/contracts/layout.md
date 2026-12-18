@@ -37,7 +37,7 @@ src/
 
 1. **Stored data**: `window.localStorage` is named in `src/storage/store.ts` only. Modules outside `src/storage/` never read or write a storage key.
 2. **React-free**: `src/domain/`, `src/sync/`, `src/storage/`, `src/features/scenes/engine/`, `src/features/scenes/scenarios/` import neither `react` nor `react-dom`.
-3. **Layer direction**: `domain` imports nothing from the app; `sync` imports `domain`; `storage` imports `domain` and `sync`; `lib` and `components` import `domain` only; features import all of the above. Nothing below `features/` imports a feature.
+3. **Layer direction**: `domain` imports nothing from the app; `sync` imports `domain`; `storage` imports `domain` and `sync`; `lib` and `components` import `domain` and `lib` only; features import all of the above. Nothing below `features/` imports a feature.
 4. **Feature direction** (an arrow means "may import"):
 
    ```text

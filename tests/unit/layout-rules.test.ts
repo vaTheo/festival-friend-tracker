@@ -60,7 +60,7 @@ const LAYER_MAY: Record<string, string[]> = {
   sync: ['domain'],
   storage: ['domain', 'sync'],
   lib: ['domain'],
-  components: ['domain'],
+  components: ['domain', 'lib'],
 }
 
 function layerViolations(layers: string[]): string[] {
@@ -134,18 +134,20 @@ function lineCount(source: string): number {
   return source.split('\n').length - (source.endsWith('\n') ? 1 : 0)
 }
 
-// Rule 7: a name check, not a proof: each singleton is declared at module level in one file only.
-const SINGLETONS = [
-  'toonCache',
-  'flatCache',
-  'instanceMaterials',
-  'stageMaterial',
-  'prepared',
-  'slot', // card-engine's warm engine
-  'reached', // page-ready's state
-  'overrides', // the ambiance store
-  'defaultStore',
-]
+// Rule 7: a name check, not a proof. Each singleton is bound to the basename of its file, so a move
+// keeps the rule green and a same-named variable elsewhere is ignored; a split that moves a cache to
+// a new basename (W6) updates its binding here.
+const SINGLETONS: Record<string, string> = {
+  toonCache: 'characters.ts',
+  flatCache: 'props.ts',
+  instanceMaterials: 'batching.ts',
+  stageMaterial: 'batching.ts',
+  prepared: 'batching.ts',
+  slot: 'card-engine.ts', // the warm engine
+  reached: 'page-ready.ts',
+  overrides: 'ambiance-store.ts', // the ambiance store's map
+  defaultStore: 'store.ts',
+}
 
 const PASCAL_COMPONENT = /^[A-Z][A-Za-z0-9]*\.tsx$/
 const KEBAB_MODULE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*\.tsx?$/
@@ -159,6 +161,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // When on cherche l'objet de stockage et les accès à une clé hors de src/storage/
   // Then localStorage n'est nommé que dans store.ts et aucune autre couche ne lit ni n'écrit une clé
   test('rule 1: stored data', () => {
+    // Strings are kept on purpose: `window['localStorage']` names the storage as much as a property access.
     const named = modules.filter((m) => m.file !== '/src/storage/store.ts' && /\blocalStorage\b/.test(m.code))
     const keyAccess = modules.filter(
       (m) => !m.file.startsWith('/src/storage/') && /\b(?:sessionStorage|indexedDB)\b|\.(?:getItem|setItem|removeItem)\(/.test(m.code),
@@ -189,8 +192,8 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
 
   // Given src/lib et src/components hors ui/
   // When on lit leurs imports vers le reste de src/
-  // Then ils n'importent que domain, et aucune couche sous features/ n'importe une feature
-  test('rule 3: lib and components import domain only', () => {
+  // Then ils n'importent que domain et lib, et aucune couche sous features/ n'importe une feature
+  test('rule 3: lib and components import domain and lib only', () => {
     expect(layerViolations(['lib', 'components'])).toEqual([])
   })
 
@@ -209,6 +212,8 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // When on suit leurs imports statiques de valeurs, de proche en proche
   // Then aucun module atteint n'importe calendar, scenes ni three, et les deux points d'entrée paresseux gardent leur chemin
   test('rule 5: lazy boundary', () => {
+    // A renamed root would make the walk pass on nothing.
+    for (const root of EAGER_ROOTS) expect(files.has(root), root).toBe(true)
     expect(eagerGraphViolations()).toEqual([])
     expect(files.has('/src/features/shell/CalendarApp.tsx')).toBe(true)
     expect(files.has('/src/features/scenes/engine/scene-engine.ts')).toBe(true)
@@ -226,11 +231,12 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
 
   // Given les caches et singletons partagés nommés par le contrat
   // When on cherche leur déclaration au niveau du module
-  // Then chacun est déclaré dans un seul fichier
+  // Then chacun est déclaré une seule fois parmi les fichiers du nom attendu
   test('rule 7: one copy of shared state', () => {
-    const copies = SINGLETONS.map((name) => {
+    const copies = Object.entries(SINGLETONS).map(([name, basename]) => {
       const declaration = new RegExp(`^(?:export\\s+)?(?:const|let)\\s+${name}\\b`, 'm')
-      return { name, in: modules.filter((m) => declaration.test(m.code)).map((m) => m.file) }
+      const owners = modules.filter((m) => m.file.endsWith(`/${basename}`) && declaration.test(m.code))
+      return { name, in: owners.map((m) => m.file) }
     })
     expect(copies.filter((c) => c.in.length !== 1)).toEqual([])
   })
