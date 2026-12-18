@@ -39,10 +39,12 @@
 ## Tests run
 
 ```bash
+npm run quick        # at each commit that touches src/ or tests/
 npm run typecheck
 npm run test
 npm run e2e
 npm run build
+npm run test:sql     # when supabase/ or tests/sql/ changed
 ```
 
 <!-- Paste the summary lines (passed / failed counts) -->

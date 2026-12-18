@@ -31,12 +31,12 @@ description: Apply the collaboration rules for festival-friend-tracker. Use when
 - Ne pas demander la permission pour un petit changement local de code, test ou doc.
 - Lancer les commandes directement ; demander seulement pour une action destructive ou une exigence ambiguë.
 - Quand l'utilisateur veut valider un travail avant le code, créer ou mettre à jour d'abord `spec.md`, `plan.md` et `tasks.md` (skills `speckit-*`).
-- Ne jamais arrêter un serveur de dev que l'utilisateur regarde (port 5173) : le réutiliser (Playwright le fait seul). Vite 8 refuse un second serveur de dev du même projet ; si un autre port est vraiment nécessaire : `npm run dev -- --port 5174 --bypass-lock`.
+- Ne jamais arrêter un serveur de dev que l'utilisateur regarde (port 5173) : le réutiliser (Playwright le fait seul). Si un autre port est nécessaire, `FFT_DEV_PORT` / `FFT_PREVIEW_PORT` (skill `e2e-test-execution`, « Ports »).
 
 ## Commands
 
 - Exécuter les commandes indépendantes en parallèle ou en un seul appel quand c'est possible.
-- Pour tout changement frontend, faire la boucle de vérification Playwright : `npm run quick` à chaque commit, pour un changement visible captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) avec `npm run screenshots`, ouvrir chaque capture, corriger et recommencer jusqu'à ce que ce soit propre ; `npm run e2e` complet et la CI une fois, avant la PR (procédure : skill `e2e-test-execution`).
+- Pour tout changement frontend, faire la boucle de vérification Playwright : `npm run quick` à chaque commit, pour un changement visible captures de chaque écran et état touchés en desktop (1280×800 et 1920×1080) et téléphone (375×812) avec `npm run screenshots`, ouvrir chaque capture, corriger et recommencer jusqu'à ce que ce soit propre ; `npm run e2e` complet et la CI une fois, avant la PR (procédure : skill `e2e-test-execution`).
 - Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
 
 ## Code & Tests
