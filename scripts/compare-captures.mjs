@@ -3,8 +3,8 @@
 //   save <dir>                       copy test-results/screenshots/ into <dir>
 //   classify <run1> <run2> [run3…]   print the baseline manifest (stable / noisy per capture) as JSON
 //   check <dir> [--baseline f] [--images d]   compare a fresh capture set with the baseline
-// A noisy capture's `cause` decides how check treats it: `scene-time` is reported only (poses prove the
-// scenes), `corner`, `antialias` and `new-id` pass while the diff stays inside `allowance.box` and under `allowance.pixels`.
+// A noisy capture's `cause` decides how check treats it: `scene-time` passes while the diff stays inside
+// `allowance.box`, whatever its size (poses prove the scenes); `corner`, `antialias` and `new-id` pass while the diff stays inside `allowance.box` and under `allowance.pixels`.
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -199,8 +199,9 @@ const ACCEPTED = new Set(['within allowance', 'scene-time'])
 function verdict(row) {
   if (row.size) return 'size differs'
   if (row.class === 'stable') return 'over allowance'
-  // Page time from driveUntil moves the cast: the pose record proves the scene, the images are looked at.
-  if (row.cause === 'scene-time') return 'scene-time'
+  // Page time from driveUntil moves the cast: any count inside the box where the cast moved (the pose record
+  // proves the scene, the images are looked at); a change elsewhere on the page is a real difference.
+  if (row.cause === 'scene-time') return inside(row.box, row.allowance.box) ? 'scene-time' : 'over allowance'
   if (row.cause === 'corner' || row.cause === 'antialias' || row.cause === 'new-id') {
     return row.pixels <= row.allowance.pixels && inside(row.box, row.allowance.box) ? 'within allowance' : 'over allowance'
   }

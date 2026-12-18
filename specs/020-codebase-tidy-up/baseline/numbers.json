@@ -142,44 +142,46 @@
   },
   "perf": {
     "desktop": {
-      "load": 708,
-      "open": 428,
+      "note": "Per-run medians of 5 as perf.spec.ts prints them, each run started at 1-minute load < 3. Run 1 failed the SC-011 gate, so the test stopped before scroll, open and toggle: those are a single sample (run 2). The 5 % median rule cannot be applied to a single sample; compare with alternating reruns at equal load.",
       "runs": [
         {
+          "gate": "failed (load 808 > 694)",
           "load": 808,
           "open": "not measured (gate)",
+          "run": 1,
           "scroll": "not measured (gate)",
           "toggle": "not measured (gate)"
         },
         {
+          "gate": "passed",
           "load": 608,
           "open": 428,
+          "run": 2,
           "scroll": 592,
           "toggle": 92
         }
-      ],
-      "scroll": 592,
-      "toggle": 92
+      ]
     },
     "phone": {
-      "load": 552,
-      "open": 479,
+      "note": "Per-run medians of 5 as perf.spec.ts prints them, each run started at 1-minute load < 3. Both runs passed the gate, but they differ by up to 45 % (load 605 / 499, scroll 365 / 201, toggle 254 / 151; open 474 / 483), more than the 5 % median rule allows between two runs of unchanged code: the rule cannot be applied to these values; compare with alternating reruns at equal load.",
       "runs": [
         {
+          "gate": "passed",
           "load": 605,
           "open": 474,
+          "run": 1,
           "scroll": 365,
           "toggle": 254
         },
         {
+          "gate": "passed",
           "load": 499,
           "open": 483,
+          "run": 2,
           "scroll": 201,
           "toggle": 151
         }
-      ],
-      "scroll": 283,
-      "toggle": 203
+      ]
     }
   },
   "sizes": {

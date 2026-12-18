@@ -100,6 +100,7 @@ One record per step (task), in task order. Classes, required evidence and pass r
 - `classify run-1 run-2 run-3` → `600 captures over 3 runs: 447 stable, 153 noisy, 0 not in every run, 0 with a size change`; causes: scene-time 79, corner 62, antialias 9, new-id 3, unexplained 0; gallery desktop all stable
 - `check` run-1 → `600 captures, 0 differ, 0 within allowance, 0 scene-time …`; run-2 → `0 differ, 27 within allowance, 67 scene-time`; run-3 → `0 differ, 69 within allowance, 67 scene-time` (all exit 0)
 - planted one-pixel changes (red + 128) in a copy of run-3: `01-empty-calendar-desktop` (stable), `42-code-wrong-desktop` (antialias, outside its box), `gallery/camp-1-after-phone` (corner, outside its box) → `3 differ`, exit 1
+**Fix (review round 1)**: `scene-time` now fails when a changed pixel falls outside its `allowance.box` (pixel count still unbounded): `check` of run-1 / run-2 / run-3 → `0 differ` (exit 0); planted one pixel outside the box of the whole-page `32-fifty-festivals-desktop` (at 100, 100) and `64-hair-colours-during-desktop` (at 100, 1500) → `2 differ`, both `scene-time | over allowance`, exit 1. Contract wording: a stable capture fails on any decoded difference; `freezeMandalas` also stops the sync and toast spinners (comment and tests/AGENTS.md say so)
 **Removed tests**: none
 
 ### T008 — Numbers baseline  (class T)
@@ -108,9 +109,10 @@ One record per step (task), in task order. Classes, required evidence and pass r
 **Kept as is**: `perf.spec.ts` (its SC-011 gate stops the test before scroll, open and toggle when the load median is over budget; recorded as « not measured (gate) »)
 **Evidence** (2026-12-18, `src/` equal to 6bba543):
 - sizes after `npm run build` (`check-bundle: OK`): JS 1 819 802 B raw / 545 537 B gzip (includes `sw.js`, `workbox-*.js`), CSS 94 859 / 17 868, entry `index` 428 874 / 132 165, `entryStaticChunks` []
-- perf, each run started at 1-minute load < 3 (2.88 and 2.92; the run itself lifts it to 5–7): run 1 desktop load 808 ms → SC-011 fails (≤ 694), scroll / open / toggle not measured; phone load 605, scroll 365, open 474, toggle 254; run 2 (all passed) desktop load 608, scroll 592, open 428, toggle 92; phone load 499, scroll 201, open 483, toggle 151; numbers.json keeps both runs and their mean. Earlier, at load 6–7: desktop 699 / 705 and phone 733 / 833, both failing the gate (unit C round 1)
+- perf, each run started at 1-minute load < 3 (2.88 and 2.92; the run itself lifts it to 5–7); numbers.json keeps the per-run medians, the gate verdict of each run and a note, no means: desktop run 1 load 808 ms, SC-011 failed (≤ 694), scroll / open / toggle not measured; run 2 passed: load 608, scroll 592, open 428, toggle 92 (single sample); phone run 1 passed: load 605, scroll 365, open 474, toggle 254; run 2 passed: load 499, scroll 201, open 483, toggle 151 (up to 45 % apart, so the 5 % median rule cannot be applied to them; compare with alternating reruns at equal load). Earlier, at load 6–7: desktop 699 / 705 and phone 733 / 833, both failing the gate (unit C round 1)
 - bench: two `npm run bench` runs (11:47 and 11:49, load ~7, same `src/`): every exact field equal; within-5 % fields: Fifty draw calls per frame 32.8 / 33.7, triangles per frame 10 376 / 10 769 (3.8 %), June 16.1 / 16.1 and 5179 / 5178, card toggle calendar calls 54 / 53, card 6 / 6 and 3439 / 3442
 - `npx tsc -b` ✔
+**Fix (review round 1)**: `perf` in numbers.json holds per-run values with each run's gate verdict and a `note` per project (single samples on desktop; phone runs too far apart for the 5 % rule), no means
 **Removed tests**: none
 
 ### T010 — Layout guard test  (class T)

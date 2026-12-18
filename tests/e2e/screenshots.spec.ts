@@ -24,7 +24,8 @@ const NAMES = ['Théo', 'Léa', 'Sam', 'Zoé', 'Hugo', 'Inès', 'Max', 'Nina']
 
 /**
  * 020 T006: the turning mandalas are CSS animations on the real clock (`page.clock` cannot hold them),
- * so every capture pins them at 0 ms, the pose they keep under reduced motion. The loader's own is frozen by 33.
+ * so every capture pins them at 0 ms, the pose they keep under reduced motion. Any `spin` is caught (the sync and toast
+ * spinners too, drawn at angle 0); the loader's own is frozen by 33.
  */
 async function freezeMandalas(page: Page) {
   await page.evaluate(() => {
