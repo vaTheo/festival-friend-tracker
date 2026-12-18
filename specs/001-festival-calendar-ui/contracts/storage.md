@@ -12,7 +12,7 @@ version only adds one optional field:
 | 3 | 006 | optional `Festival.scene` (absent = Automatique) | [006 contracts/storage.md](../../006-living-scenes/contracts/storage.md), [data-model](../../006-living-scenes/data-model.md) |
 | 4 | 007 | optional `Person.outfit` (`shirt`, `item`, and the extra keys `skin`, `hair` of features 012 and 019, kept as unknown outfit keys without a new version) | [007 contracts/storage.md](../../007-character-outfits/contracts/storage.md), [data-model](../../007-character-outfits/data-model.md); 009 reads the same shape ([009 contracts/storage.md](../../009-shirt-dot-colour/contracts/storage.md)); 012, 019: [design 012](../../012-skin-tone/design.md), [design 019](../../019-hair-colour/design.md) |
 
-Versions 2 and 3 are read as version 4 without any scene or outfit (`src/storage/store.ts`, `load`): nothing is rewritten on
+Versions 2 and 3 are read as version 4 without any scene or outfit (`src/storage/read.ts`, `readData`): nothing is rewritten on
 load, the next save writes version 4.
 
 ```json
@@ -96,7 +96,7 @@ The existing `storage` listener also reloads on `fft:sync` (status, code screen,
 every tab). Pulled merges write `fft:data` once, which updates other tabs through the existing
 listener (design: "others pick up the result through the existing cross-tab storage event").
 
-## Store API additions (feature 004, `src/storage/store.ts`)
+## Store API additions (feature 004, `src/storage/store.ts`; the `AppState` and `AppStore` types are in `src/storage/keys.ts`)
 
 | Member | Contract |
 |---|---|
