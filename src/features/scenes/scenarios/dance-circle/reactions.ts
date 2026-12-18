@@ -4,19 +4,15 @@
 // leave). Every frame is a pure function of (plan, change, time, clicks); clicks carry person ids
 // and become cast indices here, in the cast before the change for clicks older than it.
 import { angleTo, clamp, lerp, mixSpot, type Spot, type TimedClick } from '@/domain/motion'
-import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
-import { GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
+import { peopleDiff, type PeopleChange } from '@/domain/scene-people'
+import { EXIT_MARGIN, goodbyeTotal, GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
 import { actOf, groupActors, plan, type Actor, type Plan, type Pose } from './acts'
 import { smooth, soft } from './layout'
 
-/** Leaver walking speed off stage (world units per second), as the kit's goodbye. */
-const LEAVE_SPEED = 3.2
 /** The soloist's run to the front (world units per second). */
 const RUN_SPEED = 3.2
 /** Newcomer walking speed (world units per second). */
 const WALK_IN_SPEED = 2.8
-/** Past the visible edge where newcomers start and leavers end (kit `goodbye` margin). */
-const EXIT_MARGIN = 0.6
 
 /** A click on cast index `index` (-1: nobody in this cast) at scene time `time`. */
 export interface IndexedClick {
@@ -78,8 +74,7 @@ export function changePlan(P: Plan, change: PeopleChange, ids: readonly string[]
     const was = before[diff.leftIndex[k]]
     const from = was ? spotOf(was) : { x: L.cx, z: L.cz }
     const side = from.x < (L.b.left + L.b.right) / 2 ? -1 : 1
-    const exit = side * (L.b.width / 2 + EXIT_MARGIN)
-    return { id, from, side, total: Math.min(FAREWELL_S - 0.1, GOODBYE_WAVE_S + Math.max(1, Math.abs(exit - from.x) / LEAVE_SPEED)) }
+    return { id, from, side, total: goodbyeTotal(from, L.b, GOODBYE_WAVE_S, side) }
   })
   const end = time + (join ? Math.max(1.6, ...walkIn) : Math.max(2.0, ...leavers.map((l) => l.total)))
   const goal = groupActors(P, end)

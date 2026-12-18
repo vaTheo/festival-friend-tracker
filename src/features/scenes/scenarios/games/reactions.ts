@@ -6,7 +6,7 @@
 import { clamp, easeInOut, lerp, yawTo, type Spot, type TimedClick } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import type { Rng } from '@/domain/seed'
-import { GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
+import { EXIT_MARGIN, goodbyeTotal, GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'
 import { camSide, type Character } from '@/features/scenes/engine/scenario'
 import { EMPTY, travel, type Act, type End, type Frame, type Plan } from './acts'
 import { clickFrame, CLICK, ALONE_BACK, type IndexedClick } from './clicks'
@@ -22,10 +22,6 @@ import { tagPlan } from './tag'
 const CHANGE_S = FAREWELL_S
 /** Depth of the walk off stage: in front of the side decor, behind the bank flowers. */
 export const EXIT_Z = 0.78
-/** Leaver walking speed off stage (world units per second), as the kit's goodbye. */
-const LEAVE_SPEED = 3.2
-/** Past the visible edge where newcomers start and leavers end (kit `goodbye` margin). */
-const EXIT_MARGIN = 0.6
 /** Most clicks one reaction may start from (each starts where the previous one had everyone). */
 const MAX_DEPTH = 8
 
@@ -148,8 +144,7 @@ export function leaverFrom(G: Group, id: string, clicks: readonly TimedClick[]):
 /** Side and length of a goodbye from `from`: the kit's timing, inside the farewell. */
 export function leaveSpec(G: Group, from: Spot): { side: -1 | 1; totalS: number } {
   const side = from.x < G.W.L.mid ? -1 : 1
-  const dist = Math.abs(offX(G.W.L, side) - from.x)
-  return { side, totalS: Math.min(FAREWELL_S - 0.1, GOODBYE_WAVE_S + Math.max(1, dist / LEAVE_SPEED)) }
+  return { side, totalS: goodbyeTotal(from, G.W.L.bounds, GOODBYE_WAVE_S, side) }
 }
 
 /** Where a leaver from `from` is at `time` (the path its goodbye takes), null once gone. */
