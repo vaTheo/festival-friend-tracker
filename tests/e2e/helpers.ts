@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { expect, type Locator, type Page, type Route } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
+import { festivals, people } from './fixtures'
 
 export { disableWebGL } from './fixtures'
 
@@ -28,6 +29,36 @@ export async function openCard(page: Page, festivalId: string) {
 export async function openCardTitled(page: Page, festivalId: string, name: string) {
   await bars(page, festivalId).first().click()
   await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
+}
+
+// --- People sheet and outfit picker (features 002, 007).
+
+export const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
+
+/** The People sheet line of `name`. */
+export const personRow = (page: Page, name: string) =>
+  peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+
+/** Opens the People sheet from the header. */
+export async function openPeople(page: Page) {
+  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
+  await expect(peopleSheet(page)).toBeVisible()
+}
+
+export const picker = (page: Page) => page.getByTestId('outfit-picker')
+
+export async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('no box')
+  return box
+}
+
+export const theo = () => people.theo.id
+
+/** Théo's look key on the Hellfest cast stage, or null before it is drawn. */
+export async function theoLook(page: Page) {
+  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivals.hellfest.id && s.cast)
+  return stage?.outfits?.split(' ').find((entry) => entry.startsWith(`${theo()}=`)) ?? null
 }
 
 /**

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, dialog, drag, onBar, openCard, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
+import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
 import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
@@ -17,9 +17,6 @@ const DOWNLOAD = festivalId('Download Festival')
 const THEO = personId('Théo')
 
 const status = (page: Page) => page.getByTestId('sync-status')
-const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const personRow = (page: Page, name: string) =>
-  peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
 
 function groupServer(): FakeSupabase {
   const fake = new FakeSupabase({ now: () => SEED_NOW.getTime() + 3_600_000 })
@@ -67,11 +64,6 @@ async function renameFestival(page: Page, id: string, name: string) {
   await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
   await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
   await closePanel(page)
-}
-
-async function openPeople(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-  await expect(peopleSheet(page)).toBeVisible()
 }
 
 async function renamePerson(page: Page, from: string, to: string) {

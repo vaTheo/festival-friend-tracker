@@ -1,20 +1,13 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { people, seed } from './fixtures'
-import { storedData } from './helpers'
+import { boxOf, picker, storedData } from './helpers'
 
 // 007 Story 1 (FR-021, contracts/ui.md "Invitation"): "Habille ton personnage" for "me" while they have
 // no saved outfit. WebGL is off (seed default). Seeded Théo is "me" and has no outfit.
 
-const picker = (page: Page) => page.getByTestId('outfit-picker')
 const invite = (page: Page, place: 'header' | 'people') => page.locator(`[data-testid="outfit-invite"][data-place="${place}"]`)
 const identity = (page: Page) => page.getByRole('button', { name: /Je suis : Théo/ })
 const openPeople = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('no box')
-  return box
-}
 
 test.describe('007 invitation', () => {
   // Given "me" without outfit

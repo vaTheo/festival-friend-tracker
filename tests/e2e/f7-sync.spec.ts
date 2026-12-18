@@ -4,7 +4,7 @@ import type { AppData, Outfit } from '../../src/domain/types'
 import type { Change } from '../../src/sync/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, peopleSheet, personRow, picker, storedData } from './helpers'
 import { fakeRows, fillFake, GROUP_CODE, newDevice, openJoined, syncByFocus, withUuids } from './supabase-mock'
 
 // 007 Story 4 (FR-014, SC-003 sync half, SC-007), as 009 reads it: the outfit travels with the person
@@ -15,8 +15,6 @@ const shared: AppData = withUuids(seedData)
 const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
 const HELLFEST = shared.festivals.find((f) => f.name === 'Hellfest')!.id
 
-const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const picker = (page: Page) => page.getByTestId('outfit-picker')
 const choice = (page: Page, place: 'shirt' | 'item') =>
   picker(page).locator(`[data-testid="outfit-row"][data-place="${place}"]`).getByTestId('outfit-choice')
 const arrow = (page: Page, label: 'Haut' | 'Accessoire', side: 'précédent' | 'suivant') =>
@@ -43,7 +41,7 @@ async function openPicker(page: Page, name: string) {
   if (!(await peopleSheet(page).isVisible())) {
     await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
   }
-  const line = peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+  const line = personRow(page, name)
   await line.getByRole('button', { name: 'Personnage', exact: true }).click()
   await expect(page.getByRole('dialog', { name: `Personnage de ${name}` })).toBeVisible()
 }

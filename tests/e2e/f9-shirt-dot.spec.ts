@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData, Festival, Person } from '../../src/domain/types'
 import { festival as festivalOf, festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, driveUntil, sceneHeads, sceneStages, scenesReady, storedData } from './helpers'
+import { bars, driveUntil, openPeople, peopleSheet, personRow, picker, sceneHeads, sceneStages, scenesReady, storedData } from './helpers'
 
 // 009 US2: a topless person's dot is white with an ink border, everywhere a dot shows (FR-002, FR-003,
 // FR-007). Computed styles, so the test reads what the eye sees.
@@ -74,7 +74,6 @@ test.describe('white dot visible (US2)', () => {
 // 009 FR-015 (contracts/ui.md "Swatches under the row"): the 22 swatches under the picker's "Haut" row,
 // tapped or keyed, fit the screen and stay in step with the row, its dot and the preview.
 test.describe('swatches (FR-015)', () => {
-  const picker = (page: Page) => page.getByTestId('outfit-picker')
   const shirtRow = (page: Page) => picker(page).locator('[data-testid="outfit-row"][data-place="shirt"]')
   const swatch = (page: Page, name: string) => picker(page).getByRole('radiogroup', { name: 'Haut' }).getByRole('radio', { name, exact: true })
 
@@ -138,21 +137,20 @@ test.describe('swatches (FR-015)', () => {
 
 // 009 FR-005 (research R12): the People swatch and the picker's "Haut" row are one colour, seen from two places.
 test.describe('two places (FR-005)', () => {
-  const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-  const line = (page: Page) => sheet(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+  const line = (page: Page) => personRow(page, 'Léa')
 
   async function openPeople(page: Page) {
     await seed(page)
     await page.goto('/')
     await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-    await expect(sheet(page)).toBeVisible()
+    await expect(peopleSheet(page)).toBeVisible()
   }
 
   test('a swatch save moves the picker row and preview', async ({ page }) => {
     await openPeople(page)
     await line(page).getByRole('button', { name: 'Modifier' }).click()
-    await sheet(page).getByRole('radio', { name: 'Corail' }).check()
-    await sheet(page).getByRole('button', { name: 'Enregistrer' }).click()
+    await peopleSheet(page).getByRole('radio', { name: 'Corail' }).check()
+    await peopleSheet(page).getByRole('button', { name: 'Enregistrer' }).click()
     await line(page).getByRole('button', { name: 'Personnage' }).click()
     const picker = page.getByTestId('outfit-picker')
     await expect(picker.locator('[data-testid="outfit-row"][data-place="shirt"]').getByTestId('outfit-choice')).toHaveText('Corail')
@@ -162,14 +160,14 @@ test.describe('two places (FR-005)', () => {
   test('a picker save moves the swatch of the open edit form', async ({ page }) => {
     await openPeople(page)
     await line(page).getByRole('button', { name: 'Modifier' }).click()
-    await expect(sheet(page).getByRole('radio', { name: 'Vert', exact: true })).toBeChecked()
+    await expect(peopleSheet(page).getByRole('radio', { name: 'Vert', exact: true })).toBeChecked()
     await line(page).getByRole('button', { name: 'Personnage' }).click()
     const picker = page.getByTestId('outfit-picker')
     await picker.getByRole('radiogroup', { name: 'Haut' }).getByRole('radio', { name: 'Corail', exact: true }).click()
     await picker.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(picker).toHaveCount(0)
-    await expect(sheet(page).getByRole('radio', { name: 'Corail' })).toBeChecked()
-    await expect(sheet(page).getByRole('radio', { name: 'Vert', exact: true })).not.toBeChecked()
+    await expect(peopleSheet(page).getByRole('radio', { name: 'Corail' })).toBeChecked()
+    await expect(peopleSheet(page).getByRole('radio', { name: 'Vert', exact: true })).not.toBeChecked()
   })
 })
 
@@ -183,9 +181,6 @@ const SAVE_WITHIN_MS = 1000 // SC-002
 const first = festivalOf({ id: 'f-un', name: 'Premier rendez-vous', startDate: '2027-06-07', endDate: '2027-06-09' })
 const second = festivalOf({ id: 'f-deux', name: 'Second rendez-vous', startDate: '2027-06-14', endDate: '2027-06-16' })
 
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
-const picker = (page: Page) => page.getByTestId('outfit-picker')
-const line = (page: Page, name: string) => sheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
 const swatchOf = (page: Page, name: string) => picker(page).getByRole('radiogroup', { name: 'Haut' }).getByRole('radio', { name, exact: true })
 const dotsOf = (page: Page, festival: Festival, name: string) =>
   bars(page, festival.id).first().locator(`[data-testid="attendee-dot"][title="${name}"]`)
@@ -216,15 +211,10 @@ async function openStages(page: Page, data: AppData, me: string, clock: 'fixed' 
   }
 }
 
-async function openPeople(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: 'Personnes' }).click()
-  await expect(sheet(page)).toBeVisible()
-}
-
 /** From the People sheet (opened if needed): the picker of `name`. */
 async function openPickerOf(page: Page, name: string) {
-  if (!(await sheet(page).isVisible())) await openPeople(page)
-  await line(page, name).getByRole('button', { name: 'Personnage', exact: true }).click()
+  if (!(await peopleSheet(page).isVisible())) await openPeople(page)
+  await personRow(page, name).getByRole('button', { name: 'Personnage', exact: true }).click()
   await expect(picker(page)).toBeVisible()
 }
 
@@ -255,9 +245,9 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     const expected = 'p-lea=#EA580C|elf-hat p-theo=#2563EB|none'
     await expect.poll(() => looks(page, first, second), { timeout: SAVE_WITHIN_MS }).toEqual([expected, expected])
     const within = { timeout: SAVE_WITHIN_MS }
-    await expect(line(page, 'Léa').locator('span[aria-hidden="true"].rounded-full').first()).toHaveCSS('background-color', ORANGE, within)
+    await expect(personRow(page, 'Léa').locator('span[aria-hidden="true"].rounded-full').first()).toHaveCSS('background-color', ORANGE, within)
     await page.keyboard.press('Escape')
-    await expect(sheet(page)).toBeHidden()
+    await expect(peopleSheet(page)).toBeHidden()
     for (const festival of [first, second]) await expect(dotsOf(page, festival, 'Léa')).toHaveCSS('background-color', ORANGE, within)
     await expect(dotOf(page.getByRole('banner').getByRole('button', { name: /Je suis : Léa/ }))).toHaveCSS('background-color', ORANGE, within)
     // Théo's dot and shirt did not move.

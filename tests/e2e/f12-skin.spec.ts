@@ -1,27 +1,13 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { SCENE_SKIN } from '../../src/domain/golden-hour'
-import { festivals, hellfestOnlyData, people, seed } from './fixtures'
-import { bars, sceneStages, scenesReady, storedData } from './helpers'
+import { festivals, hellfestOnlyData, seed } from './fixtures'
+import { bars, boxOf, picker, scenesReady, storedData, theo, theoLook } from './helpers'
 
 // 012 (specs/012-skin-tone/design.md, 007 contracts/ui.md "Peau"): a skin picked in « Mon personnage »
 // reaches the calendar stage (`data-outfits` gains `|<hex>`), survives a reload, and the « Peau » row
 // keeps the phone picker whole: « Enregistrer » in view, the preview at least 12 rem (192 px) high.
 
-const picker = (page: Page) => page.getByTestId('outfit-picker')
-const theo = () => people.theo.id
 const CHOSEN = SCENE_SKIN[6]
-
-/** Théo's look key on the Hellfest cast stage, or null before it is drawn. */
-async function theoLook(page: Page) {
-  const stage = (await sceneStages(page)).find((s) => s.festivalId === festivals.hellfest.id && s.cast)
-  return stage?.outfits?.split(' ').find((entry) => entry.startsWith(`${theo()}=`)) ?? null
-}
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('no box')
-  return box
-}
 
 test.describe('012 skin tone', () => {
   // Given Théo on Hellfest, drawn, with no chosen skin

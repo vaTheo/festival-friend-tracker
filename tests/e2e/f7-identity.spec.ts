@@ -1,18 +1,11 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { people, seed } from './fixtures'
-import { storedData } from './helpers'
+import { boxOf, picker, storedData } from './helpers'
 
 // 007 Story 5 (FR-007, contracts/ui.md "Entry points" and "Keyboard and touch"): "Mon personnage" in
 // the identity menu, and the keyboard and touch path of both entry points. WebGL is off (seed default).
 
-const picker = (page: Page) => page.getByTestId('outfit-picker')
 const identity = (page: Page, name = 'Théo') => page.getByRole('button', { name: new RegExp(`Je suis : ${name}`) })
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (!box) throw new Error('no box')
-  return box
-}
 
 test.describe('007 identity entry', () => {
   // Given "Je suis : Théo"
