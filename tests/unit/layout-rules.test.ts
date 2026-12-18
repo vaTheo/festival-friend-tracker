@@ -210,7 +210,7 @@ describe('source layout (specs/020-codebase-tidy-up/contracts/layout.md)', () =>
   // Given les modules de chaque feature
   // When on lit leurs imports vers une autre feature
   // Then chaque arête suit une flèche du contrat, donc sans boucle
-  test.fails('rule 4: feature direction (live at T038)', () => {
+  test('rule 4: feature direction', () => {
     const violations = internalEdges(
       modules.filter((m) => area(m.file).startsWith('features/')),
       (m, edge) => !featureEdgeAllowed(area(m.file), area(edge.target), m.file, edge),

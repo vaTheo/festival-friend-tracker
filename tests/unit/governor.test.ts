@@ -2,7 +2,7 @@
 // with draw times, the frame period in force (12 ambient, 30 hovered) and frame gaps in ms; plus the
 // graphics-loss retry cap (data-model "State transitions", R6).
 import { describe, expect, test } from 'vitest'
-import { AMBIENT_FPS, createGovernor, createLossHistory, detailOf, HOVER_FPS, LOSS_WINDOW_MS, type DetailLevel } from '@/features/scenes/governor'
+import { AMBIENT_FPS, createGovernor, createLossHistory, detailOf, HOVER_FPS, LOSS_WINDOW_MS, type DetailLevel } from '@/features/scenes/engine/governor'
 
 const AMBIENT_MS = 1000 / AMBIENT_FPS
 const HOVER_MS = 1000 / HOVER_FPS

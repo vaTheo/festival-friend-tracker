@@ -6,10 +6,10 @@
 // loop and the frame-time governor fed by the live draws live here too.
 import * as THREE from 'three'
 import type { StageBox } from '@/domain/stage-layout'
-import { AMBIENT_FPS, createGovernor, detailOf, type Detail, type DetailLevel } from '@/features/scenes/governor'
 import { SCENE_CLEAR } from '@/domain/golden-hour'
 import type { StageSize } from './background'
 import { hasMultiDraw } from './batching'
+import { AMBIENT_FPS, createGovernor, detailOf, type Detail, type DetailLevel } from './governor'
 import { createBeatPicture, holdCamera, holdScene, type BeatPicture, type DeviceRect } from './beat-picture'
 import type { PickHooks } from './picking'
 import { sceneLights } from './characters'

@@ -6,13 +6,10 @@ import { choiceName, dotColour, isItemKey, ITEM_DESCRIPTIONS, SHIRT_BARE, SHIRT_
 import { castMember, type CastMember } from '@/domain/scene-people'
 import type { Person } from '@/domain/types'
 import { afterOpenAnimation, nextFrame } from '@/features/scenes/overlay/after-open'
-import { acquireWarmEngine, type CardLease } from '@/features/scenes/overlay/card-engine'
-import type { SceneStage } from '@/features/scenes/overlay/useStages'
+import { acquireWarmEngine, loadSceneEngine, type CardLease, type EngineModule, type SceneStage } from '@/features/scenes/overlay/card-engine'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { cn } from '@/lib/utils'
 import { PersonDot } from './PersonDot'
-
-type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 
 // data-model "Stage": the preview is one more stage of the warm engine, segment -1 like the card's.
 const PREVIEW_ID = 'outfit-preview'
@@ -70,7 +67,7 @@ export function OutfitPreview({ person, look: shown, className }: OutfitPreviewP
     let live = true
     afterOpenAnimation(box)
       .then(nextFrame)
-      .then(() => (live ? import('@/features/scenes/engine/scene-engine') : null))
+      .then(() => (live ? loadSceneEngine() : null))
       .then((mod) => live && mod && setEngineModule(mod))
       .catch(() => live && setUnsupported(true))
     return () => {

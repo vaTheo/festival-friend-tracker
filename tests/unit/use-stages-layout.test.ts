@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { CastMember } from '@/domain/scene-people'
 import type { StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, Person } from '@/domain/types'
+import type { SceneStage } from '@/features/scenes/engine/scene-engine'
 import type { GridMeasure } from '@/features/scenes/overlay/measure'
-import { markStagesDirty, sameLayout, useStages, type SceneStage, type StagesLayout } from '@/features/scenes/overlay/useStages'
+import { markStagesDirty, sameLayout, useStages, type StagesLayout } from '@/features/scenes/overlay/useStages'
 
 /** Stamp of every person and row already stored (`fft:data` version 2). */
 const OLD = '2027-05-01T10:00:00.000Z'

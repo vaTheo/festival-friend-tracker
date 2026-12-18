@@ -2,8 +2,7 @@
 // card to card, parked (loop stopped) while no card is open, freed after 30 s idle, on a hidden tab,
 // and on a lost context. The engine module is a fake: no WebGL in jsdom.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { HoverEngine, SceneEngineOptions } from '@/features/scenes/engine/scene-engine'
-import type { SceneStage } from '@/features/scenes/overlay/useStages'
+import type { HoverEngine, SceneEngineOptions, SceneStage } from '@/features/scenes/engine/scene-engine'
 import { acquireWarmEngine, CARD_IDLE_MS, disposeCardEngine, type CardOwner } from '@/features/scenes/overlay/card-engine'
 
 type EngineModule = typeof import('@/features/scenes/engine/scene-engine')

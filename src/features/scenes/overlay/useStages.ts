@@ -3,30 +3,15 @@
 // ambiance and cast flag (006 R12). A pass that changes nothing publishes nothing; a new layout
 // reaches the engine in that same frame, and the engine turns a new cast into a walk-in or a farewell.
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { Ambiance } from '@/domain/ambiance'
 import { startOfWeek } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
 import { castSegmentOf, stageSpans, type StageBox } from '@/domain/stage-layout'
 import type { Attendance, Festival, IsoDate, Person } from '@/domain/types'
-import type { StageScene } from '@/features/scenes/engine/scenario'
+import type { SceneStage } from '@/features/scenes/engine/scene-engine'
 import { afterPaint } from './after-paint'
 import { ambianceOf, currentDay, subscribeAmbiance } from './ambiance-store'
 import { measureGrid } from './measure'
-
-export interface SceneStage {
-  /** Scroller coordinates, the day-cell area of the stage. */
-  box: StageBox
-  /** Height under the lowest bar of the row: the camera fits the scene there (R19 scaling rule). */
-  freeHeight: number
-  /** A festival scene; the picker preview leases the warm engine with `portrait` (007 R22). */
-  scene: StageScene
-  /** The festival's whole cast, in attendance order; the same array while it is unchanged. */
-  cast: readonly CastMember[]
-  /** This segment carries the cast (R12); the other segments of the festival are decor only. */
-  castHere: boolean
-  ambiance: Ambiance
-}
 
 export interface StagesLayout {
   stages: SceneStage[]

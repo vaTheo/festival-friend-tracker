@@ -8,7 +8,7 @@
 import type { Ambiance } from '@/domain/ambiance'
 import { PERSON_COLORS } from '@/domain/palette'
 import { castMember, type CastMember } from '@/domain/scene-people'
-import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from '@/features/scenes/governor'
+import type { StageBox } from '@/domain/stage-layout'
 import { camp } from '@/features/scenes/scenarios/camp'
 import { danceCircle } from '@/features/scenes/scenarios/dance-circle'
 import { games } from '@/features/scenes/scenarios/games'
@@ -16,7 +16,7 @@ import { livingFestival } from '@/features/scenes/scenarios/living-festival'
 import { parade } from '@/features/scenes/scenarios/parade'
 import { spinJam } from '@/features/scenes/scenarios/spin-jam'
 import { swim } from '@/features/scenes/scenarios/swim'
-import type { SceneStage } from '@/features/scenes/overlay/useStages'
+import { AMBIENT_FPS, createLossHistory, HOVER_FPS, type DetailLevel, type LossHistory, type LossStep } from './governor'
 import { createLivingStage, type LivingStage, type StageStatus } from './living-stage'
 import { CARD_PICK_RADIUS, pick, type PickedPerson, type SceneHead } from './picking'
 import { beatTime, createFrameLoop, createStageRenderer, type DrawItem } from './renderer'
@@ -66,6 +66,20 @@ export interface SceneEngineOptions {
    * antialiasing, or give the scenes up. Without it every loss waits for the restore.
    */
   onLoss?(step: Exclude<LossStep, 'restore'>): void
+}
+
+export interface SceneStage {
+  /** Scroller coordinates, the day-cell area of the stage. */
+  box: StageBox
+  /** Height under the lowest bar of the row: the camera fits the scene there (R19 scaling rule). */
+  freeHeight: number
+  /** A festival scene; the picker preview leases the warm engine with `portrait` (007 R22). */
+  scene: StageScene
+  /** The festival's whole cast, in attendance order; the same array while it is unchanged. */
+  cast: readonly CastMember[]
+  /** This segment carries the cast (R12); the other segments of the festival are decor only. */
+  castHere: boolean
+  ambiance: Ambiance
 }
 
 /** A character under a point (R10): its stage key, who it is and its head, scroller coordinates. */

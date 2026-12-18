@@ -3,10 +3,13 @@
 // Opening a card or the picker reuses one canvas and one WebGL context instead of creating,
 // compiling and losing a context each time, so the page keeps two contexts at most. The lease
 // ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
-import type { EngineMode, EngineState, HoverEngine, SceneHit, StageStatuses } from '@/features/scenes/engine/scene-engine'
-import type { SceneStage } from '@/features/scenes/overlay/useStages'
+import type { EngineMode, EngineState, HoverEngine, SceneHit, SceneStage, StageStatuses } from '@/features/scenes/engine/scene-engine'
 
-type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
+// The card stage and the preview reach the engine only through this module: features above the
+// overlay never import the engine, and its chunk is loaded on demand.
+export type { SceneHit, SceneStage }
+export type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
+export const loadSceneEngine = (): Promise<EngineModule> => import('@/features/scenes/engine/scene-engine')
 
 export interface CardOwner {
   onState(state: EngineState, ready: boolean): void
