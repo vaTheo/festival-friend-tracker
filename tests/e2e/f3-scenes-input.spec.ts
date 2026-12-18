@@ -2,14 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, seed, seedData } from './fixtures'
 import {
-  barDays, barEdge, bars, center, dayCell, dialog, drag, onBar, overlay, sameSpotIn, sceneStages,
+  barDays, barEdge, bars, center, confirmDialog, dayCell, dialog, drag, onBar, overlay, sameSpotIn, sceneStages,
   sceneState, scenesReady, scrollToWeek, storedFestival, type Point,
 } from './helpers'
 
 // Feature 003, Story 2 scenario 8 and FR-017: with the scene canvas behind the calendar, every
 // pointer gesture of 001/002 (click, range selection, drag, stretch, "+N") works as before.
 
-const confirmDialog = (page: Page) => page.getByRole('alertdialog')
 const hellfest = festivals.hellfest
 const nuits = festivals.nuitsSonores
 

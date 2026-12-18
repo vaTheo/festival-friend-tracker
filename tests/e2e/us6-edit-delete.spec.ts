@@ -1,8 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { barDays, bars, dialog, openCardTitled, scroller, storedData } from './helpers'
-
-const confirmDialog = (page: Page) => page.getByRole('alertdialog')
+import { barDays, bars, confirmDialog, dialog, openCardTitled, scroller, storedData } from './helpers'
 
 test.describe('Story 6: edit or delete a festival', () => {
   test('editing the end date changes the bar length and the card, and survives a reload', async ({ page }) => {

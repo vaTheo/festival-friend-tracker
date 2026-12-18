@@ -8,9 +8,7 @@ import { BACKUP_PREFIX, DATA_KEY, ME_KEY, storageMessages, type StorageLike } fr
 import { loadState } from '@/storage/read'
 import { createAppStore } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
-
-/** Stamp of every person and row already stored (`fft:data` version 2, kept in 3). */
-const OLD = '2027-05-01T10:00:00.000Z'
+import { NOW, OLD } from '../support/records'
 
 const festival: Festival = {
   id: 'f1',
@@ -36,7 +34,6 @@ const sample: AppData = {
   attendance: [{ festivalId: 'f1', personId: 'p1', updatedAt: OLD }],
 }
 
-const NOW = '2027-06-01T08:00:00.000Z'
 const now = () => new Date(NOW)
 
 describe('loadState', () => {

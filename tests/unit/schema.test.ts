@@ -8,9 +8,7 @@ import {
   type FestivalFormInput,
 } from '@/domain/schema'
 import type { Person } from '@/domain/types'
-
-/** Stamp of every person and row already stored (`fft:data` version 2). */
-const OLD = '2027-05-01T10:00:00.000Z'
+import { OLD } from '../support/records'
 
 const validForm: FestivalFormInput = {
   name: '  Hellfest  ',

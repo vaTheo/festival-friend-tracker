@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { bigData, festivals, seed, SEED_NOW, stamp, type SeedOptions } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, codeField, storedData } from './helpers'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // Feature 004 US1 (FR-001–FR-006, SC-004, SC-005): a configured build shows only the code screen until
@@ -49,7 +49,6 @@ async function openConfigured(page: Page, fake: FakeSupabase, options: SeedOptio
   await expect(page.getByTestId('code-screen')).toBeVisible()
 }
 
-const codeField = (page: Page) => page.getByLabel('Code du groupe')
 const submit = (page: Page) => page.getByRole('button', { name: 'Entrer' })
 const codeError = (page: Page) => page.getByTestId('code-error')
 

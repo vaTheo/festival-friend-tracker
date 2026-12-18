@@ -4,7 +4,7 @@ import type { Outfit } from '../../src/domain/types'
 import type { Change } from '../../src/sync/types'
 import type { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW } from './fixtures'
-import { bars, peopleSheet, personRow, picker, rgbOf, storedData } from './helpers'
+import { arrow, bars, peopleSheet, personRow, picker, rgbOf, storedData } from './helpers'
 import { fakeRows, groupServer, openJoined, personId, shared, syncByFocus, twoDevices } from './supabase-mock'
 
 // 007 Story 4 (FR-014, SC-003 sync half, SC-007), as 009 reads it: the outfit travels with the person
@@ -15,9 +15,6 @@ const HELLFEST = shared.festivals.find((f) => f.name === 'Hellfest')!.id
 
 const choice = (page: Page, place: 'shirt' | 'item') =>
   picker(page).locator(`[data-testid="outfit-row"][data-place="${place}"]`).getByTestId('outfit-choice')
-const arrow = (page: Page, label: 'Haut' | 'Accessoire', side: 'précédent' | 'suivant') =>
-  picker(page).getByRole('button', { name: `${label} : ${side}` })
-
 /** Device A (`page`, Théo) and device B (a second browser, Léa), both joined and showing `shared`. */
 
 async function openPicker(page: Page, name: string) {

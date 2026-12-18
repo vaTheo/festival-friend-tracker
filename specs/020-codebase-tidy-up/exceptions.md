@@ -43,6 +43,7 @@ At most 5 rows.
 | `src/features/calendar/dots.ts`, `visibleDotCount` (`Math.max(0, Math.min(count, …))`) | `clamp` in `src/domain/motion.ts` | The same chunk reason (calendar code), and the bounds are applied in the other order (`max` outside), so the two only agree while `count ≥ 0` |
 | `src/features/scenes/scenarios/games/reactions.ts`, `offX` and `leaverSpot` | the kit's `goodbyeExit` and `goodbye` path | `offX` also places the newcomers' entry; `leaverSpot` walks the leaver towards `EXIT_Z` (the kit keeps its depth) and has no 0.1 s floor on the walk time, so it is another path, not a copy |
 | `src/features/scenes/scenarios/parade/index.ts`, `GOODBYE_WAVE` (0.6 s) | the kit's `GOODBYE_WAVE_S` (0.7 s) | A different value: the dragon carriers' shorter wave, passed to the kit's `goodbye` as `waveS` and used by `frontExit` |
+| `tests/e2e/cross-tab.spec.ts` and `tests/e2e/f2-edit-drag.spec.ts`, `writeFromOtherTab` | each other | The cross-tab copy first opens `about:blank` in the second tab; nothing proves that step is idle for the `storage` event both specs wait on, so the two are not merged |
 
 ## Generated folder left as is
 

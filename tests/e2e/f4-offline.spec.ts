@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { FakeSupabase } from '../support/fake-supabase'
-import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
+import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, scroller, scrollToWeek, storedData, syncStatus } from './helpers'
 import { enableSync, fakeRows, festivalId, groupServer, mockSupabase, newDevice, openJoined, personId, rpcCalls, shared, syncByFocus } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
@@ -11,20 +11,19 @@ const NUITS = festivalId('Nuits sonores')
 const DOWNLOAD = festivalId('Download Festival')
 const THEO = personId('Théo')
 
-const status = (page: Page) => page.getByTestId('sync-status')
 
 /** A joined device (Théo) whose start-up cycle is done, indicator `synced`. */
 async function openSynced(page: Page, fake: FakeSupabase) {
   await openJoined(page, fake, { data: shared, me: THEO })
-  await expect(status(page)).toHaveAttribute('data-sync-state', 'synced')
+  await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'synced')
   await expect(bars(page, HELLFEST).first()).toBeVisible()
 }
 
 /** Lets the 2 s debounce fire a cycle and waits until the indicator shows its outcome. */
 async function debouncedCycle(page: Page, state: 'offline' | 'synced', pending: number) {
   await page.clock.runFor(2_000)
-  await expect(status(page)).toHaveAttribute('data-sync-state', state)
-  await expect(status(page)).toHaveAttribute('data-pending', String(pending))
+  await expect(syncStatus(page)).toHaveAttribute('data-sync-state', state)
+  await expect(syncStatus(page)).toHaveAttribute('data-pending', String(pending))
 }
 
 async function closePanel(page: Page) {
@@ -74,7 +73,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await expect(page.locator('[data-testid="attendee-dot"][title="Samuel"]').first()).toBeAttached()
 
     await debouncedCycle(page, 'offline', 3)
-    await expect(status(page)).toHaveText('Hors ligne · 3 modifications en attente')
+    await expect(syncStatus(page)).toHaveText('Hors ligne · 3 modifications en attente')
     // The sentence fits the header, also at 375 px: no horizontal scroll, the buttons stay on screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
     await expect(page.getByRole('banner').getByRole('button', { name: 'Personnes' })).toBeInViewport({ ratio: 1 })
@@ -82,13 +81,13 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await page.reload()
     await expect(bars(page, garorock).first()).toBeVisible()
     await expect(page.locator('[data-testid="attendee-dot"][title="Samuel"]').first()).toBeAttached()
-    await expect(status(page)).toHaveText('Hors ligne · 3 modifications en attente')
+    await expect(syncStatus(page)).toHaveText('Hors ligne · 3 modifications en attente')
 
     fake.offline = false
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
-    await expect(status(page)).toHaveAttribute('data-sync-state', 'synced')
-    await expect(status(page)).toHaveAttribute('data-pending', '0')
-    await expect(status(page)).toHaveText('Synchronisé')
+    await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'synced')
+    await expect(syncStatus(page)).toHaveAttribute('data-pending', '0')
+    await expect(syncStatus(page)).toHaveText('Synchronisé')
     const rows = fakeRows(fake)
     expect(rows.festivals.find((f) => f.id === garorock)?.data?.name).toBe('Garorock')
     expect(rows.people.find((p) => p.id === personId('Sam'))?.data?.name).toBe('Samuel')
@@ -147,8 +146,8 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     }
 
     await page.clock.runFor(2_000)
-    await expect(status(page)).toHaveAttribute('data-sync-state', 'offline')
-    await expect(status(page)).toContainText(/^Hors ligne · \d+ modifications en attente$/)
+    await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'offline')
+    await expect(syncStatus(page)).toContainText(/^Hors ligne · \d+ modifications en attente$/)
   })
 
   // Given two devices offline, A renaming Hellfest and B renaming Download
@@ -169,9 +168,9 @@ test.describe('Feature 004 US3: keep working without signal', () => {
 
     fake.offline = false
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
-    await expect(status(page)).toHaveAttribute('data-sync-state', 'synced')
+    await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'synced')
     await b.evaluate(() => window.dispatchEvent(new Event('online')))
-    await expect(status(b)).toHaveAttribute('data-sync-state', 'synced')
+    await expect(syncStatus(b)).toHaveAttribute('data-sync-state', 'synced')
     await syncByFocus(page, fake)
     for (const device of [page, b]) {
       await expect(bars(device, HELLFEST).first()).toHaveText('Hellfest hors ligne')
@@ -203,7 +202,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await syncByFocus(page, fake)
 
     await b.evaluate(() => window.dispatchEvent(new Event('online')))
-    await expect(status(b)).toHaveAttribute('data-sync-state', 'synced')
+    await expect(syncStatus(b)).toHaveAttribute('data-sync-state', 'synced')
     await syncByFocus(page, fake)
     for (const device of [page, b]) {
       await expect(bars(device, HELLFEST)).toHaveCount(0)
@@ -223,7 +222,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await enableSync(tab2)
     await mockSupabase(tab2, fake)
     await tab2.goto('/')
-    await expect(status(tab2)).toHaveAttribute('data-sync-state', 'synced')
+    await expect(syncStatus(tab2)).toHaveAttribute('data-sync-state', 'synced')
     await syncByFocus(tab2, fake)
     await tab2.evaluate(() => {
       const seen: string[] = []
@@ -251,8 +250,8 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     fake.paused = true
     await openJoined(page, fake, { data: shared, me: THEO })
     await expect(bars(page, HELLFEST).first()).toBeVisible()
-    await expect(status(page)).toHaveAttribute('data-sync-state', 'offline')
-    await expect(status(page)).toHaveText('Hors ligne')
+    await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'offline')
+    await expect(syncStatus(page)).toHaveText('Hors ligne')
   })
 
   // Given a joined device whose fft:data comes from a newer app version (read-only, FR-021)
@@ -261,8 +260,8 @@ test.describe('Feature 004 US3: keep working without signal', () => {
   test('read-only storage: no RPC, indicator offline', async ({ page }) => {
     const fake = groupServer()
     await openJoined(page, fake, { rawData: JSON.stringify({ ...shared, version: 5 }), me: THEO })
-    await expect(status(page)).toHaveAttribute('data-sync-state', 'offline')
-    await expect(status(page)).toHaveText('Hors ligne')
+    await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'offline')
+    await expect(syncStatus(page)).toHaveText('Hors ligne')
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await page.clock.runFor(30_000)
     expect(fake.calls).toEqual([])
@@ -277,9 +276,9 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await openCard(page, NUITS)
     await dialog(page).getByRole('button', { name: 'Je viens' }).click()
     await closePanel(page)
-    await expect(status(page)).toHaveAttribute('data-sync-state', 'syncing')
-    await expect(status(page)).toHaveText('Synchronisation…')
-    expect(await status(page).locator('svg').evaluate((icon) => icon.getAnimations().length)).toBe(0)
+    await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'syncing')
+    await expect(syncStatus(page)).toHaveText('Synchronisation…')
+    expect(await syncStatus(page).locator('svg').evaluate((icon) => icon.getAnimations().length)).toBe(0)
   })
 
   test.describe('motion allowed', () => {
@@ -294,8 +293,8 @@ test.describe('Feature 004 US3: keep working without signal', () => {
       await openCard(page, NUITS)
       await dialog(page).getByRole('button', { name: 'Je viens' }).click()
       await closePanel(page)
-      await expect(status(page)).toHaveAttribute('data-sync-state', 'syncing')
-      expect(await status(page).locator('svg').evaluate((icon) => icon.getAnimations().length)).toBeGreaterThan(0)
+      await expect(syncStatus(page)).toHaveAttribute('data-sync-state', 'syncing')
+      expect(await syncStatus(page).locator('svg').evaluate((icon) => icon.getAnimations().length)).toBeGreaterThan(0)
       expect(rpcCalls(fake, 'fft_push')).toHaveLength(0)
     })
   })
