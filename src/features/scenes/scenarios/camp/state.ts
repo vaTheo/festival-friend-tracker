@@ -1,6 +1,5 @@
-// Le camp, one character's state as pure data (spike scenarios/camp.ts): its ground place, facing,
-// what it is doing (for clicks), its pose layers, what it holds and the comic marks over its head.
-// Acts and reactions only build these; pose.ts applies them to a character.
+// Le camp, one character's state as pure data (ground place, facing, pose layers, held items, marks).
+// Acts and reactions build these; pose.ts applies them to a character.
 import { clamp, mixSpot, yawTo, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import type { Side } from '@/features/scenes/engine/scenario'

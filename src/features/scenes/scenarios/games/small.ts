@@ -1,7 +1,5 @@
-// La récré, alone and in two (spike scenarios/games.ts). Alone (9.4 s): blows five bubbles, jumps
-// to pop them, one gets away and lands on its nose, then a ribbon spin and a wave. Two: frisbee back
-// and forth (two plain throws, a running catch, a throw too high and a fetch, two plain throws), then
-// rock-paper-scissors (the winner spins, the loser flops) and back to the frisbee. Pure in time.
+// La récré, alone and in two: bubbles and a ribbon alone; frisbee and rock-paper-scissors together.
+// Pure in time.
 import { clamp, lerp, seg, TAU, wrap, yawTo, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import { camSide, otherSide, type Side } from '@/features/scenes/engine/scenario'

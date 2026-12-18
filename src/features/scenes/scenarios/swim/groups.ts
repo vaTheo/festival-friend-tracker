@@ -1,7 +1,5 @@
-// La baignade, the acts of three and more as pure base poses (spike scenarios/swim/acts.ts).
-//   3..5 : queue on the jetty, one silly jump each in turn; those in the water hold cards up and clap.
-//   6+   : synchronised swimming: ring, legs up one after the other, a fan with a lift in the
-//          middle, then a dolphin wave (they dive one after the other, left to right).
+// La baignade, the acts of three and more as pure base poses: a jump queue from three, synchronised
+// swimming from six.
 import { clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, timeline, wrap, yawTo, type Spot } from '@/domain/motion'
 import { CHEST, DECK, deckAt, DIVE_Y, FLOAT_Y, type Layout } from './layout'
 import { add, bob, climb, flight, fountain, fwd, move, P, splashed, type Act, type Pose } from './pose'

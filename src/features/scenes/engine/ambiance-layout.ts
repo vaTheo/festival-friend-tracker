@@ -8,7 +8,7 @@ export const TENT_SCALE = 0.95
 const TENT_GAP = 1.7
 export const PAIR_DX = 0.55
 export const PERSON_DZ = 0.2
-// The pile (013): spoons. Everyone lies the same way, pressed together, each one a little behind and
+// The pile: spoons. Everyone lies the same way, pressed together, each one a little behind and
 // towards the heads, so the faces make a staircase (the camera barely tilts: depth alone hides a
 // face). Friends who do not fit lie with their head on the front one's legs, or doze sitting behind.
 // Sizes are in bodies (character heights).
@@ -69,7 +69,7 @@ export function tentSpots(ground: Ground, count: number): Spot[] {
 /**
  * The sleep pile of `n` around `pile` on `ground`, under `room` (height free above the ground), heads
  * towards `head`: spoons on the ground, one lying on the front one's legs, sitters behind.
- * Every face stays seen and everyone rests on the ground or on someone (owner, 013).
+ * Every face stays seen and everyone rests on the ground or on someone (the owner asked for it).
  */
 export function pileSlots(ground: Ground, pile: Spot, n: number, body = 1.4, room = Infinity, half = Infinity, head: -1 | 1 = -1): PileSlot[] {
   const found = fittedPile(ground, pile, n, body, room, half, head)

@@ -1,5 +1,4 @@
-// Sun clearing and treeline (006, 014 T3): tall back decor stays out of the sky's sun or moon, and a
-// quick seeded treeline fills the back of a stage.
+// Sun clearing and treeline: tall back decor stays out of the sky's sun or moon, and a quick seeded treeline fills the back of a stage.
 import * as THREE from 'three'
 import type { SceneSky } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
@@ -10,12 +9,12 @@ import { hill, pine, place, scatter, tree } from './scenery'
 /** Ground x range in front of the sky's sun or moon, widened by `margin` (about a tree's half crown). */
 type SunGap = readonly [number, number]
 
-/** Widest share of the stage width a sun clearing may take: narrow cells keep most of their back decor (R5). */
+/** Widest share of the stage width a sun clearing may take: narrow cells keep most of their back decor. */
 export const SUN_GAP_MAX_SHARE = 0.4
 
 /**
  * Where the scene's sun or moon sits, as a world x range: tall back decor (trees, tents) stays out of
- * it so the disc shows on every festival seed (014 T3). The camera only tilts about x, so screen x maps
+ * it so the disc shows on every festival seed. The camera only tilts about x, so screen x maps
  * straight to world x. Capped at SUN_GAP_MAX_SHARE of the width: on a ~90 px phone day cell the disc
  * may then sit partly behind trees.
  */
@@ -45,7 +44,7 @@ function treelineTree(rng: Rng): THREE.Group {
 /**
  * A quick dense treeline: hills at the horizon, then trees and pines from `z0` back to `z1` across
  * x0..x1 (about one every `every` world units). The cheapest way to fill the back of a stage.
- * `hills` is the scene's hill mix (its sky's `hills`, 014), `null` for none; no tree stands in `gap`
+ * `hills` is the scene's hill mix (its sky's `hills`), `null` for none; no tree stands in `gap`
  * (the sun's place: the same seeded trees elsewhere).
  */
 export function treeline(parent: THREE.Object3D, rng: Rng, x0: number, x1: number, z0 = -1.5, z1 = -2.2, every = 0.6, hills: readonly string[] | null = null, gap: SunGap | null = null): void {

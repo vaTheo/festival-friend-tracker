@@ -1,7 +1,5 @@
-// Le festival vivant and the outfits (007 plan.md "Hand rule per scene", research R12, R16, R17): the
-// acts that use the hands without a held prop say so, so the engine's `dress` pass sets a hand item
-// aside (other hand or its socket) and brings it back after. The same list is in SCENE.md (a test
-// compares them, FR-020).
+// Le festival vivant, the acts that use the hands without a held prop, so the engine's `dress` pass sets
+// a hand item aside and brings it back. SCENE.md lists the same acts; a test compares them.
 import type { Character, Side } from '@/features/scenes/engine/scenario'
 import type { Fx } from './pose'
 
@@ -17,9 +15,9 @@ export function handsBusy(c: Character, _act: HandAct, side: Side | 'both' = 'bo
   return c.busyHands(side, { plant })
 }
 
-/** A chai wearer's own cup stands in for the stall cups (R17 same-kind swap). */
+/** A chai wearer's own cup stands in for the stall cups (same-kind swap). */
 export const ownChai = (c: Character): boolean => c.wear?.key === 'chai'
-/** A didgeridoo wearer plays it in the drum circle instead of a drum (R16 `music`). */
+/** A didgeridoo wearer plays it in the drum circle instead of a drum (`music`). */
 export const ownDidgeridoo = (c: Character): boolean => c.wear?.key === 'didgeridoo'
 
 /**

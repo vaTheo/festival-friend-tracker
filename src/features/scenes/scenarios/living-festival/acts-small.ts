@@ -1,6 +1,5 @@
-// Le festival vivant, the acts of one and two friends (spike scenarios/living-festival.ts). Alone:
-// dance by the speakers, juggling on the lawn, a nap by the fire. Two: face to face, club passing
-// (the club itself is flown by index.ts between the posed hands), chai and a hug at the stall.
+// Le festival vivant, the acts of one and two friends: dance, juggling or a nap alone; face to face,
+// club passing and chai together (index.ts flies the club between the posed hands).
 import * as THREE from 'three'
 import { arc, easeInOut, lerp, seg, smoothstep, TAU, wrap } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'

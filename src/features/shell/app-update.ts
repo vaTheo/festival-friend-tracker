@@ -1,6 +1,5 @@
-// 016, revised by the owner 2026-12-15: a new version runs as soon as it is downloaded, by one reload,
-// but never while a dialog, a picker or a text field is in use; until then the old version keeps
-// running on its own cached files. The worker only skips waiting when this page asks (SKIP_WAITING).
+// A new version runs once downloaded, by one reload (owner, 2026-12-15), but never while a dialog,
+// picker or text field is in use. The worker only skips waiting when this page asks (SKIP_WAITING).
 
 /** What the updater needs from the browser (a fake in unit tests). */
 interface UpdateEnv {

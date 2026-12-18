@@ -1,11 +1,5 @@
-// La parade, the fabric dragon (spike scenarios/parade/dragon.ts), 3 people and more: ONE pure path
-// P(s), each carrier at s = sHead - i x spacing. 3-5: a long flat stadium loop over the stage; the
-// dragon snakes along it (travelling wave in pole height, small z weave) and turns round at the ends;
-// once a lap it stops at a market stall on the back straight, dips its head into it and munches a
-// fruit. 6+: the loop is sized from n so the head is just behind the tail (it chases it) and drifts
-// slowly; every lap the head runs, the dragon stretches, the head bites its own tail, holds it a
-// moment, then lets go and the tail runs off. Narrow 6+: a zigzag in place that bunches up. A click:
-// that carrier trips, the back half stops (gap grows) then runs to catch up; its front link drops.
+// La parade, the fabric dragon for three and more: ONE pure path P(s), each carrier at s = sHead - i x
+// spacing. 3-5 loop over the stage; 6+ chase and bite the tail; narrow 6+ zigzag in place.
 import { bump, clamp, easeInOut, lerp, smoothstep, TAU, timeline } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
 import { centreX, halfUsable, isNarrow, turnSoft, type IndexedClick, type Place } from './common'

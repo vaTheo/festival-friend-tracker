@@ -1,8 +1,5 @@
-// La baignade, the still decor and the moving parts (spike scenarios/swim/decor.ts): a lake bend under
-// a waterfall. Backdrop = trees, a grey cliff with hanging flowers, tents, parasols, towels, reeds,
-// rocks, flower patches on the bank and on two little islands in front, water lilies in bloom, a
-// still frog on a lily pad, the jetty with its ladder. Accents (3): the waterfall, slow ripples at
-// the front, a paddling duck.
+// La baignade, the still decor and the moving parts: a lake bend under a waterfall; the waterfall,
+// ripples and a duck move.
 import * as THREE from 'three'
 import { BERRY, CORAL, FLOWER_COLOURS, LAGOON, MANGO, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_SKIES, STONES, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_A, WATER_B, WHITE, WOOD } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
@@ -172,7 +169,7 @@ function farBank(ctx: BackdropContext, L: Layout, rng: Rng) {
     root.add(place(pine(rng, 1.5), L.fall.x + s * (L.fall.width / 2 + 0.75), -0.95))
     root.add(place(rock(rng, 0.16), L.fall.x + s * (L.fall.width / 2 + 0.1), -0.12))
   }
-  // The far-bank camp leaves the sun's clearing open too (014 T3).
+  // The far-bank camp leaves the sun's clearing open too.
   const camp = new THREE.Group()
   let i = 0
   for (let x = -half + 0.45; x < half - 0.3; x += range(rng, 0.75, 1.15), i++) {

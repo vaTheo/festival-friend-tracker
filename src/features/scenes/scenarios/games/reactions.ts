@@ -1,8 +1,5 @@
-// La récré, what wraps the game (spike scenarios/games.ts): a people change is walked (newcomers jog
-// in from beyond the nearest side waving, the others walk to their new places and wave, a click
-// reaction running at the change ends first), and a group is its own cast plus the group before its
-// change, recursively, so a chained change goes on walking. Clicks carry person ids; they become
-// cast indices here (clicks older than a change are read in the cast before it). Pure in time.
+// La récré, what wraps the game: a people change is walked, and a group is its own cast plus the group
+// before its change, so a chained change goes on walking. Clicks become cast indices here. Pure in time.
 import { clamp, easeInOut, lerp, yawTo, type Spot, type TimedClick } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import type { Rng } from '@/domain/seed'

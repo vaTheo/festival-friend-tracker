@@ -1,8 +1,5 @@
-// Le cercle, the acts (spike scenarios/dance-circle.ts): what each group size does, as pure data of
-// one frame (an Actor per person: place, yaw, pose, held hands, comic mark, star burst). Alone:
-// stomp, look for friends, dance with the dog; two: mirror, orbit, back to back, high five; three to
-// five: a hand-holding ring with solos at the front; six and more: ring, arm wave, conga; a narrow
-// stage seats a big group (or any group too cramped for a ring) in two rows for a photo.
+// Le cercle, the acts: what each group size does, as pure data of one frame (an Actor per person).
+// A narrow stage, or a group too cramped for a ring, is seated in two rows for a photo.
 import { angleTo, clamp, lerp, mixSpot, smoothstep, TAU, timeline, type Spot, type Vec3 } from '@/domain/motion'
 import type { Side } from '@/features/scenes/engine/scenario'
 import { congaGap, makePath, pathAt, ring, ringFits, ringRz, ringSpot, ringYaw, rowSpots, smooth, soft, toward, type Marks, type Path } from './layout'

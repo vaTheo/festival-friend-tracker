@@ -30,13 +30,13 @@ function sway(c: Character, t: number, k = 1): void {
 }
 
 /**
- * Acts that use both hands without a prop (007 FR-011): a hand item is set aside for them; seated
+ * Acts that use both hands without a prop: a hand item is set aside for them; seated
  * still ones plant the totem beside the friend. The list is copied in SCENE.md "Outfit items".
  */
 export const TWO_HAND_ACTS: readonly Pose['k'][] = ['drum', 'drumWatch', 'drumIdle', 'drumAll', 'hug', 'hugged', 'topple', 'selfHug', 'laughClap', 'laughSit', 'pet', 'flung']
 const SEATED: readonly Pose['k'][] = ['drum', 'drumWatch', 'drumIdle', 'drumAll', 'laughClap', 'laughSit']
 
-/** The camp cup a friend's own chai replaces (research R17), and the hand it is held in. */
+/** The camp cup a friend's own chai replaces, and the hand it is held in. */
 export function ownCup(c: Character, st: St): { cup: Held; side: Side } | null {
   if (c.wear?.key !== 'chai') return null
   if (st.held?.includes('cup')) return { cup: 'cup', side: 'L' }
@@ -49,7 +49,7 @@ const TOTEM_REACH = 1.5
 
 /**
  * Near a side of the stage the totem goes to the hand on the stage side: raised and tilted outwards
- * under the bars (engine, research R15) it would leave the stage from the outer hand.
+ * under the bars (engine) it would leave the stage from the outer hand.
  */
 export function edgeHand(c: Character, b: Bounds): void {
   const x = c.root.position.x

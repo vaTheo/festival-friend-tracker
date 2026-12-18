@@ -1,6 +1,5 @@
-// La récré, what the characters play with (spike scenarios/games.ts): the frisbee, the limbo pole,
-// the bubbles (one instanced draw) and the wand, the ribbon trail, comic marks and the signs of
-// rock-paper-scissors over the heads. Built once per stage, posed from a Frame every update.
+// La récré, what the characters play with: frisbee, pole, bubbles, ribbon, marks and signs.
+// Built once per stage, posed from a Frame every update.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CORAL, INK, LAGOON, MAGENTA, SUN, WATER_B, WHITE } from '@/domain/golden-hour'

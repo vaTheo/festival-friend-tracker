@@ -1,6 +1,5 @@
-// La baignade, where things stand (spike scenarios/swim/layout.ts): ONE pure function of the stage
-// bounds shared by the backdrop, the accents and the characters (jetty, ladder, landing spot,
-// waterfall, duck lane, synchro ring). No three.js.
+// La baignade, where things stand: ONE pure function of the stage bounds shared by the backdrop, the
+// accents and the characters. No three.js.
 import { clamp, type Spot } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 
@@ -76,7 +75,7 @@ export function layout(b: Bounds): Layout {
 
 /**
  * Before / after (engine/ambiances.ts): tents and the pile on the bank behind the lagoon, right of the
- * jetty's foot; the pile stays short of the waterfall's cliff (same depth: it would hide faces, 013).
+ * jetty's foot; the pile stays short of the waterfall's cliff (same depth: it would hide faces).
  */
 export function ambianceSpots(b: Bounds): AmbianceSpots {
   const L = layout(b)

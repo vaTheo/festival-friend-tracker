@@ -1,8 +1,5 @@
-// Scene overlay of the calendar (contracts/ui.md "Festival scenes", 006 "Calendar"): the root always
-// mirrors the runtime state; at every width (006 T129) it loads the engine lazily and mirrors each stage as an
-// invisible marker for the tests (scene, cast segment, ambiance, walk, reaction). It sits behind the
-// scroller and never takes the pointer: the stage under the pointer is found from the scroller's own
-// pointer events (T090), and a press on a character is claimed there before the calendar sees it (R10).
+// Scene overlay of the calendar: loads the engine lazily, mirrors each stage as an invisible test marker,
+// sits behind the scroller and claims a press on a character before the calendar sees it.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { pickBoostedStage } from '@/domain/stage-layout'
 import type { Attendance, Festival, Person } from '@/domain/types'
@@ -18,7 +15,7 @@ import { StageMarker } from './StageMarker'
 import { stageKeyOf, useStages, type StagesLayout } from './use-stages'
 
 type SceneState = 'loading' | 'unsupported' | EngineState
-/** `touch`: the topmost fully visible stage gets the smooth rate when no mouse hovers one (010 R8). */
+/** `touch`: the topmost fully visible stage gets the smooth rate when no mouse hovers one. */
 type BoostMode = 'touch' | 'mouse'
 
 interface SceneOverlayProps {
@@ -35,17 +32,17 @@ interface Status {
 
 const LOADING: Status = { state: 'loading', ready: false }
 const UNSUPPORTED: Status = { state: 'unsupported', ready: true }
-// Fallback where `requestIdleCallback` is missing (Safari): first paint is long done by then (R11).
+// Fallback where `requestIdleCallback` is missing (Safari): first paint is long done by then.
 const IDLE_FALLBACK_MS = 200
-// A busy boot never starves the idle callback: the 5 s loader cap is not the only bound (perf R6).
+// A busy boot never starves the idle callback: the 5 s loader cap is not the only bound.
 const IDLE_TIMEOUT_MS = 1500
 
-// Never claimed: bars (open, drag, stretch), "+N" and every other control keep their press (R10).
+// Never claimed: bars (open, drag, stretch), "+N" and every other control keep their press.
 const OWN_PRESS = '[data-testid="festival-bar"], button, a, [role="button"]'
 // What the calendar listens to after a press: FullCalendar (mousedown, touchstart, click) and React.
 const CLAIMED_EVENTS = ['mousedown', 'touchstart', 'click'] as const
 const CAPTURE = { capture: true, passive: true } as const
-// The boost moves only once the page has stood still this long: a fling never re-picks (010 FR-004, R5).
+// The boost moves only once the page has stood still this long: a fling never re-picks.
 const BOOST_SETTLE_MS = 300
 
 function modeAtStart(): BoostMode {
@@ -58,7 +55,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   const [status, setStatus] = useState<Status>(LOADING)
   // Governor level of the live engine (0 or 2, still mode), mirrored for the tests.
   const [detail, setDetail] = useState<DetailLevel>(0)
-  // Graphics losses of this page, across engines (006 R6): the 2nd restarts the canvas without
+  // Graphics losses of this page, across engines: the 2nd restarts the canvas without
   // antialiasing, the 3rd gives the scenes up.
   const losses = useRef(createLossHistory())
   const [antialias, setAntialias] = useState(true)
@@ -72,19 +69,19 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   const engine = useRef<HoverEngine | null>(null)
   // Latest layout of the measure frame (the `layout` state renders one task later).
   const latest = useRef<StagesLayout | null>(null)
-  // Last pointer position over the scroller in client pixels, null when outside (T090).
+  // Last pointer position over the scroller in client pixels, null when outside.
   const pointer = useRef<{ x: number; y: number } | null>(null)
   // Scroller box origin, read once per pointer entry or window resize: never during a scroll.
   const origin = useRef<DOMRect | null>(null)
   // Stage under a mouse pointer (touch never sets it).
   const hovered = useRef<string | null>(null)
-  // Touch boost (010): the input mode never goes back to mouse; the boosted key changes only in pick().
+  // Touch boost: the input mode never goes back to mouse; the boosted key changes only in pick().
   const [boostMode, setBoostMode] = useState<BoostMode>(modeAtStart)
   const mode = useRef(boostMode)
   const boosted = useRef<string | null>(null)
   const [boostedKey, setBoostedKey] = useState<string | null>(null)
   const pickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  // The one focus key the engine got (010 R1): the mouse key wins, else the boost in touch mode.
+  // The one focus key the engine got: the mouse key wins, else the boost in touch mode.
   const focus = useRef<string | null>(null)
   const applyRate = useCallback(() => {
     const key = hovered.current ?? (mode.current === 'touch' ? boosted.current : null)
@@ -92,7 +89,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     focus.current = key
     engine.current?.hover(key)
   }, [])
-  // Bubble of the character under a fine pointer, and of the last one clicked or tapped (R11).
+  // Bubble of the character under a fine pointer, and of the last one clicked or tapped.
   const [hoverBubble, setHoverBubble] = useState<BubbleTarget | null>(null)
   const [clickBubble, setClickBubble] = useState<BubbleTarget | null>(null)
   const hoverRef = useRef<BubbleTarget | null>(null)
@@ -118,7 +115,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     const hit = at && box ? engine.current?.pick(at.x - box.left, at.y - box.top) : null
     return hit ? { key: hit.key, personId: hit.personId } : null
   }, [])
-  /** Topmost fully visible stage of the settled page becomes the boost (010 FR-001, FR-009). */
+  /** Topmost fully visible stage of the settled page becomes the boost. */
   const pick = useCallback(() => {
     pickTimer.current = undefined
     const at = latest.current
@@ -133,7 +130,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     applyRate()
   }, [scrollerRef, applyRate])
   // Every change restarts the wait, so no pick (and no dialog read) ever runs in a scroll frame. A mouse
-  // device returns here: no timer, nothing new per layout (FR-005).
+  // device returns here: no timer, nothing new per layout.
   const schedulePick = useCallback(() => {
     if (mode.current !== 'touch') return
     clearTimeout(pickTimer.current)
@@ -163,7 +160,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   const measured = layout !== null
 
   // Download and evaluate the chunk at the first idle period, while the calendar lays out; the
-  // engine itself still waits for the first measure (R11).
+  // engine itself still waits for the first measure.
   useEffect(() => {
     if (engineModule || status.state === 'unsupported') return
     let live = true
@@ -216,7 +213,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     }
   }, [engineModule, measured, antialias, gaveUp, onLoss, applyRate])
 
-  // A card or sheet mounts or leaves as a child of the body (Radix portal): the covered box changes (R7).
+  // A card or sheet mounts or leaves as a child of the body (Radix portal): the covered box changes.
   useEffect(() => {
     if (boostMode !== 'touch') return
     const watcher = new MutationObserver(schedulePick)
@@ -232,7 +229,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     engine.current?.setMode(still ? 'still' : 'running')
   }, [still])
 
-  // T090 hover: passive listeners on the scroller, so FullCalendar's clicks and drags are untouched.
+  // Hover: passive listeners on the scroller, so FullCalendar's clicks and drags are untouched.
   // Touch has no hover.
   useEffect(() => {
     const scroller = scrollerRef.current
@@ -264,9 +261,9 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     }
   }, [scrollerRef, resolveHover, setHover, characterAtPointer])
 
-  // R10 claim: capture listeners on the scroller run before FullCalendar's and React's. A press on a
+  // Claim: capture listeners on the scroller run before FullCalendar's and React's. A press on a
   // character plays its reaction and stops this press's events (never preventDefault: native scroll
-  // stays); any other press reaches the calendar untouched (FR-021).
+  // stays); any other press reaches the calendar untouched.
   useEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
@@ -279,13 +276,13 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     }
     const onDown = (event: PointerEvent) => {
       claimed = false
-      // A finger or a pen on the calendar: the device has touch even if the media query hid it (R8).
+      // A finger or a pen on the calendar: the device has touch even if the media query hid it.
       if (event.pointerType === 'touch' || event.pointerType === 'pen') enterTouch()
       if (!event.isPrimary) return
       const live = engine.current
       const box = scroller.getBoundingClientRect()
       const hit = live && !(event.target as Element).closest(OWN_PRESS) ? live.pick(event.clientX - box.left, event.clientY - box.top) : null
-      // The next press replaces the bubble, or clears it when it is not on a character (R10).
+      // The next press replaces the bubble, or clears it when it is not on a character.
       showClicked(hit && { key: hit.key, personId: hit.personId })
       if (!live || !hit) return
       claimed = true
@@ -317,7 +314,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
   const engineOn = shown.state === 'running' || shown.state === 'still' || shown.state === 'paused'
   const withCanvas = measured && engineModule !== null && shown.state !== 'unsupported'
   const mirror = { 'data-scene-state': shown.state, 'data-scenes-ready': String(shown.ready) }
-  // T082: the page loader leaves on the first ready (no fade when no scene can ever draw).
+  // The page loader leaves on the first ready (no fade when no scene can ever draw).
   useEffect(() => {
     if (shown.ready) markScenesReady(shown.state === 'unsupported')
   }, [shown.ready, shown.state])

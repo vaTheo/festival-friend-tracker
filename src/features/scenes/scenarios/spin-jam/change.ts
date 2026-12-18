@@ -1,8 +1,5 @@
-// Le spin jam, a people change (spike scenarios/spin-jam.ts): the group walks from where the old act
-// had each one at the change (newcomers from the nearest side) to the start of the new act, which
-// then restarts. Those who walk right pass slightly in front, those who walk left slightly behind;
-// whoever was up in the pyramid or a lift comes down first. A change made while an earlier one still
-// runs starts from that earlier walk (`change.chained`), so nobody teleports.
+// Le spin jam, a people change: the group walks from where the old act had each one to the start of the
+// new act. A change during a running one starts from that walk (`change.chained`), so nobody teleports.
 import { angleTo, clamp, easeInOut, lerp, smoothstep, type Spot } from '@/domain/motion'
 import { peopleDiff, type PeopleChange, type PeopleDiff } from '@/domain/scene-people'
 import { STRIDE } from '@/features/scenes/engine/kit'
@@ -134,7 +131,7 @@ export function poseActor(c: Character, a: Actor, gear: Gear = { poi: null, hoop
   unstretch(c).place(a.x, a.z).face(a.yaw)
   c.root.position.y += a.y
   a.pose?.(c, gear)
-  // Acro and pyramid members hold each other up: a hand item is set aside (007 FR-011).
+  // Acro and pyramid members hold each other up: a hand item is set aside.
   if (a.struct) c.busyHands()
 }
 

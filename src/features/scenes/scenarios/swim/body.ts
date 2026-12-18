@@ -1,6 +1,5 @@
-// La baignade, how a chibi takes a Pose (spike scenarios/swim/pose.ts `apply`): place, height, facing,
-// legs hidden under the water, the judge's card, and the limbs of each act. Runs after the stage's
-// rest(), so it sets everything rest() does not restore (leg visibility, the card).
+// La baignade, how a chibi takes a Pose: place, height, facing, legs under the water, the judge's card
+// and the limbs of each act. Runs after the stage's rest(), so it sets what rest() does not restore.
 import { clamp, smoothstep } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
 import type { Act, Pose } from './pose'
@@ -10,7 +9,7 @@ const ARM = 0.15
 /** A rider sits this much higher than its root (character scale × hip height). */
 const RIDE_SEAT = 0.15 * 1.55
 /**
- * Acts that use both hands on land too (007 FR-011): a hand item is set aside on the body. Swimming
+ * Acts that use both hands on land too: a hand item is set aside on the body. Swimming
  * and flying use them always. SCENE.md "Outfit items" lists the same acts (a unit test compares).
  */
 export const TWO_HAND_ACTS: readonly Act[] = ['climb', 'push', 'carry', 'ride', 'fan', 'throw', 'flinch', 'windmill', 'fall', 'slip', 'fallback', 'flop', 'dive', 'shower']
@@ -156,7 +155,7 @@ function limbs(c: Character, p: Pose, time: number): void {
       break
     case 'cheer':
       // A totem (in the left hand, free on the bank) stays down at the side: raised high, the engine
-      // tilts it far sideways under the bars, past the edge of a phone day (007 R15).
+      // tilts it far sideways under the bars, past the edge of a phone day.
       c.armsUp(1, c.wear?.key === 'totem' ? 'R' : 'both')
       c.armL.rotation.z += Math.sin(time * 10) * 0.25
       c.armR.rotation.z -= Math.sin(time * 10) * 0.25

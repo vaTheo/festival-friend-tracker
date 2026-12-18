@@ -4,7 +4,7 @@ import type { Person } from '@/domain/types'
 import { cn } from '@/lib/utils'
 
 interface OutfitInviteProps {
-  /** The identity ("me"); the invitation is derived from it, never stored (FR-021). */
+  /** The identity ("me"); the invitation is derived from it, never stored. */
   me?: Person
   /** `header` chip beside the identity button, `people` link under the name on "me"'s line. */
   place: 'header' | 'people'

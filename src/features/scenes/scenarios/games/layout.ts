@@ -1,6 +1,5 @@
-// La récré, where things stand (spike scenarios/games.ts): the play area of the meadow, the lake in
-// front, the mushroom stools of chat perché on its back edge, the soleil caller's tree and the kite,
-// all read from the stage bounds; plus the small pure helpers every game shares. No three.js.
+// La récré, where things stand: play area, lake, mushroom stools, soleil tree and kite, read from the
+// stage bounds, plus the small pure helpers every game shares. No three.js.
 import { clamp, lerp, type Spot } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 

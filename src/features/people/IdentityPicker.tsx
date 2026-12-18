@@ -52,7 +52,7 @@ interface IdentityPickerProps {
 /** Header button "Je suis : <nom>" or "Qui es-tu ?", opening the list of people (contracts/ui.md). */
 export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOutfit }: IdentityPickerProps) {
   const [open, setOpen] = useState(false)
-  // Whose picker is open: tied to that person, so a deleted or switched "me" closes it for good (T167).
+  // Whose picker is open: tied to that person, so a deleted or switched "me" closes it for good.
   const [outfitFor, setOutfitFor] = useState<string | null>(null)
   if (outfitFor !== null && outfitFor !== me?.id) setOutfitFor(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -60,7 +60,7 @@ export function IdentityPicker({ people, me, onChoose, onManagePeople, onSaveOut
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          {/* Sits on the dusk header: translucent sand chip with a sun edge (research R19). */}
+          {/* Sits on the dusk header: translucent sand chip with a sun edge. */}
           <Button
             ref={trigger}
             variant="ghost"

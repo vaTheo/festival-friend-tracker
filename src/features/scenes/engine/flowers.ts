@@ -1,6 +1,5 @@
-// Flowers (006, spike shared/scenery.ts): bright, varied, simple (stem and head of plain toon shapes).
-// The one place where the still picture may be loud: in the backdrop they merge with everything else,
-// so they cost nothing per frame. Colours from golden-hour.ts, kept away from person colours (R5).
+// Flowers: bright, varied, simple (stem and head of plain toon shapes), the one place where the still picture may be loud: in
+// the backdrop they merge with everything else and cost nothing per frame. Colours from golden-hour.ts, away from person colours.
 import * as THREE from 'three'
 import { FLOWER_COLOURS, FLOWER_STEM, HEART, HEART_DARK } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'

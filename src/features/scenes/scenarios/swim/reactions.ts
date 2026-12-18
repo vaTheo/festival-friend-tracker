@@ -1,9 +1,5 @@
-// La baignade, clicks (spike scenarios/swim.ts): on land a friend pushes you in (alone: you slip), in
-// the water you dive and spit at the nearest friend, in the air you belly flop, a rider tips off.
-// Splashed friends shake their heads. Each reaction starts from the pose the earlier ones give at its
-// click; a pose is the latest reaction running for that person over the one below it, down to the
-// act. The recursion is bounded: at most CLICK_LIMIT recent clicks, and each step looks only at
-// earlier reactions.
+// La baignade, clicks: each reaction starts from the pose the earlier ones give at its click. The
+// recursion is bounded: at most CLICK_LIMIT recent clicks, each step looking only at earlier reactions.
 import { clamp, lerp, lerpAngle, smoothstep, yawTo, type Spot } from '@/domain/motion'
 import { current, type Group } from './change'
 import { CHEST, DIVE_Y } from './layout'

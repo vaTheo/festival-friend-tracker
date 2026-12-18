@@ -1,7 +1,5 @@
-// Still-picture kit (006, spike shared/scenery.ts): simple toon objects for a scene's `backdrop`
-// (world units, standing on y = 0, built at the origin: place them with `place`). Everything here is
-// posed once and never moves. The sun clearing and treeline live in treeline.ts, `mergeStatic` in
-// static-merge.ts, flowers and animals in flowers.ts and animals.ts.
+// Still-picture kit: simple toon objects for a scene's `backdrop` (world units, standing on y = 0, built at the origin: place
+// them with `place`), posed once and never moved. Sun clearing in treeline.ts, `mergeStatic` in static-merge.ts, flowers and animals apart.
 import * as THREE from 'three'
 import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
 import { lerp } from '@/domain/motion'

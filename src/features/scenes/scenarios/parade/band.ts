@@ -1,9 +1,5 @@
-// La parade, the acts with 1 and 2 people (spike scenarios/parade/band.ts). Solo: a one-person band
-// (belly drum + cymbals) marching up and down the alley; every cymbal crash makes it jump with
-// surprise. Duo: the drummer marches, the other twirls a baton, throws it high, misses, it lands on
-// the drummer's head; the drummer turns, the thrower looks away whistling; the drummer tosses it back
-// and they start again. Every state is a pure function of (bounds, time, clicks); click reactions fold
-// over the clicks, each starting from the state the earlier ones give at its click time.
+// La parade, the acts of one and two people: a one-person band, and a drummer with a baton thrower.
+// Click reactions fold over the clicks, each starting from the state the earlier ones give.
 import * as THREE from 'three'
 import { arc, bump, clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, timeline } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
@@ -119,7 +115,7 @@ const BATON_HALF = 0.5
 
 function duoPath(b: Bounds) {
   // On a 90 px phone cell the pair marches nearly in place (same tempo), so a wide hat, a ring or a
-  // slung totem stays inside the stage (007 SC-005).
+  // slung totem stays inside the stage.
   const A = clamp(halfUsable(b) - SPREAD - 0.6, 0.1, 3.0)
   return { A, w: 0.7 / Math.max(A, 0.3), x0: centreX(b) }
 }

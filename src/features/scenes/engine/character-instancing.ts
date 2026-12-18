@@ -1,10 +1,10 @@
-// The 003 instancing of the opaque character parts (fallback without WEBGL_multi_draw, and the 003
-// scenes): one InstancedMesh per (geometry, material class), white materials times a per-instance colour.
+// Per-geometry instancing of the opaque character parts (the fallback without WEBGL_multi_draw): one InstancedMesh per
+// (geometry, material class), white materials times a per-instance colour.
 import * as THREE from 'three'
 import { characterMeshes, colorOf, type Drawer, instanceMaterial, type Kind, plainToon, shown, SOURCE_LAYER } from './draw-helpers'
 import { HIDDEN } from './kit'
 
-/** The 003 instancing (fallback and the 003 scenes): no camera needed. */
+/** The per-geometry instancing (the fallback without multi-draw): no camera needed. */
 interface CharacterInstances extends Drawer {
   sync(): void
 }

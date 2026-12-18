@@ -1,8 +1,5 @@
-// Card stage (003 Story 5, 006 FR-033, R18, contracts/ui.md "Festival card"): a 220 px sunset box at
-// the top of the festival card. With WebGL, on every width (T129), the page's second scene engine, kept
-// warm between cards (card-engine.ts), draws the festival's living stage there, with its whole cast,
-// once the card has painted; without WebGL the gradient stays. A click or tap on one of its characters
-// plays its reaction and names it, as on the calendar (FR-019, FR-020, R10: larger card pick radius).
+// Card stage: a 220 px sunset box atop the festival card. With WebGL the warm scene engine (card-engine.ts)
+// draws the living stage and its cast once the card has painted; a click on a character plays its reaction.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { castMember, outfitsMarker, type CastMember } from '@/domain/scene-people'
 import { effectiveScene } from '@/domain/scene-pick'
@@ -22,7 +19,7 @@ interface CardStageProps {
 
 // The box height (inline style) and the camera's stage bottom: one value for both.
 const STAGE_HEIGHT = 220
-// Camera fit height (R19 scaling rule): the ground under the dates pill (56 px), so the characters stand below it.
+// Camera fit height (scaling rule): the ground under the dates pill (56 px), so the characters stand below it.
 const FREE_HEIGHT = 164
 // data-model "Stage": the card stage is one more stage, a week wide, segment -1.
 const CARD_DAYS = 7
@@ -53,7 +50,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(clickTimer.current), [])
   // The parent passes a new array on every render: key the cast on its people (look included, so a
-  // saved outfit redraws them, 007 R18), not the array.
+  // saved outfit redraws them), not the array.
   const members = attendees.map(castMember)
   const castKey = JSON.stringify(members)
   const cast = useMemo(
@@ -65,7 +62,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
   const ambiance = useAmbiance(festival)
   const scene = effectiveScene(festival)
 
-  // FR-032: the card content paints first; the engine waits for the open animation, then one frame.
+  // The card content paints first; the engine waits for the open animation, then one frame.
   useEffect(() => {
     const box = boxRef.current
     if (!box || engineModule || unsupported) return
@@ -132,7 +129,7 @@ export function CardStage({ festival, attendees }: CardStageProps) {
     const stages = [{ box, freeHeight: FREE_HEIGHT, scene, cast, castHere: true, ambiance }]
     const toggled = placed.current?.lease === lease && placed.current.width === width
     placed.current = { lease, width }
-    // T083: the toggled label paints first; the walk-in or farewell starts in the next task.
+    // The toggled label paints first; the walk-in or farewell starts in the next task.
     if (toggled) return afterPaint(() => lease.setStages(stages))
     lease.setStages(stages)
   }, [lease, width, cast, ambiance, id, startDate, scene])

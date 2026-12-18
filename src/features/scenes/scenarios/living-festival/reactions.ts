@@ -1,8 +1,5 @@
-// Le festival vivant, clicks (spike scenarios/living-festival.ts): with friends, the clicked one
-// points at its nearest free friend, they meet, twirl under a heart and walk back; alone, a cartwheel.
-// The latest click wins: a click on someone already in a reaction cuts it and starts FROM WHERE
-// THEY ARE (no snap); whoever else was in the cut reaction walks back. Clicks are kept across a cast
-// change: one older than the change plays with the group of then. Pure: (clicks, time) -> poses.
+// Le festival vivant, clicks: the latest click wins and cuts an earlier reaction from where people are
+// (no snap). Clicks are kept across a cast change. Pure: (clicks, time) -> poses.
 import { clamp, easeInOut, lerp, seg, TAU, wrap, type Spot, type TimedClick } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import { camSide } from '@/features/scenes/engine/scenario'

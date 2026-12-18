@@ -1,7 +1,5 @@
-// Background of a stage (006 T102, moved as is from build-scene and the 003 activities): the tilted
-// orthographic camera that keeps UNITS_H world units over the free height under the bars, the sky
-// with its sun, the ground cut to the stage's rounded window, the river's water and the dancefloor's
-// dust. Shared by the 003 builder and the 006 stages; no renderer here.
+// Background of a stage: the tilted orthographic camera that keeps UNITS_H world units over the free height under the bars, the
+// sky with its sun, the ground cut to the stage's rounded window, the river's water and the dancefloor's dust. No renderer.
 import * as THREE from 'three'
 import { SAND, SUN_GLOW, type SceneSky } from '@/domain/golden-hour'
 import { clamp } from '@/domain/motion'
@@ -36,11 +34,11 @@ const CAMERA_DISTANCE = 20
 /** Point on the ground plane behind the scene whose projection is the horizon line (mock-up). */
 export const HORIZON_Z = -2.3
 // Ground origin ends up ~0.36 of the free height from the bottom through this per-kind look height.
-// River 0.2 → 0.3 (T052): at our 40–70 px free heights the mock-up's framing left a 6 px lagoon.
+// River 0.2 → 0.3: at our 40–70 px free heights the mock-up's framing left a 6 px lagoon.
 const LOOK_OFFSET: Record<BackgroundKind, number> = { dancefloor: 0.12, circus: 0.13, river: 0.3 }
 // Mock-up draws 0.17–0.21 from its stream; the spec has no such draw, so the middle is used.
 const SUN_RADIUS = 0.19
-/** A zoomed stage puts the middle of a standing character at this fraction of the free height from the bottom (a little low: hats need the room above, 007 R22). */
+/** A zoomed stage puts the middle of a standing character at this fraction of the free height from the bottom (a little low: hats need the room above). */
 export const ZOOM_ANCHOR_AT = 0.45
 // A row whose bars leave almost no room would zoom the world in absurdly: keep a floor.
 const MIN_FREE_RATIO = 0.3
@@ -88,7 +86,7 @@ function freeHeight(height: number, free: number): number {
   return clamp(free, height * MIN_FREE_RATIO, height)
 }
 
-/** Radius of the sun or moon disc in CSS px: a share of the fitted free height (decor keeps clear of it, 014). */
+/** Radius of the sun or moon disc in CSS px: a share of the fitted free height (decor keeps clear of it). */
 export function sunRadiusPx(height: number, free: number): number {
   return SUN_RADIUS * freeHeight(Math.max(height, 1), free)
 }
@@ -184,7 +182,7 @@ export interface RiverWater {
   dispose(): void
 }
 
-/** World height of the lagoon's surface (the flamingo ring floats on it, 007 R14). */
+/** World height of the lagoon's surface (the flamingo ring floats on it). */
 export const WATER_Y = 0.015
 
 /** The lagoon: a ground shape lifted just above the sand, owned by its stage. */

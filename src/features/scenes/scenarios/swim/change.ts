@@ -1,7 +1,5 @@
-// La baignade, a people change walked, never teleported (spike scenarios/swim.ts): newcomers walk in
-// on the bank or wade in from the nearest side, the others turn and wave, then move calmly to their
-// new places; a leaver waves, then walks, wades or ducks under the waterfall. A change during a
-// running one (`change.chained`) is a group whose "before" is itself still changing: nothing is cut.
+// La baignade, a people change walked, never teleported. A change during a running one
+// (`change.chained`) is a group whose "before" is itself still changing: nothing is cut.
 import { clamp, lerp, lerpAngle, smoothstep, yawTo, type Spot } from '@/domain/motion'
 import { FAREWELL_S, peopleDiff, type PeopleChange, type PeopleDiff } from '@/domain/scene-people'
 import { SIDE_MARGIN } from '@/features/scenes/engine/bounds'

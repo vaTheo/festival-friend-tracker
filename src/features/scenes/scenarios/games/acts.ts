@@ -1,7 +1,5 @@
-// La récré, the frame of a game (spike scenarios/games.ts): one Act per person (place, yaw, height,
-// pose), comic marks and the props in play (frisbee, bubbles, ribbon, limbo pole, rock-paper-scissors
-// signs), plus the moves every game shares: running from spot to spot, idling, flopping on the back,
-// the frozen statues of soleil, and chat perché on a mushroom. Pure in time.
+// La récré, the frame of a game: one Act per person, comic marks and the props in play, plus the moves
+// every game shares. Pure in time.
 import { angleTo, clamp, easeInOut, lerp, seg, yawTo, type Spot } from '@/domain/motion'
 import { S } from '@/features/scenes/engine/scenery'
 import { camSide, type Character, type Side } from '@/features/scenes/engine/scenario'
@@ -41,7 +39,7 @@ export interface Plan {
 export const EMPTY: Frame = { acts: [], marks: [] }
 
 /**
- * Acts whose hands the scene declares busy (007 FR-011, R12): the engine sees only grip props (the
+ * Acts whose hands the scene declares busy: the engine sees only grip props (the
  * wand), claps and reaches by itself; these props are posed at the hands from outside. SCENE.md lists
  * the same names (its unit test compares them).
  */

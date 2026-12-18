@@ -1,7 +1,5 @@
-// Le camp (camp life by the river), scene of feature 006 (SCENE.md next to this file; spike
-// scenarios/camp.ts). Every pose is a pure function of (time, cast, change, clicks): the act of the
-// group size (acts.ts), wrapped by the people-change walk and the click reactions (reactions.ts),
-// posed on the characters (pose.ts); leavers wave and walk off with the kit's `goodbye`.
+// Le camp (camp life by the river): every pose is a pure function of (time, cast, change, clicks), the
+// act of the group size wrapped by the people-change walk and the click reactions.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CORAL, SAND, SCENE_SKIES, SUN_GLOW, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'

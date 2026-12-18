@@ -1,8 +1,5 @@
-// Le cercle, what wraps the act (spike scenarios/dance-circle.ts): a people change is walked, never
-// teleported (newcomers walk in from the nearest side, the others close the gap and wave), and a
-// click is a show-off solo at the front middle while the others clap (it goes on across a join or a
-// leave). Every frame is a pure function of (plan, change, time, clicks); clicks carry person ids
-// and become cast indices here, in the cast before the change for clicks older than it.
+// Le cercle, what wraps the act: a people change is walked, never teleported, and a click is a solo at
+// the front. Clicks carry person ids and become cast indices here, in the cast before a change if older.
 import { angleTo, clamp, lerp, mixSpot, type Spot, type TimedClick } from '@/domain/motion'
 import { peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import { EXIT_MARGIN, goodbyeTotal, GOODBYE_WAVE_S } from '@/features/scenes/engine/kit'

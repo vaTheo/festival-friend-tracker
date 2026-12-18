@@ -1,7 +1,5 @@
-// Le cercle (dancefloor), scene 1 of feature 006 (SCENE.md next to this file; spike
-// scenarios/dance-circle.ts). Every pose is a pure function of (time, cast, change, clicks): the act
-// of the group size (acts.ts), wrapped by the people-change walk and the click solo (reactions.ts),
-// posed on the characters (pose.ts); leavers wave and walk off with the kit's `goodbye`.
+// Le cercle (dancefloor): every pose is a pure function of (time, cast, change, clicks), the act of the
+// group size wrapped by the people-change walk and the click solo.
 import * as THREE from 'three'
 import { INK, SCENE_SKIES, SUN } from '@/domain/golden-hour'
 import { TAU, type TimedClick } from '@/domain/motion'

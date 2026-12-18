@@ -1,6 +1,5 @@
-// Hit-testing of characters (006 R10, FR-019): a click lands on a character when it falls in its head +
-// torso box on a calendar stage, or within 34 px of its head on the roomier card stage. Boxes are read
-// from the last pose, in stage CSS px; the character nearest the camera wins an overlap.
+// Hit-testing of characters: a click lands on one when it falls in its head + torso box on a calendar stage, or within 34 px of
+// its head on the roomier card stage. Boxes come from the last pose, in stage CSS px; the nearest character wins an overlap.
 import * as THREE from 'three'
 import type { Bounds, Character } from './scenario'
 

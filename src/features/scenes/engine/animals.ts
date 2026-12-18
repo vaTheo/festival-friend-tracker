@@ -1,6 +1,5 @@
-// Small toon animals (006, spike shared/scenery.ts): simple, never human-like. Built at the origin on
-// y = 0, in PROFILE facing screen right (+x), except the owl and the frog, which face the camera.
-// About 0.15 (frog) to 0.45 (goose) world units tall. Plain toon parts: they merge in a backdrop.
+// Small toon animals, simple and never human-like, built at the origin on y = 0 in profile facing screen right (+x), except the
+// owl and the frog (facing the camera). About 0.15 (frog) to 0.45 (goose) world units tall; plain toon parts, so they merge.
 import * as THREE from 'three'
 import { ANIMAL_COLOURS, BEAK, BUTTERFLY_SPOT, DOG_EAR, EYE, FROG_MOUTH, OWL_BELLY, WHITE, type AnimalKind } from '@/domain/golden-hour'
 import { G, mesh, toon } from './materials'

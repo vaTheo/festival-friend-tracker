@@ -1,6 +1,5 @@
-// "Avant" / "Pendant" / "Après" under the card stage (006 FR-025, contracts/ui.md): a radio group that
-// switches this festival's scenes, card and calendar, until the page reloads (FR-026). Roving tabindex
-// and arrow keys like a native radio group.
+// "Avant" / "Pendant" / "Après" under the card stage: a radio group that switches this festival's
+// scenes, card and calendar, until the page reloads. Roving tabindex and arrow keys like a native one.
 import { useRef, type KeyboardEvent } from 'react'
 import type { Ambiance } from '@/domain/ambiance'
 import type { Festival } from '@/domain/types'

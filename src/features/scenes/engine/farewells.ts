@@ -1,6 +1,5 @@
-// Chained farewells (006 T110, FR-008): a change still saying goodbye when a newer one comes is built
-// again, as it was right after it, on a root of its own; only its leavers are shown, so they walk on
-// exactly as before instead of vanishing. The living stage owns the builds; this module picks and poses them.
+// Chained farewells: a change still saying goodbye when a newer one comes is built again on a root of its own, showing only its
+// leavers, so they walk on exactly as before instead of vanishing. The living stage owns the builds; this module picks and poses them.
 import type * as THREE from 'three'
 import { farewellRunning, type PeopleChange } from '@/domain/scene-people'
 import type { Character, Click, Stage } from './scenario'

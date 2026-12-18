@@ -1,7 +1,5 @@
-// Name bubble above a character's head (FR-020, research R11): a React layer at z-20 of the calendar's
-// isolate wrapper, so it paints over the bars the z-0 canvas hides under. Decoration only: hidden from
-// assistive technology, never focusable, never takes the pointer. The head moves (walks, scrolls), so
-// the position is written to the element every frame, not through React state.
+// Name bubble above a character's head: a decoration-only React layer over the bars the canvas hides
+// under. The head moves, so the position is written to the element every frame, not through React state.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Person } from '@/domain/types'
 
