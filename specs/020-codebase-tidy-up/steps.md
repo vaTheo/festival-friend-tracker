@@ -783,3 +783,89 @@ One text change: the `replaceOnce` error message now says `update draw-helpers.t
 
 
 **Review**: docs review (sonnet): ~60 claims checked, 4 false fixed (a67dd3c); cold-agent prompts answerable 10 → 11 after the lazy-boundary rule; no content lost; policy ok
+
+### T079 — Final audits rerun  (class S, G, T, D)
+**Searched**: the five audits of research Part 2 A–E rerun as fresh read-only agents on the final tree 9892d14, each with its original scope and the 2026-12-17 findings as reference (the prompt text itself was not stored)
+**Changed**: originals all fixed; the deeper reruns found more, closed by two lanes (findings: `.superpowers/sdd/tasks/w10-findings.md`): F-code (records below), F-docs (16 doc findings: storage.md applySync order, every-width scenes, fft:data v4 in sync pages, 070 registerSW, ADR-0006/0012 supersessions, CI jobs, colour-guard scope, busy-port rule in one home) and controller follow-ups (stray untracked files `feature`, `scenes`, `400` from a subagent redirect deleted; docs for removed props and shared e2e helpers)
+**Kept as is**: every remaining item is in exceptions.md with its reason (page now states the rule)
+**Evidence**: audits A–E reports in this session; F-code review and F-docs fixes reviewed (0 Critical, 0 Important); docs-paths 17 ✔
+**Removed tests**: see F-code
+
+### T079a — audit A: layout  (class S)
+**Searched**: `wc -l` of the two long files; the first lines of `src/domain/id.ts`, `src/main.tsx`; `(T3)` in `engine/shaders.ts` → 3 source files, 1 document
+**Changed**: purpose comments added to `id.ts` and `main.tsx`; `exceptions.md` long-file rows say "over 550" (now 568 and 558) so they cannot go stale; new "Spec references kept in shipped text" row for the shader's "(T3)"
+**Kept as is**: `src/lib/utils.ts` (standard shadcn `cn`, obvious); the shader text (shipped)
+**Evidence**: typecheck ✔ · layout-rules + id unit ✔ (19)
+**Removed tests**: none
+
+### T079b — audit B.1–2: test-only exports  (class G)
+**Searched**: each of the 17 symbols over `src`, `tests`, `scripts`, `specs`, `book`, every `SCENE.md` and its "Ideas not used yet" list → 14 source files, 12 test files, 6 documents
+**Changed**: removed `circle`, `lastClick` (`domain/motion.ts`), `rockWall`, `sail`, `totem` with `TOTEM_COLOURS` (`engine/scenery.ts`), and the `lycraSail` prop and its `SAIL` geometry (`engine/props.ts`), which only `sail` used. No spec or SCENE.md names them as planned work. Their two tests and their pieces in the `scene-decor` backdrop are gone. Kept and listed in `exceptions.md`: `pickText`, `SCENE_DECOR_COLORS`, `SETTLED`, both `ONE_HAND_ACTS`, dance-circle `TWO_HAND_ACTS`, `BUSY_HAND_ACTS`, `HAND_ACTS`, spin-jam `TWO_HAND_ACTS`, `ANIMAL_KINDS`, `resetAmbianceOverrides`. The 14 unused or file-local `components/ui` exports are listed under "Generated folder left as is".
+**Kept as is**: `lycra` (`prop-materials.ts`): `flagBanner` still uses it
+**Evidence**: typecheck ✔ · motion, scene-decor, layout-rules unit ✔ (36) · poses equal
+**Removed tests**: see "Removed tests"
+
+### T079c — audit B.3–4: exports used only in their file  (class G)
+**Searched**: `export` declaration of each name in `src`; then `tsc -b` over `src`, `tests/unit`, `tests/support` and `tsconfig.e2e.json` as the proof that nothing imports them; `scripts/` grep → 24 src files, 6 test-support files
+**Changed**: `export` dropped from 28 src declarations: BarColors, Sky, messages, the SyncStatus type (`sync/engine.ts`), StageFrame, Chibi, chibi, Governor, PINK, VIOLET, zigzag, Clicks, Hand, ActKind ×3, IndexedClick ×2 (dance-circle, swim), Leaver ×2 (dance-circle, parade), parade's `landmarks`, Walk, Reaction ×2 (spin-jam, swim). `ball`, `poi` and `hoop` (`hand-props.ts`) had no reader even in their own file, so they were deleted. Also dropped `export` from 7 test-support symbols: Step, Scenario, FakeTarget, shirtOf, change, drawnTop, MAX_COVERED.
+**Kept as is**: the same-named copies that other files do import keep `export`: `landmarks` (camp, dance-circle, living-festival, spin-jam), `Leaver` (camp), `IndexedClick` (games, parade), `Reaction` (living-festival) and the `SyncStatus` component. The audit's ×N counts meant the other copies.
+**Evidence**: typecheck ✔ (app + e2e configs) · 5 related unit files ✔ (101) · 18 test-support users ✔ (877) · poses equal
+**Removed tests**: none
+
+### T079d — audit C: src duplicates  (class G)
+**Searched**: the audit's sites plus a `((x % m) + m) % m` and `Math.atan2(Math.sin` grep over `src`; importers of `domain/motion` and `domain/scene-people` (chunk check) → 14 source files
+**Changed**:
+- `isPlainRecord` (`domain/document.ts`) is exported, and `sync/schema.ts` uses it in place of its own `isObject`.
+- `kit.ts` uses `camSide` from `scenario.ts` in place of its private `cameraArm`.
+- The lerps in `portrait.ts:52`, `scene-engine.ts:121` and `ambiance-layout.ts:173` now call `lerp`. `parade/group.ts:104` calls `wrapAngle`. The modulo wraps in `spin-jam/layout.ts`, `swim/groups.ts`, `parade/dragon.ts` (3 sites) and `engine/dress.ts` call `motion.ts`'s existing `wrap`. The audit said motion.ts had no such helper; it does. Each call runs the same operations in the same order, so the results are bit-identical, and the pose record agrees.
+- dance-circle `leaverAt` takes `goodbyeExit(l.from, bounds, l.side)`.
+- parade `frontExit` uses `EXIT_MARGIN` in place of its literal `0.6`.
+
+**Kept as is** (listed under "Copies not merged"):
+- the `scene-people.ts` clamp and the `calendar/dots.ts` clamp: calendar-static code, while `motion.ts` sits only behind the engine `import()`. dots also applies its bounds in the other order.
+- games `offX` / `leaverSpot`: they also handle entries, take another path (to `EXIT_Z`) and have no 0.1 s floor.
+- parade `GOODBYE_WAVE` 0.6 vs the kit's 0.7: a different value.
+
+**Evidence**: typecheck ✔ · poses equal · motion/dance-circle/parade/swim/spin-jam/scene-people unit ✔ (284) · build: JS raw −426 B (−0.02 %), gzip −186 B, entry −49 B, CSS equal, same chunks as a build of 9892d14 · captures 0 differ · scenes ✔
+**Removed tests**: none
+
+### T079e — audit C: test duplicates  (class T)
+**Searched**: each helper name over `tests/e2e`, `tests/unit`, `tests/support` → 11 specs, 8 unit files, 2 support files
+**Changed**:
+- `helpers.ts` gains `scrollTop`, `confirmDialog`, `syncStatus` (was `status`), `codeField` and `arrow`. The local copies in us1-scroll, polish, us3-card, f3-scenes-input, us6-edit-delete, the three f4 specs and the two f7 specs now import them.
+- f3-identity uses `rgbOf` in place of `hexToRgb`: same output for `#rrggbb`.
+- `OLD` (6 files) and `NOW` (store.test) come from `tests/support/records.ts`. Only the import and constant lines changed; no assertion changed.
+- `tests/support/colour.ts` exports `rgb`, which skin.test and outfit-picker.test use in place of their local `parseInt`.
+
+**Kept as is**: `writeFromOtherTab` ×2 (the cross-tab copy's extra `about:blank` step is not proven idle), listed in exceptions.md
+**Evidence**: e2e typecheck ✔ · e2e-links + quick-select ✔ · 12 unit files ✔ (250) · full e2e ✔ (430 titles equal to baseline)
+**Removed tests**: none
+
+## Items
+
+## Step record (class D)
+- Class D (documentation only). Each statement checked against code: store.ts:170-180, palette.ts, types.ts DATA_VERSION=4, CardStage.tsx STAGE_HEIGHT=220, pwa.config.ts injectRegister:false, app-update.ts SKIP_WAITING, ci.yml needs, no-color-literals.test.ts globs, scene-engine.ts EngineState, playwright.config.ts, vite cli.js lock.
+- Gate: `npx vitest run tests/unit/docs-paths.test.ts` -> 1 file, 17 tests passed. mdbook is not installed here, so the book was not built.
+- No src/ code, tests/ (other than tests/AGENTS.md) or specs/020 touched; the only src/ edits are the two SCENE.md lines.
+
+
+### T080 — Final comparison  (class G)
+**Searched**: n/a
+**Changed**: nothing
+**Kept as is**: n/a
+**Evidence** (tree 9892d14; F-code head 4820ee9 re-gated captures, poses, unit, e2e, scenes, build): captures 600, 0 differ · poses + material order equal · sizes within 1 % (entry −0.11 %, JS −0.06 %) · bench exact fields equal on 2 runs (memoryScroll6Months either state, as on 6bba543) · perf 2 runs both inside SC-011 (desktop 635/641, phone 685/693); desktop open/toggle above the single baseline sample, and 6bba543 rebuilt and measured the same way gave 655/755 and 295/179, so the sample was low, not a regression · titles: e2e 338/92, scenes 40, sql 59 equal; unit only listed removals, 2 renamed titles and new guard tests (evidence `.superpowers/sdd/tasks/w10-final.md`)
+**Removed tests**: none
+
+### T081 — Full gates  (class T)
+**Searched**: n/a
+**Changed**: nothing
+**Kept as is**: n/a
+**Evidence**: typecheck ✔ · test 2360 ✔ (2358 after F-code removals) · e2e 393 + 37 skipped ✔ · scenes 40 ✔ · test:sql 59 ✔ (fft-sql-test, port 54329) · build ✔ · pwa ✔ (one test, "an open form holds the reload until it closes", failed once at 2 workers and passed alone: timing-sensitive under parallel runs, noted for the owner)
+**Removed tests**: none
+
+### T082 — Cold-agent check  (class D)
+**Searched**: the 11 prompts of quickstart.md section 5, each given to a fresh read-only agent with no context, docs only
+**Changed**: prompt 3 was partial (the sync path did not lead to "tests never call a real project"): the rule now sits on the sync line of AGENTS.md and in the stored-format skill (0a62618); rerun with a new fresh agent: pass
+**Kept as is**: n/a
+**Evidence**: 11 of 11 (grades in `.superpowers/sdd/tasks/t082-grades.md`)
+**Removed tests**: none

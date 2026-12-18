@@ -1,6 +1,6 @@
 # Exceptions: Whole-codebase tidy-up
 
-What the tidy-up keeps on purpose, each row with its reason (data-model.md, Exception list).
+What the tidy-up keeps on purpose, each row with its reason (data-model.md, Exception list). Rule (spec SC-007, SC-009): an item an audit finds is either fixed as a verified step or listed here; a row is added by the step that keeps the item and checked by that wave's review, and the final audits (T079) found nothing outside this page.
 
 ## Files over 400 lines kept
 
