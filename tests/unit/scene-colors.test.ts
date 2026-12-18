@@ -2,17 +2,7 @@ import { describe, expect, test } from 'vitest'
 import * as goldenHour from '@/domain/golden-hour'
 import { OUTFIT_ITEM_COLOURS, SCENE_DECOR_COLORS } from '@/domain/golden-hour'
 import { PERSON_COLORS } from '@/domain/palette'
-
-function rgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-function distance(a: string, b: string): number {
-  const [ar, ag, ab] = rgb(a)
-  const [br, bg, bb] = rgb(b)
-  return Math.hypot(ar - br, ag - bg, ab - bb)
-}
+import { rgbDistance } from '../support/colour'
 
 describe('scene decor colours (FR-019, FR-042)', () => {
   // Given every decor constant ported from the spike (flowers, animals, props, stage clear colour)
@@ -21,7 +11,7 @@ describe('scene decor colours (FR-019, FR-042)', () => {
   test('no decor colour is within 60 RGB of a person colour', () => {
     expect(SCENE_DECOR_COLORS.length).toBeGreaterThanOrEqual(30)
     const tooClose = SCENE_DECOR_COLORS.flatMap((c) =>
-      PERSON_COLORS.filter((p) => distance(c, p) < 60).map((p) => `${c} ~ ${p}`),
+      PERSON_COLORS.filter((p) => rgbDistance(c, p) < 60).map((p) => `${c} ~ ${p}`),
     )
     expect(tooClose).toEqual([])
   })
@@ -54,7 +44,7 @@ describe('outfit item colours (007 FR-019, research R10)', () => {
     const colours = Object.values(OUTFIT_ITEM_COLOURS)
     expect(colours.length).toBeGreaterThanOrEqual(12)
     for (const c of colours) expect(c).toMatch(/^#[0-9A-F]{6}$/)
-    const tooClose = colours.flatMap((c) => PERSON_COLORS.filter((p) => distance(c, p) < 60).map((p) => `${c} ~ ${p}`))
+    const tooClose = colours.flatMap((c) => PERSON_COLORS.filter((p) => rgbDistance(c, p) < 60).map((p) => `${c} ~ ${p}`))
     expect(tooClose).toEqual([])
   })
 })

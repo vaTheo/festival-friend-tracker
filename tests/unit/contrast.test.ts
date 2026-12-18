@@ -23,19 +23,9 @@ import {
 } from '@/domain/golden-hour'
 import { needsDotEdge } from '@/domain/outfit'
 import { COLOR_NAMES, PERSON_COLORS } from '@/domain/palette'
+import { rgbDistance } from '../support/colour'
 
 const AA = 4.5
-
-function rgb(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.slice(1, 7), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-function rgbDistance(a: string, b: string): number {
-  const [ar, ag, ab] = rgb(a)
-  const [br, bg, bb] = rgb(b)
-  return Math.hypot(ar - br, ag - bg, ab - bb)
-}
 
 describe('luminance and contrast (WCAG 2.x)', () => {
   // Given les deux extrêmes noir et blanc
