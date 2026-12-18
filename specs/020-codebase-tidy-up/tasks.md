@@ -47,7 +47,7 @@ Then write the step record in `specs/020-codebase-tidy-up/steps.md` (format in c
 - [x] T009 [P] [US1] Record `specs/020-codebase-tidy-up/baseline/tests.json`: test titles and counts per suite (unit, e2e desktop, e2e phone, `@scenes`, sql) in the format of `specs/017-faster-tests/baseline-e2e.json`
 - [x] T010 [US3] Write `tests/unit/layout-rules.test.ts` with the ten rules of contracts/layout.md; run it and record each rule's failures on today's tree in `steps.md`; mark each failing rule as expected-to-fail with the task that fixes it (rules 2 and 3: T027, T033; rule 4: T033; rule 6: T057; rule 8: T056; rule 10: T064); rules already true go live now
 - [x] T011 Check that `.claude/worktrees/agent-a9c27f73d0e2664fd` holds no unmerged or uncommitted work (`git worktree list`, branch log against `main`), then remove it; if it holds work, leave it and report
-- [ ] T012 Wave gate: `npm run typecheck`, `npm run test`, `npm run e2e`; no file under `src/` changed (`git diff --stat main`); pull request, CI green, merge
+- [x] T012 Wave gate: `npm run typecheck`, `npm run test`, `npm run e2e`; no file under `src/` changed (`git diff --stat main`); pull request, CI green, merge
 
 **Checkpoint**: any later change can be compared with `main` by the commands of quickstart.md section 2.
 
