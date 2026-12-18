@@ -1,5 +1,6 @@
 // DOM reads on the FullCalendar day grid, shared by the calendar (scroll position)
 // and the scene overlay's measure pass, so both agree on what "visible" means.
+import { startOfWeek } from '@/domain/dates'
 import type { IsoDate } from '@/domain/types'
 
 /** Every day cell of the grid, in document order (7 per week row). */
@@ -33,4 +34,35 @@ export function topWeek(scroller: HTMLElement): IsoDate | null {
   const cells = scroller.querySelectorAll<HTMLElement>(DAY_CELLS)
   const index = topWeekIndex(cells, visibleTop(scroller))
   return index < 0 ? null : (cells[index].dataset.date ?? null)
+}
+
+/** Monday of the top visible week row and its distance (px) below the weekday header. */
+export interface CalendarPosition {
+  date: IsoDate
+  offset: number
+}
+
+function dayCell(scroller: HTMLElement, date: IsoDate): HTMLElement | null {
+  return scroller.querySelector<HTMLElement>(`[role=cell][data-date="${date}"]`)
+}
+
+/** Scrolls so the week of `date` is the top row. Returns false when that row is not rendered yet. */
+export function scrollToWeek(scroller: HTMLElement, date: IsoDate, behavior: ScrollBehavior): boolean {
+  const cell = dayCell(scroller, startOfWeek(date))
+  if (!cell) return false
+  const delta = cell.getBoundingClientRect().top - visibleTop(scroller)
+  scroller.scrollTo({ top: scroller.scrollTop + delta, behavior })
+  return true
+}
+
+export function topPosition(scroller: HTMLElement): CalendarPosition | null {
+  const date = topWeek(scroller)
+  const cell = date && dayCell(scroller, date)
+  return cell ? { date, offset: cell.getBoundingClientRect().top - visibleTop(scroller) } : null
+}
+
+/** Puts the saved week row back at its offset; no-op when that row is not rendered. */
+export function restorePosition(scroller: HTMLElement, saved: CalendarPosition) {
+  const cell = dayCell(scroller, saved.date)
+  if (cell) scroller.scrollTop += cell.getBoundingClientRect().top - visibleTop(scroller) - saved.offset
 }
