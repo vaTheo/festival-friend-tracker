@@ -1,11 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, readAfterLateReload, storedData } from './helpers'
+import { bars, dialog, readAfterLateReload, storedData } from './helpers'
 
 // Feature 002, Story 2: several participants per festival (FR-004 to FR-007).
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const picker = (page: Page) => dialog(page).getByTestId('attendee-picker')
 const hellfest = festivals.hellfest
 const nuits = festivals.nuitsSonores

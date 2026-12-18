@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, drag, onBar, sameSpotIn, storedData } from './helpers'
+import { barDays, bars, dialog, drag, onBar, sameSpotIn, storedData } from './helpers'
 import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
 
 // Feature 004 US2 (FR-009–FR-016, SC-001, SC-002): two joined devices share one calendar; every
@@ -15,7 +15,6 @@ const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 const DOWNLOAD = festivalId('Download Festival')
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
 const personRow = (page: Page, name: string) =>
   peopleSheet(page).getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })

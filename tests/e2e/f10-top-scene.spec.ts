@@ -2,7 +2,10 @@ import { isDeepStrictEqual } from 'node:util'
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festival, people, seed, stamp } from './fixtures'
-import { driveUntil, hoverStage, rafCallsOver500ms, sceneHeads, sceneStages, sceneState, scrollAndAwait, scroller, setTabHidden, type SceneStageMarker } from './helpers'
+import {
+  dialog, driveUntil, hoverStage, overlay, rafCallsOver500ms, sceneHeads, sceneStages, sceneState,
+  scrollAndAwait, scroller, setTabHidden, type SceneStageMarker,
+} from './helpers'
 
 // 010 T195 (US1, FR-001 to FR-005, FR-007 to FR-009): on a touch screen the topmost fully visible
 // stage runs at the smooth rate, chosen 300 ms after the last scroll, resize or card change. The
@@ -26,8 +29,6 @@ const topData: AppData = {
 
 const ROW = 215
 const key = (s: SceneStageMarker) => `${s.festivalId}:${s.segment}`
-const dialog = (page: Page) => page.getByRole('dialog')
-const overlay = (page: Page) => page.getByTestId('scene-overlay')
 
 /** Opens the calendar and returns its first scrollTop: the page opens on today's week, not on 0. */
 async function openCalendar(page: Page): Promise<number> {

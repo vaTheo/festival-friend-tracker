@@ -10,6 +10,7 @@ import {
   driveUntil,
   hoverStage,
   onBar,
+  overlay,
   sameSpotIn,
   sceneStages,
   sceneState,
@@ -27,7 +28,6 @@ import {
 // Each stage shows `festival.scene ?? pickScene(festival)` (T118). Hellfest (Fri 18 → Mon 21
 // June, Théo and Sam) crosses a week boundary; Jazz à Vienne (Sat 10 July) has nobody coming.
 
-const overlay = (page: Page) => page.getByTestId('scene-overlay')
 // The seeded festivals have no stored scene: each stage shows the FR-028 pick, derived from the seed.
 const AUTO_SCENE: Record<string, string> = Object.fromEntries(Object.values(festivals).map((f) => [f.id, effectiveScene(f)]))
 const ROCK_EN_SEINE_SCENE = AUTO_SCENE[festivals.rockEnSeine.id]

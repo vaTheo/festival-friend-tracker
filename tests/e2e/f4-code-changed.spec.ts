@@ -3,7 +3,7 @@ import type { AppData } from '../../src/domain/types'
 import type { SyncState } from '../../src/sync/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, dialog, storedData } from './helpers'
 import { fakeRows, fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // Feature 004 US4 (FR-004, FR-006, SC-007): the owner changes the group code; a joined device that
@@ -16,7 +16,6 @@ const THEO = shared.people.find((p) => p.name === 'Théo')!.id
 const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const status = (page: Page) => page.getByTestId('sync-status')
 const codeField = (page: Page) => page.getByLabel('Code du groupe')
 

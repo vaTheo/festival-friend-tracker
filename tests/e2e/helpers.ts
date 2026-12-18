@@ -12,6 +12,12 @@ export const dayCell = (page: Page, date: string) =>
 export const bars = (page: Page, festivalId: string) =>
   page.locator(`[data-testid="festival-bar"][data-festival-id="${festivalId}"]`)
 
+/** The open panel: a festival card, the add form or the People sheet. */
+export const dialog = (page: Page) => page.getByRole('dialog')
+
+/** The scene stage inside the open festival card. */
+export const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
+
 /**
  * Waits for the first festival bar after a `goto` or `reload`. `waitFor` has the test budget: under load
  * the lazy `CalendarApp` chunk can take more than the 5 s `expect` default to mount (018 item 16).
@@ -168,7 +174,7 @@ export async function barDays(page: Page, festivalId: string): Promise<string[]>
 // --- Scene overlay (features 003 and 006). Tests read the overlay root and its stage markers, never
 // the canvas pixels: the root exists at every width and always mirrors the runtime state.
 
-const sceneOverlay = (page: Page) => page.locator('[data-testid="scene-overlay"]')
+export const overlay = (page: Page) => page.getByTestId('scene-overlay')
 
 /**
  * Waits until every visible stage has drawn since the last stage change (FR-029). Call it before the
@@ -185,7 +191,7 @@ export type SceneState = 'off' | 'loading' | 'running' | 'still' | 'paused' | 'l
 
 /** Runtime state read from the overlay root, which exists even when no canvas does. */
 export async function sceneState(page: Page): Promise<SceneState | null> {
-  return (await sceneOverlay(page).getAttribute('data-scene-state')) as SceneState | null
+  return (await overlay(page).getAttribute('data-scene-state')) as SceneState | null
 }
 
 export interface SceneStageMarker {
@@ -218,7 +224,7 @@ export interface SceneStageMarker {
 
 /** Every `scene-stage` marker in DOM order, with its attributes and box. */
 export async function sceneStages(page: Page): Promise<SceneStageMarker[]> {
-  return sceneOverlay(page)
+  return overlay(page)
     .locator('[data-testid="scene-stage"]')
     .evaluateAll((nodes) =>
       (nodes as HTMLElement[]).map((el) => {

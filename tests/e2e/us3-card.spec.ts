@@ -1,9 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, seed, seedData } from './fixtures'
-import { bars, scroller } from './helpers'
-
-const dialog = (page: Page) => page.getByRole('dialog')
+import { bars, dialog, scroller } from './helpers'
 
 async function scrollTop(page: Page): Promise<number> {
   return scroller(page).evaluate((el) => el.scrollTop)

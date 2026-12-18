@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { bars, calendarReady, readAfterLateReload, scrollToWeek, storedData } from './helpers'
+import { bars, calendarReady, dialog, readAfterLateReload, scrollToWeek, storedData } from './helpers'
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const jazz = festivals.jazzAVienne
 
 /** Titles of the dots on the first segment of a festival's bar. */

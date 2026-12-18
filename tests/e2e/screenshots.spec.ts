@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { AppData, Outfit } from '../../src/domain/types'
 import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
-import { bars, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { bars, dialog, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
 import { HAIR_NAMES, ITEM_KEYS } from '../../src/domain/outfit'
@@ -15,8 +15,6 @@ import { enableSync, fillFake, GROUP_CODE, mockSupabase, withUuids } from './sup
 // every state at 1280×800 (desktop project) and 375×812 (phone project); 003 (T018) adds a
 // 1920×1080 copy of every desktop state, `<name>-desktop-1920.png`.
 // Run with `npm run screenshots`; images land in test-results/screenshots/.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 const LARGE = { width: 1920, height: 1080 }
 const PALETTE = ['#2563EB', '#16A34A', '#EA580C', '#9333EA', '#DB2777', '#0891B2', '#CA8A04', '#4F46E5']

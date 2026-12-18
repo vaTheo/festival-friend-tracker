@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { barDays, bars, scroller, storedData } from './helpers'
+import { barDays, bars, dialog, scroller, storedData } from './helpers'
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const confirmDialog = (page: Page) => page.getByRole('alertdialog')
 
 async function openCard(page: Page, festivalId: string, name: string) {

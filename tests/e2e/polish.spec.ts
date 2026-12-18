@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed } from './fixtures'
-import { bars, dayCell, scroller } from './helpers'
+import { bars, dayCell, dialog, scroller } from './helpers'
 
 // T047 fixes found in reviews and the screenshot loop.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 const scrollTop = (page: Page) => scroller(page).evaluate((el) => el.scrollTop)
 

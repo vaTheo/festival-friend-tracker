@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData, Festival } from '../../src/domain/types'
 import { festival as festivalOf, people, seed, stamp } from './fixtures'
-import { driveUntil, sceneHeads, scenePick, sceneStages, sceneState, type Point, type SceneHead } from './helpers'
+import { dialog, driveUntil, sceneHeads, scenePick, sceneStages, sceneState, type Point, type SceneHead } from './helpers'
 
 // 006 T120 (US3, FR-019 to FR-021, research R10): a click or tap on a character is claimed by the
 // overlay (its reaction plays, the calendar gets nothing); anywhere else the calendar behaves as in
@@ -10,8 +10,6 @@ import { driveUntil, sceneHeads, scenePick, sceneStages, sceneState, type Point,
 // where `heads()` saw it until the test moves the clock.
 
 test.use({ reducedMotion: 'no-preference' })
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 /** Mon 7 to Fri 11 June 2027: on the second week row shown at load (1 June). */
 const clickFest: Festival = { ...festivalOf({ id: 'f-click', name: 'Fête des clics', startDate: '2027-06-07', endDate: '2027-06-11' }), scene: 'dance-circle' }

@@ -1,15 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, festivals, seed, seedData } from './fixtures'
-import { bars, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
+import { bars, cardStage, dialog, driveUntil, sceneStages, scenesReady, scrollToWeek } from './helpers'
 import { fillFake, GROUP_CODE, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // 006 T124 (US4, FR-023 to FR-026a): the ambiance follows today's date, the card's "Avant" / "Pendant" /
 // "Après" switch changes it for that festival on the card and the calendar, and the choice lives in
 // page memory only. Hellfest runs Fri 18 to Mon 21 June 2027 and crosses a week boundary.
 
-const dialog = (page: Page) => page.getByRole('dialog')
-const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 const radio = (page: Page, name: string) => dialog(page).getByRole('radiogroup', { name: 'Ambiance' }).getByRole('radio', { name })
 const hellfest = festivals.hellfest
 const WEEK = '2027-06-14'

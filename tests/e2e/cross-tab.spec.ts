@@ -1,11 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, seed, seedData, stamp } from './fixtures'
-import { bars, sceneStages, scenesReady, scrollToWeek, storedData } from './helpers'
+import { bars, dialog, sceneStages, scenesReady, scrollToWeek, storedData } from './helpers'
 
 // SC-003: two tabs of the app never overwrite each other's data.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 /** Writes `fft:data` from a second tab, which fires a `storage` event in the first. */
 async function writeFromOtherTab(page: Page, data: AppData) {

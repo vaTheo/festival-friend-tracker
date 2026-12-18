@@ -2,14 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import { PERSON_COLORS } from '../../src/domain/palette'
 import type { AppData, Festival, Person } from '../../src/domain/types'
 import { festival as festivalOf, people, seed, stamp } from './fixtures'
-import { bars, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, type SceneStageMarker } from './helpers'
+import { bars, dialog, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, type SceneStageMarker } from './helpers'
 
 // 006 T110 (US1, FR-001 to FR-008): one character per attendee on exactly one segment, an empty stage
 // frozen, a join walked in, a leave walked off with one extra character for about 2 s. Read from the
 // `scene-stage` markers (contracts/ui.md "Calendar"), never from canvas pixels. Every festival here
 // lies in the weeks shown at load (1 June 2027), so no test scrolls.
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 /** Théo, Léa, Sam, then twelve more friends: 15 people. */
 const crowd: Person[] = [

@@ -4,7 +4,7 @@ import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { Person } from '../../src/domain/types'
 import { castData, castFestival, castPeople, UNDER_WAY } from '../support/outfit-casts'
 import { seed, stamp } from './fixtures'
-import { bars, sceneStages, scenesReady } from './helpers'
+import { bars, cardStage, dialog, sceneStages, scenesReady } from './helpers'
 
 // 009 SC-003 (data half) and SC-006: in every scene, ambiance and stage size (desktop row, phone row,
 // card stage), each look-key shirt equals that person's dot (`bare` ↔ white). Read from the stage markers
@@ -24,9 +24,6 @@ const rgb = (hex: string) => {
 }
 /** The dot a look-key shirt must sit beside: white for `bare`, else the shirt colour. */
 const dotFor = (shirt: string) => (shirt === 'bare' ? WHITE : rgb(shirt))
-
-const dialog = (page: Page) => page.getByRole('dialog')
-const cardStage = (page: Page) => dialog(page).getByTestId('card-stage')
 
 type Colours = Record<string, string>
 

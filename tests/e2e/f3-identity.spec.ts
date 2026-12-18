@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData } from './fixtures'
-import { bars, dayCell, scroller } from './helpers'
+import { bars, dayCell, dialog, scroller } from './helpers'
 import { dotColour } from '../../src/domain/outfit'
 
 // T020 (003 Story 1): the Golden Hour identity, read from computed styles (contracts/ui-delta.md
@@ -13,8 +13,6 @@ const INK = 'rgb(43, 15, 46)'
 const MAGENTA = 'rgb(181, 23, 158)'
 const TERRACOTTA_DEEP = 'rgb(169, 68, 48)'
 const HEX = /^#[0-9A-F]{6}$/
-
-const dialog = (page: Page) => page.getByRole('dialog')
 
 /** `#RRGGBB` → the `rgb(r, g, b)` string `getComputedStyle` returns. */
 function hexToRgb(hex: string): string {

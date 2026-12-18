@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, drag, onBar, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
+import { barDays, bars, dialog, drag, onBar, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
 import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
@@ -16,7 +16,6 @@ const NUITS = festivalId('Nuits sonores')
 const DOWNLOAD = festivalId('Download Festival')
 const THEO = personId('Théo')
 
-const dialog = (page: Page) => page.getByRole('dialog')
 const status = (page: Page) => page.getByTestId('sync-status')
 const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
 const personRow = (page: Page, name: string) =>
