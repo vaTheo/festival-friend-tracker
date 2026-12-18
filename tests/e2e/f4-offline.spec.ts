@@ -1,29 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { AppData } from '../../src/domain/types'
-import { FakeSupabase } from '../support/fake-supabase'
-import { SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
-import { enableSync, fakeRows, fillFake, GROUP_CODE, mockSupabase, newDevice, openJoined, rpcCalls, syncByFocus, withUuids } from './supabase-mock'
+import type { FakeSupabase } from '../support/fake-supabase'
+import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, scroller, scrollToWeek, storedData } from './helpers'
+import { enableSync, fakeRows, festivalId, groupServer, mockSupabase, newDevice, openJoined, personId, rpcCalls, shared, syncByFocus } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
 // signal; changes wait in the queue, are counted by the indicator and sent when the network returns.
 
-const shared: AppData = withUuids(seedData)
-const festivalId = (name: string) => shared.festivals.find((f) => f.name === name)!.id
-const personId = (name: string) => shared.people.find((p) => p.name === name)!.id
 const HELLFEST = festivalId('Hellfest')
 const NUITS = festivalId('Nuits sonores')
 const DOWNLOAD = festivalId('Download Festival')
 const THEO = personId('Théo')
 
 const status = (page: Page) => page.getByTestId('sync-status')
-
-function groupServer(): FakeSupabase {
-  const fake = new FakeSupabase({ now: () => SEED_NOW.getTime() + 3_600_000 })
-  fake.changeCode(GROUP_CODE)
-  fillFake(fake, shared)
-  return fake
-}
 
 /** A joined device (Théo) whose start-up cycle is done, indicator `synced`. */
 async function openSynced(page: Page, fake: FakeSupabase) {
@@ -55,15 +43,6 @@ async function addFestival(page: Page, name: string, toggle: string[] = []) {
   await form.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(dialog(page)).toBeHidden()
   return (await storedData(page)).festivals.find((f) => f.name === name)!.id
-}
-
-async function renameFestival(page: Page, id: string, name: string) {
-  await openCard(page, id)
-  await dialog(page).getByRole('button', { name: 'Modifier' }).click()
-  await dialog(page).getByLabel('Nom', { exact: true }).fill(name)
-  await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
-  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
-  await closePanel(page)
 }
 
 async function renamePerson(page: Page, from: string, to: string) {

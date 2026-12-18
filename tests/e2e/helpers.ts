@@ -31,6 +31,17 @@ export async function openCardTitled(page: Page, festivalId: string, name: strin
   await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
 }
 
+/** Renames festival `id` through its card, then closes the card. */
+export async function renameFestival(page: Page, id: string, name: string) {
+  await openCard(page, id)
+  await dialog(page).getByRole('button', { name: 'Modifier' }).click()
+  await dialog(page).getByLabel('Nom', { exact: true }).fill(name)
+  await dialog(page).getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(dialog(page).getByRole('heading', { name })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeHidden()
+}
+
 // --- People sheet and outfit picker (features 002, 007).
 
 export const peopleSheet = (page: Page) => page.getByRole('dialog', { name: 'Personnes' })
