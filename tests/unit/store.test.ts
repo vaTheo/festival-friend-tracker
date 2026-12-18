@@ -3,9 +3,10 @@ import { describe, expect, test } from 'vitest'
 import type { AppData, Festival } from '@/domain/types'
 import type { FestivalFormValues } from '@/domain/schema'
 import { addFestival, emptyData } from '@/domain/edits'
+import { useAppData } from '@/features/shell/use-app-data'
 import { BACKUP_PREFIX, DATA_KEY, ME_KEY, storageMessages, type StorageLike } from '@/storage/keys'
 import { loadState } from '@/storage/read'
-import { createAppStore, useAppData } from '@/storage/store'
+import { createAppStore } from '@/storage/store'
 import { FakeStorage } from './fake-storage'
 
 /** Stamp of every person and row already stored (`fft:data` version 2, kept in 3). */
