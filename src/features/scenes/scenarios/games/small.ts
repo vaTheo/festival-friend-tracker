@@ -168,7 +168,7 @@ interface Duo {
 
 /** 2 people: frisbee back and forth (a running catch, a miss and a fetch), then rock-paper-scissors. */
 export function frisbeePlan(L: Layout, rng: Rng): Plan {
-  const d = Math.max(0.45, Math.min(L.hw - 0.55, 2.3))
+  const d = clamp(L.hw - 0.55, 0.45, 2.3)
   const home: Spot[] = [
     { x: L.mid - d, z: 0.05 },
     { x: L.mid + d, z: -0.2 },
@@ -304,7 +304,7 @@ function rps(D: Duo, r: number, time: number, loop: number): Frame {
   const throws = [0, 0]
   throws[winner] = wThrow
   throws[loser] = (wThrow + 2) % 3
-  const gap = Math.min(0.42, Math.max(0.3, L.hw / 2))
+  const gap = clamp(L.hw / 2, 0.3, 0.42)
   const meet: Spot[] = [
     { x: L.mid - gap, z: 0.0 },
     { x: L.mid + gap, z: -0.05 },
