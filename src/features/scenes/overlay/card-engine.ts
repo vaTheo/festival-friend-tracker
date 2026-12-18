@@ -5,8 +5,8 @@
 // ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
 import type { EngineMode, EngineState, HoverEngine, SceneHit, SceneStage, StageStatuses } from '@/features/scenes/engine/scene-engine'
 
-// The card stage and the preview reach the engine only through this module: features above the
-// overlay never import the engine, and its chunk is loaded on demand.
+// The one lazy load of the engine chunk, for the calendar overlay too; the card stage and the
+// preview reach the engine only through this module, so no feature above the overlay imports it.
 export type { SceneHit, SceneStage }
 export type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 export const loadSceneEngine = (): Promise<EngineModule> => import('@/features/scenes/engine/scene-engine')

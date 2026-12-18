@@ -12,10 +12,10 @@ import type { EngineState, HoverEngine, SceneStage, StageMarks, StageStatuses } 
 import { markScenesReady } from '@/lib/page-ready'
 import { ANY_COARSE_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
+import { loadSceneEngine, type EngineModule } from './card-engine'
 import { CLICK_BUBBLE_MS, NameBubbles, sameTarget, type BubbleTarget, type HeadPoint } from './NameBubbles'
 import { stageKeyOf, useStages, type StagesLayout } from './useStages'
 
-type EngineModule = typeof import('@/features/scenes/engine/scene-engine')
 type SceneState = 'loading' | 'unsupported' | EngineState
 /** `touch`: the topmost fully visible stage gets the smooth rate when no mouse hovers one (010 R8). */
 type BoostMode = 'touch' | 'mouse'
@@ -242,7 +242,7 @@ export function SceneOverlay({ scrollerRef, festivals, people, attendance }: Sce
     let live = true
     const cancel = whenIdle(
       () => {
-        import('@/features/scenes/engine/scene-engine')
+        loadSceneEngine()
           .then((mod) => live && setEngineModule(mod))
           .catch(() => live && setStatus(UNSUPPORTED))
       },

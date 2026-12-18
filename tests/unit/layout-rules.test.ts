@@ -92,17 +92,20 @@ const FEATURE_MAY: Record<string, string[]> = {
 }
 
 /** The static value imports from `file` reach `three`: such an engine module stays behind a dynamic import. */
-function reachesThree(file: string, seen = new Set<string>()): boolean {
+function reachesThree(file: string, importsOf: ReadonlyMap<string, ImportEdge[]>, seen = new Set<string>()): boolean {
   if (seen.has(file)) return false
   seen.add(file)
-  const imports = modules.find((m) => m.file === file)?.imports ?? []
-  return imports.some((e) => !e.typeOnly && !e.dynamic && (/^three(?:\/|$)/.test(e.target) || reachesThree(e.target, seen)))
+  return (importsOf.get(file) ?? []).some(
+    (e) => !e.typeOnly && !e.dynamic && (/^three(?:\/|$)/.test(e.target) || reachesThree(e.target, importsOf, seen)),
+  )
 }
+
+const importsByFile = new Map(modules.map((m) => [m.file, m.imports]))
 
 function featureEdgeAllowed(from: string, to: string, file: string, edge: ImportEdge): boolean {
   if (from === to || !to.startsWith('features/')) return true
   if (!(FEATURE_MAY[from] ?? []).includes(to)) return false
-  if (from === OVERLAY) return edge.typeOnly || edge.dynamic || !reachesThree(edge.target)
+  if (from === OVERLAY) return edge.typeOnly || edge.dynamic || !reachesThree(edge.target, importsByFile)
   if (from === ENGINE) return file === '/src/features/scenes/engine/scene-engine.ts'
   return true
 }
@@ -319,6 +322,23 @@ describe('source scanner', () => {
       { line: 9, text: '/* FR-012 one' },
       { line: 10, text: " * import { z } from './nope' */" },
     ])
+  })
+
+  // Given une chaîne de modules dont le dernier importe three, à côté d'une chaîne pure, d'une boucle et d'imports de type ou dynamiques
+  // When on demande lesquels atteignent three par leurs imports statiques de valeurs
+  // Then seule la chaîne vers three est prise, de proche en proche, sans boucler
+  test('follows static value imports to three', () => {
+    const sources: Record<string, string> = {
+      '/src/e/governor.ts': "import { clamp } from './maths'",
+      '/src/e/maths.ts': "import type { Mesh } from 'three'\nimport { governor } from './governor'",
+      '/src/e/renderer.ts': "import { draw } from './draw'",
+      '/src/e/draw.ts': "import * as THREE from 'three'",
+      '/src/e/lazy.ts': "const engine = () => import('./draw')",
+    }
+    const known = new Set(Object.keys(sources))
+    const graph = new Map(Object.entries(sources).map(([file, source]) => [file, importsOf(file, splitComments(source).code, known)]))
+    const reaching = Object.keys(sources).filter((file) => reachesThree(file, graph))
+    expect(reaching).toEqual(['/src/e/renderer.ts', '/src/e/draw.ts'])
   })
 
   // Given les deux tables d'exceptions.md, dont celle des symboles gardés pour les tests

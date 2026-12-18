@@ -89,7 +89,7 @@ the engine through `overlay/card-engine.ts` only (`loadSceneEngine`).
 
 ## Engine loading and state
 
-- `SceneOverlay.tsx` starts `import('@/features/scenes/engine/scene-engine')` at the first idle period at
+- `SceneOverlay.tsx` starts the engine import (`loadSceneEngine()` of `card-engine.ts`) at the first idle period at
   every width (`requestIdleCallback` with a 1500 ms timeout, fallback 200 ms), without waiting
   for the first measure; the canvas and the engine are created only after that measure. The
   768 px gate (`SCENES_QUERY`) and the `off` state were removed by 006 T129 (FR-032): phones run
