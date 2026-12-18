@@ -1,13 +1,13 @@
 // Harness of the La baignade unit tests (swim.test.ts, swim-clicks.test.ts, swim-changes.test.ts): the
-// scenario built as a living stage would build it, without the backdrop, plus the casts, changes and
-// checks the tests share (feet on stage, heads under the bars, no teleport between 60 Hz frames). Each
-// frame ends with the engine's outfit pass, as on a living stage (007 R9).
+// scenario built as a living stage would build it, without the backdrop, plus the checks the tests
+// share (feet on stage, heads under the bars, no teleport between 60 Hz frames). Each
+// frame ends with the engine's outfit pass, as on a living stage (007 R9). Sizes, casts, changes:
+// scene-harness.ts.
 import * as THREE from 'three'
 import { SCENE_SKIES } from '@/domain/golden-hour'
 import type { ResolvedOutfit } from '@/domain/outfit'
 import type { TimedClick } from '@/domain/motion'
-import { PERSON_COLORS } from '@/domain/palette'
-import { castMember, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
+import type { CastMember, PeopleChange } from '@/domain/scene-people'
 import { fnv1a, mulberry32 } from '@/domain/seed'
 import { createBackground, type StageSize } from '@/features/scenes/engine/background'
 import { makeBounds } from '@/features/scenes/engine/bounds'
@@ -17,31 +17,10 @@ import { flat } from '@/features/scenes/engine/props'
 import { STILL_TIME, type Bounds, type Character, type ScenarioContext } from '@/features/scenes/engine/scenario'
 import { swim } from '@/features/scenes/scenarios/swim'
 import { overBars } from './outfit-checks'
+import type { Direct } from './scene-harness'
 
-const HEIGHT = { height: 150, freeHeight: 95 }
-export const SIZES: Record<'tiny' | 'narrow' | 'medium' | 'wide' | 'card', StageSize> = {
-  tiny: { width: 90, ...HEIGHT },
-  narrow: { width: 170, ...HEIGHT },
-  medium: { width: 510, ...HEIGHT },
-  wide: { width: 1190, ...HEIGHT },
-  card: { width: 343, height: 220, freeHeight: 160 },
-}
-export const SIZE_NAMES = Object.keys(SIZES) as (keyof typeof SIZES)[]
 /** Longest act loop (two people: 24 s) and a bit. */
 export const LOOP = 25
-
-export function castOf(n: number): CastMember[] {
-  return Array.from({ length: n }, (_, i) => castMember({ id: `p${i}`, color: PERSON_COLORS[i % PERSON_COLORS.length], name: `P${i}` }))
-}
-
-export interface Direct {
-  bounds: Bounds
-  /** The scenario's own nodes (characters, leavers, effects), without the backdrop. */
-  root: THREE.Group
-  characters: readonly Character[]
-  leavers: Character[]
-  pose(time: number, clicks?: readonly TimedClick[]): void
-}
 
 /** Every leaver of a change and of the changes it chains (the living stage passes the latest ones). */
 function leftOf(change: PeopleChange | null): string[] {
@@ -109,22 +88,6 @@ export function direct(
       for (const c of made) dress(c, { time, bounds, water: swim.background.water === true })
     },
   }
-}
-
-export const ids = (cast: readonly CastMember[]) => cast.map((m) => m.personId)
-
-/** Cast of n where the person at `k` of n + 1 leaves at `at`. */
-export function leaving(n: number, k: number, at: number) {
-  const previous = castOf(n + 1)
-  const cast = previous.filter((_, i) => i !== k)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
-}
-
-/** Cast of n where the last person joins at `at`. */
-export function joining(n: number, at: number) {
-  const cast = castOf(n)
-  const previous = cast.slice(0, n - 1)
-  return { previous, cast, change: peopleChange(ids(previous), ids(cast), at) }
 }
 
 /** Place, facing and tilt (a belly flop or a dive only tilts the body) of every character. */

@@ -8,7 +8,8 @@ import type { Bounds, Character, Side } from '@/features/scenes/engine/scenario'
 import { BUSY_HAND_ACTS } from '@/features/scenes/scenarios/games/acts'
 import sceneMd from '@/features/scenes/scenarios/games/SCENE.md?raw'
 import { layout } from '@/features/scenes/scenarios/games/layout'
-import { castOf, direct, LOOP, shown, SIZES, type Direct, type Wearing } from './games-harness'
+import { direct, LOOP, shown, type Wearing } from './games-harness'
+import { castOf, SIZES, type Direct } from './scene-harness'
 import { overBars } from './outfit-checks'
 
 // 007 T151 (FR-009, FR-011, FR-020, research R12, R28): La récré wears the outfits. A hand item is set

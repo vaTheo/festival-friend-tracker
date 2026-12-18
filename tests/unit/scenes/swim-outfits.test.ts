@@ -10,7 +10,8 @@ import { layout } from '@/features/scenes/scenarios/swim/layout'
 import type { Act, Pose } from '@/features/scenes/scenarios/swim/pose'
 import { poseAt, reactionsAt } from '@/features/scenes/scenarios/swim/reactions'
 import sceneMd from '@/features/scenes/scenarios/swim/SCENE.md?raw'
-import { castOf, direct, LOOP, problems, SIZE_NAMES, SIZES, type Direct } from './swim-harness'
+import { castOf, SIZE_NAMES, SIZES, type Direct } from './scene-harness'
+import { direct, LOOP, problems } from './swim-harness'
 
 // 007 T154 (plan.md "Hand rule per scene", research R12, R14, R28): La baignade wears the outfits. In
 // the water, in the air and in the listed acts both hands are busy, so a hand item is set aside on

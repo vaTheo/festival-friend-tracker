@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { describe, expect, test } from 'vitest'
 import type { TimedClick } from '@/domain/motion'
-import { castOf, direct, instanced, jumps, SIZE_NAMES, SIZES, spots } from './spin-jam-harness'
+import { castOf, SIZE_NAMES, SIZES } from './scene-harness'
+import { direct, instanced, jumps, spots } from './spin-jam-harness'
 
 // 006 T112: the five click reactions of Le spin jam (throw, fumble, cartwheel, early collapse,
 // wriggle), what each one does, and that none of them puts a foot off the stage, a head in the bars

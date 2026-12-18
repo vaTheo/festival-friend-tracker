@@ -9,7 +9,8 @@ import type { CopyRole } from '@/features/scenes/engine/outfits'
 import type { Character, Side } from '@/features/scenes/engine/scenario'
 import { TWO_HAND_ACTS } from '@/features/scenes/scenarios/spin-jam'
 import sceneMd from '@/features/scenes/scenarios/spin-jam/SCENE.md?raw'
-import { direct, instanced, LOOP, problems, SIZES, type Direct } from './spin-jam-harness'
+import { SIZES, type Direct } from './scene-harness'
+import { direct, instanced, LOOP, problems } from './spin-jam-harness'
 
 // 007 T149 (plan "Hand rule per scene", research R12, R13, R17, R28): Le spin jam wears the outfits.
 // Hands holding balls and clubs, structure members, hand-holding chains and the busy-hand clicks set

@@ -3,8 +3,8 @@
 // lies down and lifts a flyer into the "bird" while a spotter spots then claps; a fourth walks the
 // slackline (juggles at the side on one day), a fifth juggles at the side; all bow. Roles swap each loop.
 import { angleTo, clamp, lerp, smoothstep, TAU, type Spot } from '@/domain/motion'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
-import { actor, camSide, laugh, lying, other, sideJuggler, type Frame, type Phase } from './act-kit'
+import { camSide, otherSide, type Character, type Side } from '@/features/scenes/engine/scenario'
+import { actor, laugh, lying, sideJuggler, type Frame, type Phase } from './act-kit'
 import { centre, type Landmarks } from './layout'
 
 /** One beat of the club ring (s), and one club's flight. */
@@ -92,7 +92,7 @@ function clubRing(G: Group, f: Frame, l: number, k: number): void {
 function ringJuggler(c: Character, l: number, i: number, m: number, w: number, side: Side): void {
   const throwing = m <= 4 && w < 0.2
   c.reach(side, throwing ? 1.5 : w > 0.55 && m < 4 ? 0.9 : 0.6)
-  c.reach(other(side), 0.35)
+  c.reach(otherSide(side), 0.35)
   c.bounce(l + i * 0.1, 1, 0.4)
 }
 
@@ -207,7 +207,7 @@ function slackliner(f: Frame, i: number, E: Spot, slack: NonNullable<Landmarks['
 
 export function groupAct(n: number, L: Landmarks): Phase[] {
   const rxMax = (L.b.right - L.b.left) / 2 - 0.5
-  const G: Group = { L, n, rx: Math.max(0.2, Math.min(1.25 + 0.3 * n, rxMax)), delta: n === 4 ? Math.PI / 8 : 0 }
+  const G: Group = { L, n, rx: clamp(rxMax, 0.2, 1.25 + 0.3 * n), delta: n === 4 ? Math.PI / 8 : 0 }
   return [
     // Seven days: a longer walk to the next station, never a dash.
     { lead: L.wide ? 2.0 : 1.0, dur: 6.8, spot: (i, k) => ringSpot(G, i, k), play: (f, l, k) => clubRing(G, f, l, k) },

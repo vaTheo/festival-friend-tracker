@@ -2,9 +2,9 @@
 // person, where it stands, where it faces and a pose closure, plus the props in the air (arcs between
 // hands, resolved after the characters are posed) and comic marks. No state: same inputs, same frame.
 import { angleTo, clamp, easeInOut, lerp, timeline, wrap, type Spot } from '@/domain/motion'
-import { CHARACTER_SCALE } from '@/features/scenes/engine/characters'
 import { STRIDE } from '@/features/scenes/engine/kit'
-import type { Character, Side } from '@/features/scenes/engine/scenario'
+import { otherSide, type Character, type Side } from '@/features/scenes/engine/scenario'
+import { S } from '@/features/scenes/engine/scenery'
 
 type Item = 'club' | 'ball'
 /** Where a prop is: in a hand, just over a head (the bonk), or at a world point. */
@@ -80,15 +80,10 @@ export interface Phase {
   play(f: Frame, l: number, k: number, start: number): void
 }
 
-export const S = CHARACTER_SCALE
 /** Shoulder height of a standing chibi (feet slightly sunk): the next pyramid level stands there. */
 export const LEVEL = 0.56
 /** One throw of the three-ball cascade (s). */
 const BEAT = 0.42
-
-/** Camera-side arm for a character facing `yaw` (facing right, its own left arm is in front). */
-export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
-export const other = (s: Side): Side => (s === 'L' ? 'R' : 'L')
 
 export function emptyFrame(): Frame {
   return { actors: [], flyers: [], marks: [], hoop: null }
@@ -162,8 +157,8 @@ export function cascade(f: Frame, i: number, l: number, c0 = 0): void {
     const m0 = Math.floor((beats - b) / 3) * 3 + b
     const s = beats - m0
     const from: Side = wrap(m0, 2) < 1 ? 'R' : 'L'
-    if (s < 2) f.flyers.push({ kind: 'ball', a: { i, side: from }, b: { i, side: other(from) }, u: s / 2, h: 1.35, spin: 0, colour: c0 + b })
-    else f.flyers.push({ kind: 'ball', a: { i, side: other(from) }, u: 0, h: 0, spin: 0, colour: c0 + b })
+    if (s < 2) f.flyers.push({ kind: 'ball', a: { i, side: from }, b: { i, side: otherSide(from) }, u: s / 2, h: 1.35, spin: 0, colour: c0 + b })
+    else f.flyers.push({ kind: 'ball', a: { i, side: otherSide(from) }, u: 0, h: 0, spin: 0, colour: c0 + b })
   }
 }
 

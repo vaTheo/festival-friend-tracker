@@ -50,8 +50,6 @@ export const turnSoft = (dx: number, dz: number, k = 0.5) => {
 }
 /** Facing while marching along x (v > 0: right); passes through the camera at the turn, never snaps. */
 export const marchFace = (v: number) => (Math.PI / 2) * 0.65 * clamp(3 * v, -1, 1)
-/** Camera-side arm for a facing (facing right shows the left arm). */
-export const cameraSide = (face: number): Side => (face > 0 ? 'L' : 'R')
 
 /**
  * World point of a hand for a character standing at (x, y0, z) facing `face` with only `armsUp(raise, side)`
