@@ -48,4 +48,15 @@ Vocabulary: `.specify/memory/glossary.md`.
 - Deleting a festival removes its attendance; deleting a person removes their attendance and clears the identity if it was them.
 - Renaming or recolouring a person updates every dot, since dots read from the person (`dotColour`: the colour, or white while topless).
 
-Implementation: `src/storage/store.ts`, `src/domain/schema.ts`. Why localStorage and how tabs stay in sync: [ADR-0002](700-adr/ADR-0002-localstorage-and-cross-tab-sync.md).
+## Implementation
+
+| Module | Job |
+|---|---|
+| `src/domain/edits.ts` | the pure edits `(data, …) => AppData` (`addFestival`, `setAttendees`, `setOutfit`…) and `emptyData` |
+| `src/domain/schema.ts` | the zod schemas, the v1 schema used only for migration |
+| `src/storage/keys.ts` | key names, the banner messages, `StorageLike`, `AppState` and `AppStore` |
+| `src/storage/read.ts` | read, migrate, back up and restore over an injected storage; loading never writes a valid document |
+| `src/storage/store.ts` | the live store: `createAppStore`, `getAppStore`, `browserStorage()` (the only place naming `localStorage`), the write order and rollback, the cross-tab listener |
+| `src/features/shell/use-app-data.ts` | `useAppData()`, the React hook over the store |
+
+`src/storage/` imports no React; `src/sync/` imports nothing from it (the engine declares the store port it needs). Why localStorage and how tabs stay in sync: [ADR-0002](700-adr/ADR-0002-localstorage-and-cross-tab-sync.md).

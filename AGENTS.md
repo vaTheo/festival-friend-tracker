@@ -7,7 +7,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 
 - `src/` contient l'application React (Vite) ; point d'entrée `src/main.tsx`, porte du code `src/App.tsx`, écran du calendrier `src/features/shell/CalendarApp.tsx` (chargé à la demande après le code).
 - `src/domain/` : types, schémas zod, dates, palette, ids. Aucun import React ni accès au stockage.
-- `src/storage/store.ts` : seul module qui lit et écrit `localStorage` (document versionné, identité, synchro entre onglets).
+- `src/storage/` : seul dossier qui lit et écrit le stockage, sans React ; `keys.ts` (noms des clés, messages, types du store), `read.ts` (lecture, migration, sauvegarde sur un stockage injecté), `store.ts` (le store vivant, seul module qui nomme `localStorage`, synchro entre onglets). Le hook React `useAppData` vit dans `src/features/shell/use-app-data.ts`.
 - `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`, `sync`).
 - `src/sync/` : couche de synchronisation pure (diff, file d'attente, fusion, transport) ; aucun import React ni accès au stockage.
 - `src/features/sync/` : UI de la synchronisation (écran du code, indicateur).
@@ -45,7 +45,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 
 - Toute fonctionnalité commence par une réflexion avant le code : comportement attendu (spec), invariants des données, impact sur le document `fft:data` (version, migration), stratégie de test.
 - Les sujets structurants passent par spec-kit (`specs/<NNN-feature>/`) ; les décisions durables deviennent un ADR dans `book/src/specs/architecture/700-adr/`.
-- Garder la logique métier hors de React : transformations pures `(data: AppData) => AppData` dans `src/storage/store.ts` ou `src/domain/`, testées en unitaire.
+- Garder la logique métier hors de React : transformations pures `(data: AppData) => AppData` dans `src/domain/` (`edits.ts` pour les modifications du document), testées en unitaire.
 - Tout changement du format stocké incrémente `version` et prévoit la lecture des anciennes données ; ne jamais écraser des données illisibles (sauvegarde `fft:data:backup-*`).
 
 ## Build, Test, and Development Commands

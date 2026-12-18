@@ -9,8 +9,9 @@ fft:sync", "Store API additions"). Decisions: research R1, R2 and R9 to R13.
 
 ## Modules
 
-Everything in `src/sync/` is pure: no React, and no `localStorage`. `src/storage/store.ts` is still
-the only module that touches storage.
+Everything in `src/sync/` is pure: no React, no `localStorage` and no import from `src/storage/`. The engine
+declares the `SyncStore` port it needs (state, listeners, `applySync`) and the app store fits it;
+`src/storage/store.ts` is still the only module that names `localStorage`.
 
 | Module | Role |
 |---|---|
