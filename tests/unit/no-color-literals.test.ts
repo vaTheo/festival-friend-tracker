@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { colorLiterals } from '../support/source-scan'
 
 // Constitution V v2.0.1: UI code takes colours from tokens or src/domain/golden-hour.ts only.
 const sources: Record<string, string> = {
@@ -8,14 +9,6 @@ const sources: Record<string, string> = {
     eager: true,
   }),
   ...import.meta.glob<string>('/src/App.tsx', { query: '?raw', import: 'default', eager: true }),
-}
-
-const COLOR_LITERAL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|\b0x[0-9a-f]{6}\b|\b(?:rgba?|hsla?)\(/gi
-
-function colorLiterals(file: string, source: string): string[] {
-  return source
-    .split('\n')
-    .flatMap((line, i) => [...line.matchAll(COLOR_LITERAL)].map((m) => `${file}:${i + 1}: ${m[0]}`))
 }
 
 describe('no colour literal in src/features and src/App.tsx', () => {
