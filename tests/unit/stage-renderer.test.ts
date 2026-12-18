@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { StageBox } from '@/domain/stage-layout'
 import type { StageSize } from '@/features/scenes/engine/background'
 import type { LivingStage } from '@/features/scenes/engine/living-stage'
-import { createStageRenderer, MAX_PIXEL_RATIO, type DrawItem, type StageView } from '@/features/scenes/engine/renderer'
+import { createStageRenderer, MAX_PIXEL_RATIO } from '@/features/scenes/engine/renderer'
+import type { DrawItem, StageView } from '@/features/scenes/engine/renderer-types'
 import { blitScene } from '@/features/scenes/engine/still-picture'
 
 // 006 R6, R8 (single surface, new stage model): each stage's still part is painted once into its
