@@ -239,8 +239,8 @@ npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server,
   calendrier, automatisation seulement) : `data-reaction` = son id et rien ne s'ouvre, un glisser
   parti d'un personnage ne sélectionne rien, le dernier clic l'emporte ; un clic ou un glisser
   ailleurs dans la scène (point où `pick` rend `null`) sélectionne les jours comme avant, et la
-  barre ouvre sa fiche. La bulle de nom attend T121 (`test.fixme`) ; phone : toucher un jour lance
-  la plage comme avant, scènes coupées jusqu'à T129.
+  barre ouvre sa fiche. La bulle de nom a son test (clic sur un personnage) ; le fichier ne tourne que sur desktop
+  (`skipUnlessDesktop`).
   Les artefacts Playwright vont dans `test-results/pw-<port>/` (un dossier par
   `FFT_DEV_PORT`) : deux lancements sur des ports différents ne s'effacent plus leurs traces, et
   une capture seule (`--grep`) garde le reste de `test-results/screenshots/`.

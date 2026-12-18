@@ -2,8 +2,8 @@
 
 Feature 003 (Direction C, "Golden Hour") gives the app one light palette. Every colour, font,
 radius, shadow and duration comes from the tokens of `src/index.css` and their TypeScript mirror
-`src/domain/golden-hour.ts` (constitution V). No colour literal is allowed in `src/features/` or
-`src/App.tsx`. Decisions and values: `specs/003-golden-hour-design/research.md` R1, R2, R12 and R19;
+`src/domain/golden-hour.ts` (constitution V). No colour literal is allowed in `src/features/`, `src/App.tsx`,
+`src/lib/` or `src/components/` (outside the generated `ui/`). Decisions and values: `specs/003-golden-hour-design/research.md` R1, R2, R12 and R19;
 constants: `data-model.md` "Golden hour palette".
 
 ## Where the values live
@@ -208,7 +208,7 @@ when the weekday header resizes, from the last scrolled position, so the top wee
   `:root` block, the absence of a `.dark {` block, the radius and mandala tokens and the two olive
   scene greens. Vitest blanks
   CSS by default, so `vite.config.ts` lists `src/index.css?raw` in `test.css.include`.
-- `tests/unit/no-color-literals.test.ts`: scans `src/features/**/*.{ts,tsx}` and `src/App.tsx` for
+- `tests/unit/no-color-literals.test.ts`: scans `src/features/**/*.{ts,tsx}`, `src/App.tsx`, `src/lib/**` and `src/components/**` (not `src/components/ui/**`) for
   `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(`, `rgba(`, `hsl(`, `hsla(` and reports file and line, with
   no allow-list (the FullCalendar event colours left with T027).
 - `tests/unit/contrast.test.ts`: the allowed pairs and the bans above, and scene outfits kept away

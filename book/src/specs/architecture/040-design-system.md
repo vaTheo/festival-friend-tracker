@@ -22,7 +22,7 @@ values and the mock-up port map: [research.md](../../../../specs/003-golden-hour
   background sand, foreground ink, primary tangerine with ink text, ring magenta) and are mirrored
   in `src/domain/golden-hour.ts` for the code that cannot read CSS variables (bar gradients,
   WebGL). `tests/unit/tokens.test.ts` keeps both in step.
-- No colour literal in `src/features/` or `src/App.tsx` (`tests/unit/no-color-literals.test.ts`,
+- No colour literal in `src/features/`, `src/App.tsx`, `src/lib/` or `src/components/` outside `ui/` (`tests/unit/no-color-literals.test.ts`,
   constitution V). Radii (`rounded-bar` 14 px, `rounded-card` 24 px), glows (`shadow-glow`,
   `shadow-bar`), easing (`ease-spring`) and durations (`--dur-*`) are tokens too.
 - Text pairs reach WCAG AA (4.5:1). Tangerine and terracotta are fills only, never text on sand;
