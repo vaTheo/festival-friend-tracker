@@ -88,8 +88,8 @@ describe('cast', () => {
 
 describe('width classes and games', () => {
   // Given the stage sizes of the app
-  // When the game is chosen
-  // Then one plays bubbles, two frisbee, three to five tag, six and more soleil + limbo (limbo only without room)
+  // When the play area is laid out
+  // Then medium and wide are roomy (soleil + limbo), the smaller ones are not (limbo alone), and only wide shifts
   test('game per size and width', () => {
     const L = (size: StageSize) => layout(direct([], size).bounds)
     // Six and more play soleil (then limbo) only on a roomy stage, limbo alone otherwise (group.ts).
