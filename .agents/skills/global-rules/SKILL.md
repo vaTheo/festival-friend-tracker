@@ -31,7 +31,7 @@ description: Apply the collaboration rules for festival-friend-tracker. Use when
 - Ne pas demander la permission pour un petit changement local de code, test ou doc.
 - Lancer les commandes directement ; demander seulement pour une action destructive ou une exigence ambiguë.
 - Quand l'utilisateur veut valider un travail avant le code, créer ou mettre à jour d'abord `spec.md`, `plan.md` et `tasks.md` (skills `speckit-*`).
-- Ne jamais arrêter un serveur de dev que l'utilisateur regarde (port 5173) : le réutiliser (Playwright le fait seul). Si un autre port est nécessaire, `FFT_DEV_PORT` / `FFT_PREVIEW_PORT` (skill `e2e-test-execution`, « Ports »).
+- Ne jamais arrêter un serveur que l'on n'a pas lancé (surtout celui que l'utilisateur regarde sur 5173) ; règle des ports : skill `e2e-test-execution`, « Ports et serveurs occupés ».
 
 ## Commands
 

@@ -273,13 +273,10 @@ npm run scenes       # suite de pixels @scenes (f6-pixels), desktop, dev server,
   rester rouge jusqu'à la tâche qui l'implémente (« Green rule » de
   `specs/003-golden-hour-design/tasks.md`) ; tout le reste doit être vert.
 - Locale `fr-FR`, fuseau `Europe/Paris`, et `LANG=fr_FR.UTF-8` pour les champs date et heure.
-- Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Avant un
-  run, vérifier que 5173 et 4173 sont libres (`ss -ltnp | grep -E ':5173|:4173'`) : un serveur
-  d'une autre session servirait le run à sa place. Dans un second worktree, lancer toujours avec
-  `FFT_DEV_PORT=5183 FFT_PREVIEW_PORT=4183` (e2e, captures, perf) : le serveur 5173 d'un autre
-  checkout servirait sinon son propre code, sans erreur visible. Un autre serveur Vite de ce projet bloque aussi
-  le démarrage d'un second (« Found another Vite dev process ») ; dans ce cas, lancer Playwright avec
-  une config temporaire sur un autre port et `--bypass-lock` plutôt que d'arrêter le serveur d'autrui.
+- Playwright démarre le serveur de dev sur 5173, ou réutilise celui qui tourne déjà. Ports,
+  second worktree, verrou « Found another Vite dev process » : règle unique dans le skill
+  `.agents/skills/e2e-test-execution/SKILL.md`, « Ports et serveurs occupés ». Ne jamais arrêter
+  un serveur que l'on n'a pas lancé.
 - `prefers-reduced-motion: reduce` par défaut (`use.reducedMotion` dans `playwright.config.ts`) :
   les runs sont déterministes et moins coûteux ; une spec qui mesure le mouvement le réactive
   avec `test.use({ reducedMotion: 'no-preference' })`.
