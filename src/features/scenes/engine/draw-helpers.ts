@@ -1,6 +1,6 @@
 // Shared by the cast drawers (006 research R7, ADR-0007): the source-layer convention, mesh lookups,
 // the guarded shader patches, and the module state that must stay single: the white instance and
-// batch materials, the prepared batch geometries, and the scratch objects the per-frame syncs reuse.
+// batch materials and the prepared batch geometries.
 import * as THREE from 'three'
 import { WHITE } from '@/domain/golden-hour'
 import { toon } from './materials'
@@ -99,7 +99,7 @@ export function patchBatchShader<T extends Shaders>(shader: T): T {
 }
 
 /** A white copy of the rim toon look, patched after the rim (shared by every stage). */
-export function whiteToon(key: string, vertexColors: boolean, patch: (shader: THREE.WebGLProgramParametersWithUniforms) => void): THREE.MeshToonMaterial {
+function whiteToon(key: string, vertexColors: boolean, patch: (shader: THREE.WebGLProgramParametersWithUniforms) => void): THREE.MeshToonMaterial {
   const base = toon(WHITE)
   const material = base.clone()
   material.vertexColors = vertexColors
@@ -158,11 +158,3 @@ function filled(count: number, x: number, y: number, z: number): THREE.BufferAtt
   for (let i = 0; i < values.length; i += 3) values.set([x, y, z], i)
   return new THREE.BufferAttribute(values, 3)
 }
-
-// Scratch objects of the per-frame syncs in stage-batch.ts: one each, each used by one sync only.
-export const projScreen = new THREE.Matrix4()
-export const at = new THREE.Vector3()
-export const order: { z: number; i: number }[] = []
-export const tint = new THREE.Vector4()
-export const instanceTint = new THREE.Color()
-export const composed = new THREE.Matrix4()

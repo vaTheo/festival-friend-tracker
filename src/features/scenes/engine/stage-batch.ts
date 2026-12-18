@@ -2,22 +2,16 @@
 // one BatchedMesh, and the transparent character parts as InstancedMeshes written back to front.
 import * as THREE from 'three'
 import {
-  at,
   batchMaterial,
   characterMeshes,
   colorOf,
-  composed,
   type Drawer,
-  instanceTint,
   isBatched,
   isInstanced,
-  order,
   plainToon,
   prepare,
-  projScreen,
   shown,
   SOURCE_LAYER,
-  tint,
 } from './draw-helpers'
 import { HIDDEN } from './kit'
 
@@ -33,7 +27,9 @@ interface FxBatch {
   sources: THREE.Mesh[]
 }
 
-
+const projScreen = new THREE.Matrix4()
+const at = new THREE.Vector3()
+const order: { z: number; i: number }[] = []
 
 /**
  * One instanced draw per (geometry, material) of the transparent character parts (shadow, blush).
@@ -124,7 +120,9 @@ function instancesOf(source: THREE.Mesh): number {
   return isInstanced(source) ? source.instanceMatrix.count : 1
 }
 
-
+const tint = new THREE.Vector4()
+const instanceTint = new THREE.Color()
+const composed = new THREE.Matrix4()
 
 function recolour(batch: THREE.BatchedMesh, slot: Slot) {
   instanceTint.copy(colorOf(slot.material))
