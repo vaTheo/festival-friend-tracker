@@ -106,7 +106,7 @@ FullCalendar hashes its class names, so the look goes through its theme variable
   covers, `scene-cell bg-transparent!` on covered days (every width since 006 T129,
   research R8) so the scene shows through, and still `range-start` for the phone two-tap start, checked
   first. Covered days come from `coveredDays` in `src/domain/stage-layout.ts`; the callback is
-  memoised on the range start, the covered days (memoised on the festivals) and `scenesOn`.
+  memoised on the range start, and the covered days (memoised on the festivals); no flag gates the scenes any more (006 T129).
 - `dayCellTopContent` renders the day chip (`info.text`, so the month start keeps "1 juillet" /
   "1 juil."); `dayCellTopClass` puts it top-left as in the mock-up. Inside a `scene-cell` the chip
   is a sand pill (`bg-background/90`, `0 1px 4px` dusk 20 %, Tailwind's `in-[.scene-cell]:` variant)

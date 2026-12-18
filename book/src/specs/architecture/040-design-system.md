@@ -107,7 +107,7 @@ covers the first load while the scenes get ready, up to about 5 s.
 - Living scenes (feature 006): one character per friend who comes, in their exact colour, playing
   together; a friend who joins walks in, one who leaves waves and walks off. The cast stands on one
   segment of the festival (the one holding today, else the widest); the other rows show the decor
-  alone. Every festival shows Le cercle until the seven scenes are wired (US2). Decor is seeded
+  alone. A festival shows its own scene (its choice, else the automatic pick of `src/domain/scene-pick.ts`; all seven scenes are wired). Decor is seeded
   from the scene and the festival id, looks from the person id, so a scene looks the same on every
   load.
 - Imagery stays respectful (FR-020): the mandala is an abstract string-art web, with no devotional

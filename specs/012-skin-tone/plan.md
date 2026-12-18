@@ -114,7 +114,7 @@ Starting hex for the 3 new tones (tuned in T4 against the screenshots, the tests
 
 ### Task 5: Gates, docs and delivery
 
-- [ ] **Step 1:** `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2` (known flakes: `f2-participants.spec.ts:46`, `f6-cast.spec.ts:88`, `:106`; rerun any other failure alone and on main), `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs` — all green.
-- [ ] **Step 2:** Whole-branch review (opus) against `design.md` and this plan; fix what it confirms.
-- [ ] **Step 3:** Merge `origin/main` if it moved, rerun typecheck, unit and the touched e2e; push; PR from `.github/pull_request_template.md` with test counts and captures; wait for the check; `gh pr merge --merge`; pull the owner's checkout only if clean on main.
-- [ ] **Step 4:** Mark item 6 done in the backlog memory, update `parallel-012.md`, remove the worktree and branch.
+- [x] **Step 1:** `npm run typecheck`, `npm run test`, `npm run e2e -- --workers=2` (known flakes: `f2-participants.spec.ts:46`, `f6-cast.spec.ts:88`, `:106`; rerun any other failure alone and on main), `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs` — all green. (done: merged as PR #18, CI green.)
+- [x] **Step 2:** Whole-branch review (opus) against `design.md` and this plan; fix what it confirms.
+- [x] **Step 3:** Merge `origin/main` if it moved, rerun typecheck, unit and the touched e2e; push; PR from `.github/pull_request_template.md` with test counts and captures; wait for the check; `gh pr merge --merge`; pull the owner's checkout only if clean on main.
+- [ ] **Step 4:** Mark item 6 done in the backlog memory, update `parallel-012.md`, remove the worktree and branch. (not done here: backlog memory and worktree upkeep live outside the repository, not checkable from git.)

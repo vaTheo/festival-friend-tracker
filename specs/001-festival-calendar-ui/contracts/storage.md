@@ -1,13 +1,23 @@
 # Contract: Browser storage
 
-## Key `fft:data` — version 2
+## Key `fft:data` — version 4
 
-Version 2 comes from feature 004 (multi-device sync, [004 contracts/storage.md](../../004-multi-device-sync/contracts/storage.md)):
-every person and attendance row carries `updatedAt`, the "latest save" time used to merge devices.
+The stored version is `DATA_VERSION` = 4 (`src/domain/types.ts`); the shape below is version 2, the base, and each later
+version only adds one optional field:
+
+| Version | Feature | Change | Contract |
+|---|---|---|---|
+| 1 | 001 | people and attendance rows without `updatedAt` (history, read and migrated, see below) | this file |
+| 2 | 004 | `updatedAt` on every person and attendance row, the "latest save" time used to merge devices | [004 contracts/storage.md](../../004-multi-device-sync/contracts/storage.md) |
+| 3 | 006 | optional `Festival.scene` (absent = Automatique) | [006 contracts/storage.md](../../006-living-scenes/contracts/storage.md), [data-model](../../006-living-scenes/data-model.md) |
+| 4 | 007 | optional `Person.outfit` (`shirt`, `item`, and the extra keys `skin`, `hair` of features 012 and 019, kept as unknown outfit keys without a new version) | [007 contracts/storage.md](../../007-character-outfits/contracts/storage.md), [data-model](../../007-character-outfits/data-model.md); 009 reads the same shape ([009 contracts/storage.md](../../009-shirt-dot-colour/contracts/storage.md)); 012, 019: [design 012](../../012-skin-tone/design.md), [design 019](../../019-hair-colour/design.md) |
+
+Versions 2 and 3 are read as version 4 without any scene or outfit (`src/storage/store.ts`, `load`): nothing is rewritten on
+load, the next save writes version 4.
 
 ```json
 {
-  "version": 2,
+  "version": 4,
   "festivals": [
     {
       "id": "3f2c…",
@@ -32,12 +42,12 @@ every person and attendance row carries `updatedAt`, the "latest save" time used
 ```
 
 Rules:
-- Validated against the zod schema on load. Unknown fields are dropped.
-- Missing key → empty document `{ "version": 2, "festivals": [], "people": [], "attendance": [] }`.
-- **Version 1** document (before feature 004) → read, every person and attendance row gets `"updatedAt": "1970-01-01T00:00:00.000Z"` (older than any real save, so any stamped change wins in a merge), used as version 2 in memory; nothing is written on load, the next save writes version 2. No backup (nothing is lost).
+- Validated against the zod schema on load. Unknown fields are dropped, except the extra string keys of an `outfit` (007: kept so an older device does not erase a newer choice).
+- Missing key → empty document `{ "version": 4, "festivals": [], "people": [], "attendance": [] }`.
+- **Version 1** document (before feature 004) → read, every person and attendance row gets `"updatedAt": "1970-01-01T00:00:00.000Z"` (older than any real save, so any stamped change wins in a merge), used as version 2 in memory; nothing is written on load, the next save writes the current version (4). No backup (nothing is lost).
 - Unreadable JSON or failed validation → the app opens empty, shows "Données illisibles, le calendrier repart de zéro", and keeps the raw value under `fft:data:backup-<timestamp>` so nothing is lost.
 - Attendance rows that point to a missing festival or person are dropped on load.
-- A higher `version` than the app knows (`version > 2`) → read-only mode with a message, no overwrite.
+- A higher `version` than the app knows (`version > 4`, `DATA_VERSION`) → read-only mode with a message, no overwrite.
 - Every store action stamps `updatedAt` with its `now` on each festival, person or attendance row it creates or changes: `addFestival` / `updateFestival` / `moveFestivalDates` on the festival, `addPerson` / `updatePerson` on the person, `toggleAttendance` / `markComing` / `setAttendees` on each new pair (a pair kept by `setAttendees` keeps its `updatedAt`).
 - A failed write (quota or storage blocked) → message "Impossible d'enregistrer : le stockage du navigateur est indisponible", and the change is rolled back in the UI.
 

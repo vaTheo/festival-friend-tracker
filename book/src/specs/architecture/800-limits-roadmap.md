@@ -35,8 +35,10 @@
 - Scene characters are procedural chibis (no models, no textures to download), one per friend
   who comes; on a machine too slow for the frame-time budget the governor turns every scene
   into a still picture rather than dropping characters.
-- The seven scenes are fixed art: a friend's looks come from the person id, there is no editor for
-  characters or scenes, and a festival picks one of the seven by name (Automatique or its own choice).
+- The seven scenes are fixed art and there is no scene editor: a festival picks one of the seven by name
+  (Automatique or its own choice). A friend's looks come from an outfit picker (`OutfitPicker.tsx`:
+  shirt colour, item, skin tone, hair colour; features 007, 009, 012, 015, 019); what a friend did not
+  choose is still drawn from the person id, so it stays the same in every scene.
 - One light palette: there is no dark or night theme.
 
 ## Next steps

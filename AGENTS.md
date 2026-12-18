@@ -11,12 +11,12 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 - `src/features/<feature>/` : UI groupée par fonctionnalité (`calendar`, `festival`, `people`, `sync`).
 - `src/sync/` : couche de synchronisation pure (diff, file d'attente, fusion, transport) ; aucun import React ni accès au stockage.
 - `src/features/sync/` : UI de la synchronisation (écran du code, indicateur).
-- `supabase/migrations/` : migrations SQL du projet Supabase (seule définition du backend).
+- `supabase/migrations/` : migrations SQL du projet Supabase (seule définition du backend) ; obligations dans `supabase/AGENTS.md`.
 - `pwa.config.ts` : description de l'app installable et réglages du service worker (feature 016) ; `public/icons/` et `public/favicon.svg` : icônes « Copaines au coucher du soleil » (SVG sources, PNG rendus par `node scripts/make-icons.mjs`).
 - `src/components/ui/` : composants shadcn/ui générés par la CLI ; ne les modifier qu'en connaissance de cause.
 - `tests/unit/` (Vitest + Testing Library), `tests/e2e/` (Playwright), `tests/sql/` (tests SQL sur conteneur jetable) et `tests/support/` (faux serveur et outils partagés) ; obligations dans `tests/AGENTS.md`.
 - `specs/<NNN-feature>/` : artefacts spec-kit par fonctionnalité (spec, plan, research, data-model, contracts, quickstart, tasks).
-- `src/features/scenes/scenarios/<scène>/` : un dossier par scène, avec son code et son `SCENE.md` (décor, parties mobiles, actes par taille de groupe, clic, objets de tenue (« Outfit items », feature 007), idées, « As built », journal). **Toute modification d'une scène met à jour son `SCENE.md` dans le même commit** ; les règles communes à toutes les scènes vivent dans `specs/006-living-scenes/scenes.md`. C'est la seule exception à la règle mdBook ci-dessous.
+- `src/features/scenes/scenarios/<scène>/` : un dossier par scène, avec son code et son `SCENE.md` (décor, parties mobiles, actes par taille de groupe, clic, objets de tenue (« Outfit items », feature 007), idées, « As built », journal). **Toute modification d'une scène met à jour son `SCENE.md` dans le même commit** ; les règles communes à toutes les scènes vivent dans `specs/006-living-scenes/scenes.md`. Les `AGENTS.md` de périmètre (`tests/`, `supabase/`) et les `SCENE.md` sont les seules exceptions à la règle mdBook ci-dessous.
 - La documentation officielle vit **exclusivement** dans le mdBook `book/` (sources sous `book/src/`, config `book/book.toml`, sommaire `book/src/SUMMARY.md`).
 - **INTERDIT : répertoire `docs/`.** Ne jamais créer de `docs/` ni de notes ad hoc à la racine. Toute page va dans `book/src/specs/` au bon emplacement (`architecture/`, `dev-guide/`, `implementation/`) et doit être déclarée dans `book/src/SUMMARY.md` dans le même lot.
 
@@ -60,6 +60,8 @@ npm run quick        # tsc -b + unit tests (related, or all on a full run) + e2e
 npm run e2e          # Playwright desktop, phone only for @phone tests; without @screenshots @perf @bench @scenes @gallery @pwa
 npm run screenshots  # Playwright screenshot loop -> test-results/screenshots/
 npm run perf         # production build + @perf check (SC-004), one worker
+npm run bench        # vite build + @bench Playwright checks (desktop, one worker)
+npm run scenes       # @scenes Playwright checks (desktop, one worker)
 npm run pwa          # production build + check-bundle + @pwa (offline launch, install, update once idle)
 npm run build        # tsc -b && vite build -> dist/
 npm run preview      # serve dist/ on http://localhost:4173
@@ -90,7 +92,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 - Une régression doit échouer avant la correction (rouge avant vert).
 - Règle bugfix : `1 bug = 2 nouveaux tests minimum` (un test de non-régression qui reproduit le bug, un test de robustesse : cas limite, volume, autre largeur d'écran).
 - Ne pas stabiliser un test en augmentant un timeout, en ajoutant un sleep ou en relançant jusqu'au vert ; attendre une condition observable.
-- **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer `npm run quick` à chaque commit (specs liées aux fichiers changés, ou passage complet), pour un changement visible prendre des captures de chaque écran et état touchés en desktop (1280×800) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre ; `npm run e2e` complet et la CI une fois, avant la PR. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
+- **Boucle de vérification Playwright (obligatoire pour tout changement frontend)** : lancer `npm run quick` à chaque commit (specs liées aux fichiers changés, ou passage complet), pour un changement visible prendre des captures de chaque écran et état touchés en desktop (1280×800 et 1920×1080) et téléphone (375×812) (`npm run screenshots`, compléter `tests/e2e/screenshots.spec.ts` si un état manque), ouvrir chaque capture, corriger ce qui ne va pas et recommencer jusqu'à ce que ce soit propre ; `npm run e2e` complet et la CI une fois, avant la PR. Port de dev ou de preview déjà pris : `FFT_DEV_PORT` / `FFT_PREVIEW_PORT`, voir le skill. Procédure : `.agents/skills/e2e-test-execution/SKILL.md`.
 - Toujours faire attention à l'UI et à l'UX pendant le développement, pas seulement à la fin.
 - Lancer `npm run quick` avant chaque commit qui touche `src/` ou `tests/` (vérification des types, tests unitaires liés, specs e2e liées aux fichiers changés ; règles dans `book/src/specs/dev-guide/003-testing.md`, « Passage rapide »). Avant d'ouvrir ou de fusionner la PR : `npm run typecheck`, `npm run test`, `npm run e2e` complet, et la CI verte sur la PR (constitution).
 

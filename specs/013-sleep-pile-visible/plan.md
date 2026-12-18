@@ -116,10 +116,10 @@ Also: a settled-after-change case (`joining(6, 3)` and `leaving(6, 0, 3)` on `ti
 **Files:**
 - Modify: `tests/e2e/screenshots.spec.ts` (a twelve-friend "after" capture next to test `40 ambiance`)
 
-- [ ] **Step 1:** Add test `41 sleep pile twelve ${scene}` for `swim` and `camp`, same flow as `40 ambiance` with `ambiance = 'after'` and a twelve-friend variant of `fiveFriendsAt(scene)`, shooting `41-sleep-pile-twelve-${scene}-card-stage` and the calendar stage, `deviceScaleFactor: 2`.
-- [ ] **Step 2:** Run gates in the worktree: `npm run typecheck`, `npm run test`, `FFT_DEV_PORT=5371 FFT_PREVIEW_PORT=6371 npm run e2e -- --workers=2`, `npm run screenshots`, `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`. Known flakes: `f2-participants.spec.ts:46`, `f6-cast.spec.ts:88`, `:106`; rerun any other failure alone and on plain main.
-- [ ] **Step 3:** Open `40-ambiance-*-after-*` and `41-sleep-pile-twelve-*` captures (desktop and phone); every face and shirt colour readable, the pile looks like a cuddle, not a parade. Fix and repeat until clean.
-- [ ] **Step 4: Commit** (tick Task 4): `git commit -m "013 T4: twelve-friend sleep pile captures"`, then the push/PR/merge flow of the session brief.
+- [x] **Step 1:** Add test `41 sleep pile twelve ${scene}` for `swim` and `camp`, same flow as `40 ambiance` with `ambiance = 'after'` and a twelve-friend variant of `fiveFriendsAt(scene)`, shooting `41-sleep-pile-twelve-${scene}-card-stage` and the calendar stage, `deviceScaleFactor: 2`.
+- [x] **Step 2:** Run gates in the worktree: `npm run typecheck`, `npm run test`, `FFT_DEV_PORT=5371 FFT_PREVIEW_PORT=6371 npm run e2e -- --workers=2`, `npm run screenshots`, `npm run scenes`, `npm run build`, `node scripts/check-bundle.mjs`. Known flakes: `f2-participants.spec.ts:46`, `f6-cast.spec.ts:88`, `:106`; rerun any other failure alone and on plain main.
+- [x] **Step 3:** Open `40-ambiance-*-after-*` and `41-sleep-pile-twelve-*` captures (desktop and phone); every face and shirt colour readable, the pile looks like a cuddle, not a parade. Fix and repeat until clean.
+- [x] **Step 4: Commit** (tick Task 4): `git commit -m "013 T4: twelve-friend sleep pile captures"`, then the push/PR/merge flow of the session brief. (done: test `41 sleep pile twelve` is in `tests/e2e/screenshots.spec.ts`; merged as PR #19.)
 
 ### Task 5: Revision 2 — spoons, nobody floats (owner, after the captures) — done
 

@@ -12,10 +12,15 @@ This is the main documentation entry point for festival-friend-tracker (fft).
 
 - `Architecture`
   - overview, source layout, data and storage, UI contract
-  - ADRs: FullCalendar rolling day grid, localStorage and cross-tab sync, shadcn/ui
+  - design system, Golden Hour tokens, scene overlay
+  - multi-device sync (overview, server, client) and offline launch and install
+  - the 12 ADRs (see `architecture/700-adr/README.md`): FullCalendar rolling day grid, localStorage and
+    cross-tab sync, shadcn/ui, desktop drag editing, Golden Hour tokens, WebGL scene overlay, scene
+    draw batching, Supabase sync, scene quality and power, outfit items in the scene engine, shirt
+    colour is the dot colour, service worker precache
   - limits and roadmap
 - `Dev Guide`
-  - getting started, coding rules, testing and screenshots
+  - getting started, coding rules, testing and screenshots, Supabase setup
 - `Implementation`
   - index of `specs/<NNN-feature>/` folders
 
