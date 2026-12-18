@@ -49,6 +49,8 @@ Part 1 records the decisions the plan rests on. Part 2 is the inventory from the
 
 **Amended in W0 (T008)**: two bench runs on unchanged code gave equal GL objects, stages, characters, programs, geometries, textures and Hadra numbers, but June's last-frame calls (11 vs 29), Fifty's draw calls per frame (32.8 vs 33.7) and the card toggle's calendar calls (54 vs 53) moved: they average over whichever frames the window caught.
 
+**Amended in W6**: `memoryScroll6Months` "after" has two states on unchanged code: Shader / Buffer / VertexArray 20 / 298 / 224 or 22 / 296 / 223 (the second seen in 2 of 4 runs on 6bba543, before any 020 change); either passes (`afterAlsoSeen` in `numbers.json`). A run whose Fifty window drops to `still` (governor, time-based) is a load or cold-start run: its per-frame numbers are not compared; rerun.
+
 **Rationale**: draw calls and triangles are deterministic and catch an accidental change in what is drawn; wall-clock numbers are noisy (`performance.md`: under 10 % main thread is noise), so they are compared with alternating reruns rather than once.
 
 ### R5. Target layout
