@@ -210,6 +210,8 @@ async function saveInPicker(page: Page) {
   await expect(picker(page)).toHaveCount(0)
 }
 
+// Set on the page before a save, read after it: still there means the page never reloaded.
+type KeptWindow = Window & { __kept?: boolean }
 const rawOf = (page: Page) => page.evaluate(() => ({ data: localStorage.getItem('fft:data'), sync: localStorage.getItem('fft:sync') }))
 
 test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
@@ -219,7 +221,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
   test('every dot and every data-outfits follow within 1 s, without reload', async ({ page }) => {
     await openStages(page, sceneData([people.lea, people.theo], [first, second]), people.lea.id)
     expect(await looks(page, first, second)).toEqual(Array(2).fill('p-lea=#16A34A|none p-theo=#2563EB|none'))
-    await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true))
+    await page.evaluate(() => ((window as KeptWindow).__kept = true))
 
     await openPickerOf(page, 'Léa')
     // Green is five places after Rouge: three steps back reach Orange.
@@ -239,7 +241,7 @@ test.describe('save a colour (US1-1, FR-002, SC-002)', () => {
     await expect(dotOf(page.getByRole('banner').getByRole('button', { name: /Je suis : Léa/ }))).toHaveCSS('background-color', ORANGE, within)
     // Théo's dot and shirt did not move.
     await expect(dotsOf(page, first, 'Théo')).toHaveCSS('background-color', 'rgb(37, 99, 235)')
-    expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true)
+    expect(await page.evaluate(() => (window as KeptWindow).__kept)).toBe(true)
   })
 
   // Given two saves in a row: Orange, then 23 "Haut : suivant" presses (one lap of the 22 choices plus one)
