@@ -1,4 +1,4 @@
-// 020 R3: the pose record alone, run by scripts/poses.mjs (`npm run poses [-- --write]`).
+// 020 R3: the pose record and the material order, run by scripts/poses.mjs (`npm run poses [-- --write]`).
 import path from 'node:path'
 import { defineConfig } from 'vitest/config'
 
@@ -10,6 +10,6 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['tests/unit/scenes/pose-record.ts'],
+    include: ['tests/unit/scenes/pose-record.ts', 'tests/unit/scenes/material-order.ts'],
   },
 })

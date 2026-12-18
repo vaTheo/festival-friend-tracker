@@ -1,0 +1,16 @@
+[
+ "2 PointsMaterial ffffff transparent=true opacity=1 vertexColors=true",
+ "3 MeshBasicMaterial 3d1a3a transparent=true opacity=0.28 vertexColors=false",
+ "4 MeshBasicMaterial ffffff transparent=false opacity=1 vertexColors=true",
+ "5 MeshBasicMaterial ff5e5b transparent=true opacity=0.6 vertexColors=false",
+ "6 MeshToonMaterial 2b0f2e transparent=false opacity=1 vertexColors=false",
+ "7 LineBasicMaterial ffc93c transparent=true opacity=0.85 vertexColors=false",
+ "8 MeshBasicMaterial ffc93c transparent=false opacity=1 vertexColors=false",
+ "9 MeshBasicMaterial ff6b35 transparent=false opacity=1 vertexColors=false",
+ "10 LineBasicMaterial 3d1a3a transparent=false opacity=1 vertexColors=false",
+ "11 MeshBasicMaterial ffffff transparent=false opacity=1 vertexColors=true",
+ "12 MeshBasicMaterial ffcc80 transparent=true opacity=0.32 vertexColors=false",
+ "13 MeshToonMaterial ffc93c transparent=false opacity=1 vertexColors=false",
+ "14 MeshToonMaterial fff1b8 transparent=false opacity=1 vertexColors=false",
+ "15 MeshToonMaterial 2ec4b6 transparent=false opacity=1 vertexColors=false"
+]
