@@ -5,6 +5,7 @@ import { festival, festivals, hellfestOnlyData, seed, seedData, type SeedOptions
 import {
   barEdge,
   bars,
+  calendarReady,
   dayCell,
   drag,
   driveUntil,
@@ -36,7 +37,7 @@ const REMOVED = ['data-scene-kind', 'data-gag-at', 'data-gag', 'data-jump']
 async function openApp(page: Page, options: SeedOptions = {}) {
   await seed(page, { webgl: true, ...options })
   await page.goto('/')
-  await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+  await calendarReady(page)
 }
 
 /**
@@ -381,7 +382,7 @@ function calendarScenarios(resized = false) {
     const before = (await sceneStages(page)).map(stableMarker)
     expect(before.length).toBeGreaterThan(0)
     await page.reload()
-    await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+    await calendarReady(page)
     await showWeek(page, '2027-06-14')
     expect((await sceneStages(page)).map(stableMarker)).toEqual(before)
   })

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData, Festival, Person } from '../../src/domain/types'
 import { festival as festivalOf, festivals, people, seed, seedData } from './fixtures'
-import { bars, driveUntil, looks, openPeople, peopleSheet, personRow, picker, sceneData, sceneHeads, scenesReady, storedData } from './helpers'
+import { bars, calendarReady, driveUntil, looks, openPeople, peopleSheet, personRow, picker, sceneData, sceneHeads, scenesReady, storedData } from './helpers'
 
 // 009 US2: a topless person's dot is white with an ink border, everywhere a dot shows (FR-002, FR-003,
 // FR-007). Computed styles, so the test reads what the eye sees.
@@ -187,7 +187,7 @@ const dotsOf = (page: Page, festival: Festival, name: string) =>
 async function openStages(page: Page, data: AppData, me: string, clock: 'fixed' | 'install' = 'fixed') {
   await seed(page, { webgl: true, data, me, clock })
   await page.goto('/')
-  await expect(bars(page, first.id).first()).toBeAttached()
+  await calendarReady(page)
   const drawn = async () => (await looks(page, first, second)).every((l) => l !== null)
   // The paused clock draws nothing until frames are driven.
   if (clock === 'install') await driveUntil(page, drawn, true)

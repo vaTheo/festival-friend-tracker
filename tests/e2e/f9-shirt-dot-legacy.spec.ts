@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Person } from '../../src/domain/types'
 import { castData, castFestival, castPeople, UNDER_WAY } from '../support/outfit-casts'
 import { seed } from './fixtures'
-import { bars, rgbOf, sceneStages, scenesReady } from './helpers'
+import { bars, calendarReady, rgbOf, sceneStages, scenesReady } from './helpers'
 
 // 009 US4 (FR-009, SC-005), "007 data": a document written by 007 (hex shirts, "own", "bare") is read as
 // colours without touching the device: `fft:data` stays byte for byte, no backup, nothing queued. The
@@ -19,7 +19,7 @@ const dotsOf = (page: Page) => bars(page, festivalId).first().locator('[data-tes
 async function open(page: Page, raw: string) {
   await seed(page, { webgl: true, rawData: raw, now: UNDER_WAY })
   await page.goto('/')
-  await expect(bars(page, festivalId).first()).toBeAttached()
+  await calendarReady(page)
   await scenesReady(page)
 }
 

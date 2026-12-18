@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData, Person } from '../../src/domain/types'
 import { festival as festivalOf, people, seed } from './fixtures'
-import { bars, driveUntil, looks, openPeople, peopleSheet, personRow, sceneData, sceneHeads, scenesReady } from './helpers'
+import { bars, calendarReady, driveUntil, looks, openPeople, peopleSheet, personRow, sceneData, sceneHeads, scenesReady } from './helpers'
 
 // 007 Story 3 (FR-008, FR-013, SC-003 local half, SC-006), as 009 reads it (the shirt colour is the
 // person colour): a save shows on every stage of that person without reload, friends in the same colour
@@ -17,7 +17,7 @@ const SAVE_WITHIN_MS = 1000 // SC-003
 async function openStages(page: Page, data: AppData, clock: 'fixed' | 'install' = 'fixed') {
   await seed(page, { webgl: true, data, clock })
   await page.goto('/')
-  await expect(bars(page, first.id).first()).toBeAttached()
+  await calendarReady(page)
   const drawn = async () => (await looks(page, first, second)).every((l) => l !== null)
   // The paused clock draws nothing until frames are driven.
   if (clock === 'install') await driveUntil(page, drawn, true)

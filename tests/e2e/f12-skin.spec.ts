@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { SCENE_SKIN } from '../../src/domain/golden-hour'
-import { festivals, hellfestOnlyData, seed } from './fixtures'
-import { bars, boxOf, picker, scenesReady, storedData, theo, theoLook } from './helpers'
+import { hellfestOnlyData, seed } from './fixtures'
+import { boxOf, calendarReady, picker, scenesReady, storedData, theo, theoLook } from './helpers'
 
 // 012 (specs/012-skin-tone/design.md, 007 contracts/ui.md "Peau"): a skin picked in « Mon personnage »
 // reaches the calendar stage (`data-outfits` gains `|<hex>`), survives a reload, and the « Peau » row
@@ -16,7 +16,7 @@ test.describe('012 skin tone', () => {
   test('a picked skin reaches the stage and survives a reload', async ({ page }) => {
     await seed(page, { webgl: true, data: hellfestOnlyData })
     await page.goto('/')
-    await expect(bars(page, festivals.hellfest.id).first()).toBeAttached()
+    await calendarReady(page)
     await scenesReady(page)
     await expect.poll(() => theoLook(page)).not.toBeNull()
     expect(await theoLook(page)).not.toContain(CHOSEN)

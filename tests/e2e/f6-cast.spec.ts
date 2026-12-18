@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PERSON_COLORS } from '../../src/domain/palette'
 import type { AppData, Festival, Person } from '../../src/domain/types'
 import { festival as festivalOf, people, seed, stamp } from './fixtures'
-import { bars, dialog, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, type SceneStageMarker } from './helpers'
+import { bars, calendarReady, dialog, driveUntil, hoverStage, sceneStages, sceneState, scenesReady, type SceneStageMarker } from './helpers'
 
 // 006 T110 (US1, FR-001 to FR-008): one character per attendee on exactly one segment, an empty stage
 // frozen, a join walked in, a leave walked off with one extra character for about 2 s. Read from the
@@ -72,7 +72,7 @@ test.describe('cast at rest (reduced motion)', () => {
   test('one character per attendee: 0, 1, 3, 12 and 15', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { webgl: true, data: castData(sized, SIZES) })
     await page.goto('/')
-    await expect(bars(page, 'f-fifteen').first()).toBeAttached()
+    await calendarReady(page)
     await scenesReady(page)
     await expect.poll(async () => stagesOf(await sceneStages(page), 'f-fifteen').length).toBe(1)
     await scenesReady(page)
