@@ -52,6 +52,7 @@ Codex doivent lire les mêmes obligations, pas deux copies susceptibles de diver
 
 - Toute fonctionnalité commence par une réflexion avant le code : comportement attendu (spec), invariants des données, impact sur le document `fft:data` (version, migration), stratégie de test.
 - Les sujets structurants passent par spec-kit (`specs/<NNN-feature>/`, skill `spec-cycle`) ; les décisions durables deviennent un ADR dans `book/src/specs/architecture/700-adr/`.
+- Frontière paresseuse : le graphe statique de l'entrée (`src/main.tsx`, `src/App.tsx`, l'écran du code) n'atteint jamais `src/features/calendar/`, `src/features/scenes/` ni `three` ; seul `import()` y mène. Gardes : `scripts/check-bundle.mjs` (à chaque build) et la règle 5 de `tests/unit/layout-rules.test.ts` (contrat `specs/020-codebase-tidy-up/contracts/layout.md`).
 - Garder la logique métier hors de React : transformations pures `(data: AppData) => AppData` dans `src/domain/` (`edits.ts` pour les modifications du document), testées en unitaire.
 - Tout changement du format stocké incrémente `version` et prévoit la lecture des anciennes données ; ne jamais écraser des données illisibles (sauvegarde `fft:data:backup-*`). Procédure : skill `stored-format-change`.
 
@@ -128,7 +129,7 @@ npm run preview      # serve dist/ on http://localhost:4173
 ## Security & Configuration Tips
 
 - Le seul point d'accès réseau autorisé est le projet Supabase de l'application, via ses fonctions de base de données, et seulement quand `VITE_SUPABASE_URL` / `VITE_SUPABASE_KEY` sont définies au build (constitution I v3.0.0) ; sans elles, aucun appel réseau. Pas d'analytics, pas de télémétrie.
-- Le service worker (feature 016, constitution I v3.3.0) ne garde et ne sert que les fichiers de l'app, de la même origine ; il n'intercepte jamais les appels Supabase (aucun `runtimeCaching`), et `scripts/check-bundle.mjs` le vérifie à chaque build.
+- Le service worker (feature 016, constitution I v3.3.0) ne garde et ne sert que les fichiers de l'app, de la même origine ; il n'intercepte jamais les appels Supabase (aucun `runtimeCaching`), et `scripts/check-bundle.mjs` le vérifie à chaque build. Page d'architecture : `book/src/specs/architecture/070-offline-install.md`.
 - Seule la clé publiable entre dans le bundle ; aucune clé secrète dans le dépôt.
 - `.env.local` n'est pas versionné et sert uniquement aux tests manuels (modèle : `.env.example`).
 - Le code du groupe se règle avec `fft_set_code` dans l'éditeur SQL de Supabase et n'est jamais écrit dans le dépôt.

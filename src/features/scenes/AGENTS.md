@@ -9,9 +9,9 @@ les personnages et à l'aperçu du sélecteur. Les procédures pas à pas sont d
 
 | Dossier | Rôle | Imports permis |
 |---|---|---|
-| `engine/` | Tout le WebGL : rendu, boucle d'images, personnages, tenues, lots de dessin, gouverneur. Seul endroit qui importe `three`. | `@/domain`, `scenarios/` seulement dans `scene-engine.ts` (la table des scènes) ; jamais React |
-| `scenarios/<scène>/` | Une scène : décor, actes par taille de groupe, réactions au clic, `SCENE.md`. Sept scènes : `camp`, `dance-circle`, `games`, `living-festival`, `parade`, `spin-jam`, `swim`. | `engine/`, `@/domain` ; jamais React |
-| `overlay/` | Côté React : `SceneOverlay.tsx` (calendrier), `use-stages.ts`, `NameBubbles.tsx`, `StageMarker.tsx`, `card-engine.ts` (moteur chaud de la fiche), `ambiance-store.ts`. | `engine/` et `scenarios/` en types ; en valeurs par `import()` dynamique seulement |
+| `engine/` | Tout le WebGL : rendu, boucle d'images, personnages, tenues, lots de dessin, gouverneur. Avec `scenarios/`, le seul code qui importe `three`, derrière l'unique `import()` de `scene-engine.ts`. | `@/domain`, `scenarios/` seulement dans `scene-engine.ts` (la table des scènes) ; jamais React |
+| `scenarios/<scène>/` | Une scène : décor, actes par taille de groupe, réactions au clic, `SCENE.md`. Sept scènes : `camp`, `dance-circle`, `games`, `living-festival`, `parade`, `spin-jam`, `swim`. | `engine/`, `@/domain`, `three` ; jamais React |
+| `overlay/` | Côté React : `SceneOverlay.tsx` (calendrier), `use-stages.ts`, `NameBubbles.tsx`, `StageMarker.tsx`, `card-engine.ts` (moteur chaud de la fiche), `ambiance-store.ts`. | `engine/` et `scenarios/` en types ; en valeurs par `import()` dynamique seulement, sauf un module d'`engine/` qui n'atteint jamais `three` (règle 4) |
 
 - `festival`, `people`, `calendar` et `shell` n'atteignent le moteur que par `overlay/`
   (règle 4 de `specs/020-codebase-tidy-up/contracts/layout.md`, gardée par
@@ -69,7 +69,7 @@ les personnages et à l'aperçu du sélecteur. Les procédures pas à pas sont d
 | scène, `engine/`, tenue | `npm run poses` | poses exactes (`tests/unit/scenes/pose-record.ts`) et ordre des matières (`material-order.ts`) égaux aux références de `specs/020-codebase-tidy-up/baseline/` |
 | scène, rendu | `npm run scenes` | e2e `@scenes` : pixels des scènes, tenues, clics |
 | dessin, boucle, lots | `npm run bench` | construction de production + `@bench` ; compter les appels de dessin avant et après |
-| tout rendu visible | `npm run screenshots` | captures desktop 1280×800 et téléphone 375×812 ; ouvrir chacune |
+| tout rendu visible | `npm run screenshots` | captures et tailles : boucle de vérification de `AGENTS.md` (racine) ; ouvrir chacune |
 | écran touché | `node scripts/compare-captures.mjs check test-results/screenshots` | captures stables identiques (`specs/020-codebase-tidy-up/contracts/verification.md`) |
 
 - `npm run poses -- --write` réécrit les références : seulement pour un changement visuel
@@ -89,7 +89,7 @@ les personnages et à l'aperçu du sélecteur. Les procédures pas à pas sont d
 
 ## Tests
 
-- Un fichier par scène sous `tests/unit/scenes/` (`<scène>.test.ts`, `<scène>-outfits.test.ts`,
+- Un fichier par scène sous `tests/unit/scenes/` (`<scène>.test.ts`, et `<scène>-outfits.test.ts` quand la scène a des tenues propres à tester ;
   harnais `<scène>-harness.ts` quand il en faut un) ; communs : `scene-harness.ts`,
   `outfit-checks.ts`, `tests/support/outfit-casts.ts`.
 - Les tests de scène jouent la scène sur une `LivingStage` sans rendu : tailles de scène

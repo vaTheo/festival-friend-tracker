@@ -8,7 +8,7 @@ description: Add a living scene (an eighth scene) to festival-friend-tracker, or
 Lire d'abord `src/features/scenes/AGENTS.md` (règles d'import, ordre des matières, gardes) et
 `specs/006-living-scenes/scenes.md` (règles communes à toutes les scènes). Les sept scènes
 actuelles sont `camp`, `dance-circle`, `games`, `living-festival`, `parade`, `spin-jam`, `swim` ;
-`swim/` est le plus petit exemple complet, `camp/` le plus fourni.
+`swim/` est un exemple complet et court. Toutes n'ont pas les mêmes fichiers (`games`, `spin-jam` et `parade` n'ont pas de `pose.ts`, `parade` pas de `reactions.ts`) : copier la plus proche.
 
 ## Pas à pas
 
@@ -27,7 +27,7 @@ actuelles sont `camp`, `dance-circle`, `games`, `living-festival`, `parade`, `sp
    `index.ts` exporte un objet `Scenario` (`key`, `background`, `backdrop`, `accents`, `build`,
    `ambianceSpots`, et `zoom` si besoin), `decor.ts` (décor fixe et accents, au plus
    `MAX_ACCENTS`), `layout.ts`, `acts*.ts` (un acte par taille de groupe), `reactions.ts`
-   (clics, arrivées et départs), `pose.ts` et `state.ts`. Aucun import React. Réutiliser `engine/kit.ts`,
+   (clics, arrivées et départs), `pose.ts` et `state.ts` selon la scène. Aucun import React. Réutiliser `engine/kit.ts`,
    `marks.ts`, `hand-props.ts`, `scenery.ts` avant d'écrire un helper.
 5. **Brancher dans le moteur.** `src/features/scenes/engine/scene-engine.ts` : importer la scène
    et l'ajouter à la table `SCENARIOS` (typée `Record<StageScene, Scenario>` : le compilateur
