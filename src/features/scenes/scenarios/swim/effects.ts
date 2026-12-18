@@ -1,7 +1,5 @@
-// La baignade, the water drawn from the poses (spike scenarios/swim/effects.ts): splashes (a crown of
-// drops and a flat ring), fountains spat from the mouth, water swept at a friend, drops shaken off a
-// head, waterfall drops on a head, the ring over a diver. Two instanced draws in all (drops, rings),
-// every drop a pure function of time.
+// La baignade, the water drawn from the poses: splashes, fountains, swept water, drops and rings.
+// Two instanced draws in all; every drop is a pure function of time.
 import * as THREE from 'three'
 import { WHITE } from '@/domain/golden-hour'
 import { lerp, wrap } from '@/domain/motion'

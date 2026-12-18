@@ -1,6 +1,5 @@
-// Le camp, one and two friends (spike scenarios/camp.ts). Alone: headtorch, the wrong tent, the
-// right tent, pets the cat, naps in the hammock. Two: chai poured from high up (too much: a burnt
-// hand), clink and hug, then one lies in the hammock and the other sits on its feet and is kicked off.
+// Le camp, the acts of one and two friends: headtorch, tent, cat and hammock alone; chai, hug and
+// hammock together.
 import { easeInOut, mixSpot, smoothstep, TAU, timeline, wrap, yawTo } from '@/domain/motion'
 import { duoSpots, tentDoor, type DuoSpots, type Marks } from './layout'
 import { at, holding, plus, say, walking, walkVia, type St } from './state'

@@ -1,7 +1,5 @@
-// Le spin jam, six and more (spike scenarios/spin-jam/acts.ts): a 3-2-1 shoulder-stand pyramid (the
-// first six) that wobbles and collapses softly into a pile, one of the others catching the top one;
-// the rest spot from both sides, then everyone stands up and bows. Then a big hoop goes down a
-// hand-holding line without breaking it; the last one throws it up and spins it. Narrow: rows.
+// Le spin jam, six and more: a shoulder-stand pyramid that collapses softly, then a big hoop passed
+// down a hand-holding line. Narrow: rows.
 import { angleTo, clamp, easeInOut, lerp, smoothstep, TAU, wrap, type Spot } from '@/domain/motion'
 import type { Character } from '@/features/scenes/engine/scenario'
 import { S } from '@/features/scenes/engine/scenery'

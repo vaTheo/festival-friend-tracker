@@ -1,10 +1,5 @@
-// La baignade, the acts of one and two as pure base poses (spike scenarios/swim/acts.ts); three and
-// more are in groups.ts. Each act is a loop (timeline over fixed durations), flights are parabolas
-// between fixed spots, nothing integrates.
-//   1 : toe in, brrr, run-up, cannonball, float spitting a fountain, shower under the waterfall
-//       (cold shock, then happy scrubbing), swim back, climb the ladder.
-//   2 : sneak and push off the jetty, splash fight face to face, shoulder ride, tumble, then both
-//       squeeze under the waterfall's shower.
+// La baignade, the acts of one and two as pure base poses (three and more are in groups.ts). Each act
+// is a loop over fixed durations; flights are parabolas between fixed spots, nothing integrates.
 import { clamp, lerp, lerpAngle, smoothstep, timeline, yawTo, easeInOut, type Spot } from '@/domain/motion'
 import { JUMP_H, queue, RIDE_Y, synchro } from './groups'
 import { CHEST, DECK, deckAt, FLOAT_Y, LADDER, type Layout } from './layout'

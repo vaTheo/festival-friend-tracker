@@ -1,7 +1,5 @@
-// Le camp, three and more friends (spike scenarios/camp.ts). Three to five round the fire: a drum
-// circle passing the beat, then all together; one friend (another each loop) pokes the fire, sparks,
-// lands on its bottom; chai and cheers. Six and more: chat in two rows, one slips away and hides,
-// the others search, find it and close into a wobbly group hug that topples.
+// Le camp, the acts of three and more friends: drum circle, fire and chai round the fire; chat rows,
+// hide and seek and a group hug from six.
 import { clamp, easeInOut, mixSpot, pingpong, smoothstep, TAU, timeline, yawTo, type Spot } from '@/domain/motion'
 import { fireSpots, formation, hugSpot, searchSpot, seatOf, type Marks } from './layout'
 import { at, holding, plus, say, walking, walkVia, type Pose, type St } from './state'

@@ -1,7 +1,5 @@
-// Le spin jam, alone and in pairs (spike scenarios/spin-jam/acts.ts). Alone: a cascade, a ball that
-// gets away and is chased, the cascade again, a trip to the prop box, then poi (even loops) or the
-// hula hoop (odd loops), each ending in a small mishap. Two: club passing face to face with a sky-high
-// last pass, then partner poi in mirror where one drops and the other laughs.
+// Le spin jam, alone and in pairs: a cascade, then poi or hula hoop alone; club passing and mirrored
+// poi together.
 import { clamp, easeInOut, lerp, smoothstep, TAU, type Spot } from '@/domain/motion'
 import { camSide, otherSide, type Character } from '@/features/scenes/engine/scenario'
 import { actor, cascade, juggleArms, laugh, walker, type Actor, type End, type Frame, type Gear, type Phase } from './act-kit'

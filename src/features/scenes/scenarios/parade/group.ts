@@ -1,8 +1,5 @@
-// La parade, where everyone stands (spike scenarios/parade.ts placeOf and settle): the place of each
-// person in the act of the group size, and the walk of a people change from where the OLD group had
-// them (clicks before the change included) to their new place. The group before a change is itself a
-// group with its own running change (`change.chained`), so a change during a walk goes on from where
-// people really were. Pure numbers of (bounds, cast ids, change, time, clicks).
+// La parade, where everyone stands: each person's place per act, and the walk of a people change from
+// the old group (itself chained). Pure numbers of (bounds, cast ids, change, time, clicks).
 import { clamp, easeInOut, lerp, lerpAngle, smoothstep, TAU, type Spot, type TimedClick } from '@/domain/motion'
 import { changeProgress, peopleDiff, type PeopleChange, type PeopleDiff } from '@/domain/scene-people'
 import { STRIDE } from '@/features/scenes/engine/kit'

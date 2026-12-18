@@ -1,7 +1,5 @@
-// Le camp, the still decor and the moving parts (spike scenarios/camp.ts): tents, a van, trees, a
-// laundry line, a festoon, a hammock on two posts with the cat under it, a fire ring with cushions
-// and drums, a teapot, a lantern on a hook, rocks and reeds on the bank, bright flower patches at the
-// sides, along the bank and by the tents. Moving: the river, flame and smoke, a paddling duck.
+// Le camp, the still decor and the moving parts: tents, van, hammock, fire ring and bank; the river,
+// flame and smoke, and a duck move.
 import * as THREE from 'three'
 import { BERRY, DUSK, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SCENE_SKIES, SMOKE, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP, WATER_A } from '@/domain/golden-hour'
 import { lerp, mixSpot, TAU } from '@/domain/motion'
@@ -257,7 +255,7 @@ export function backdrop(ctx: BackdropContext) {
   const backTents = new THREE.Group()
   scatter(backTents, rng, Math.max(3, Math.round(bounds.width / 1.0)), -half + 0.2, half - 0.2, -1.95, -1.7, backTent, [0.9, 1.15])
   for (const tent of [...backTents.children]) if (Math.abs(tent.position.x - L.hammock.x) <= L.hammock.len / 2 + 0.45 || Math.abs(tent.position.x - L.fire.x) <= 0.6) backTents.remove(tent)
-  // Nor in front of the moon (014 T3).
+  // Nor in front of the moon.
   addOutside(root, backTents, gap)
   const f0 = L.narrow ? L.left + 0.2 : L.cx - 3.6
   const f1 = L.narrow ? L.right - 0.2 : L.cx + 2.6

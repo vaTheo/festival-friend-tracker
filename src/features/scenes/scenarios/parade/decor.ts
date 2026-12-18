@@ -1,8 +1,5 @@
-// La parade, the still picture and the moving parts (spike scenarios/parade/decor.ts): the main
-// alley of the festival village. Stalls, tents and flag lines at the back, lantern arches and crates
-// at the side edges, the alley itself clear. Accents: swaying bunting over the stall roofs, one
-// lantern swinging in the left arch, a goose waddling along the back kerb. Everything is placed from
-// ONE pure function of bounds (`landmarks`).
+// La parade, the still picture and the moving parts: the main alley of the festival village. Everything
+// is placed from ONE pure function of bounds (`landmarks`).
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ALLEY, BERRY, CORAL, DUSK, FLOWER_COLOURS, INK, LAGOON, MANGO, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN, TANGERINE, TERRACOTTA, TERRACOTTA_DEEP, WHITE } from '@/domain/golden-hour'
@@ -128,7 +125,7 @@ export function backdrop(ctx: BackdropContext): void {
   // Horizon: low hills only (the band behind the dragon stays calm).
   for (let x = -half - 1; x < half + 1; x += range(rng, 1.6, 2.4)) root.add(place(hill(range(rng, 2.2, 3.2), range(rng, 0.3, 0.5), rng() < 0.5 ? SCENE_SKIES.parade.hill : OLIVE_DEEP), x, -2.3))
   // Tents of the village behind the stalls, dense over the whole width.
-  // None in front of the sun (014 T3).
+  // None in front of the sun.
   const tents = new THREE.Group()
   scatter(tents, rng, Math.round(b.width / 0.55), -half + 0.2, half - 0.2, -2.2, -1.85, (r, i) => (i % 4 === 0 ? tipiTent(r) : i % 4 === 1 ? ridgeTent(r) : domeTent(r)), [0.75, 1.0])
   addOutside(root, tents, sunGap(b, SCENE_SKIES.parade, 0.3))

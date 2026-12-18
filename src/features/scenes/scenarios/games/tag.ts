@@ -1,7 +1,5 @@
-// La récré, three to five friends: scripted chat perché (spike scenarios/games.ts). Each leg of
-// 2.7 s, "it" (a white "!") stamps, then chases one friend along a curve with a dodge; the tag lands
-// at the end and the tagged one is "it" next. Meanwhile the others run to new spots, and about half
-// of them, taking turns, jump on a free mushroom near them (safe) and taunt "it" from up there.
+// La récré, three to five friends: scripted chat perché. "It" chases one friend per leg and tags them;
+// about half of the others take turns on a free mushroom to taunt.
 import { angleTo, clamp, easeInOut, lerp, seg, wrap, yawTo, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import { camSide } from '@/features/scenes/engine/scenario'

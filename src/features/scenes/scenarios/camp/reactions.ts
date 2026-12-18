@@ -1,9 +1,5 @@
-// Le camp, what wraps the act (spike scenarios/camp.ts): a people change is walked, never teleported
-// (newcomers walk in from the nearest side, the others walk to their new places, then turn and wave;
-// a leaver waves and walks off, out of the hammock or up from its cushion first), and a click is a
-// reaction (asleep: falls out of the hammock; awake: calls, the nearest friends run in for a hug;
-// alone: nobody comes, a self-hug). A chained change is walked too: the old cast at a change is
-// posed with its own running change. Every state is a pure function of (plan, clicks, time).
+// Le camp, what wraps the act: a people change is walked, never teleported, and a click is a reaction.
+// Every state is a pure function of (plan, clicks, time); a chained change poses the old cast with its own change.
 import { clamp, easeInOut, mixSpot, yawTo, type Spot, type TimedClick } from '@/domain/motion'
 import { peopleDiff, type PeopleChange } from '@/domain/scene-people'
 import { goodbyeExit, goodbyeTotal, type GoodbyeEdges } from '@/features/scenes/engine/kit'

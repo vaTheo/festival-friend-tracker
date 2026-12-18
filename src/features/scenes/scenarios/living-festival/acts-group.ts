@@ -1,7 +1,5 @@
-// Le festival vivant, the acts of groups (spike scenarios/living-festival.ts). Three to five: a ronde
-// on the lawn, an acro lift with a spotter and an audience, a drum circle at the fire. Six and more:
-// a conga on a wide flat oval, an ola round a big ring (two rows on a narrow stage), a group photo
-// with a late friend diving in front. Beyond 12 the line packs closer and the rows shrink their gaps.
+// Le festival vivant, the acts of groups: ronde, acro lift and drum circle from three; conga, ola and
+// group photo from six. Beyond 12 the line packs closer.
 import { clamp, easeInOut, lerp, seg, smoothstep, TAU, wrap, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import { camSide } from '@/features/scenes/engine/scenario'
@@ -15,7 +13,7 @@ const SHOULDERS = 1.08
 const LINE_SHARE = 0.85
 /** The conga runs this long, then bumps like an accordion. */
 const CONGA_RUN = 7.3
-/** Past the side margin, a friend lying head first reaches this far from its spot (head and a tall hat, 007). */
+/** Past the side margin, a friend lying head first reaches this far from its spot (head and a tall hat). */
 const LIE_REACH = 1.0
 
 function ronde(L: Marks, n: number): Act {

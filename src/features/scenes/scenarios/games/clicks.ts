@@ -1,9 +1,5 @@
-// La récré, a click (spike scenarios/games.ts). In a group the clicked one hops under a "!" and is
-// "it": the nearest friend flees and dodges, and is tagged after 3 s (a heart); the others jump on a
-// free mushroom near them and taunt, or run to their side of the field in three rows and clap; then
-// everyone walks back to the game. Alone: a "!", a look round under a "?", a tight tail chase, a
-// shake, a flop on the back with legs kicking, then a wave. The frisbee drops and the limbo pole
-// lies on the ground during the chase. Pure in (start frame, time since the click).
+// La récré, a click: in a group the clicked one is "it" and the others react; alone, a short solo
+// routine. Pure in (start frame, time since the click).
 import { angleTo, clamp, easeInOut, lerp, mixSpot, seg, TAU, yawTo, type Spot } from '@/domain/motion'
 import { camSide, type Character } from '@/features/scenes/engine/scenario'
 import { flop, kick, perchAct, travel, type Act, type End, type Frame } from './acts'

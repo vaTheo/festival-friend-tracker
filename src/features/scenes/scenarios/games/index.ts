@@ -1,9 +1,5 @@
-// La récré (games), a meadow by a lake (SCENE.md next to this file; spike scenarios/games.ts). Alone:
-// bubbles then a ribbon; two: frisbee then rock-paper-scissors; three to five: chat perché on the
-// mushrooms; six and more: "1, 2, 3, soleil" then limbo. Every pose is a pure function of (time,
-// cast, change, clicks): the game of the group size, wrapped by the people-change walk and the click
-// (reactions.ts, clicks.ts), posed on the characters with its props (props.ts); leavers wave and
-// walk off with the kit's `goodbye`.
+// La récré (games), a meadow by a lake: the game of the group size, wrapped by the people-change walk
+// and the click. Every pose is a pure function of (time, cast, change, clicks).
 import { SCENE_SKIES } from '@/domain/golden-hour'
 import { clamp, easeInOut, lerp, type TimedClick } from '@/domain/motion'
 import { goodbye } from '@/features/scenes/engine/kit'

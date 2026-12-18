@@ -1,8 +1,5 @@
-// Le cercle, posing one character from its Actor (spike scenarios/dance-circle.ts): the body moves of
-// every pose of the acts, a walk cycle from the measured speed, and arms aimed at held hands (rubber
-// arms that get thinner when long). Absolute: the stage rests every character before each frame.
-// Outfit items (007): the acts below tell the engine which hands they use; solos and the conga
-// leader let a poi or a totem join in (`itemMoment`).
+// Le cercle, posing one character from its Actor: the body moves, a walk cycle and arms aimed at held
+// hands. Absolute: the stage rests every character before each frame.
 import * as THREE from 'three'
 import { clamp, easeInOut, smoothstep, TAU, type Spot, type Vec3 } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
@@ -18,7 +15,7 @@ const JUMP_TOP = 1.9
 const B2B_ROOM = 0.35
 
 /**
- * Acts that use both hands, or one, with nothing of the scene's in them (FR-011): a hand item goes
+ * Acts that use both hands, or one, with nothing of the scene's in them: a hand item goes
  * to the free hand or is set aside on the body. SCENE.md "Outfit items" lists the same names.
  */
 export const TWO_HAND_ACTS = ['ring', 'arm-wave', 'conga', 'clap', 'seated-clap'] as const

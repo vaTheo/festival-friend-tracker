@@ -1,6 +1,5 @@
-// Le spin jam, where things stand (spike scenarios/spin-jam/decor.ts landmarks): ONE pure function of
-// the stage bounds shared by the backdrop, the accents and the acts. Density at the back and the
-// edges, the middle ground clear for the act. Pure numbers, no three.js.
+// Le spin jam, where things stand: ONE pure function of the stage bounds shared by the backdrop, the
+// accents and the acts. Pure numbers, no three.js.
 import { clamp } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 

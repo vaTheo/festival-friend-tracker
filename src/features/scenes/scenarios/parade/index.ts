@@ -1,9 +1,5 @@
-// La parade (the dragon), scene 7 of feature 006 (SCENE.md next to this file; spike
-// scenarios/parade.ts). 1 person: a one-person band whose cymbal crash makes it jump; click: the drum
-// rolls away. 2: drummer and baton thrower who misses; click: the catch and the bow, or a huge crash.
-// 3-5: a fabric dragon, one pole each, snacking at a stall; 6+: it chases and bites its own tail.
-// Click a carrier: it trips and the dragon breaks. Every pose is a pure function of (time, cast,
-// change, clicks): group.ts places people, band-pose.ts and dragon-pose.ts pose them.
+// La parade (the dragon): a one-person band, a drummer and a baton thrower, then a fabric dragon from
+// three. Every pose is a pure function of (time, cast, change, clicks).
 import * as THREE from 'three'
 import { CORAL, SCENE_SKIES, SUN, WHITE } from '@/domain/golden-hour'
 import { clamp, lerp, lerpAngle, smoothstep, type Spot, type TimedClick } from '@/domain/motion'
@@ -24,8 +20,7 @@ import { baton, bellyDrum, dragonHead, dragonTail, fabricMesh, rollingDrum } fro
 import type { BandProps, Dragon, LiveDragon, Marks, ParadeState } from './state'
 
 /**
- * Acts that take a hand, as SCENE.md "Outfit items" lists them (a unit test compares the two, 007
- * R28). Cymbals and a leaver's baton sit in grips, which the outfit pass sees by itself; the baton
+ * Acts that take a hand, as SCENE.md "Outfit items" lists them (a unit test compares the two). Cymbals and a leaver's baton sit in grips, which the outfit pass sees by itself; the baton
  * and the poles are world props, declared with `busyHands` in band-pose.ts and dragon-pose.ts.
  */
 export const HAND_ACTS = ['one-person band: both hands (cymbals)', 'drummer: both hands (cymbals)', 'baton thrower: right hand (baton)', 'dragon carrier: pole hand'] as const

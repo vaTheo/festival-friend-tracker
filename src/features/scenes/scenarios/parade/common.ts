@@ -1,6 +1,5 @@
-// La parade, shared bits (spike scenarios/parade/common.ts): acts by group size, clicks by cast
-// index, pure facing helpers, analytic hand points (a thrown or held thing is placed at a click time
-// without posing a character) and the marks over the heads.
+// La parade, shared bits: acts by group size, clicks by cast index, facing helpers, analytic hand
+// points and the marks over the heads.
 import * as THREE from 'three'
 import { angleTo, clamp, type TimedClick } from '@/domain/motion'
 import { markMaterial } from '@/features/scenes/engine/marks'
@@ -32,7 +31,7 @@ export const actOf = (n: number): Act => (n <= 1 ? 'solo' : n === 2 ? 'duo' : n 
 export const family = (a: Act) => (a === 'chase' ? 'dragon' : a)
 export const isBand = (a: Act) => a === 'solo' || a === 'duo'
 
-/** The spike's one-day (narrow) stage is a width class here (R12). */
+/** The spike's one-day (narrow) stage is a width class here. */
 export const isNarrow = (b: Bounds) => b.widthClass === 'narrow'
 
 export const centreX = (b: Bounds) => (b.left + b.right) / 2

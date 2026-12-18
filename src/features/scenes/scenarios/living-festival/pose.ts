@@ -1,7 +1,5 @@
-// Le festival vivant, one character's pose as data (spike scenarios/living-festival.ts): a ground
-// spot, a yaw, a lift and a seat, plus an `act` that moves the limbs and asks for props and marks
-// through `Fx`. Walking along a path, blending a pose out (getting up for a click or a goodbye) and
-// back in live here. Absolute: the stage rests every character before each frame.
+// Le festival vivant, one character's pose as data: spot, yaw, lift, seat and an `act` through `Fx`.
+// Absolute: the stage rests every character before each frame.
 import type * as THREE from 'three'
 import { clamp, lerp, yawTo, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'

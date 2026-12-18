@@ -1,6 +1,5 @@
-// Le cercle, where things stand (spike scenarios/dance-circle.ts): landmarks of the dancefloor read
-// from the stage bounds, the hand-holding ring, the conga's figure of eight and the narrow group
-// photo rows. Pure numbers, no three.js: every act and the decor place themselves from here.
+// Le cercle, where things stand: landmarks read from the stage bounds, the ring, the conga's figure of
+// eight and the group photo rows. Pure numbers, no three.js.
 import { angleTo, clamp, TAU, wrap, type Spot } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 

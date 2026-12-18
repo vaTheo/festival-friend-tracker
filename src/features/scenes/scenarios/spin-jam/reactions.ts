@@ -1,9 +1,5 @@
-// Le spin jam, clicks (spike scenarios/spin-jam.ts): holding a prop with a friend near, it throws it
-// high to the nearest friend; alone, it fumbles everything where it stood; empty hands, a cartwheel
-// out and back then dizzy; in a structure that can still come down, it flails and the structure comes
-// down early (the act clock jumps); up high, lying or sitting, it wriggles in place. Pure replay of
-// the clicks each frame: the latest wins, and a click made before a people change reacts from the
-// old group (a structure click then becomes the wriggle: the new group has no structure).
+// Le spin jam, clicks: replayed each frame, the latest wins. A click made before a people change reacts
+// from the old group (a structure click then becomes a wriggle: the new group has no structure).
 import { angleTo, clamp, easeInOut, lerp, smoothstep, TAU, type TimedClick } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import { camSide, type Bounds, type Character } from '@/features/scenes/engine/scenario'

@@ -1,6 +1,5 @@
-// Le spin jam, the act of a group size (spike scenarios/spin-jam/acts.ts makeAct): a pure frame per
-// act time. Feet are kept on the stage, so the smallest phone cell squeezes the act instead of
-// walking off the edges.
+// Le spin jam, the act of a group size: a pure frame per act time. Feet stay on the stage, so the
+// smallest phone cell squeezes the act instead of walking off the edges.
 import { clamp, type Spot } from '@/domain/motion'
 import type { Bounds } from '@/features/scenes/engine/scenario'
 import { runPhases, type Frame, type Phase } from './act-kit'

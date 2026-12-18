@@ -1,8 +1,5 @@
-// Le festival vivant, the director (spike scenarios/living-festival.ts): three 8.5 s acts per group
-// size in a seeded order, walked transitions between them, and the settling after a cast change
-// (a newcomer comes in by the nearest way, the others regroup and wave; a lone first arrival walks
-// in with its backpack). Pure: a pose is a function of (cast ids, change, time). A chained change
-// is replayed inside the old group, so a second change starts from where people really were.
+// Le festival vivant, the director: three acts per group size in a seeded order, walked transitions and
+// the settling after a cast change. Pure: a pose is a function of (cast ids, change, time).
 import { clamp, seg, wrap, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import type { PeopleChange } from '@/domain/scene-people'
