@@ -2,9 +2,9 @@
 // covers the first load until the scenes are ready, 5 s at most, on every width since 006 T129. It
 // never takes the pointer, and never shows under reduced motion or without WebGL (contracts/ui.md).
 import { useCallback, useEffect, useId, useState, type TransitionEvent } from 'react'
+import { MandalaWeb } from '@/components/Mandala'
 import { onScenesReady } from '@/lib/page-ready'
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
-import { MandalaWeb } from './Mandala'
 
 type LoaderPhase = 'shown' | 'leaving' | 'gone'
 
