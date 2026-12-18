@@ -1,9 +1,5 @@
-// Shared "before" and "after" acts (006 T123, FR-024, scenes.md "The scene follows the calendar"),
-// built instead of a scene's own acts outside the festival's dates, in its decor through its spot list
-// (`Scenario.ambianceSpots`). Before: the friends walk in with backpacks, drop them, pitch small
-// tents in pairs, wave, then sit and chat; at the loop's end they strike camp and walk off, to arrive
-// again. After: they sleep in a pile with floating "z". Every pose is a pure function of (time, cast,
-// change, clicks, bounds) like the scenes' (FR-014); a cast change moves everyone to the new layout.
+// Shared "before" and "after" acts, built through `Scenario.ambianceSpots` instead of a scene's own acts outside the festival's
+// dates (a camp arrival before, a sleep pile after). Every pose is a pure function of (time, cast, change, clicks, bounds).
 import * as THREE from 'three'
 import { SAND } from '@/domain/golden-hour'
 import { bump, clamp, easeInOut, lerp, lerpAngle, seg, wrap, type TimedClick } from '@/domain/motion'
@@ -16,7 +12,7 @@ import { mark } from './marks'
 import type { AmbianceSpots, Character, ScenarioContext, Stage } from './scenario'
 import { domeTent, QUIET_CLOTH } from './scenery'
 
-/** Headroom kept for the tallest worn items (007) by a sleeper sitting up in a yawn. */
+/** Headroom kept for the tallest worn items by a sleeper sitting up in a yawn. */
 const ITEM_ROOM = 0.25
 const Z_MARKS = 3
 const Z_PERIOD = 2.4
@@ -52,7 +48,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     },
   }
   const phases = new Map([...ctx.cast, ...ctx.leavers].map((m) => [m.personId, ctx.rng(`phase:${m.personId}`)() * 6]))
-  // Each sleeper's own cuddle (013), drawn once: which touches it adds to the shared sleep.
+  // Each sleeper's own cuddle, drawn once: which touches it adds to the shared sleep.
   const touches = new Map(ctx.cast.map((m) => [m.personId, ctx.rng(`sleep:${m.personId}`)()]))
   const characters = ctx.cast.map((m) => ctx.makeCharacter(m))
   const leavers = ctx.leavers.map((m) => ctx.makeCharacter(m, { leaver: true }))
@@ -131,7 +127,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       const phase = phases.get(c.id) ?? 0
       let p = stagePose(act, ctx.change, c.id, time, b, from)
       const sitter = p.sit > 0.9
-      // A sleeper sits up only as far as the bars allow (013); one on the legs is already partly up.
+      // A sleeper sits up only as far as the bars allow; one on the legs is already partly up.
       if (!before) {
         const up = p.pitch / (Math.PI / 2)
         p = yawn(c, p, clicks, time, S, clamp((clamp((room - ITEM_ROOM * body - LYING_TOP * body) / ((SIT_TOP - LYING_TOP) * body)) - up) / (1 - up)))
@@ -140,7 +136,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
       if (before) {
         const toppled = p.visible && topple(c, p, clicks, time)
         packsFor(c, p, toppled)
-        // The chat by the tents is a quiet moment: a chai cup is sipped (FR-010); a topple flails instead.
+        // The chat by the tents is a quiet moment: a chai cup is sipped; a topple flails instead.
         if (!toppled && p.chat > 0.5) c.itemMoment('quiet', time)
       } else sleep(c, p, clicks, time, phase, sitter)
     })
@@ -163,7 +159,7 @@ export function ambianceStage(ctx: ScenarioContext, spots: AmbianceSpots): Stage
     const touch = touches.get(c.id) ?? 0
     if (sitter) {
       c.eyesClosed()
-      // A sitter dozes behind the spoons, bent over them, head nodding, tilted onto its neighbour (013).
+      // A sitter dozes behind the spoons, bent over them, head nodding, tilted onto its neighbour.
       c.squash(0.03 * Math.sin(time * 1.7 + phase))
       // A light doze: dropped further, the head would show its hair, not its face.
       c.head.rotation.x += 0.25

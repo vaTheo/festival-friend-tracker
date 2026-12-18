@@ -1,7 +1,5 @@
-// One-draw hand props (006, spike shared/kit.ts), in chibi LOCAL units (hand ≈ 0.1, character ≈ 0.9
-// tall), origin at the grip (palm), +y towards the shoulder: what is held sticks out along -y. Each
-// is ONE shared geometry in ONE toon colour, so every copy of a kind batches into one draw. Thrown in
-// world space, scale them by bounds.characterScale. Never dispose these geometries.
+// One-draw hand props, in chibi LOCAL units (hand ≈ 0.1, character ≈ 0.9 tall), origin at the grip (palm), +y towards the shoulder.
+// Each is ONE shared geometry in ONE toon colour, so every copy batches into one draw. Never dispose them; scale thrown ones by bounds.characterScale.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { G, toon } from './materials'
@@ -48,7 +46,7 @@ type HandProp = keyof typeof HAND
 export function handProp(kind: HandProp, colour: string): THREE.Mesh {
   const m = new THREE.Mesh(HAND[kind], toon(colour))
   m.name = `prop-${kind}`
-  // A scene pack worn on the body hides the outfit's back item (007 research R13).
+  // A scene pack worn on the body hides the outfit's back item.
   if (kind === 'backpack') m.userData.slot = 'back'
   return m
 }

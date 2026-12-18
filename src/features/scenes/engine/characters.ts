@@ -14,8 +14,8 @@ import { EYE_SEGMENTS, G, mesh, SMILE_SEGMENTS, tinted, toon } from './materials
 import type { Character, CharacterOptions, DressState, Side } from './scenario'
 
 /**
- * What a chibi wears: the shirt colour (null: topless, research R11), the chosen skin (feature 012) and
- * the chosen hair colour (feature 019), each null for the seeded one; its item is added by `wear`.
+ * What a chibi wears: the shirt colour (null: topless), the chosen skin and
+ * the chosen hair colour, each null for the seeded one; its item is added by `wear`.
  */
 interface ChibiLooks {
   shirt: string | null
@@ -23,7 +23,7 @@ interface ChibiLooks {
   hair: string | null
 }
 
-// World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; 003 T050 raised 1.35 → 1.55
+// World units per chibi unit. The mock-up's chibi spans ~30 % of UNITS_H; raised from 1.35 to 1.55
 // (≈ 46 % of the free height): at 1.35 a dancer's pose did not read in a 65 px free height.
 export const CHARACTER_SCALE = 1.55
 /** Feet (about -0.03) to top of head (0.87) in chibi local units. */
@@ -44,7 +44,7 @@ function faceGeometry(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 // A white catchlight about a third of the eye wide, up and to the right of its centre, flattened just
-// in front of the eye's foremost point (z 0.212) so it never z-fights the ink (012 T4b, every chibi).
+// in front of the eye's foremost point (z 0.212) so it never z-fights the ink (every chibi).
 const CATCHLIGHT = new THREE.SphereGeometry(0.011, ...EYE_SEGMENTS)
 const CATCHLIGHT_X = 0.013
 const CATCHLIGHT_Y = 0.013
@@ -109,9 +109,9 @@ function leg(root: THREE.Group, side: number, pants: string): THREE.Group {
 }
 
 /**
- * The shirt is strictly `looks.shirt` (a palette colour, FR-002), or the skin tone when topless; skin,
+ * The shirt is strictly `looks.shirt` (a palette colour), or the skin tone when topless; skin,
  * hair and pants come from `rng`, the scene's seeded stream, in a fixed draw order. Skin and hair are
- * always drawn, even when chosen, so what follows keeps its draw (012, 019).
+ * always drawn, even when chosen, so what follows keeps its draw.
  */
 export function chibi(looks: ChibiLooks, rng: Rng): Chibi {
   const drawn = pick(rng, SCENE_SKIN_DRAW)
@@ -176,13 +176,13 @@ function outward(side: Side): number {
 }
 
 /**
- * A scene character for `person` (006, spike shared/character.ts): world-unit root, named parts,
+ * A scene character for `person` world-unit root, named parts,
  * absolute pose helpers. Looks are seeded by person id only, so a friend looks the same in every
- * scene and two friends in one shirt colour still differ (R4); shirt and item come from the outfit.
- * `glow`: the stage is in the "after" ambiance, glowing items are drawn unlit (007 FR-010).
+ * scene and two friends in one shirt colour still differ; shirt and item come from the outfit.
+ * `glow`: the stage is in the "after" ambiance, glowing items are drawn unlit.
  */
 export function createCharacter(person: CastMember, index: number, options: CharacterOptions = {}, glow = false): Character {
-  // No outfit = plain (007 FR-012): the look key alone dresses a character, nothing is seeded.
+  // No outfit = plain: the look key alone dresses a character, nothing is seeded.
   const outfit = options.outfit ?? outfitOfLook(person.look, person.colour)
   const c = chibi({ shirt: outfit.shirt, skin: outfit.skin, hair: outfit.hair }, looksRng(person.personId))
   const S = CHARACTER_SCALE

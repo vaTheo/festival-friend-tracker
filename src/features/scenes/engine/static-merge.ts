@@ -1,4 +1,4 @@
-// Static merge (006): a backdrop posed once folds its plain opaque toon and flat meshes into two draws.
+// Static merge: a backdrop posed once folds its plain opaque toon and flat meshes into two draws.
 import * as THREE from 'three'
 import { bakeParts, toonVertexColors } from './materials'
 import { flatVC } from './scenery'

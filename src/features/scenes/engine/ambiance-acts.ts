@@ -15,7 +15,7 @@ export const SETTLED = { from: 9, to: 23 } as const
 export const TOPPLE_S = 2.4
 /** Seconds a sleeper takes to sit up, yawn and flop back (click after the festival). */
 export const YAWN_S = 2.6
-/** Acts that use one hand (007 FR-011): the hand item moves to the other (scenes.md lists them). */
+/** Acts that use one hand: the hand item moves to the other (scenes.md lists them). */
 export const ONE_HAND_ACTS = ['hammer'] as const
 
 // The "before" loop (seconds): arrivals spread over STAGGER_S, walks clamped to WALK_MIN..WALK_MAX.

@@ -1,8 +1,6 @@
-// The outfit pass (007, research R12-R16): after a scene posed its characters and the world matrices
-// are current, `dress` decides where the worn item is this frame and poses its moving pieces. It
-// reads only scene time, the pose just set and what the scene said (`busyHands`, `itemMoment`), and
-// sets every transform it touches each frame, so poses stay pure in time (006 FR-014). Copies are
-// only shown or hidden, never re-parented: the cast batch keeps its slots.
+// The outfit pass: after a scene posed its characters, `dress` decides where the worn item is this frame and poses its moving
+// pieces, from scene time, the pose just set and what the scene said (`busyHands`, `itemMoment`). It sets every transform it
+// touches each frame, so poses stay pure in time; copies are only shown or hidden, never re-parented (the cast batch keeps its slots).
 import * as THREE from 'three'
 import type { ItemKey } from '@/domain/outfit'
 import { fnv1a } from '@/domain/seed'
@@ -21,7 +19,7 @@ export interface DressContext {
   still?: boolean
 }
 
-/** Which item joins which moment (FR-010). */
+/** Which item joins which moment. */
 const MOMENT_ITEMS: Record<ItemMoment, readonly ItemKey[]> = {
   music: ['didgeridoo'],
   solo: ['poi', 'totem'],
@@ -36,9 +34,9 @@ const UPRIGHT = 0.5
 const FACE_UP = -0.6
 /** Root this high (world): in the air (a lift, a jump), the wings open wide. */
 const IN_AIR = 0.2
-/** A ring this far under the water goes down with the body instead of floating detached (R14). */
+/** A ring this far under the water goes down with the body instead of floating detached. */
 const RING_FLOAT_DEPTH = 0.5
-/** Tilts tried for a held long item under the ceiling, up to about 70° (R15). */
+/** Tilts tried for a held long item under the ceiling, up to about 70°. */
 const TILTS = [0.35, 0.7, 1.0, 1.22] as const
 /** Planted totem beside its character, root-local units (its right side, a little in front). */
 const PLANT_AT = new THREE.Vector3(0.32, 0, 0.05)
@@ -84,7 +82,7 @@ function busy(c: Character, side: Side): boolean {
   return c.dressing[side] || gripBusy(c, side)
 }
 
-/** R12: a one-hand item in the left hand, else the right, else its socket; a two-hand item needs both. */
+/** A one-hand item in the left hand, else the right, else its socket; a two-hand item needs both. */
 function handPlace(hands: number, leftBusy: boolean, rightBusy: boolean): HandPlace {
   if (hands === 2) return leftBusy || rightBusy ? 'socket' : 'both'
   return !leftBusy ? 'L' : !rightBusy ? 'R' : 'socket'
@@ -152,7 +150,7 @@ function extentOf(node: THREE.Object3D): THREE.Box3 {
 /**
  * How far (world y) the visible meshes under `node` rise over the ceiling; <= 0: under the bars. The ceiling
  * is linear in z (tilted orthographic camera), so the box's nearer or farther face bounds it: exact on
- * screen where the grip's depth alone was not (a top leaning back sits under a lower ceiling, T167).
+ * screen where the grip's depth alone was not (a top leaning back sits under a lower ceiling).
  */
 function overCeiling(node: THREE.Object3D, bounds: Bounds): number {
   node.updateMatrixWorld(true)
@@ -182,14 +180,14 @@ function upright(copy: ItemCopy, c: Character, side: Side, turn: number) {
 
 const underCeiling = (node: THREE.Object3D, bounds: Bounds): boolean => overCeiling(node, bounds) <= 0
 
-/** How far (world x) the visible meshes under `node` reach past a stage side; <= 0: inside (SC-005). */
+/** How far (world x) the visible meshes under `node` reach past a stage side; <= 0: inside. */
 function overSides(node: THREE.Object3D, bounds: Bounds): number {
   node.updateMatrixWorld(true)
   const { min, max } = extentOf(node)
   return Math.max(-bounds.width / 2 - min.x, max.x - bounds.width / 2)
 }
 
-/** Inside the stage's side edges (SC-005: an item never leaves the stage). */
+/** Inside the stage's side edges (an item never leaves the stage). */
 const insideSides = (node: THREE.Object3D, bounds: Bounds): boolean => overSides(node, bounds) <= 0
 
 function heldFits(node: THREE.Object3D, c: Character, bounds: Bounds): boolean {
@@ -198,8 +196,8 @@ function heldFits(node: THREE.Object3D, c: Character, bounds: Bounds): boolean {
 }
 
 /**
- * R15: a held long item tilts outwards under the ceiling, or inwards when outwards would leave the stage
- * (a wearer at an edge, T167); false when no tilt up to 70° fits. A wearer still walking in from off
+ * A held long item tilts outwards under the ceiling, or inwards when outwards would leave the stage
+ * (a wearer at an edge); false when no tilt up to 70° fits. A wearer still walking in from off
  * stage is only held to the ceiling, so it keeps the item in hand.
  */
 function fitsTilted(copy: ItemCopy, c: Character, side: Side, sway: number, bounds: Bounds): boolean {
@@ -263,7 +261,7 @@ function dressHands(c: Character, worn: WornItem, ctx: DressContext, amp: number
   } else if (long && back < FACE_UP) {
     socket.node.visible = false
   } else if (long && socket.node.visible && ctx.bounds && !insideSides(socket.node, ctx.bounds)) {
-    // Slung the other way across the back when its end would poke past a stage side (SC-005, T167).
+    // Slung the other way across the back when its end would poke past a stage side.
     socket.node.position.x = -socket.home.position.x
     socket.node.quaternion.copy(socket.home.quaternion).invert()
   }
@@ -282,7 +280,7 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
     node.scale.y = 1 + amp * 0.08 * Math.sin(9 * time + phase)
     node.quaternion.multiply(q.setFromAxisAngle(v.set(0, 0, 1), amp * 0.08 * Math.sin(4.5 * time + phase)))
   } else if (worn.key === 'star-beanie') {
-    // The star points rock a little on the beanie top, lagging the head's tilt (015 FR-004).
+    // The star points rock a little on the beanie top, lagging the head's tilt.
     // Back to full size every frame: `squash` below shrinks from the current scale.
     node.children[0].scale.setScalar(1)
     node.children[0].rotation.set(amp * 0.05 * Math.sin(2.3 * time + phase), 0, amp * (0.12 * Math.sin(3.4 * time + phase) - 0.4 * c.head.rotation.z))
@@ -291,7 +289,7 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
   if (!bounds) return
   let over = overCeiling(node, bounds)
   if (worn.key === 'star-beanie') {
-    // 015: the long star points shrink first (all axes: still a star, not a flat fan), so the beanie keeps
+    // The long star points shrink first (all axes: still a star, not a flat fan), so the beanie keeps
     // its shape: under the bars, then inside the stage sides (they reach far out).
     const tips = node.children[0]
     if (over > 0) over = squash(tips, node, bounds, overCeiling, over, true) ?? 0
@@ -299,7 +297,7 @@ function dressHead(c: Character, worn: WornItem, ctx: DressContext, amp: number)
     if (out > 0) squash(tips, node, bounds, overSides, out, true)
   }
   if (over <= 0) return
-  // R15: squash in y; with no room even flat, the item hides.
+  // Squash in y; with no room even flat, the item hides.
   if (squash(node, node, bounds, overCeiling, over, false) !== null) node.visible = false
 }
 
@@ -334,7 +332,7 @@ function dressBack(c: Character, worn: WornItem, ctx: DressContext, amp: number)
   const phase = phaseOf(c)
   if (worn.key === 'unicorn-backpack') {
     copy.node.visible = !faceUp
-    // The head rocks on its flap (011 FR-005): side to side, nodding a little; upright in still mode.
+    // The head rocks on its flap: side to side, nodding a little; upright in still mode.
     const t = 2.4 * ctx.time + phase
     copy.node.children[0].rotation.set(amp * 0.08 * Math.sin(1.3 * t), 0, amp * 0.14 * Math.sin(t))
     return
@@ -344,7 +342,7 @@ function dressBack(c: Character, worn: WornItem, ctx: DressContext, amp: number)
   else copy.node.scale.x = 1 + amp * (-0.25 + 0.25 * Math.cos(6 * ctx.time + phase))
 }
 
-/** R14: around the waist, level in the world (yaw only), floating on the water when the waist is under it. */
+/** Around the waist, level in the world (yaw only), floating on the water when the waist is under it. */
 function dressWaist(c: Character, worn: WornItem, ctx: DressContext, amp: number) {
   const copy = worn.copies[0]
   home(copy)

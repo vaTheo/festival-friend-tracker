@@ -1,6 +1,5 @@
-// Last-beat picture of an ambient stage (006 R8 option b, T132): while a stage is hovered the canvas
-// runs at 30 but an ambient stage only changes on its 12 fps beat. Its part of the canvas is copied
-// once per beat, then copied back on the frames in between instead of posing and rendering it again.
+// Last-beat picture of an ambient stage: while one stage is hovered the canvas runs at 30 but an ambient stage only changes on its
+// 12 fps beat, so its part of the canvas is copied once per beat and copied back in between, not posed and rendered again.
 import * as THREE from 'three'
 
 /** What a beat picture needs from the renderer (a recording stand-in in unit tests). */

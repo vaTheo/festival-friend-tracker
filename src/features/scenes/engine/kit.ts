@@ -1,5 +1,4 @@
-// Scene kit (006, spike shared/kit.ts, three.js parts): walking between two spots, a leaver's goodbye
-// and swarms of small identical things. Pure in time: same time, same pose. The pure timing helpers
+// Scene kit: walking between two spots, a leaver's goodbye and swarms of small identical things, pure in time. The timing helpers
 // live in src/domain (motion.ts timeline, scene-people.ts peopleDiff / changeProgress / FAREWELL_S).
 import * as THREE from 'three'
 import { angleTo, clamp, lerp, type Spot } from '@/domain/motion'

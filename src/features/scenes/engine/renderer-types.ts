@@ -8,7 +8,7 @@ import type { PickHooks } from './picking'
 import type { StillPicture } from './still-picture'
 
 /**
- * What the renderer draws of one stage (the 006 living stage fits as is). `still` is painted into the
+ * What the renderer draws of one stage (the living stage fits as is). `still` is painted into the
  * still picture by `paintStill`; `live` is rendered over it after `pose`.
  */
 export interface StageView {
@@ -36,7 +36,7 @@ export interface DrawItem {
   /** Scene time of its frozen picture. */
   stillTime: number
   /**
-   * A cross-fade in flight (FR-026a): `from` is still drawn live under `view`'s frozen picture, which
+   * A cross-fade in flight: `from` is still drawn live under `view`'s frozen picture, which
    * comes in at opacity `mix` (0 to 1, set by the engine each frame).
    */
   fade?: { from: StageView; mix: number }
@@ -53,7 +53,7 @@ export interface StageRenderer {
   draw(items: readonly DrawItem[], viewTop: number, timeOf: TimeOf | null, periodMs?: number, gapMs?: number): number
   /**
    * Compiles every program the stages draw (still and frozen paints into a target, live and blit on
-   * the canvas), so a kind first scrolled into view compiles nothing mid-scroll (003 T061). Returns a
+   * the canvas), so a kind first scrolled into view compiles nothing mid-scroll. Returns a
    * promise when the GPU links in parallel (KHR_parallel_shader_compile): draw once it settles.
    */
   compile(stages: readonly Pick<DrawItem, 'view' | 'stillTime'>[]): Promise<void> | null
@@ -66,13 +66,13 @@ export interface StageRenderer {
   readonly height: number
   /** What the governor allows now: rates, still mode. */
   readonly detail: Detail
-  /** The context has WEBGL_multi_draw: stages batch their cast (006 R7). */
+  /** The context has WEBGL_multi_draw: stages batch their cast. */
   readonly multiDraw: boolean
   dispose(): void
 }
 
 export interface StageRendererOptions {
-  /** Default true (FR-034); false after a second graphics loss (R6). */
+  /** Default true; false after a second graphics loss. */
   antialias?: boolean
   /** Called once on the step to still mode. */
   onDetail?(level: DetailLevel): void

@@ -1,12 +1,10 @@
-// Frame-time governor of the scenes (003 R11, 006 R8): an exponential moving average of each frame's
-// cost (draw time, or how late the frame came) as a share of the frame period in force (12 ambient,
-// 30 hovered) turns the scenes still when it stays over budget. Also the graphics-loss retry cap
-// (006 R6). Pure (no three, no DOM) so Vitest drives it.
+// Frame-time governor of the scenes: an exponential moving average of each frame's cost (draw time, or lateness) as a share of
+// the frame period in force (12 ambient, 30 hovered) turns the scenes still when over budget; also the graphics-loss retry cap. Pure.
 
-/** 0: animated; 2: still mode (level 1, 3 characters at 20 fps, is gone: it broke one character per friend, FR-001). */
+/** 0: animated; 2: still mode (level 1, 3 characters at 20 fps, is gone: it broke one character per friend). */
 export type DetailLevel = 0 | 2
 
-/** Every visible scene animates on this shared beat (FR-035). */
+/** Every visible scene animates on this shared beat. */
 export const AMBIENT_FPS = 12
 /** The scene under the mouse. */
 export const HOVER_FPS = 30
@@ -49,7 +47,7 @@ export function createGovernor(): Governor {
   let over = 0
   return {
     record(drawMs, periodMs, gapMs) {
-      // T061: software GL rasterises outside the timed draw, so lateness is cost too, and a frame
+      // Software GL rasterises outside the timed draw, so lateness is cost too, and a frame
       // that covered several periods counts for all of its time.
       const late = gapMs === undefined ? 0 : gapMs - periodMs
       ema += ALPHA * (Math.max(drawMs, late) / periodMs - ema)

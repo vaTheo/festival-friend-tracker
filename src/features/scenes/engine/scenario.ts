@@ -1,8 +1,5 @@
-// Scenario API (006, research R3, from the spike's shared/types.ts): the contract between a living
-// stage and one scene. Every pose is a pure function of (time, stage seed, cast, cast change, clicks,
-// ambiance, bounds); the stage resets each character with rest() before every update, so nothing
-// carries over between frames (FR-014). People are known by person id (colours repeat, R4); the
-// farewell of the last leaver and clicks kept across cast changes are the stage's own behaviour.
+// Scenario API: the contract between a living stage and one scene. Every pose is a pure function of (time, stage seed, cast, cast
+// change, clicks, ambiance, bounds); the stage rests each character before every update, and owns the last leaver's farewell and kept clicks.
 import type * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
 import type { SceneSky } from '@/domain/golden-hour'
@@ -17,7 +14,7 @@ import type { G, mesh, stretch, toon } from './materials'
 import type { WornItem } from './outfits'
 import type { flat } from './prop-materials'
 
-/** What a stage draws: a festival scene, or the picker preview's `portrait` (never in the festival form, 007 R22). */
+/** What a stage draws: a festival scene, or the picker preview's `portrait` (never in the festival form). */
 export type StageScene = SceneKey | 'portrait'
 
 /** Scene time (s) at which the still picture and frozen accents are posed. */
@@ -36,7 +33,7 @@ export const camSide = (yaw: number): Side => (yaw > 0 ? 'L' : 'R')
 /** The other hand. */
 export const otherSide = (side: Side): Side => (side === 'L' ? 'R' : 'L')
 
-/** A scene moment an outfit item can join (007 research R16): drum circle, solo, conga lead, chat. */
+/** A scene moment an outfit item can join: drum circle, solo, conga lead, chat. */
 export type ItemMoment = 'music' | 'solo' | 'lead' | 'quiet'
 
 /** Where a hand item is this frame: one hand, both hands, or set aside on the body. */
@@ -79,7 +76,7 @@ export interface Bounds {
   heightPx: number
   freeHeightPx: number
   barsPx: number
-  /** Width class of the stage (R12): scenes pick their layout from it. */
+  /** Width class of the stage: scenes pick their layout from it. */
   widthClass: WidthClass
   /** Ground z of the visible window's bottom edge. */
   near: number
@@ -109,7 +106,7 @@ export interface Character {
   readonly legL: THREE.Group
   readonly legR: THREE.Group
   readonly shadow: THREE.Mesh
-  /** The worn outfit item (key, place, copies), or null: "Rien" or no outfit (007). Read-only for scenes. */
+  /** The worn outfit item (key, place, copies), or null: "Rien" or no outfit. Read-only for scenes. */
   readonly wear: WornItem | null
   /** This frame's busy hands and item moment, read by the engine's `dress` pass. */
   readonly dressing: Readonly<DressState>
@@ -156,7 +153,7 @@ export interface Character {
   headWorld(out: THREE.Vector3): THREE.Vector3
   /**
    * This frame the scene uses `side` (default both) without a prop in that grip: a hand item moves to
-   * the free hand or its socket (FR-011). `plant`: a still, seated act; the totem stands beside it.
+   * the free hand or its socket. `plant`: a still, seated act; the totem stands beside it.
    */
   busyHands(side?: Side | 'both', options?: { plant?: boolean }): this
   /**
@@ -180,7 +177,7 @@ export interface DecorContext {
   seed: string
   bounds: Bounds
   ambiance: Ambiance
-  /** True on the one stage of the festival that carries the cast (R12); false: decor only. */
+  /** True on the one stage of the festival that carries the cast; false: decor only. */
   castHere: boolean
   /** Seeded stream for `label`, over the scene key and the stage seed. */
   rng(label: string): Rng
@@ -219,7 +216,7 @@ export interface ScenarioContext extends DecorContext {
   /**
    * People of the running change who left, in `change.previous` order: build a leaver for each. The
    * leavers of a chained change still walking off are not here: the stage builds that change again
-   * on its own root and shows only them (T110).
+   * on its own root and shows only them.
    */
   leavers: readonly CastMember[]
   /** The cast change still running at this build, or null (first build, size change, settled). */
@@ -247,7 +244,7 @@ export interface AmbianceSpots {
   ground: { x0: number; x1: number; back: number; front: number }
   /** Middle of the sleep pile, on that ground. */
   pile: Spot
-  /** A narrower ground for the sleep pile alone (the lagoon: short of its waterfall's cliff, 013); tents keep `ground`. */
+  /** A narrower ground for the sleep pile alone (the lagoon: short of its waterfall's cliff); tents keep `ground`. */
   pileGround?: { x0: number; x1: number; back: number; front: number }
 }
 
@@ -265,9 +262,9 @@ export interface Scenario {
   key: StageScene
   /** The world drawn this many times larger around a standing character's middle (default 1). */
   zoom?: number
-  /** The zoom for this cast when its items need more room than `zoom` leaves (015: the star beanie's points). */
+  /** The zoom for this cast when its items need more room than `zoom` leaves (the star beanie's points). */
   zoomFor?(cast: readonly CastMember[]): number
-  /** Engine background frozen in the still picture: `kind` frames the camera, `sky` is the scene's own (014); `water` adds the lagoon. */
+  /** Engine background frozen in the still picture: `kind` frames the camera, `sky` is the scene's own; `water` adds the lagoon. */
   background: { kind: BackgroundKind; water?: boolean; sky: SceneSky }
   /** The scene's own still background, painted once with depth; may return a cleanup. */
   backdrop?(ctx: BackdropContext): void | (() => void)
@@ -275,6 +272,6 @@ export interface Scenario {
   accents?(ctx: DecorContext): readonly Accent[]
   /** Called on the cast stage with at least one person, or with none during the last leaver's farewell. */
   build(ctx: ScenarioContext): Stage
-  /** The scene's spot list for the shared before/after acts (FR-024): built instead of `build` then. */
+  /** The scene's spot list for the shared before/after acts: built instead of `build` then. */
   ambianceSpots(bounds: Bounds): AmbianceSpots
 }

@@ -118,7 +118,7 @@ export function bakeParts(parts: readonly THREE.Mesh[], root: THREE.Object3D, no
   return geometry
 }
 
-// Segment counts sized to what the stage shows (003 perf pass, G4): a face feature is 2–4 px wide
+// Segment counts sized to what the stage shows (perf pass): a face feature is 2–4 px wide
 // at 1×, so its sphere needs few facets. Each is its own constant so one can be reverted alone.
 export const EYE_SEGMENTS = [6, 4] as const
 const HAND_SEGMENTS = [8, 5] as const

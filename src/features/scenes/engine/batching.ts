@@ -1,10 +1,5 @@
-// Fewer draw calls for a stage's cast (006 research R7, FR-039; opt/combined `batchall` + `fxinst`,
-// ADR-0007). With WEBGL_multi_draw: every plain opaque part under the cast root is one BatchedMesh
-// instance (1 call), and the transparent character parts are one InstancedMesh per (geometry,
-// material) sorted back to front. Without it three would draw a batch one instance at a time, so the
-// 003 instancing draws the opaque character parts instead (one call per geometry and class).
-// Source meshes stay in the graph (animation, picking, tests) on layer 1, which the camera skips;
-// `sync` copies their world matrices after the stage's pose.
+// Fewer draw calls for a stage's cast: one BatchedMesh plus transparent InstancedMeshes with WEBGL_multi_draw, per-geometry
+// instancing of the opaque parts without it. Source meshes stay in the graph on layer 1 (the camera skips it); `sync` copies their matrices.
 import * as THREE from 'three'
 import { createCharacterInstances } from './character-instancing'
 import type { Drawer } from './draw-helpers'
@@ -16,7 +11,7 @@ export function hasMultiDraw(renderer: { extensions: { has(name: string): boolea
 }
 
 /**
- * What draws the cast root: the stage batch and the transparent instances with multi-draw, the 003
+ * What draws the cast root: the stage batch and the transparent instances with multi-draw, per-geometry
  * instancing without it (each part then drawn the same, only the number of calls differs).
  */
 export function createCastDraw(root: THREE.Object3D, multiDraw: boolean): Drawer {
