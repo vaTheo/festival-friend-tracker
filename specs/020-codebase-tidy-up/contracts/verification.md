@@ -22,7 +22,7 @@ A wave's pull request additionally needs: `npm run typecheck`, `npm run test`, f
   - `scene-time` (the page time `driveUntil` reaches varies, so the cast is caught in another pose): reported only, never a failure; the scene itself is proved by `npm run poses`, and a step that touches a scene module opens these captures side by side with the baseline image.
   A missing or extra capture is a failure. The header mandalas are frozen at 0 ms by the capture helpers (`freezeMandalas`), so the header is never noise.
 - **Pose record**: exactly equal to `baseline/poses.json`. No tolerance.
-- **Bench counts**: draw calls, triangles and GL objects per scene equal to baseline.
+- **Bench counts** (`test-results/perf-scenes.json` against `baseline/numbers.json`): exactly equal for the GL object counts (`liveGl`, `cardLiveGl`, memory `before` / `after`), stages and characters, renderer programs, geometries and textures, `glProgramsAfterLoad`, and the whole of `framesHadra`; the per-frame averages of June, Fifty and the card toggle (draw calls and triangles per frame) within 5 %; June's last-frame `rendererInfo` is not compared (a snapshot of whichever frame came last). Frame times are reported only.
 - **Size**: total JS and CSS (raw and gzip) and the entry chunk within 1 % of baseline; the set of chunks reached statically from the entry unchanged.
 - **Performance** (W10 and any step suspected): existing `@perf` budgets pass; medians within 5 % of baseline, measured with alternating reruns under the same load.
 - **Tests**: no test removed except those listed in the step record with the duplicate they repeat or the dead code they exercised; no timeout raised, no sleep, no retry added.

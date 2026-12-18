@@ -101,3 +101,14 @@ One record per step (task), in task order. Classes, required evidence and pass r
 - `check` run-1 → `600 captures, 0 differ, 0 within allowance, 0 scene-time …`; run-2 → `0 differ, 27 within allowance, 67 scene-time`; run-3 → `0 differ, 69 within allowance, 67 scene-time` (all exit 0)
 - planted one-pixel changes (red + 128) in a copy of run-3: `01-empty-calendar-desktop` (stable), `42-code-wrong-desktop` (antialias, outside its box), `gallery/camp-1-after-phone` (corner, outside its box) → `3 differ`, exit 1
 **Removed tests**: none
+
+### T008 — Numbers baseline  (class T)
+**Searched**: `scripts/check-bundle.mjs` (reads the manifest, no sizes), `dist/.vite/manifest.json` (entry `index.html`, no static imports), `test-results/perf-scenes.json` keys, `perf.spec.ts` `record()` lines
+**Changed**: new `scripts/bundle-sizes.mjs` (sizes of a build as JSON: every `.js` / `.css` of `dist/` raw and gzip with zlib's default level, the entry chunk, the chunks it reaches statically, names without hash; optional build directory argument); `baseline/numbers.json` (sorted keys); research.md R4 and contracts/verification.md: bench exact only for GL objects, stages and characters, renderer programs / geometries / textures, `glProgramsAfterLoad` and the Hadra case, per-frame averages within 5 %, June's last-frame `rendererInfo` not compared
+**Kept as is**: `perf.spec.ts` (its SC-011 gate stops the test before scroll, open and toggle when the load median is over budget; recorded as « not measured (gate) »)
+**Evidence** (2026-12-18, `src/` equal to 6bba543):
+- sizes after `npm run build` (`check-bundle: OK`): JS 1 819 802 B raw / 545 537 B gzip (includes `sw.js`, `workbox-*.js`), CSS 94 859 / 17 868, entry `index` 428 874 / 132 165, `entryStaticChunks` []
+- perf, each run started at 1-minute load < 3 (2.88 and 2.92; the run itself lifts it to 5–7): run 1 desktop load 808 ms → SC-011 fails (≤ 694), scroll / open / toggle not measured; phone load 605, scroll 365, open 474, toggle 254; run 2 (all passed) desktop load 608, scroll 592, open 428, toggle 92; phone load 499, scroll 201, open 483, toggle 151; numbers.json keeps both runs and their mean. Earlier, at load 6–7: desktop 699 / 705 and phone 733 / 833, both failing the gate (unit C round 1)
+- bench: two `npm run bench` runs (11:47 and 11:49, load ~7, same `src/`): every exact field equal; within-5 % fields: Fifty draw calls per frame 32.8 / 33.7, triangles per frame 10 376 / 10 769 (3.8 %), June 16.1 / 16.1 and 5179 / 5178, card toggle calendar calls 54 / 53, card 6 / 6 and 3439 / 3442
+- `npx tsc -b` ✔
+**Removed tests**: none

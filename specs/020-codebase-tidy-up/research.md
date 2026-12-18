@@ -45,7 +45,9 @@ Part 1 records the decisions the plan rests on. Part 2 is the inventory from the
 
 ### R4. Margins for numbers
 
-**Decision**: download size (sum of `dist/` JS and CSS, raw and gzip, and the entry chunk alone) within 1 % of baseline, since a restructure should not add code; load median, scroll, card open and toggle within the existing budgets of `perf.spec.ts` and within 5 % of the baseline medians measured the same day under the same load, alternating runs as `003-testing.md` prescribes; `bench` numbers (draw calls, triangles, GL objects) exactly equal, frame times reported only. Baseline numbers are committed as `baseline/numbers.json`.
+**Decision**: download size (sum of `dist/` JS and CSS, raw and gzip, and the entry chunk alone) within 1 % of baseline, since a restructure should not add code; load median, scroll, card open and toggle within the existing budgets of `perf.spec.ts` and within 5 % of the baseline medians measured the same day under the same load, alternating runs as `003-testing.md` prescribes; `bench` numbers: GL object counts, stages and characters, renderer programs, geometries and textures, `glProgramsAfterLoad` and the whole Hadra case exactly equal; per-frame averages (draw calls and triangles per frame of June, Fifty and the card toggle) within 5 %; June's last-frame `rendererInfo` not compared; frame times reported only. Baseline numbers are committed as `baseline/numbers.json`.
+
+**Amended in W0 (T008)**: two bench runs on unchanged code gave equal GL objects, stages, characters, programs, geometries, textures and Hadra numbers, but June's last-frame calls (11 vs 29), Fifty's draw calls per frame (32.8 vs 33.7) and the card toggle's calendar calls (54 vs 53) moved: they average over whichever frames the window caught.
 
 **Rationale**: draw calls and triangles are deterministic and catch an accidental change in what is drawn; wall-clock numbers are noisy (`performance.md`: under 10 % main thread is noise), so they are compared with alternating reruns rather than once.
 
