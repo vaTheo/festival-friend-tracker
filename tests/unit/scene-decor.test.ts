@@ -7,7 +7,6 @@ import {
   animalAccent,
   flag,
   flame,
-  lightBeam,
   riverStrip,
   smoke,
   swayingBunting,
@@ -15,7 +14,7 @@ import {
   waterfall,
 } from '@/features/scenes/engine/accents'
 import { animal, ANIMAL_KINDS } from '@/features/scenes/engine/animals'
-import { flower, flowerBorder, flowerPatch } from '@/features/scenes/engine/flowers'
+import { flower, flowerPatch } from '@/features/scenes/engine/flowers'
 import { WOOD } from '@/features/scenes/engine/props'
 import {
   bigTop,
@@ -86,7 +85,6 @@ function backdrop(seed: number): THREE.Group {
   const rng = mulberry32(seed)
   const root = new THREE.Group()
   treeline(root, rng, -4, 4, undefined, undefined, undefined, goldenHour.SCENE_SKIES['dance-circle'].hills)
-  flowerBorder(root, rng, -3, 3, 0.7)
   root.add(
     place(domeTent(rng), -2, -1),
     place(ridgeTent(rng), -1, -1.2),
@@ -109,6 +107,8 @@ function backdrop(seed: number): THREE.Group {
     place(rockWall(rng, 1, 0.6), -3.2, -1.5),
     place(shrub(rng), 3.5, -0.2),
     place(tree(rng), -3.6, -0.5),
+    place(flowerPatch(rng, { count: 9 }), -1.5, 0.7),
+    place(flowerPatch(rng, { count: 9 }), 1.5, 0.7),
   )
   for (const [i, kind] of ANIMAL_KINDS.entries()) root.add(place(animal(kind), -3 + i * 0.8, 0.4))
   return root
@@ -176,7 +176,6 @@ describe('accents', () => {
     swayingBunting({ x0: -2, x1: 2, y: 1.2, z: -1 }),
     smoke({ x: 0, y: 0.3, z: -0.5 }),
     flame({ x: 0, z: -0.5 }),
-    lightBeam({ x: 0, y: 0, z: -1.8 }),
     swayingFlower({ x: 0.4, z: 0.5, count: 3 }),
     animalAccent({ kind: 'duck', x: -1, z: -1.1, x1: 1, motion: ['slide', 'bob'] }),
     animalAccent({ kind: 'owl', x: 2, z: -1, motion: ['turn', 'rock'] }),

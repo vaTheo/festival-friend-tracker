@@ -1,7 +1,7 @@
 // Moving accents (006, spike shared/accents.ts): at most MAX_ACCENTS per scene, 1 draw each (2 at
 // most): sliding-texture water for a river or a waterfall, a waving flag, swaying bunting, smoke, a
-// flame, a light beam, a swaying flower, a small animal (whole-body moves only). Every `update(time)`
-// is a pure function of time; water slides a small generated texture (no per-pixel shader maths).
+// flame, a swaying flower, a small animal (whole-body moves only). Every `update(time)` is a pure
+// function of time; water slides a small generated texture (no per-pixel shader maths).
 import * as THREE from 'three'
 import { ANIMAL_COLOURS, DUSK, FLOWER_COLOURS, MUTED, SAND, SUN_GLOW, TANGERINE, WATER_A, WATER_B, WHITE } from '@/domain/golden-hour'
 import { smoothstep, wrap } from '@/domain/motion'
@@ -410,42 +410,6 @@ export function flame(options: FlameOptions): Accent {
     },
     dispose() {
       geometry.dispose()
-      material.dispose()
-    },
-  }
-}
-
-interface BeamOptions {
-  /** Source point, beam length and width at its far end (world units). */
-  x: number
-  y: number
-  z: number
-  length?: number
-  width?: number
-  colour?: string
-  /** Rest angle (rad, 0 = straight up, + leans left), swing amplitude and speed (rad/s). */
-  angle?: number
-  swing?: number
-  speed?: number
-  opacity?: number
-}
-
-const BEAM = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)).setIndex([0, 2, 1])
-
-/** LIGHT BEAM: an additive triangle from a source, swinging slowly. 1 draw (transparent). */
-export function lightBeam(options: BeamOptions): Accent {
-  const { x, y, z, length = 1.6, width = 0.5, angle = 0, swing = 0.5, speed = 0.6, opacity = 0.35 } = options
-  const material = new THREE.MeshBasicMaterial({ color: options.colour ?? SUN_GLOW, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
-  const mesh = new THREE.Mesh(BEAM, material)
-  mesh.name = 'accent-beam'
-  mesh.position.set(x, y, z)
-  mesh.scale.set(width, length, 1)
-  return {
-    object: mesh,
-    update(time) {
-      mesh.rotation.z = angle + Math.sin(time * speed) * swing
-    },
-    dispose() {
       material.dispose()
     },
   }
