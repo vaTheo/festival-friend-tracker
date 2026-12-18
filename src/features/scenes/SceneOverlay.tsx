@@ -7,7 +7,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type R
 import { outfitsMarker } from '@/domain/scene-people'
 import { pickBoostedStage, type Box } from '@/domain/stage-layout'
 import type { Attendance, Festival, Person } from '@/domain/types'
-import { markScenesReady } from '@/features/shell/page-ready'
+import { markScenesReady } from '@/lib/page-ready'
 import { ANY_COARSE_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { whenIdle } from '@/lib/when-idle'
 import { createLossHistory, type DetailLevel, type LossStep } from './governor'
