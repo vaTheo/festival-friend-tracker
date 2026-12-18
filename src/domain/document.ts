@@ -1,5 +1,5 @@
 // Pure whole-document helpers shared by the store and the sync merge: attendance cleaning and
-// structural sharing between two versions of the same document (T092).
+// structural sharing between two versions of the same document.
 import type { AppData } from './types'
 
 /** Drops attendance rows pointing to a missing festival or person, and duplicate pairs. */
@@ -35,7 +35,7 @@ function sameEntries(a: object, b: object, nested: boolean): boolean {
 /**
  * Same own keys holding the same values; key order does not matter (zod rebuilds objects). A plain
  * object field (`Person.outfit`) is compared one level down; anything deeper or an array never matches
- * and would silently lose sharing, so records nest at most one flat object (007 R4).
+ * and would silently lose sharing, so records nest at most one flat object.
  */
 export const sameRecord = (a: object, b: object): boolean => sameEntries(a, b, true)
 
@@ -53,7 +53,7 @@ function shareList<T extends object>(previous: T[], next: T[], key: (item: T) =>
 }
 
 /**
- * `next` re-using every festival, person, row and array of `previous` it equals (T092): a save
+ * `next` re-using every festival, person, row and array of `previous` it equals: a save
  * re-parses the whole stored document, and new identities everywhere made the calendar and the
  * scenes redo all their work on a single "Je viens".
  */

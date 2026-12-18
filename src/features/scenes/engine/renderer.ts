@@ -1,9 +1,5 @@
-// The one WebGL context of the calendar (003 R5, R11; 006 R6, R8): each stage is drawn into its own
-// viewport, scissored to the scroller below the weekday header. A stage is a still part, painted once
-// into its still picture, and a live part posed and rendered over the blitted still while it moves;
-// a frozen stage (not moving, reduced motion, still mode) is one blit, and while the canvas runs at 30
-// an ambient stage between two of its beats is its last-beat copy (R8 option b). The frame-time
-// governor fed by the live draws lives here too; the aligned frame loop is in frame-loop.ts.
+// The one WebGL context of the calendar: each stage is drawn into its own viewport, scissored to the scroller. A still part is painted
+// once, a live part is posed over its blit; a frozen stage is one blit, and an ambient stage at 30 fps between beats is its last-beat copy.
 import * as THREE from 'three'
 import type { StageBox } from '@/domain/stage-layout'
 import { SCENE_CLEAR } from '@/domain/golden-hour'
@@ -16,7 +12,7 @@ import { claim, loseLater } from './context-claims'
 import type { Area, DrawItem, Painted, StageRenderer, StageRendererOptions, StageView, TimeOf } from './renderer-types'
 import { blitCamera, blitScene, createStillPicture, STILL_SAMPLES } from './still-picture'
 
-/** Full density up to 2x (FR-034, ADR-0009): no optimisation may lower it. */
+/** Full density up to 2x: no optimisation may lower it. */
 export const MAX_PIXEL_RATIO = 2
 
 /** Writes into `area` the part of `box` inside the drawable area; false when nothing of it shows. */
@@ -28,8 +24,8 @@ function clip(area: Area, box: StageBox, viewTop: number, width: number, height:
   return area.right > area.left && area.bottom > area.top
 }
 
-// A switch to still mode with ~10 stages painted every still in one frame, ~0.9 s under SwiftShader
-// (003 T061): each draw paints a few, draws the rest directly, and later draws complete them.
+// A switch to still mode with ~10 stages painted every still in one frame, ~0.9 s under SwiftShader:
+// each draw paints a few, draws the rest directly, and later draws complete them.
 const PAINTS_PER_DRAW = 2
 
 // A parallel compile that never reports (lost context) must not hold the first draw forever.
@@ -38,14 +34,14 @@ const ASYNC_COMPILE_CAP_MS = 3000
 /** `time` (s) starts a beat of the ambient rate: a stage drawn at it keeps that picture until its next beat. */
 const onAmbientBeat = (time: number) => Math.abs(time * AMBIENT_FPS - Math.round(time * AMBIENT_FPS)) < 1e-6
 
-/** Device pixels per CSS pixel to draw at: the screen's, up to 2 (ADR-0009). */
+/** Device pixels per CSS pixel to draw at: the screen's, up to 2. */
 const densityNow = () => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
 
 /** Throws when no WebGL2 context can be created (three needs WebGL2). */
 export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRendererOptions = {}): StageRenderer {
   claim(canvas)
   const governor = createGovernor()
-  // Smooth edges on the characters and moving parts (FR-034, owner D69); the stills get theirs from
+  // Smooth edges on the characters and moving parts (owner's call); the stills get theirs from
   // their multisampled paint.
   const attributes = { alpha: true, antialias: opts.antialias !== false, powerPreference: 'low-power' } as const
   // Three's own defaults for the rest. Created here so a blocked WebGL2 throws before three, which
@@ -65,7 +61,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     Object.defineProperty(canvas, '__fftSceneInfo', { configurable: true, value: Object.assign(info, opts.info) })
   }
   const samples = Math.min(STILL_SAMPLES, renderer.capabilities.maxSamples)
-  // One scene holds the lights for every stage (G2): each stage scene had its own lights state, so
+  // One scene holds the lights for every stage: each stage scene had its own lights state, so
   // three re-resolved every shared material's program once per stage and frame.
   const shared = new THREE.Scene()
   shared.matrixWorldAutoUpdate = false
@@ -74,7 +70,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   let width = 0
   let height = 0
   const painted = new Map<StageView, Painted>()
-  // R8 option b: last-beat copies of the ambient stages, kept only while the canvas runs faster than their beat.
+  // Last-beat copies of the ambient stages, kept only while the canvas runs faster than their beat.
   const beats = new Map<StageView, BeatPicture>()
   const captures: [StageView, DeviceRect, number][] = []
   const rect: DeviceRect = { x: 0, y: 0, width: 0, height: 0 }
@@ -90,7 +86,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const parallel = renderer.extensions.has('KHR_parallel_shader_compile')
 
   // The canvas follows the scroller box through CSS; the buffer follows the canvas here, read when
-  // the observer reports a change (no layout read per frame, R7) or per draw without an observer.
+  // the observer reports a change (no layout read per frame) or per draw without an observer.
   const measure = (): boolean => {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
@@ -112,7 +108,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
         })
       : null
   observer?.observe(canvas)
-  // A zoom also resizes the canvas, but a window moved to a denser screen does not (FR-034): the
+  // A zoom also resizes the canvas, but a window moved to a denser screen does not: the
   // density is watched on its own, one `(resolution)` query at a time.
   let densityQuery: MediaQueryList | null = null
   const onDensity = () => {
@@ -185,7 +181,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   const isStale = (view: StageView, entry: Painted, frozen: boolean, stillTime: number) =>
     view.stillDirty || entry.frozen !== frozen || entry.width !== viewport.z || entry.height !== viewport.w || (frozen && (entry.stillTime !== stillTime || entry.cast !== view.castVersion))
 
-  /** Blends the frozen picture of the item's view over what the viewport holds, at `opacity` (FR-026a). */
+  /** Blends the frozen picture of the item's view over what the viewport holds, at `opacity`. */
   const blitFrozen = ({ view, stillTime }: DrawItem, opacity: number) => {
     renderer.getCurrentViewport(viewport)
     origin.set(viewport.x, viewport.y)
@@ -281,7 +277,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       renderer.setScissor(area.left, height - area.bottom, area.right - area.left, area.bottom - area.top)
       const beat = hold && time !== null && !item.fade && !view.stillDirty ? beats.get(view) : undefined
       if (beat?.holds(deviceRect(rect), time ?? NaN)) {
-        // Same beat, same place: its picture is already on the copy (R8 option b).
+        // Same beat, same place: its picture is already on the copy.
         beat.blit(renderer)
         drawn++
         continue

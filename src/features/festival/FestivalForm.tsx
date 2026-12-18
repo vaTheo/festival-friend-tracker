@@ -59,7 +59,7 @@ interface FestivalFormProps {
 
 type TextField = Exclude<FieldPath<FestivalFormInput>, 'camping' | 'volunteering'>
 
-// White fields and toggle rows on the sand panel (003 FR-009), same surface as the card sections.
+// White fields and toggle rows on the sand panel, same surface as the card sections.
 const FIELD = 'h-9 rounded-xl bg-card'
 
 /** Add/edit form (contracts/ui.md form mode); errors appear under each field. */
@@ -108,7 +108,7 @@ export function FestivalForm({
     />
   )
 
-  // The first option names the scene FR-028 would pick from the fields as they stand (FR-027).
+  // The first option names the scene the automatic pick would choose from the fields as they stand.
   const [name, startDate, endDate, camping, musicStyle, notes] = form.watch(['name', 'startDate', 'endDate', 'camping', 'musicStyle', 'notes'])
   const autoScene = pickScene({ name, startDate, endDate, camping, musicStyle, notes })
 

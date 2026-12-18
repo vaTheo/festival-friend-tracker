@@ -1,5 +1,5 @@
 // Changes to queue for one saved local edit: the difference between the document before and
-// after it, one Change per item (004 data-model "Diff rules", research R9).
+// after it, one Change per item.
 import { sameRecord } from '@/domain/document'
 import type { AppData, Attendance, Festival, Person } from '@/domain/types'
 import type { Change } from './types'

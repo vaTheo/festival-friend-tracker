@@ -1,4 +1,4 @@
-/** WCAG 2.x contrast helpers used to pick readable text on bar gradients (data-model "Contrast"). */
+/** WCAG 2.x contrast helpers used to pick readable text on bar gradients. */
 import { INK, WHITE } from '@/domain/golden-hour'
 
 const AA = 4.5

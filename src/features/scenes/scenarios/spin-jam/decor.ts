@@ -1,8 +1,5 @@
-// Le spin jam, the still decor and the moving parts (spike scenarios/spin-jam/decor.ts): a circus
-// meadow at the foot of a cliff with a still pool, a windmill whose sails do not turn, a small big
-// top, a caravan, a shade canopy with crates, a slackline, the open prop box, lantern posts, bright
-// flower beds and a green parrot on a bunting pole; moving: the waterfall, the swaying bunting and a
-// dog trotting along the back. One day leaves out caravan, canopy, big top, slackline and lanterns.
+// Le spin jam, the still decor and the moving parts: a circus meadow at the foot of a cliff; waterfall,
+// bunting and a dog move. One day leaves out caravan, canopy, big top, slackline and lanterns.
 import * as THREE from 'three'
 import { BERRY, DUSK, FLOWER_COLOURS, LAGOON, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, PARROT, SAND, SCENE_SKIES, SPIN_BLOCK, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_A, WATER_B } from '@/domain/golden-hour'
 import { pick, range, type Rng } from '@/domain/seed'
@@ -203,7 +200,7 @@ function camp(ctx: DecorContext, root: THREE.Object3D, rng: Rng, L: Landmarks): 
   for (const x of [-3.6, 0.2, 5.4]) root.add(place(lanternPost(0.85, SUN), x, -1.45))
   root.add(place(fence(-1.2, 1.2, 0.4, 0.3), 5.9, -1.75))
   if (L.wide) {
-    // More camp along the back between the landmarks, none in front of the moon (014 T3).
+    // More camp along the back between the landmarks, none in front of the moon.
     const more = new THREE.Group()
     scatter(more, rng, 18, -L.half + 3, L.half - 3, -1.95, -1.45, (r, i) => (i % 4 === 0 ? caravan(ctx) : i % 4 === 1 ? canopy(ctx) : i % 4 === 2 ? crate(ctx, r) : shrub(r)), [0.8, 1])
     addOutside(root, more, sunGap(L.b, SCENE_SKIES['spin-jam']))
@@ -247,7 +244,7 @@ function flowers(root: THREE.Object3D, rng: Rng, L: Landmarks): void {
 function horizon(root: THREE.Object3D, rng: Rng, L: Landmarks): void {
   const { half } = L
   for (let x = -half - 1; x < half + 1; x += range(rng, 1.5, 2.4)) root.add(place(hill(range(rng, 2.2, 3.4), range(rng, 0.5, 0.85), pick(rng, [OLIVE_DEEP, SPIN_BLOCK])), x, -2.3))
-  // No tree in front of the moon (014 T3).
+  // No tree in front of the moon.
   const trees = new THREE.Group()
   scatter(trees, rng, Math.round(L.b.width / 0.5), -half + 0.1, half - 0.1, -2.3, -2.0, (r) => (r() < 0.5 ? pine(r, range(r, 1.1, 1.7)) : tree(r, range(r, 1.0, 1.5))))
   addOutside(root, trees, sunGap(L.b, SCENE_SKIES['spin-jam']))

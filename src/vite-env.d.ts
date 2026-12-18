@@ -10,6 +10,6 @@ interface ImportMeta {
 }
 
 interface Window {
-  // Dev-only sync endpoint override set by Playwright init scripts (004 R13).
+  // Dev-only sync endpoint override set by Playwright init scripts.
   __FFT_SYNC_CONFIG__?: { url: string; key: string }
 }

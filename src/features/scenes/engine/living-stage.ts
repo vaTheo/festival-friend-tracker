@@ -1,9 +1,5 @@
-// One living stage (006, research R3, R7, R8, R9; spike shared/stage.ts with the opt/combined
-// `keepdecor`, `freedecor` and `asyncbuild` as plain behaviour): the scene graph of one festival stage
-// split in a still part (background, backdrop, accents while frozen), painted once by the renderer,
-// and a live part (the cast and the moving accents) posed at each beat. A people change rebuilds only
-// the cast; the last leaver gets its farewell; an earlier change's leavers keep walking off in a
-// farewell build of their own (FR-008, farewells.ts); clicks are kept by person id. No renderer here.
+// One living stage: a still part (background, backdrop, frozen accents) painted once by the renderer and a live part (cast, moving
+// accents) posed each beat. A people change rebuilds only the cast; leavers walk off in a farewell build (farewells.ts). No renderer.
 import * as THREE from 'three'
 import type { Ambiance } from '@/domain/ambiance'
 import { farewellRunning, peopleChange, type CastMember, type PeopleChange } from '@/domain/scene-people'
@@ -38,9 +34,9 @@ import { blitCamera, blitScene } from './still-picture'
 
 /** Scene seconds a click stays visible to the scene (data-model "Scenario input"). */
 export const CLICK_KEEP_S = 9
-/** A parallel compile that never reports (lost context) must not hold the first picture (as 003). */
+/** A parallel compile that never reports (lost context) must not hold the first picture (as in the renderer). */
 export const COMPILE_CAP_MS = 3000
-// Bank of the lagoon (003 river): the water runs from here to the window bottom.
+// Bank of the lagoon (the river): the water runs from here to the window bottom.
 const WATER_FAR = -0.3
 
 /** What a stage needs from the renderer to compile its programs (a stand-in in unit tests). */
@@ -51,14 +47,14 @@ interface LivingStageInput {
   /** Stage seed: the festival id. */
   seed: string
   ambiance: Ambiance
-  /** The one segment of the festival that carries the cast (R12); false: decor only. */
+  /** The one segment of the festival that carries the cast; false: decor only. */
   castHere: boolean
   cast: readonly CastMember[]
-  /** The renderer has WEBGL_multi_draw (`hasMultiDraw`): the cast is one batch; otherwise 003 instancing. */
+  /** The renderer has WEBGL_multi_draw (`hasMultiDraw`): the cast is one batch; otherwise per-geometry instancing. */
   multiDraw?: boolean
 }
 
-/** What a stage plays now, as its overlay marker mirrors it (contracts/ui.md, R20). */
+/** What a stage plays now, as its overlay marker mirrors it (contracts/ui.md). */
 export interface StageStatus {
   /** Leavers still drawn (their farewell runs). */
   leavers: number
@@ -150,7 +146,7 @@ interface BuildTarget {
   leaversOnly: boolean
 }
 
-// The look too (007 R18): a saved outfit alone rebuilds the cast, with no walk-in (same ids).
+// The look too: a saved outfit alone rebuilds the cast, with no walk-in (same ids).
 // Names are not drawn, so a rename alone keeps the cast (the overlay's sameCastAndNames does not).
 function sameDrawnCast(a: readonly CastMember[], b: readonly CastMember[]): boolean {
   return a.length === b.length && a.every((m, i) => m.personId === b[i].personId && m.colour === b[i].colour && m.look === b[i].look)
@@ -213,7 +209,7 @@ class Living implements LivingStage {
       this.water.mesh.name = 'water'
       this.backgroundRoot.add(this.water.mesh)
     }
-    // The spike's dancefloor background came with its dust.
+    // The prototype's dancefloor background came with its dust.
     this.air = kind === 'dancefloor' ? dust() : null
     if (this.air) this.backgroundRoot.add(this.air.points)
     this.still.add(this.backgroundRoot, this.backdropRoot)
@@ -236,7 +232,7 @@ class Living implements LivingStage {
   }
 
   private fit(size: StageSize) {
-    // The change is kept: a resize mid walk-in or farewell replays the same instant (FR-014).
+    // The change is kept: a resize mid walk-in or farewell replays the same instant.
     this.zoom = this.zoomOf(this.cast)
     const frame = this.background.fit(size, this.zoom)
     const width = this.camera.right - this.camera.left
@@ -327,8 +323,8 @@ class Living implements LivingStage {
     }
     if (this.accentRoot.parent === this.live) for (const accent of this.accents) accent.update(time)
     this.live.updateMatrixWorld()
-    // Outfit items after the scene's pose, on current matrices; `dress` leaves theirs current (007 R9).
-    // A frozen picture (reduced motion, still mode) shows them in their neutral pose (FR-010).
+    // Outfit items after the scene's pose, on current matrices; `dress` leaves theirs current.
+    // A frozen picture (reduced motion, still mode) shows them in their neutral pose.
     if (this.stage) {
       const ctx = { time, bounds: this.bounds, water: this.water !== null, still }
       for (const character of this.made) dress(character, ctx)
@@ -456,7 +452,7 @@ class Living implements LivingStage {
     this.syncInstances()
   }
 
-  /** The scene's own acts during the festival; the shared arrival or sleep pile before and after it (FR-024). */
+  /** The scene's own acts during the festival; the shared arrival or sleep pile before and after it. */
   private act(ctx: ScenarioContext): Stage {
     return this.ambiance === 'during' ? this.scenario.build(ctx) : ambianceStage(ctx, this.scenario.ambianceSpots(ctx.bounds))
   }

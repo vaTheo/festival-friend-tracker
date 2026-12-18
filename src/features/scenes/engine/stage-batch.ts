@@ -1,4 +1,4 @@
-// The multi-draw path (opt/combined `batchall` + `fxinst`): every plain opaque part of the cast root in
+// The multi-draw path: every plain opaque part of the cast root in
 // one BatchedMesh, and the transparent character parts as InstancedMeshes written back to front.
 import * as THREE from 'three'
 import {

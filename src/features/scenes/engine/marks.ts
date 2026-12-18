@@ -1,5 +1,5 @@
-// Comic marks (006, spike shared/kit.ts): `z`, `!`, `?` and a heart as flat shapes facing the camera,
-// 1 unit tall, base centre at the origin, drawn last and over everything so a head never hides one.
+// Comic marks: `z`, `!`, `?` and a heart as flat shapes facing the camera, 1 unit tall, base centre at the origin, drawn last and
+// over everything so a head never hides one.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 

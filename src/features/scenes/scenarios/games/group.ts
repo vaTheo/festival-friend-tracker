@@ -1,8 +1,5 @@
-// La récré, six friends and more (spike scenarios/games.ts): "1, 2, 3, soleil" (the caller counts
-// against the tree at the back, the others sneak in from the left in staggered rows and freeze in
-// silly poses; a wobbler is sent back; the leader taps the caller), then limbo under a white pole
-// held by two (the second round lower, one falls flat), joined by a walk; roles change every loop.
-// Without room for soleil, limbo only. On a wide stage soleil is at the left end, limbo at the right.
+// La récré, six friends and more: "1, 2, 3, soleil" then limbo, roles changing every loop. Without
+// room for soleil, limbo only; on a wide stage soleil is at the left end, limbo at the right.
 import { clamp, easeInOut, lerp, wrap, yawTo, type Spot } from '@/domain/motion'
 import type { Rng } from '@/domain/seed'
 import { camSide, type Character } from '@/features/scenes/engine/scenario'
@@ -257,7 +254,7 @@ function callerPose(c: Character, q: number, spotted: boolean, yaw: number, time
     c.armR.rotation.z = -0.35
     c.lean(0.25)
     c.head.rotation.x = 0.25 * Math.sin(time * 6)
-    // Both hands over the eyes: a hand item is set aside while counting (007 FR-011).
+    // Both hands over the eyes: a hand item is set aside while counting.
     c.busyHands()
   } else if (q < CALL + 0.3) c.hop((q - CALL) / 0.3, 0.3).armsOut(1)
   else if (spotted && q > 2.6 && q < ROUND - 0.3) c.reach(camSide(yaw), 1).lean(0.25)

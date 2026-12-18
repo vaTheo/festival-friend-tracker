@@ -61,13 +61,13 @@ export function createAppStore(
   }
 
   let readOnlyMessage = state.error ?? storageMessages.unavailable
-  /** While read-only, the message explaining why stays on screen (FR-013). */
+  /** While read-only, the message explaining why stays on screen. */
   const refuse = () => {
     if (state.error === null) set({ ...state, error: readOnlyMessage })
     return false
   }
 
-  /** The identity after a save: cleared, in storage too, when its person is gone (FR-013). */
+  /** The identity after a save: cleared, in storage too, when its person is gone. */
   const dropMissingMe = (data: AppData): string | null => {
     const me = state.me
     if (me === null || data.people.some((p) => p.id === me)) return me
@@ -75,7 +75,7 @@ export function createAppStore(
     return null
   }
 
-  /** A failed write: back to what is stored, with the 001 "Impossible d'enregistrer" message. */
+  /** A failed write: back to what is stored, with the "Impossible d'enregistrer" message. */
   const failSave = (base: AppData, sync: SyncState | null) => {
     set({ ...state, data: base, me: validMe(state.me, base), sync, error: storageMessages.unavailable })
     return false
@@ -114,7 +114,7 @@ export function createAppStore(
         return false
       }
       const freshSync = syncOn ? readSync(storage, now) : null
-      // Diffed against the stored document, so another tab's change is never queued as ours (R9).
+      // Diffed against the stored document, so another tab's change is never queued as ours.
       const changes = freshSync ? diffChanges(base, data, now().toISOString()) : []
       const sync = freshSync && changes.length > 0 ? { ...freshSync, queue: enqueue(freshSync.queue, changes) } : freshSync
       let previousSync: string | null = null
@@ -188,7 +188,7 @@ export function createAppStore(
     },
 
     // One update for festival + participants: a failed write rolls both back, so
-    // "Enregistrer" again cannot leave a duplicate festival or half an edit (FR-008).
+    // "Enregistrer" again cannot leave a duplicate festival or half an edit.
     addFestival(values, attendeeIds) {
       const id = newId()
       const options = { id, now: now().toISOString() }
@@ -292,11 +292,11 @@ export function createAppStore(
     reload() {
       const next = loadState(storage, now, syncOn)
       if (next.readOnly) readOnlyMessage = next.error ?? storageMessages.unavailable
-      // Another tab's save: only what it changed gets new objects (T092).
+      // Another tab's save: only what it changed gets new objects.
       set({ ...next, data: shareUnchanged(state.data, next.data) })
     },
   }
-  // SC-003: another tab saved; show its data instead of a stale copy.
+  // Another tab saved; show its data instead of a stale copy.
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {
       const ours = event.key === null || event.key === DATA_KEY || event.key === ME_KEY

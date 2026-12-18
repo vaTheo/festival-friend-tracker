@@ -1,7 +1,5 @@
-// Outfit items on the chibis (feature 007, research R9-R11): each rigid piece is ONE shared geometry
-// of a few primitives painted per vertex (fixed colours, so every wearer shares it and batches into
-// the same slot kind). A copy hangs on the body part of its place, so every pose moves it for free;
-// hand items get a held copy per grip and a socket copy on the body, `dress` (dress.ts) picks one.
+// Outfit items on the chibis: each rigid piece is ONE shared geometry of a few primitives painted per vertex, so every wearer
+// shares it and batches into the same slot kind. A copy hangs on the body part of its place; hand items also get a held copy per grip.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { OUTFIT_ITEM_COLOURS as C } from '@/domain/golden-hour'
@@ -18,7 +16,7 @@ function piece(source: THREE.BufferGeometry, paint: string | ((centroid: THREE.V
   const colour = new Float32Array(position.count * 3)
   const centroid = new THREE.Vector3()
   const corner = new THREE.Vector3()
-  // THREE.Color stores linear values, as the shader reads them (research R10).
+  // THREE.Color stores linear values, as the shader reads them.
   const linear = new THREE.Color()
   for (let t = 0; t < position.count; t += 3) {
     centroid.set(0, 0, 0)
@@ -59,13 +57,13 @@ const bandAt = (x: number) => HEAD_Y + Math.sqrt(BAND_R * BAND_R - x * x)
 const HEADBAND = piece(ring(BAND_R, 0.016, Math.PI), C.ink, [0, HEAD_Y, 0])
 
 const ELF_STRIPES = [C.pink, C.sun, C.lagoon, C.pink] as const
-// A striped beanie over the hair, a cone on top, a floppy tip (the owner's "colorful elf hat", D78).
+// A striped beanie over the hair, a cone on top, a floppy tip (the owner's "colorful elf hat").
 const ELF_HAT = merged([
   piece(ring(0.215, 0.03), C.white, [0, -0.05, 0], [1, 1, 1], FLAT),
   piece(DOME, (c) => ELF_STRIPES[Math.min(3, Math.floor(c.y * 4))], [0, -0.05, 0], [0.215, 0.18, 0.215]),
   piece(new THREE.ConeGeometry(0.08, 0.11, 10, 2), (c) => (c.y < 0 ? C.sun : C.lagoon), [0, 0.135, 0]),
 ])
-// The floppy tip hangs from a pivot near the cone top (its own mesh: it swings, FR-010).
+// The floppy tip hangs from a pivot near the cone top (its own mesh: it swings).
 const ELF_TIP_PIVOT: Vec = [0, 0.17, 0]
 const ELF_TIP_TURN = -1.45
 const ELF_TIP = merged([
@@ -99,7 +97,7 @@ const EAR_X = 0.12
 const ear = (side: number, colour: string, size: number, z: number) =>
   piece(new THREE.ConeGeometry(0.07, 0.12, 3), colour, [side * EAR_X, bandAt(EAR_X) + 0.045, z], [size, size, 0.3 * size], [0, 0, -side * 0.45])
 const CAT_EARS = merged([HEADBAND, ear(-1, C.ink, 1, 0), ear(1, C.ink, 1, 0)])
-// The LED strip of each ear: its own mesh, unlit in "after" (FR-010).
+// The LED strip of each ear: its own mesh, unlit in "after".
 const CAT_EARS_LED = merged([ear(-1, C.pink, 0.6, 0.016), ear(1, C.pink, 0.6, 0.016)])
 
 const STALK_X = 0.06
@@ -125,16 +123,16 @@ const BANDANA = merged([
   ...[-1, 1].map((side) => piece(CONE, C.cyan, [side * 0.03, -0.1, -0.22], [0.024, 0.08, 0.012], [0.4, 0, side * 0.3 + Math.PI])),
 ])
 
-// 015: a snug beanie, white at the brim turning yellow upwards in bands of the palette (items keep to
+// A snug beanie, white at the brim turning yellow upwards in bands of the palette (items keep to
 // OUTFIT_ITEM_COLOURS, so no blended colour), three yellow star points rising from its top.
 const STAR_BANDS = [C.white, C.white, C.sand, C.glow, C.sun, C.sun] as const
 const STAR_BEANIE = merged([
   piece(ring(0.216, 0.032), C.white, [0, -0.05, 0], [1, 1, 1], FLAT),
   piece(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), (c) => STAR_BANDS[Math.min(5, Math.floor(c.y * 6))], [0, -0.05, 0], [0.218, 0.16, 0.218]),
 ])
-// The points hang from a pivot just under the beanie top (their own mesh: they sway, FR-004); bases sunk in it.
+// The points hang from a pivot just under the beanie top (their own mesh: they sway); bases sunk in it.
 const STAR_PIVOT: Vec = [0, 0.09, 0]
-// Wide apart, 4× the first lengths then a third less (owner, 015): far over the other hats, so the R15 squash in dress.ts
+// Wide apart, 4× the first lengths then a third less (owner): far over the other hats, so the squash in dress.ts
 // flattens them under the festival bars on small stages.
 const STAR_LEAN = 0.95
 const starPoint = (side: number, height: number, radius: number) => {
@@ -210,7 +208,7 @@ const WINGS = merged([
   piece(BALL, C.sun, [0, 0, -0.02], [0.03, 0.03, 0.03]),
 ])
 
-// 011: a tall bag on the back whose flap bulges over the right shoulder; the unicorn's head sits on the
+// A tall bag on the back whose flap bulges over the right shoulder; the unicorn's head sits on the
 // flap beside the character's head (clear of its silhouette, and of the hair, radius 0.212), facing forward.
 const UNICORN_BACKPACK = merged([
   piece(new THREE.BoxGeometry(0.22, 0.3, 0.1), C.white, [0.07, -0.02, -0.06]),
@@ -273,7 +271,7 @@ interface CopySpec {
   mount: Mount
   at: Vec
   turn?: Vec
-  /** The first part is the copy's own mesh; the others hang under it (at most 3, research R19). */
+  /** The first part is the copy's own mesh; the others hang under it (at most 3). */
   parts: readonly Part[]
 }
 
@@ -336,7 +334,7 @@ const ART: Record<ItemKey, readonly CopySpec[]> = {
 
 let unlitVC: THREE.MeshBasicMaterial | null = null
 
-/** Glowing pieces: the vertex colours unlit (batched with the per-instance unlit mark, 006 R7). */
+/** Glowing pieces: the vertex colours unlit (batched with the per-instance unlit mark). */
 function unlitVertexColors(): THREE.MeshBasicMaterial {
   return (unlitVC ??= new THREE.MeshBasicMaterial({ vertexColors: true }))
 }
@@ -377,8 +375,8 @@ function build(key: ItemKey, p: Part, glow: boolean): THREE.Mesh {
 }
 
 /**
- * Hangs `item` on the chibi (nothing for "Rien" or a key this version does not know, FR-015).
- * `glow`: the stage is in the "after" ambiance, so LED and glow sticks are drawn unlit (FR-010).
+ * Hangs `item` on the chibi (nothing for "Rien" or a key this version does not know).
+ * `glow`: the stage is in the "after" ambiance, so LED and glow sticks are drawn unlit.
  */
 export function wear(mounts: OutfitMounts, item: ItemKey | 'none', glow = false): WornItem | null {
   const def = ITEMS.find((i) => i.key === item)
@@ -390,7 +388,7 @@ export function wear(mounts: OutfitMounts, item: ItemKey | 'none', glow = false)
     node.userData.copy = spec.role
     node.position.set(...spec.at)
     if (spec.turn) node.rotation.set(...spec.turn)
-    // Until `dress` decides: a one-hand item in the left hand (free most often, research R12).
+    // Until `dress` decides: a one-hand item in the left hand (free most often).
     node.visible = spec.role === 'worn' || spec.role === 'L' || (spec.role === 'R' && def.hands === 2)
     for (const p of rest) node.add(build(def.key, p, glow))
     mountOf(mounts, spec.mount).add(node)

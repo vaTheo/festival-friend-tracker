@@ -1,7 +1,5 @@
-// Le festival vivant, the still village and its three moving parts (spike scenarios/living-festival.ts):
-// a treeline, a grey-violet cliff with its pool, quiet tents, a speaker stack, a flag line with a bird,
-// a chai stall, a campfire with stones and a log, two totems, flowers at the edges and along the
-// front; moving: the waterfall on the cliff, the fire smoke and a trotting dog. The middle stays clear.
+// Le festival vivant, the still village and its three moving parts (waterfall, smoke, dog). The middle
+// stays clear.
 import * as THREE from 'three'
 import { SCENE_SKIES, WATER_A, WATER_B } from '@/domain/golden-hour'
 import { lerp, TAU } from '@/domain/motion'

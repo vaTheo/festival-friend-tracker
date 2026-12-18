@@ -1,7 +1,5 @@
-// The sync loop (004 research R11, R12): push the queue then pull, on start, visibility, focus,
-// network return, 2 s after the last local edit and every 30 s while visible; one cycle at a time
-// per tab and one syncing tab per browser. No React and no localStorage: results go through
-// `store.applySync`.
+// The sync loop: push the queue then pull (start, focus, network return, 2 s after an edit, every 30 s visible),
+// one cycle per tab and one syncing tab per browser; no React or localStorage, results go through `store.applySync`.
 import { acceptToken, lockMinutes, refuse, type CodeResult, type SyncTransform } from './join'
 import { mergePulled } from './merge'
 import { batches, settle } from './queue'
@@ -72,7 +70,7 @@ interface EngineOptions {
   target?: SyncTarget
 }
 
-/** Offline wins (FR-021: read-only too), then a waiting queue; a background pull never shows. */
+/** Offline wins (read-only too), then a waiting queue; a background pull never shows. */
 export function syncView(sync: SyncState, readOnly: boolean): SyncStatus {
   if (readOnly || sync.lastOutcome === 'offline') return 'offline'
   return sync.queue.length > 0 ? 'syncing' : 'synced'
@@ -250,7 +248,7 @@ export function createSyncEngine(options: EngineOptions): SyncEngine {
     const result = await transport.check(trimmed)
     if (result.status === 'locked') return { error: 'locked', minutes: lockMinutes(result.retryAfterS) }
     if (result.status !== 'ok') return { error: result.status }
-    // Backup taken by the store when the document holds a festival or person (FR-005, FR-006).
+    // Backup taken by the store when the document holds a festival or person.
     const stored = store.applySync(acceptToken(result.token), { backup: true })
     if (!stored) return { error: 'storage' }
     await syncNow()

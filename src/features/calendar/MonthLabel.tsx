@@ -11,9 +11,9 @@ export function MonthLabel({ label }: { label: string }) {
       aria-live="polite"
       className="sticky top-0 z-10 flex h-14 items-center bg-background font-display text-[30px] leading-none whitespace-nowrap text-foreground max-sm:h-11 max-sm:text-[22px]"
     >
-      {/* Display face stretched as in the mock-up (R19); inline-block so the transform applies. */}
+      {/* Display face stretched as in the mock-up; inline-block so the transform applies. */}
       <span className="inline-block origin-left scale-y-125">
-        {/* Magenta to terracotta deep, not tangerine: tangerine on sand is 2.6:1, below AA (SC-002). */}
+        {/* Magenta to terracotta deep, not tangerine: tangerine on sand is 2.6:1, below AA. */}
         <span className="bg-linear-to-r from-magenta to-terracotta-deep bg-clip-text text-transparent capitalize">{month}</span>
         {rest}
       </span>

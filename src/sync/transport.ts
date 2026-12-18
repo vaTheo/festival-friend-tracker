@@ -1,5 +1,5 @@
-// The only network code of the app: three JSON POSTs to the Supabase RPC endpoint (research R1).
-// Every failure (network, 10 s timeout, non-2xx, bad body) is the `offline` status (research R2).
+// The only network code of the app: three JSON POSTs to the Supabase RPC endpoint.
+// Every failure (network, 10 s timeout, non-2xx, bad body) is the `offline` status.
 import type { z } from 'zod'
 import { checkResultSchema, pullPayloadSchema, pushResultSchema } from './schema'
 import type { SyncConfig, Transport, TransportResult } from './types'
@@ -21,7 +21,7 @@ const OFFLINE = { status: 'offline' } as const
 
 function headersFor(key: string): Record<string, string> {
   const headers: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
-  // Legacy anon keys are JWTs; new publishable keys are refused in Authorization (research R1).
+  // Legacy anon keys are JWTs; new publishable keys are refused in Authorization.
   if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`
   return headers
 }

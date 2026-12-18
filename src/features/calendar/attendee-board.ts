@@ -1,6 +1,5 @@
-// Attendee dots of the calendar bars, outside FullCalendar's event data (T092): a new `events`
-// array re-renders every rendered week (~560 ms under SwiftShader), so a "Je viens" click updates
-// this board instead and only the bars of the festival it touched re-render.
+// Attendee dots of the calendar bars, outside FullCalendar's event data: a new `events` array
+// re-renders every week (~560 ms), so a "Je viens" click updates this board and only its bars re-render.
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react'
 import type { Attendance, Person } from '@/domain/types'
 

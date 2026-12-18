@@ -1,5 +1,5 @@
-// First readiness of the calendar scenes, latched for the page loader (003 T082): the overlay sits
-// deep in the calendar, the loader at the app root, and only the first "ready" matters to it. Never reset: one loader per page load.
+// First readiness of the calendar scenes, latched for the page loader: the overlay sits deep in the
+// calendar, the loader at the app root, and only the first "ready" matters. Never reset.
 
 /** `immediate`: no scene will ever draw (no WebGL), so the loader leaves without its fade. */
 type ReadyListener = (immediate: boolean) => void

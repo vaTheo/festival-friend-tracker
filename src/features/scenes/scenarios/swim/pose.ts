@@ -1,6 +1,5 @@
-// La baignade, a character's whole state at one instant as plain data (spike scenarios/swim/pose.ts):
-// place, height, facing, act, and the splash and spray it causes. Acts, changes and click reactions
-// only produce Poses; body.ts poses the chibi from one, effects.ts draws the water from them.
+// La baignade, a character's whole state at one instant as plain data. Acts, changes and clicks only
+// produce Poses; body.ts poses the chibi from one, effects.ts draws the water.
 import { angleTo, clamp, easeInOut, lerp, lerpAngle, smoothstep, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import { CHEST, DECK, deckAt, LADDER, type Layout } from './layout'

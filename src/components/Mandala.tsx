@@ -1,4 +1,4 @@
-// Header decoration (003 FR-003, FR-020, R19): abstract string-art webs only, never devotional imagery.
+// Header decoration: abstract string-art webs only, never devotional imagery.
 
 // Chord from point i to point i + skip on a circle of n points: the classic string-art web.
 function web(n: number, skip: number, radius: number): string {
@@ -21,7 +21,7 @@ const BASE = 'pointer-events-none absolute top-1/2 fill-none stroke-[0.7] max-[7
 const LARGE = `${BASE} left-[250px] -mt-[130px] size-[260px] opacity-42 animate-[spin_var(--dur-mandala)_linear_infinite]`
 const SMALL = `${BASE} right-[330px] -mt-[90px] size-[180px] opacity-25 animate-[spin_calc(var(--dur-mandala)*0.75)_linear_infinite_reverse]`
 
-/** The string-art web alone (viewBox -100 -100 200 200), shared with the page loader (T082). */
+/** The string-art web alone (viewBox -100 -100 200 200), shared with the page loader. */
 export function MandalaWeb() {
   return (
     <>

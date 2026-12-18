@@ -1,7 +1,5 @@
-// Background props (003 R19 port of the mock-up's `lycraSail`, `speaker`, `flagBanner`, the
-// string-art `mandala`, `rainbowTex`, `hippieTent`, `festoon`, `campfire`, `tipi` and `bush`), reused
-// by the 006 scenery. Geometries are unit-sized and shared, materials come cached from prop-materials.ts,
-// so a stage owns almost no GPU resource for its props (the festoon rope is the exception).
+// Background props (ports of the mock-up's sail, speaker, flag banner, mandala, hippie tent, festoon, campfire, tipi, bush...), reused
+// by the scenery. Unit-sized shared geometries, materials cached by prop-materials.ts, so a stage owns almost no GPU resource.
 import * as THREE from 'three'
 import { CORAL, DUSK, INK, LAGOON, MAGENTA, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_HAIR, SCENE_OUTFITS, SCENE_PANTS, SUN, SUN_GLOW, TANGERINE, TERRACOTTA } from '@/domain/golden-hour'
 import { lerp } from '@/domain/motion'
@@ -18,7 +16,7 @@ export interface Piece {
 
 export const WOOD = SCENE_HAIR[1]
 const PLUM = SCENE_PANTS[4]
-// Mock-up literals without a token: hot pink, lime and violet are decorative outfits (R19 note i).
+// Mock-up literals without a token: hot pink, lime and violet are decorative outfits.
 export const PINK = SCENE_OUTFITS[0]
 export const VIOLET = SCENE_OUTFITS[1]
 const LIME = SCENE_OUTFITS[3]
@@ -119,7 +117,7 @@ const chordMat = new THREE.LineBasicMaterial({ color: SUN, transparent: true, op
 
 /**
  * Dancefloor string art: an abstract radial web of straight chords in a ring, framed by two poles.
- * Geometry only, no figure, script or temple shape (FR-020, reference/psytrance-motifs.md).
+ * Geometry only, no figure, script or temple shape (reference/psytrance-motifs.md).
  */
 export function mandala(radius: number): Piece {
   const group = new THREE.Group()

@@ -1,4 +1,4 @@
-// Whether this build syncs, and with which Supabase project (research R13, FR-007): both build
+// Whether this build syncs, and with which Supabase project: both build
 // values set, or in dev builds only the Playwright override `window.__FFT_SYNC_CONFIG__`.
 import type { SyncConfig } from './types'
 

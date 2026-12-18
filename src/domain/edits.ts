@@ -115,12 +115,12 @@ export function addPerson(data: AppData, values: PersonFormValues, { id, now }: 
 /** Renames or recolours a person, stamped `now`; throws when the name is taken or the values are invalid. */
 export function updatePerson(data: AppData, id: string, values: PersonFormValues, now: string): AppData {
   const { name, color } = makePersonFormSchema(data.people, id).parse(values)
-  // Spread: a rename or recolour must keep the outfit, here and, through sync, for the group (007 R5).
+  // Spread: a rename or recolour must keep the outfit, here and, through sync, for the group.
   return { ...data, people: data.people.map((p) => (p.id === id ? { ...p, name, color, updatedAt: now } : p)) }
 }
 
 /**
- * Saves a person's outfit, stamped `now` (009 contracts/storage.md "Writes"): a picked colour becomes
+ * Saves a person's outfit, stamped `now` (contracts/storage.md "Writes"): a picked colour becomes
  * `color` with the shirt `'own'`, in one write. An unknown person, or colour and outfit both equal to the
  * stored ones, changes nothing, so no sync change is queued; the plain look is still a choice.
  */

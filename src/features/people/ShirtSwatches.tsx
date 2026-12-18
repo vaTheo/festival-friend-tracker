@@ -1,6 +1,5 @@
-// The 21 "Haut" swatches under the picker's row (009 FR-015, research R10, contracts/ui.md "Swatches
-// under the row"): one radio group in step with the row's arrows. "Autre couleur" checks nothing and
-// "Rouge" keeps the group reachable by Tab.
+// The 21 "Haut" swatches under the picker's row: a radio group in step with the row's arrows. "Autre couleur" checks
+// nothing and "Rouge" keeps the group reachable by Tab.
 import { choiceName, dotColour, SHIRT_CHOICES } from '@/domain/outfit'
 import { SwatchGroup } from './SwatchGroup'
 

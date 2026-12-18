@@ -1,8 +1,5 @@
-// La récré, the still decor and the moving parts (spike scenarios/games.ts): a meadow by a lake.
-// Still: hills, trees, quiet tents, picnic blankets, still flags, bunting, the counting tree, the
-// mushroom stools of chat perché, flower patches at the back and in beds at the sides, the kite
-// post, the lake with its bank fringe, reeds, rocks, water lilies, the jetty and a frog. Moving: the
-// lake's ripples, a kite tied to its post, a duck paddling along the lake.
+// La récré, the still decor and the moving parts: a meadow by a lake, with ripples, a kite and a duck
+// moving.
 import * as THREE from 'three'
 import { BERRY, CORAL, DUSK, FLOWER_COLOURS, FLOWER_STEM, MUTED, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN, TERRACOTTA, TERRACOTTA_DEEP, WATER_B } from '@/domain/golden-hour'
 import { lerp } from '@/domain/motion'

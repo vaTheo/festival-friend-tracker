@@ -1,4 +1,4 @@
-// Wire types of the sync endpoint (004 data-model "Change" / "Pulled row", contracts/supabase-api.md).
+// Wire types of the sync endpoint (contracts/supabase-api.md).
 import type { Festival, Outfit, Person } from '@/domain/types'
 
 /** Festival fields sent and stored as the server's `data` jsonb. */
@@ -59,7 +59,7 @@ export interface PulledRows {
 export type PullPayload =
   | {
       status: 'ok'
-      /** Opaque: stored and sent back verbatim, never parsed (research R6). */
+      /** Opaque: stored and sent back verbatim, never parsed. */
       cursor: string | null
       festivals: PulledFestival[]
       people: PulledPerson[]
@@ -81,7 +81,7 @@ export type CheckResult =
   | { status: 'wrong' }
   | { status: 'locked'; retryAfterS: number }
 
-/** Server answer, or `offline` for any network or HTTP failure (research R2). */
+/** Server answer, or `offline` for any network or HTTP failure. */
 export type TransportResult<T> = T | { status: 'offline' }
 
 export interface Transport {
@@ -90,7 +90,7 @@ export interface Transport {
   push(token: string, changes: Change[]): Promise<TransportResult<PushResult>>
 }
 
-/** The device's sync state, stored under `fft:sync` (004 data-model "Sync state"). */
+/** The device's sync state, stored under `fft:sync`. */
 export interface SyncState {
   version: 1
   /** True once this device joined at least once; a refused token never resets it. */

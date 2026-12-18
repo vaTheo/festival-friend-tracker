@@ -1,8 +1,5 @@
-// The character picker (007 Story 1, 009 FR-001, FR-004, FR-015, 012, 019, contracts/ui.md "Outfit picker"): a
-// live preview, the 8 "Peau" swatches, and three rows, "Cheveux" (the 11 hair colours), "Haut" (the 21
-// colours then "Torse nu", also as swatches) and "Accessoire", each stepped with wrap-around arrows. The
-// draft lives here (009 data-model "Picker draft") and reaches the store only through "Enregistrer";
-// every other way out drops it. A centred two-column dialog from 640 px, full screen below.
+// The character picker dialog: a live preview, "Peau", "Cheveux", "Haut" and "Accessoire" rows. The
+// draft lives here and reaches the store only through "Enregistrer"; every other way out drops it.
 import { ChevronLeftIcon, ChevronRightIcon, DicesIcon, XIcon } from 'lucide-react'
 import { useId, useRef, useState, type Ref, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
@@ -41,8 +38,8 @@ interface OutfitPickerProps {
 }
 
 /**
- * 009 data-model "Picker draft": `shirt` stays null until the "Haut" row is touched, so it follows the live
- * colour; `skin` (012) stays null until a "Peau" swatch is picked and `hair` (019) until the "Cheveux" row
+ * Picker draft: `shirt` stays null until the "Haut" row is touched, so it follows the live
+ * colour; `skin` stays null until a "Peau" swatch is picked and `hair` until the "Cheveux" row
  * is stepped, so an untouched row writes nothing.
  */
 interface Draft {
@@ -54,14 +51,14 @@ interface Draft {
 
 const pick = (choices: readonly string[]) => choices[Math.floor(Math.random() * choices.length)]
 
-/** 007 R25: a uniform draw on both rows (22 "Haut" choices, "Rien" included), drawn again once if nothing changed. */
+/** A uniform draw on both rows (22 "Haut" choices, "Rien" included), drawn again once if nothing changed. */
 function randomLook(shown: ShownLook): { shirt: string; item: string } {
   const draw = () => ({ shirt: pick(SHIRT_CHOICES), item: pick(ACCESSORY_CHOICES) })
   const first = draw()
   return first.shirt === shown.shirt && first.item === shown.item ? draw() : first
 }
 
-/** The shown value: the touched draft, else the live person (009 R8, R9); "Torse nu" keeps the live colour. */
+/** The shown value: the touched draft, else the live person; "Torse nu" keeps the live colour. */
 function shownLook(draft: Draft, person: Person): ShownLook {
   const shirt = draft.shirt ?? shirtRowValue(person)
   const skin = draft.skin ?? skinOf(person.outfit?.skin) ?? defaultSkin(person.id)
@@ -125,7 +122,7 @@ interface ContentProps {
 }
 
 function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps) {
-  // Untouched rows and extra keys of a newer app are saved back as they were (007 FR-015, 009 R9).
+  // Untouched rows and extra keys of a newer app are saved back as they were.
   const [draft, setDraft] = useState<Draft>(() => ({ outfit: { ...(person.outfit ?? NO_OUTFIT) }, shirt: null, skin: null, hair: null }))
   const [said, setSaid] = useState('')
   // Read while rendering, before the dialog moves focus in: the control that opened the picker.
@@ -159,13 +156,13 @@ function PickerContent({ person, onSave, onClose, fallbackFocus }: ContentProps)
   }
   const random = () => {
     const look = randomLook(shown)
-    // Neither the skin (012) nor the hair (019) is drawn: the draft keeps them.
+    // Neither the skin nor the hair is drawn: the draft keeps them.
     setDraft({ ...draft, outfit: { ...draft.outfit, item: look.item }, shirt: look.shirt })
     setSaid(`Tenue au hasard : ${choiceName('shirt', look.shirt, person.color)}, ${choiceName('item', look.item)}`)
   }
-  // An untouched "Haut" row saves the live stored shirt back, as shown (R9); the store turns a picked
-  // colour into `color` + 'own' (R4). Untouched "Peau" and "Cheveux" rows keep whatever `skin` and `hair`
-  // the outfit holds, even outside the lists (012, 019).
+  // An untouched "Haut" row saves the live stored shirt back, as shown; the store turns a picked
+  // colour into `color` + 'own'. Untouched "Peau" and "Cheveux" rows keep whatever `skin` and `hair`
+  // the outfit holds, even outside the lists.
   const save = () => {
     const outfit: Outfit = { ...draft.outfit, shirt: draft.shirt ?? (person.outfit ?? NO_OUTFIT).shirt }
     if (draft.skin !== null) outfit.skin = draft.skin

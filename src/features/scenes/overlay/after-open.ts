@@ -1,5 +1,5 @@
-// Scene work waits for the panel around it to finish opening (006 FR-032): the festival card's sheet
-// or the outfit picker's dialog (007 R22), so the content paints first and the slide stays smooth.
+// Scene work waits for the panel around it to finish opening (the festival card's sheet or the outfit
+// picker's dialog), so the content paints first and the slide stays smooth.
 
 /** Resolves once the sheet or dialog around `el` has finished its open animation (instant under reduced motion). */
 export function afterOpenAnimation(el: HTMLElement): Promise<void> {

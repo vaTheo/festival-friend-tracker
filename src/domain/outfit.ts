@@ -1,7 +1,6 @@
 /**
- * Character outfit rules (data-model.md "Item catalogue", "No outfit", "Resolved outfit", "Look key"):
- * the 18 items, the picker's choice rows and the pure reading of a stored outfit. No React, no storage.
- * 009: the shirt colour is the person colour; the dot is white while topless.
+ * Character outfit rules: the 18 items, the picker's choice rows and the pure reading of a stored
+ * outfit (the shirt colour is the person colour; the dot is white while topless). No React, no storage.
  */
 import { contrast } from './contrast'
 import { BARE_DOT, SCENE_HAIR, SCENE_HAIR_CHOICES, SCENE_SKIN, SCENE_SKIN_DRAW, WHITE } from './golden-hour'
@@ -26,7 +25,7 @@ const item = (key: string, place: ItemPlace, name: string, hands: 0 | 1 | 2 = 0)
   hands,
 })
 
-/** FR-003 order: the "Accessoire" row follows it after "Rien". */
+/** Catalogue order: the "Accessoire" row follows it after "Rien". */
 export const ITEMS = [
   item('elf-hat', 'head', 'Bonnet de lutin'),
   item('mushroom-hat', 'head', 'Chapeau champignon'),
@@ -52,7 +51,7 @@ export type ItemKey = (typeof ITEMS)[number]['key']
 
 export const ITEM_KEYS: readonly ItemKey[] = ITEMS.map((i) => i.key)
 
-/** The picker's words for an item when no preview can be drawn (FR-018, research R23). */
+/** The picker's words for an item when no preview can be drawn. */
 export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
   'elf-hat': 'un bonnet pointu multicolore avec un grelot.',
   'mushroom-hat': 'un large chapeau rouge à pois blancs, comme un champignon.',
@@ -76,10 +75,10 @@ export const ITEM_DESCRIPTIONS: Record<ItemKey, string> = {
 
 type OutfitRow = 'shirt' | 'item'
 
-// Stored `accessory` field values (contracts/storage.md); not the seeded accessories removed in T145.
+// Stored `accessory` field values (contracts/storage.md); not the seeded accessories since removed.
 export const ACCESSORY_CHOICES: readonly string[] = ['none', ...ITEM_KEYS]
 
-/** The two shirt values 009 writes (contracts/storage.md): wear `Person.color`, or "Torse nu". */
+/** The two shirt values written (contracts/storage.md): wear `Person.color`, or "Torse nu". */
 export const SHIRT_WORN = 'own'
 export const SHIRT_BARE = 'bare'
 /** The "Haut" row's values, not stored values: a picked colour is saved as `color` + `SHIRT_WORN`. */
@@ -89,9 +88,9 @@ export interface ResolvedOutfit {
   /** Hex, or null for a topless torso. */
   shirt: string | null
   item: ItemKey | 'none'
-  /** The chosen tone of `SCENE_SKIN`, or null for the seeded one (012). */
+  /** The chosen tone of `SCENE_SKIN`, or null for the seeded one. */
   skin: string | null
-  /** The chosen colour of `SCENE_HAIR_CHOICES`, or null for the seeded one (019). */
+  /** The chosen colour of `SCENE_HAIR_CHOICES`, or null for the seeded one. */
   hair: string | null
 }
 
@@ -131,7 +130,7 @@ export const hairOf = (value: string | undefined): string | null =>
 /** A choice's name; empty for a colour outside the list (callers pass a shown value, always in it). */
 export const hairName = (hex: string): string => HAIR_NAMES[SCENE_HAIR_CHOICES.indexOf(hairOf(hex) ?? '')] ?? ''
 
-/** What a person without a stored outfit wears, and the picker's starting draft (FR-012). */
+/** What a person without a stored outfit wears, and the picker's starting draft. */
 export const NO_OUTFIT: Outfit = { shirt: SHIRT_WORN, item: 'none' }
 
 export const isItemKey = (value: string): value is ItemKey => (ITEM_KEYS as readonly string[]).includes(value)
@@ -147,7 +146,7 @@ const colourName = (colour: string): string => {
 
 /**
  * Display name of a choice. An unknown item reads "Rien"; on the shirt row `'own'` and an unknown value
- * read as the person's `colour` (009 FR-009), since a shirt is always worn in that colour.
+ * read as the person's `colour`, since a shirt is always worn in that colour.
  */
 export function choiceName(row: 'item', value: string): string
 export function choiceName(row: OutfitRow, value: string, colour: string): string
@@ -165,7 +164,7 @@ export function stepChoice(choices: readonly string[], value: string, delta: 1 |
   return choices[((to % choices.length) + choices.length) % choices.length]
 }
 
-/** "Haut" arrow press (009 R8): a colour outside the palette sits before "Rouge", so next lands on "Rouge". */
+/** "Haut" arrow press: a colour outside the palette sits before "Rouge", so next lands on "Rouge". */
 export function stepShirt(value: string, delta: 1 | -1 | number): string {
   const shown = paletteHex(value) ?? value
   if (SHIRT_CHOICES.includes(shown) || delta < 0) return stepChoice(SHIRT_CHOICES, shown, delta)
@@ -173,7 +172,7 @@ export function stepShirt(value: string, delta: 1 | -1 | number): string {
 }
 
 /**
- * Reading rule of a 007 shirt (009 R3, contracts/storage.md "Migration table"): a palette hex shirt
+ * Reading rule of a legacy shirt (contracts/storage.md "Migration table"): a palette hex shirt
  * becomes the person colour and the shirt `'own'`. Anything else returns the same object.
  */
 export function shirtAsColour<P extends { color: string; outfit?: Outfit }>(person: P): P {
@@ -182,15 +181,15 @@ export function shirtAsColour<P extends { color: string; outfit?: Outfit }>(pers
   return { ...person, color: hex, outfit: { ...person.outfit, shirt: SHIRT_WORN } }
 }
 
-/** The "Haut" row's value for the live person (009 R8): `'bare'`, else the colour in palette case. */
+/** The "Haut" row's value for the live person: `'bare'`, else the colour in palette case. */
 export const shirtRowValue = (person: { color: string; outfit?: Outfit }): string =>
   person.outfit?.shirt === SHIRT_BARE ? SHIRT_BARE : (paletteHex(person.color) ?? person.color)
 
-/** The displayed dot colour (009 R5): derived, never stored, so "Torse nu" keeps `color` underneath. */
+/** The displayed dot colour: derived, never stored, so "Torse nu" keeps `color` underneath. */
 export const dotColour = (person: { color: string; outfit?: Outfit }): string =>
   person.outfit?.shirt === SHIRT_BARE ? BARE_DOT : person.color
 
-/** A dot too light to read alone on white draws the ink edge (009 R6, FR-007, FR-014). */
+/** A dot too light to read alone on white draws the ink edge. */
 export const needsDotEdge = (colour: string): boolean => contrast(colour, WHITE) < 3
 
 export function resolveOutfit(person: { color: string; outfit?: Outfit }): ResolvedOutfit {

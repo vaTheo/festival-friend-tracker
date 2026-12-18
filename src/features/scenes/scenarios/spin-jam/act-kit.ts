@@ -1,6 +1,5 @@
-// Le spin jam, the pieces every act is made of (spike scenarios/spin-jam/acts.ts): a frame lists, per
-// person, where it stands, where it faces and a pose closure, plus the props in the air (arcs between
-// hands, resolved after the characters are posed) and comic marks. No state: same inputs, same frame.
+// Le spin jam, the pieces every act is made of: a frame lists, per person, where it stands, faces and
+// its pose closure, plus the props in the air and comic marks. No state.
 import { angleTo, clamp, easeInOut, lerp, timeline, wrap, type Spot } from '@/domain/motion'
 import { STRIDE } from '@/features/scenes/engine/kit'
 import { otherSide, type Character, type Side } from '@/features/scenes/engine/scenario'
@@ -30,7 +29,7 @@ export interface Gear {
   /** Spin sense of the right poi (+1 counter-clockwise, -1 clockwise): a trail arc behind each head; 0: none. */
   trail?: number
   hoop: { angle: number; drop: number } | null
-  /** Spinning its poi or hoop as a show (not carrying them): a worn poi or totem joins in (007 R16). */
+  /** Spinning its poi or hoop as a show (not carrying them): a worn poi or totem joins in. */
   solo?: boolean
 }
 

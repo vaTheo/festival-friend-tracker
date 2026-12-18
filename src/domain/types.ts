@@ -1,3 +1,4 @@
+// The document's record types (festival, person, outfit, attendance), shared by every layer.
 import type { SceneKey } from './scene-pick'
 
 /** Calendar date without time zone, `YYYY-MM-DD`. */
@@ -38,7 +39,7 @@ export interface Person {
 }
 
 /**
- * Stored outfit (007 data-model.md "Outfit"): `shirt` is `'own'`, `'bare'` or a palette hex; `item` an
+ * Stored outfit: `shirt` is `'own'`, `'bare'` or a palette hex; `item` an
  * item key or `'none'`. Values this app does not know, and extra keys of a newer app, are kept as is.
  */
 export interface Outfit {

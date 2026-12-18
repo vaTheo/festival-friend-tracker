@@ -1,4 +1,4 @@
-// Scene ambiance derived from today's date (FR-023); ISO dates compare as strings, no time zone.
+// Scene ambiance derived from today's date; ISO dates compare as strings, no time zone.
 import type { Festival, IsoDate } from '@/domain/types'
 
 export type Ambiance = 'before' | 'during' | 'after'

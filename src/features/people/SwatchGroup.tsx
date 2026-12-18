@@ -1,4 +1,4 @@
-// One row of colour swatches as a radio group (009 FR-015, 012): roving tabindex, arrow keys with
+// One row of colour swatches as a radio group: roving tabindex, arrow keys with
 // wrap-around like the ambiance switch, plus Home and End. Shared by the "Haut" and "Peau" swatches.
 import { useRef, type KeyboardEvent } from 'react'
 import { cn } from '@/lib/utils'

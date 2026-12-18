@@ -1,6 +1,5 @@
-// Le camp, where things stand (spike scenarios/camp.ts): landmarks of the camp by the river read
-// from the stage bounds, and the spots every act walks to (tent doors, fire seats, the chat rows, the
-// search and the group hug). Pure numbers, no three.js: the acts and the decor place themselves here.
+// Le camp, where things stand: landmarks read from the stage bounds and the spots every act walks to.
+// Pure numbers, no three.js.
 import { clamp, lerp, type Spot } from '@/domain/motion'
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 

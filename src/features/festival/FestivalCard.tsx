@@ -40,7 +40,7 @@ interface FestivalCardProps {
 
 const yesNo = (value: boolean) => (value ? 'Oui' : 'Non')
 
-// Warm white section on the sand panel (003 FR-009); shared by the card blocks.
+// Warm white section on the sand panel; shared by the card blocks.
 const SECTION = 'rounded-2xl bg-card p-4 shadow-xs ring-1 ring-border'
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -67,7 +67,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 
 /**
  * Read mode of the festival panel (contracts/ui.md). The name and "Modifier"
- * are the panel header (002 FR-009b); empty optional fields are left out.
+ * are the panel header; empty optional fields are left out.
  */
 export function FestivalCard({
   festival,
@@ -80,10 +80,10 @@ export function FestivalCard({
   onManagePeople,
   onDelete,
 }: FestivalCardProps) {
-  // Story 4: "Je viens" without an identity asks who you are first.
+  // "Je viens" without an identity asks who you are first.
   const [askingIdentity, setAskingIdentity] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  // Story 2 (002): ticks being edited in the "Choisir" picker; null when it is closed.
+  // Ticks being edited in the "Choisir" picker; null when it is closed.
   const [picking, setPicking] = useState<string[] | null>(null)
   const coming = !!me && attendees.some((p) => p.id === me.id)
   const links = [

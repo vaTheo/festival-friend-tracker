@@ -1,6 +1,5 @@
-// La parade, posing the dragon (spike scenarios/parade.ts updateDragon, drawDragon and foldOld): the
-// carriers on the path of dragon.ts with their wave, trip, snack and bite; then the poles, fabric
-// links, joints, head and tail from their hands; and a dragon nobody carries any more folding away.
+// La parade, posing the dragon: carriers on the path of dragon.ts, then poles, links, head and tail
+// from their hands; a dragon nobody carries any more folds away.
 import * as THREE from 'three'
 import { clamp, easeInOut, lerp, smoothstep, TAU, type TimedClick } from '@/domain/motion'
 import { changeProgress } from '@/domain/scene-people'

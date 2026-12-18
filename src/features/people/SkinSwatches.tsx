@@ -1,4 +1,4 @@
-// The picker's 8 "Peau" swatches (012, contracts/ui.md "Peau"): lightest first, named only
+// The picker's 8 "Peau" swatches (contracts/ui.md "Peau"): lightest first, named only
 // "Teinte N sur 8", never a tone or origin name.
 import { SCENE_SKIN } from '@/domain/golden-hour'
 import { SwatchGroup } from './SwatchGroup'

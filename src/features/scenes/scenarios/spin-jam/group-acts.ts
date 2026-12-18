@@ -1,7 +1,5 @@
-// Le spin jam, three to five (spike scenarios/spin-jam/acts.ts): a ring of club passing where the
-// fifth beat bonks someone on the head (it sits down dazed, the others laugh), then acro-yoga: a base
-// lies down and lifts a flyer into the "bird" while a spotter spots then claps; a fourth walks the
-// slackline (juggles at the side on one day), a fifth juggles at the side; all bow. Roles swap each loop.
+// Le spin jam, three to five: club passing, then acro-yoga with a spotter; a fourth walks the slackline.
+// Roles swap each loop.
 import { angleTo, clamp, lerp, smoothstep, TAU, type Spot } from '@/domain/motion'
 import { camSide, otherSide, type Character, type Side } from '@/features/scenes/engine/scenario'
 import { actor, laugh, lying, sideJuggler, type Frame, type Phase } from './act-kit'

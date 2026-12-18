@@ -1,6 +1,5 @@
-// DOM read pass of the scenes (003 R6): boxes of the visible week rows and of their festival
-// bars, in scroller coordinates (the canvas covers the scroller box). Reads only, never writes.
-// One pass queries the cells, the bars and the scroller box once each (scroll-frame budget).
+// DOM read pass of the scenes: boxes of the visible week rows and their festival bars, in scroller
+// coordinates. Reads only, one query per kind, to fit the scroll-frame budget.
 import type { IsoDate } from '@/domain/types'
 import type { CellBox, SegmentBox } from '@/domain/stage-layout'
 import { DAY_CELLS, topWeekIndex, visibleTop } from '@/lib/grid-dom'
@@ -12,7 +11,7 @@ export interface GridMeasure {
   barBottoms: Map<IsoDate, number>
   /** Bottom of the sticky weekday header, in scroller coordinates. */
   viewTop: number
-  /** Scroller height: the bottom of the band a stage must sit in to be fully visible (010 R3). */
+  /** Scroller height: the bottom of the band a stage must sit in to be fully visible. */
   viewBottom: number
 }
 
@@ -66,7 +65,7 @@ export function measureGrid(scroller: HTMLElement): GridMeasure {
         const festivalId = bar.closest('[data-festival-id]')?.getAttribute('data-festival-id')
         if (!festivalId || isHidden(bar)) continue
         const seg = relative(bar, origin)
-        // Bars collapsed behind "+N" have no box: they must not own a stage (R6 edge case).
+        // Bars collapsed behind "+N" have no box: they must not own a stage.
         if (seg.right <= seg.left || seg.bottom <= seg.top) continue
         result.segments.push({ ...seg, festivalId })
         result.barBottoms.set(rowMonday, Math.max(result.barBottoms.get(rowMonday) ?? -Infinity, seg.bottom))

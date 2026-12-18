@@ -1,6 +1,5 @@
-// Shared by the cast drawers (006 research R7, ADR-0007): the source-layer convention, mesh lookups,
-// the guarded shader patches, and the module state that must stay single: the white instance and
-// batch materials and the prepared batch geometries.
+// Shared by the cast drawers: the source-layer convention, mesh lookups, the guarded shader patches, and the module state that
+// must stay single (the white instance and batch materials, the prepared batch geometries).
 import * as THREE from 'three'
 import { WHITE } from '@/domain/golden-hour'
 import { toon } from './materials'
@@ -111,7 +110,7 @@ function whiteToon(key: string, vertexColors: boolean, patch: (shader: THREE.Web
   return material
 }
 
-// `-vc`: vertex-coloured outfit items (007 R19), so each item geometry is one draw, not one per wearer.
+// `-vc`: vertex-coloured outfit items, so each item geometry is one draw, not one per wearer.
 export type Kind = 'rim' | 'ink' | 'rim-vc' | 'ink-vc'
 
 // White materials: per-instance colour times white is the source colour.

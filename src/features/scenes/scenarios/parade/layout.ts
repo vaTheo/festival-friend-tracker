@@ -1,4 +1,4 @@
-// La parade, where the shared before/after acts stand (006 T123): the alley's middle ground in front
+// La parade, where the shared before/after acts stand: the alley's middle ground in front
 // of the tent row, read from the stage bounds.
 import { onStage, type AmbianceSpots, type Bounds } from '@/features/scenes/engine/scenario'
 import { centreX, halfUsable } from './common'

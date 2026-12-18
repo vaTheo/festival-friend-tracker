@@ -1,10 +1,8 @@
-// Still picture of a stage (006, research R6, opt `stillmsaa`): what never moves (background, backdrop,
-// frozen accents) is painted once into a colour + depth target, then each frame copies it WITH its
-// depth into the stage's viewport, and the characters depth-test against it. The paint goes through a
-// throw-away multisampled target so the still has smooth edges without keeping 4× buffers alive.
+// Still picture of a stage: what never moves is painted once into a colour + depth target, then copied WITH its depth
+// into the stage's viewport each frame (the characters depth-test against it), via a throw-away multisampled target.
 import * as THREE from 'three'
 
-/** Samples of the throw-away paint target (smooth edges at the stage scale, owner D69). */
+/** Samples of the throw-away paint target (smooth edges at the stage scale, the owner's call). */
 export const STILL_SAMPLES = 4
 
 /** What a still needs from the renderer (a recording stand-in in unit tests). */

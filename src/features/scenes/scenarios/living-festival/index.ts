@@ -1,8 +1,5 @@
-// Le festival vivant (a day that rotates), scene of feature 006 (SCENE.md next to this file; spike
-// scenarios/living-festival.ts). Every pose is a pure function of (time, cast, change, clicks): the
-// director's act or settling (director.ts), then click reactions (reactions.ts), posed on the
-// characters with their props and marks (pose.ts `Fx`); leavers get up, wave and leave by a stage
-// side (the kit's goodbye) or through the village and behind the cliff.
+// Le festival vivant (a day that rotates): every pose is a pure function of (time, cast, change, clicks),
+// the director's act or settling followed by click reactions.
 import * as THREE from 'three'
 import { CORAL, MANGO, SAND, SCENE_SKIES, SUN, TERRACOTTA, WHITE } from '@/domain/golden-hour'
 import { arc, clamp, lerp, seg, TAU, type Spot, type TimedClick } from '@/domain/motion'
@@ -74,7 +71,7 @@ const hand2 = new THREE.Vector3()
 function makeProps(ctx: ScenarioContext, characters: readonly Character[]): Props {
   const { root, bounds } = ctx
   // Cups held and drums at the knees go with the chibis; balls are one instanced swarm. A chai wearer
-  // sips its own cup instead of a stall cup, a didgeridoo wearer plays it instead of a drum (007 R16, R17).
+  // sips its own cup instead of a stall cup, a didgeridoo wearer plays it instead of a drum.
   const cups = new Map(characters.filter((c) => !ownChai(c)).map((c) => [c, c.hold(cup(TERRACOTTA), 'L')]))
   const drums = new Map(
     characters.filter((c) => !ownDidgeridoo(c)).map((c) => {

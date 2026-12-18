@@ -1,8 +1,5 @@
-// Le cercle, the still decor and the moving parts (spike scenarios/dance-circle.ts): a dusk dancefloor
-// under a stretch-tent canopy, speakers and an empty DJ booth at the back left, string art, totems
-// (an owl on the first), flags, mushrooms, tents on the far hills, a painted mandala on the floor and
-// bright flower patches; moving: slow light beams (one mesh), one waving flag, a dog nodding to the
-// beat. Nothing stands between the viewer and the dance area.
+// Le cercle, the still decor and the moving parts: a dusk dancefloor under a canopy, with light beams,
+// a flag and a dog moving. Nothing stands between the viewer and the dance area.
 import * as THREE from 'three'
 import { BERRY, BLUSH, DOG_CREAM, DUSK, FLOWER_COLOURS, INK, MUTED, MUTED_INK, OLIVE, OLIVE_DEEP, SAND, SCENE_SKIES, SUN_GLOW, TERRACOTTA, TERRACOTTA_DEEP } from '@/domain/golden-hour'
 import { TAU } from '@/domain/motion'

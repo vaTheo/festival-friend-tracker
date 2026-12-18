@@ -1,9 +1,5 @@
-// La baignade (lake), scene of feature 006 (SCENE.md next to this file; spike scenarios/swim.ts and
-// swim/). Alone: toe in, brrr, cannonball, float, shower. Two: a push off the jetty, a splash fight,
-// a shoulder ride. Three to five: a queue of silly jumps judged from the water with cards. Six and
-// more: synchronised swimming. Click: pushed in (on land), dive and spit (in the water), belly flop
-// (in the air). Every pose is a pure function of (time, cast, change, clicks): the act (acts.ts,
-// groups.ts), wrapped by the people change (change.ts) and the clicks (reactions.ts), posed by body.ts.
+// La baignade (lake): every pose is a pure function of (time, cast, change, clicks), the act wrapped by
+// the people change (change.ts) and the clicks (reactions.ts), posed by body.ts.
 import * as THREE from 'three'
 import { SCENE_SKIES, WHITE } from '@/domain/golden-hour'
 import type { TimedClick } from '@/domain/motion'

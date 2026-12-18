@@ -1,16 +1,16 @@
 /**
- * Cast of a stage and its changes (data-model.md "Cast", "Cast change", research R4): pure, keyed by
- * person id because person colours repeat (12-colour palette, no cap on attendees, FR-004).
+ * Cast of a stage and its changes: pure, keyed by person id because person colours repeat
+ * (12-colour palette, no cap on attendees).
  */
 import { lookKey, resolveOutfit } from '@/domain/outfit'
 import type { AppData, Person } from '@/domain/types'
 
 export interface CastMember {
   personId: string
-  /** `Person.color`, whatever the shirt: a topless member keeps it (the dot alone turns white, 009). */
+  /** `Person.color`, whatever the shirt: a topless member keeps it (the dot alone turns white). */
   colour: string
   name: string
-  /** Look key of the resolved outfit (007 data-model "Look key"): a new one rebuilds the character. */
+  /** Look key of the resolved outfit: a new one rebuilds the character. */
   look: string
 }
 

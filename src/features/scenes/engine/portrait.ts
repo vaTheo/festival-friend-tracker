@@ -1,9 +1,5 @@
-// The picker preview's scenario (feature 007, research R22), never a festival scene: on a plain
-// circus ground, the person stands alone in the middle, a little turned (three-quarter view), swaying
-// gently, drawn 1.6 times larger than in the scenes (1.18 with the star beanie, so its points show
-// whole). When the "Accessoire" row lands on an item worn on the back (fairy wings, unicorn backpack)
-// the character turns to show its back for 1.2 s, then comes back. Reduced motion draws the frozen
-// picture: it just stands in its three-quarter view.
+// The picker preview's scenario, never a festival scene: the person stands alone on a plain circus ground, a little turned, swaying,
+// drawn 1.6 times larger than in the scenes (1.18 with the star beanie). A back item turns the character away for 1.2 s; reduced motion freezes it.
 import { PORTRAIT_SKY } from '@/domain/golden-hour'
 import { easeInOut } from '@/domain/motion'
 import { ITEMS, outfitOfLook, type ItemKey } from '@/domain/outfit'
@@ -12,7 +8,7 @@ import { onStage, type Restyle, type Scenario, type ScenarioContext, type Stage 
 
 /** Size of the character against the scenes' framing. */
 export const PORTRAIT_ZOOM = 1.6
-/** The star beanie's long points (015) need the top room of a smaller framing to show at full size. */
+/** The star beanie's long points need the top room of a smaller framing to show at full size. */
 const STAR_ZOOM = 1.18
 /** How long the character shows its back when a back item lands (s). */
 export const TURN_S = 1.2

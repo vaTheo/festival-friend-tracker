@@ -1,5 +1,5 @@
 // Access flows as pure `(data, sync) => { data, sync }` transforms for `store.applySync`
-// (004 research R12, FR-004–FR-006, D19): first join, rejoin after a code change, refusal.
+// first join, rejoin after a code change, refusal.
 import { DATA_VERSION, type AppData } from '@/domain/types'
 import type { SyncState } from './types'
 
@@ -18,7 +18,7 @@ export function lockMinutes(retryAfterS: number): number {
 
 /**
  * Never joined: the local calendar gives way to the group's (the caller backs it up first) and
- * nothing local is sent, so the queue goes too; the cursor is cleared for a full pull (D19).
+ * nothing local is sent, so the queue goes too; the cursor is cleared for a full pull.
  */
 export function firstJoin(token: string): SyncTransform {
   return (_data, sync) => ({
@@ -27,7 +27,7 @@ export function firstJoin(token: string): SyncTransform {
   })
 }
 
-/** Same group, same calendar: document, queue and cursor kept, the queue is pushed next (FR-006). */
+/** Same group, same calendar: document, queue and cursor kept, the queue is pushed next. */
 export function rejoin(token: string): SyncTransform {
   return (data, sync) => ({ data, sync: { ...sync, token, notice: null, lastOutcome: null } })
 }

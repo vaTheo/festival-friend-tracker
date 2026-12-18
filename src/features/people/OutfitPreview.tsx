@@ -1,6 +1,5 @@
-// The outfit picker's preview (007 FR-004, FR-005, FR-018, research R22-R23, 009 R11, contracts/ui.md
-// "Preview"): the shown look worn by one character on the warm scene engine's `portrait` stage, borrowed like a card
-// stage and driven like a hovered one (30 fps). Without WebGL, the same box shows the choices in words.
+// The outfit picker's preview: the shown look on the warm scene engine's `portrait` stage, borrowed like a card
+// stage, driven like a hovered one (30 fps). Without WebGL, the same box shows the choices in words.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { choiceName, dotColour, isItemKey, ITEM_DESCRIPTIONS, SHIRT_BARE, SHIRT_WORN } from '@/domain/outfit'
 import { castMember, type CastMember } from '@/domain/scene-people'
@@ -22,9 +21,9 @@ export interface ShownLook {
   shirt: string
   colour: string
   item: string
-  /** The shown tone (012): the chosen one, else the person's seeded one; always a hex. */
+  /** The shown tone: the chosen one, else the person's seeded one; always a hex. */
   skin: string
-  /** The shown hair colour (019): the chosen one, else the person's seeded one; always a hex. */
+  /** The shown hair colour: the chosen one, else the person's seeded one; always a hex. */
   hair: string
 }
 
@@ -60,7 +59,7 @@ export function OutfitPreview({ person, look: shown, className }: OutfitPreviewP
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the member's values, not its identity
   const member = useMemo(() => look, [lookKey])
 
-  // The dialog paints first; the engine waits for its open animation, then one frame (006 FR-032).
+  // The dialog paints first; the engine waits for its open animation, then one frame.
   useEffect(() => {
     const box = boxRef.current
     if (!box || engineModule || unsupported) return
@@ -118,7 +117,7 @@ export function OutfitPreview({ person, look: shown, className }: OutfitPreviewP
     return () => observer.disconnect()
   }, [lease])
 
-  // Drawn in the same frame as the change (FR-005: within 100 ms).
+  // Drawn in the same frame as the change (within 100 ms).
   useLayoutEffect(() => {
     if (!lease || size.width === 0 || size.height === 0) return
     lease.setStages([stageOf(member, size.width, size.height)])

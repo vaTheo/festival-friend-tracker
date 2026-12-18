@@ -1,8 +1,5 @@
-// Le spin jam (circus and flow arts), scene of feature 006 (SCENE.md next to this file; spike
-// scenarios/spin-jam.ts). Every pose is a pure function of (time, cast, change, clicks): the act of
-// the group size (acts.ts), wrapped by the people-change walk (change.ts) and the latest click's
-// reaction (reactions.ts), its props drawn from the frame (gear.ts); leavers wave and walk off with
-// the kit's `goodbye`, coming down first if they were up in the pyramid or a lift.
+// Le spin jam (circus and flow arts): every pose is a pure function of (time, cast, change, clicks), the
+// act of the group size wrapped by the people-change walk and the latest click's reaction.
 import * as THREE from 'three'
 import { CORAL, SCENE_SKIES, SUN, WHITE } from '@/domain/golden-hour'
 import type { Spot, TimedClick } from '@/domain/motion'
@@ -18,7 +15,7 @@ import { ambianceSpots } from './layout'
 import { easeWarp, poseReaction, resolve, type Cast, type Posed } from './reactions'
 
 /**
- * Acts that set a worn hand item aside (007 FR-011, FR-020), in the order of the "Outfit items"
+ * Acts that set a worn hand item aside, in the order of the "Outfit items"
  * section of SCENE.md, which a unit test compares with this list.
  */
 export const TWO_HAND_ACTS = ['juggling', 'club passing', 'prop box', 'poi', 'head rub', 'laughing', 'clapping', 'acro', 'pyramid', 'hoop chain', 'throw and catch', 'fumble', 'cartwheel'] as const

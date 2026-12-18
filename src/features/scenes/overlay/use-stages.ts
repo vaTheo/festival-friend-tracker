@@ -1,7 +1,5 @@
-// Stages of the visible weeks (003 R6): any layout or data change marks the grid dirty, and one
-// animation frame then measures it, lays out the stages and gives each its festival's cast, scene,
-// ambiance and cast flag (006 R12). A pass that changes nothing publishes nothing; a new layout
-// reaches the engine in that same frame, and the engine turns a new cast into a walk-in or a farewell.
+// Stages of the visible weeks: a layout or data change marks the grid dirty, and one animation frame
+// measures it and gives each stage its cast, scene and ambiance. A pass that changes nothing publishes nothing.
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { startOfWeek } from '@/domain/dates'
 import { castOf, type CastMember } from '@/domain/scene-people'
@@ -17,12 +15,12 @@ export interface StagesLayout {
   stages: SceneStage[]
   /** Bottom of the sticky weekday header, in scroller coordinates: nothing is drawn above it. */
   viewTop: number
-  /** Scroller height, in scroller coordinates: with `viewTop` it bounds the fully visible band (010 R3). */
+  /** Scroller height, in scroller coordinates: with `viewTop` it bounds the fully visible band. */
   viewBottom: number
 }
 
 // Calendar → stages signals on the scroller element, so FullCalendar callbacks reach the hook
-// without sharing React state (a new prop identity would re-render ~105 weeks, ADR-0004).
+// without sharing React state (a new prop identity would re-render ~105 weeks).
 const STAGES_DIRTY = 'fft:stages-dirty'
 
 /** Asks for a re-measure in the next frame (drag start/stop, stretch, range growth). */
@@ -43,7 +41,7 @@ interface StagesInput {
   attendance: Attendance[]
   /**
    * Called from the measure frame itself with each new layout, before React renders it: the engine
-   * draws in the frame the cells scrolled in, never one frame behind them (003 R1 of the perf pass).
+   * draws in the frame the cells scrolled in, never one frame behind them.
    */
   onLayout?(layout: StagesLayout): void
 }
@@ -142,7 +140,7 @@ function layoutStages(scroller: HTMLElement, input: StagesInput, derived: Derive
   return { stages, viewTop, viewBottom }
 }
 
-/** Null until the first measure; afterwards the stages of the visible rows, at every width (006 T129). */
+/** Null until the first measure; afterwards the stages of the visible rows, at every width. */
 export function useStages(
   scrollerRef: RefObject<HTMLElement | null>,
   { festivals, people, attendance, onLayout }: StagesInput,
@@ -159,7 +157,7 @@ export function useStages(
     let shown: StagesLayout | null = null
     // A resized canvas must be redrawn even when every box stayed put (still mode has no loop).
     let resized = false
-    // All reads of a frame happen in one pass, after the layout settled (R6, no interleaved writes).
+    // All reads of a frame happen in one pass, after the layout settled (no interleaved writes).
     const dirty = () => {
       if (frame) return
       frame = requestAnimationFrame(() => {
@@ -179,7 +177,7 @@ export function useStages(
       dirty()
     })
     markDirty.current = dirty
-    // A card switch changes a festival's ambiance with no box moving (FR-025); midnight too (FR-023).
+    // A card switch changes a festival's ambiance with no box moving; midnight too.
     const unsubscribe = subscribeAmbiance(dirty)
     scroller.addEventListener('scroll', dirty, { passive: true })
     scroller.addEventListener(STAGES_DIRTY, dirty)
@@ -212,7 +210,7 @@ export function useStages(
       markDirty.current()
     }
     const now = input.current
-    // T083: a "Je viens" click reaches the scenes only once its label has painted; until then every
+    // A "Je viens" click reaches the scenes only once its label has painted; until then every
     // pass (the bar's new dot mutates the grid) still uses the previous attendance.
     const attendanceOnly = now.attendance !== attendance && now.festivals === festivals && now.people === people
     if (attendanceOnly) return afterPaint(apply)

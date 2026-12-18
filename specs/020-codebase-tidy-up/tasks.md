@@ -172,13 +172,13 @@ Then write the step record in `specs/020-codebase-tidy-up/steps.md` (format in c
 
 **Branch**: `020-w7-comments`
 
-- [ ] T058 [US5] Build before the wave and keep the hashes of `dist/assets/*`; this is the comparison for T059 to T063 (comment-only edits must not change any output file)
-- [ ] T059 [P] [US5] `src/domain/`, `src/storage/`, `src/sync/`, `src/lib/`: remove task, requirement, research and decision numbers from comments keeping the why; headers to one or two lines; add purpose comments to `domain/schema.ts`, `domain/types.ts`, `lib/use-media-query.ts`; collect displaced detail in `steps.md` for T066/T071 [S]
-- [ ] T060 [P] [US5] `src/features/calendar/`, `festival/`, `people/`, `sync/`, `shell/`, `src/App.tsx`, `src/main.tsx`: same; purpose comments on `calendar/range.ts` and `calendar/use-drag-auto-scroll.ts` [S]
-- [ ] T061 [P] [US5] `src/features/scenes/engine/`: same [S]
-- [ ] T062 [P] [US5] `src/features/scenes/scenarios/` and `src/features/scenes/overlay/`: same [S]
-- [ ] T063 [US5] Check `src/index.css` comments for the same patterns; rebuild and compare with the hashes of T058 (identical); a difference means a non-comment edit slipped in: find and revert it [S]
-- [ ] T064 [US5] Make the "no spec number in comments" rule live in `tests/unit/layout-rules.test.ts`; wave gate (`typecheck`, `test`, `e2e`), pull request, CI green, merge
+- [x] T058 [US5] Build before the wave and keep the hashes of `dist/assets/*`; this is the comparison for T059 to T063 (comment-only edits must not change any output file)
+- [x] T059 [P] [US5] `src/domain/`, `src/storage/`, `src/sync/`, `src/lib/`: remove task, requirement, research and decision numbers from comments keeping the why; headers to one or two lines; add purpose comments to `domain/schema.ts`, `domain/types.ts`, `lib/use-media-query.ts`; collect displaced detail in `steps.md` for T066/T071 [S]
+- [x] T060 [P] [US5] `src/features/calendar/`, `festival/`, `people/`, `sync/`, `shell/`, `src/App.tsx`, `src/main.tsx`: same; purpose comments on `calendar/range.ts` and `calendar/use-drag-auto-scroll.ts` [S]
+- [x] T061 [P] [US5] `src/features/scenes/engine/`: same [S]
+- [x] T062 [P] [US5] `src/features/scenes/scenarios/` and `src/features/scenes/overlay/`: same [S]
+- [x] T063 [US5] Check `src/index.css` comments for the same patterns; rebuild and compare with the hashes of T058 (identical); a difference means a non-comment edit slipped in: find and revert it [S]
+- [x] T064 [US5] Make the "no spec number in comments" rule live in `tests/unit/layout-rules.test.ts`; wave gate (`typecheck`, `test`, `e2e`), pull request, CI green, merge
 
 ---
 

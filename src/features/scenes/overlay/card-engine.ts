@@ -1,8 +1,5 @@
-// The one warm scene engine (003 R15, perf pass G13/R5) of its two owners: the festival card stage
-// and the outfit picker's preview (007 R22, never visible together; the newer owner takes over).
-// Opening a card or the picker reuses one canvas and one WebGL context instead of creating,
-// compiling and losing a context each time, so the page keeps two contexts at most. The lease
-// ignores the governor (006 R18): a card stage always holds its whole cast, still or animated.
+// The one warm scene engine shared by the festival card stage and the outfit picker's preview (never visible together):
+// one canvas and one WebGL context, so the page keeps two at most. The lease ignores the governor: a card stage always holds its whole cast.
 import type { EngineMode, EngineState, HoverEngine, SceneHit, SceneStage, StageStatuses } from '@/features/scenes/engine/scene-engine'
 
 // The one lazy load of the engine chunk, for the calendar overlay too; the card stage and the
@@ -15,7 +12,7 @@ export interface CardOwner {
   onState(state: EngineState, ready: boolean): void
   /** What the card stage plays now (its click reaction), as the engine reports it. */
   onStatus?(statuses: StageStatuses): void
-  /** Drives the owner's stage like a hovered one, 30 fps: the outfit preview (007 R22, FR-005). */
+  /** Drives the owner's stage like a hovered one, 30 fps: the outfit preview. */
   hovered?: boolean
 }
 
@@ -23,9 +20,9 @@ export interface CardLease {
   canvas: HTMLCanvasElement
   setStages(stages: SceneStage[]): void
   setMode(mode: EngineMode): void
-  /** The character under stage point (x, y), with the card's larger pick radius (R10); null when none. */
+  /** The character under stage point (x, y), with the card's larger pick radius; null when none. */
   pick(x: number, y: number): SceneHit | null
-  /** Plays the click reaction of `hit` (not under reduced motion, FR-037). */
+  /** Plays the click reaction of `hit` (not under reduced motion). */
   click(hit: SceneHit): void
   /** Top of that character's head in stage coordinates; null while it is not drawn. */
   head(key: string, personId: string): { x: number; y: number } | null
@@ -98,7 +95,7 @@ export function disposeCardEngine() {
 }
 
 // Parked out of view, the last scene keeps its materials, so its shader programs stay compiled for
-// the next card, while the engine sees no visible stage: paused, its loop stopped (SC-010).
+// the next card, while the engine sees no visible stage: paused, its loop stopped.
 function parked(stage: SceneStage): SceneStage {
   const { box } = stage
   const height = box.bottom - box.top

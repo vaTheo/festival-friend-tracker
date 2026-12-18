@@ -1,10 +1,5 @@
-// Lazy entry of the scene engine (003 R10/R11), reached only through `import()` from SceneOverlay.
-// Owns the runtime states `running` / `still` / `paused` / `lost` and readiness (data-model.md
-// "Runtime state"); with renderer.ts and the files it builds on, the only code importing `three`.
-// Frame scheduling on the one surface (006 R8, R9): every stage with friends (or a farewell) moves on
-// the shared 12 fps beat, the hovered one eases up to 30 and back down, frozen stages are one blit, a
-// hidden tab or no visible stage stops the loop. Graphics losses are capped (R6). Each stage is a
-// living stage (006 R3): a new cast is played as a walk-in or a farewell, never a rebuild.
+// Lazy entry of the scene engine, reached only through `import()` from SceneOverlay: owns the runtime states `running` / `still` /
+// `paused` / `lost` and the shared 12 fps beat (hovered stage eases to 30, frozen stages are one blit), and builds the stages on the one surface.
 import type { Ambiance } from '@/domain/ambiance'
 import { easeInOut } from '@/domain/motion'
 import { PERSON_COLORS } from '@/domain/palette'
@@ -34,9 +29,9 @@ export type EngineMode = 'running' | 'still'
 export interface StageMarks extends StageStatus {
   /** Drawn live now (friends, a farewell, or easing): `data-stage-active`. */
   active: boolean
-  /** A scene or ambiance cross-fade in flight (FR-026a): `data-fading`. */
+  /** A scene or ambiance cross-fade in flight: `data-fading`. */
   fading: boolean
-  /** The focus, moving, engine running (010 R9): `data-smooth`. Absent rather than false, like the attribute:
+  /** The focus, moving, engine running: `data-smooth`. Absent rather than false, like the attribute:
    *  `reportMarks` writes `|| undefined` so JSON drops the key and the marks signature stays the same for non-focus stages. */
   smooth?: true
 }
@@ -54,13 +49,13 @@ export interface SceneEngineOptions {
   /** Governor step to still mode (level 2). */
   onDetail?(level: DetailLevel): void
   /**
-   * Default true. The card stage (R15) passes false: it draws one known scene, and building the
+   * Default true. The card stage passes false: it draws one known scene, and building the
    * sample stages would only delay its first frame.
    */
   prewarm?: boolean
   /** The marks of every stage; called when one of them changes. */
   onStatus?(statuses: StageStatuses): void
-  /** Default true (FR-034); false for the restart after a second graphics loss. */
+  /** Default true; false for the restart after a second graphics loss. */
   antialias?: boolean
   /** Graphics losses of the page, kept across engines by the overlay; default: this engine's own. */
   losses?: LossHistory
@@ -74,18 +69,18 @@ export interface SceneEngineOptions {
 export interface SceneStage {
   /** Scroller coordinates, the day-cell area of the stage. */
   box: StageBox
-  /** Height under the lowest bar of the row: the camera fits the scene there (R19 scaling rule). */
+  /** Height under the lowest bar of the row: the camera fits the scene there. */
   freeHeight: number
-  /** A festival scene; the picker preview leases the warm engine with `portrait` (007 R22). */
+  /** A festival scene; the picker preview leases the warm engine with `portrait`. */
   scene: StageScene
   /** The festival's whole cast, in attendance order; the same array while it is unchanged. */
   cast: readonly CastMember[]
-  /** This segment carries the cast (R12); the other segments of the festival are decor only. */
+  /** This segment carries the cast; the other segments of the festival are decor only. */
   castHere: boolean
   ambiance: Ambiance
 }
 
-/** A character under a point (R10): its stage key, who it is and its head, scroller coordinates. */
+/** A character under a point: its stage key, who it is and its head, scroller coordinates. */
 export interface SceneHit extends PickedPerson {
   key: string
   head: { x: number; y: number }
@@ -98,20 +93,20 @@ interface SceneEngine {
   pick(x: number, y: number): SceneHit | null
   /** Top of the head of `personId` on stage `key`, scroller coordinates; null when not drawn or under the weekday header. */
   head(key: string, personId: string): { x: number; y: number } | null
-  /** Plays the click reaction of `hit`; false (nothing plays) under reduced motion or still mode (FR-037). */
+  /** Plays the click reaction of `hit`; false (nothing plays) under reduced motion or still mode. */
   click(hit: SceneHit): boolean
   redraw(): void
   setMode(mode: EngineMode): void
   dispose(): void
 }
 
-/** What the calendar overlay drives on top of `SceneEngine` (T090). */
+/** What the calendar overlay drives on top of `SceneEngine`. */
 export interface HoverEngine extends SceneEngine {
   /** Key of the stage at the smooth rate (mouse hover or touch focus), null when none. */
   hover(key: string | null): void
 }
 
-// Hover wake and settle of the rate, 12 → 30 → 12 (R8: the app's easing).
+// Hover wake and settle of the rate, 12 → 30 → 12 (the app's easing).
 const WAKE_S = 0.3
 const SETTLE_S = 0.5
 // A late frame (busy main thread) must not jump an easing to its end.
@@ -119,7 +114,7 @@ const MAX_STEP_S = 0.1
 // A rate easing down may put the beat a little behind the last time drawn: held there, never back.
 const MAX_HOLD_S = 0.1
 
-/** Cross-fade of a scene or ambiance change (FR-026a). */
+/** Cross-fade of a scene or ambiance change. */
 const FADE_S = 0.3
 
 /** Frame rate of a stage at hover easing `mix` (0: ambient, 1: hovered). */
@@ -128,7 +123,7 @@ const rateOf = (mix: number) => AMBIENT_FPS + (HOVER_FPS - AMBIENT_FPS) * easeIn
 // The seven scenes and the picker's portrait: a full Record, so a key without a scenario fails the typecheck.
 const SCENARIOS: Record<StageScene, Scenario> = { 'dance-circle': danceCircle, camp, games, 'living-festival': livingFestival, parade, 'spin-jam': spinJam, swim, portrait }
 
-/** Scene seconds now, quantised to the ambient beat the frames are drawn on (R9): a change never sits between beats. */
+/** Scene seconds now, quantised to the ambient beat the frames are drawn on: a change never sits between beats. */
 const sceneNow = () => beatTime(performance.now(), AMBIENT_FPS)
 
 const stageKey = ({ box }: SceneStage) => `${box.festivalId}:${box.segment}`
@@ -175,7 +170,7 @@ const SAMPLE_SIZES = [
 ]
 
 /**
- * Laid-out stages whose programs cover what a calendar stage draws (003 T061): compiled at creation,
+ * Laid-out stages whose programs cover what a calendar stage draws: compiled at creation,
  * so a stage first scrolled into view compiles nothing mid-scroll.
  */
 export function sampleStages(multiDraw: boolean): LivingStage[] {
@@ -304,7 +299,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   const step = (nowMs: number) => {
     const dt = lastTick === null ? 0 : Math.min(MAX_STEP_S, (nowMs - lastTick) / 1000)
     lastTick = nowMs
-    // Armed while it moves, dropped when it stops (010 R2): a lasting focus must wake on a late stage,
+    // Armed while it moves, dropped when it stops: a lasting focus must wake on a late stage,
     // new friends or the end of reduced motion, and free the canvas when its farewell ends.
     const focus = items.find((item) => item.key === hovered)
     const up = focus !== undefined && moving(focus, performance.now())
@@ -379,7 +374,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return true
   }
   const loop = createFrameLoop((now, gapMs) => {
-    // Self-stopping guard (SC-010): a pause no event announced still cancels rAF within a frame.
+    // Self-stopping guard: a pause no event announced still cancels rAF within a frame.
     if (state() !== 'running') return refresh()
     step(now)
     draw(now, gapMs)
@@ -387,8 +382,8 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     // The last farewell just ended: stop the loop and keep the frozen pictures.
     if (state() !== 'running') refresh()
   }, loopFps)
-  // Loop only while something moves: SC-010 wants it stopped within a frame otherwise. `settled`:
-  // nothing changed since the last draw, so a frame whose beat is already drawn can wait (P02).
+  // Loop only while something moves: it must be stopped within a frame otherwise. `settled`:
+  // nothing changed since the last draw, so a frame whose beat is already drawn can wait.
   const refresh = (settled = false) => {
     // Reduced motion or still mode: no easing, every stage frozen at once.
     if (!allowed()) mixes.clear()
@@ -399,19 +394,19 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       lastTick = null
     }
     if (now === 'running') {
-      // The loop then skips the rest of this beat: a scroll frame draws once (P01). No gap for the
+      // The loop then skips the rest of this beat: a scroll frame draws once. No gap for the
       // governor: its lateness comes from the loop's own frames, in rAF time. Only a frame really
       // drawn counts: a skipped one (warming, hidden) must not swallow the loop's next beat.
       if ((!settled || !loop.recent()) && draw(performance.now())) loop.touch()
     } else if (now !== 'lost') {
       // `paused` with no visible stage still draws (a bare clear): the canvas would keep the last
-      // scenes over empty weeks otherwise (T078). Hidden or lost tabs draw nothing.
+      // scenes over empty weeks otherwise. Hidden or lost tabs draw nothing.
       draw(null)
     }
     report()
   }
 
-  /** The character under scroller point (x, y): only in the stage holding it, below its bar band (R10). */
+  /** The character under scroller point (x, y): only in the stage holding it, below its bar band. */
   const pickAt = (x: number, y: number): SceneHit | null => {
     if (lost || y < viewTop) return null
     const item = items.find(({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom)
@@ -425,7 +420,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     return { key: item.key, festivalId: box.festivalId, personId: hit.personId, head: { x: box.left + hit.head.x, y: box.top + hit.head.y } }
   }
 
-  /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op, P04). */
+  /** A living stage for `stage`, laid out at its real size (the renderer's first layout is then a no-op). */
   const build = (stage: SceneStage): Built => {
     const { box, freeHeight, scene, castHere, cast, ambiance } = stage
     const view = createLivingStage({ scenario: SCENARIOS[scene], seed: box.festivalId, ambiance, castHere, cast, multiDraw: renderer.multiDraw })
@@ -442,7 +437,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       const key = stageKey(stage)
       const old = stages.get(key)
       let built = old
-      // A new scene or ambiance is a new picture that fades in over the old one (FR-026a).
+      // A new scene or ambiance is a new picture that fades in over the old one.
       const retheme = old !== undefined && (old.scene !== stage.scene || old.ambiance !== stage.ambiance)
       if (old && (retheme || old.castHere !== stage.castHere)) built = undefined
       if (!built) {
@@ -451,7 +446,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
         if (old && retheme && allowed()) built.fade = { from: old.view, mix: 0, start: performance.now() }
       } else if (built.cast !== stage.cast) {
         changed = true
-        // A new cast walks in or says goodbye on the shared clock; reduced motion swaps at once (R9).
+        // A new cast walks in or says goodbye on the shared clock; reduced motion swaps at once.
         const { view } = built
         guarded(() => view.setCast(stage.cast, sceneNow(), !allowed()))
         built.cast = stage.cast
@@ -494,13 +489,13 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     lost = true
     drawn = false
     refresh()
-    // 2nd loss within a minute: restart without antialiasing; 3rd: give up (R6).
+    // 2nd loss within a minute: restart without antialiasing; 3rd: give up.
     const step = losses.record(performance.now())
     if (step !== 'restore') opts.onLoss?.(step)
   }
   const onRestored = () => {
     lost = false
-    // Programs and buffers died with the context: every stage is built again (FR-024).
+    // Programs and buffers died with the context: every stage is built again.
     rebuildAll()
     items = []
     prewarm()
