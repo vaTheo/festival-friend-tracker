@@ -3,12 +3,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { AppData } from '@/domain/types'
 import { DATA_KEY, ME_KEY, SYNC_KEY } from '@/storage/keys'
-import { LOCK_RETRIES, syncView, type SyncEngine } from '@/sync/engine'
+import { createAppStore } from '@/storage/store'
+import { LOCK_RETRIES, syncView, type SyncEngine, type SyncStore } from '@/sync/engine'
 import { defaultSyncState } from '@/sync/schema'
 import type { Change, SyncState } from '@/sync/types'
 import { device, emptyDoc, fakeLocks, festival, festivalUpsert, NOW, OLD, storedSync, uuid, type DeviceOptions } from '../support/fake-browser'
 import { FakeSupabase } from '../support/fake-supabase'
 import { callsOf } from '../support/fake-transport'
+import { FakeStorage } from './fake-storage'
 
 let fake: FakeSupabase
 const engines: SyncEngine[] = []
@@ -582,5 +584,15 @@ describe('quiet cycles, stop and lock skips', () => {
     expect(d.store.getState().sync?.queue).toHaveLength(1)
     await vi.advanceTimersByTimeAsync(2_000)
     expect(d.transport.calls).toHaveLength(1)
+  })
+})
+
+describe('store port', () => {
+  // Given the app store and the port the sync engine declares (sync never imports storage)
+  // When the store is assigned to the port type, with no cast
+  // Then the compiler accepts it and the port reads the store's sync state
+  test('the app store satisfies SyncStore structurally', () => {
+    const port: SyncStore = createAppStore(new FakeStorage(), () => new Date(NOW), { sync: true })
+    expect(port.getState()).toMatchObject({ sync: defaultSyncState(), readOnly: false })
   })
 })

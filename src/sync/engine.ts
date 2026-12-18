@@ -2,7 +2,6 @@
 // network return, 2 s after the last local edit and every 30 s while visible; one cycle at a time
 // per tab and one syncing tab per browser. No React and no localStorage: results go through
 // `store.applySync`.
-import type { AppStore } from '@/storage/keys'
 import { acceptToken, lockMinutes, refuse, type CodeResult, type SyncTransform } from './join'
 import { mergePulled } from './merge'
 import { batches, settle } from './queue'
@@ -55,8 +54,16 @@ export interface SyncEngine {
   subscribe(listener: () => void): () => void
 }
 
+/** What the engine needs from the store, declared here so sync never imports storage; the app store fits it. */
+export interface SyncStore {
+  getState(): { sync: SyncState | null; readOnly: boolean }
+  subscribe(listener: () => void): () => void
+  subscribeEdits(listener: () => void): () => void
+  applySync(change: SyncTransform, options?: { backup?: boolean }): boolean
+}
+
 interface EngineOptions {
-  store: AppStore
+  store: SyncStore
   transport: Transport
   now?: () => Date
   timers?: EngineTimers
