@@ -425,3 +425,115 @@ Result: 7 `as unknown as` removed, 4 kept with a reason. One new single cast was
 **Kept as is**: two `no-color-literals` titles renamed by T033 (scan widened to src/lib and src/components), same tests
 **Evidence**: typecheck ✔ · unit 2342 ✔ (17 removed per exceptions.md + 2 renamed titles; extras: layout-rules, scanner tests incl. reachesThree, T031 store port) · e2e 430 titles equal · scenes 40 equal · check-bundle OK, entry 428 342 B (−532 B) · poses equal · bench exact on the R4 fields on two runs (a first run had a transient GL count difference in memoryScroll6Months after, equal to baseline on reruns), per-frame within 0.6 % · captures 600, 0 differ after reruns (evidence `.superpowers/sdd/tasks/s3-gate.md`)
 **Removed tests**: none
+
+### T040 — Inline clamps and lerps under engine/ (class G, engine sites only)
+**Searched**: `Math.min(…Math.max` / `Math.max(…Math.min`, `x0 + (x1 - x0) *`-style lerps, `? 0 : … ? 1 :` ternaries in `src/features/scenes/engine/*.ts`, `overlay/*`, `living-festival/director.ts` → 9 clamp candidates, 9 lerp sites in 5 source files; no test or document names them.
+**Changed**: `clamp` in `ambiances.ts` (tent `rows`, `spoonDepth`) and `background.ts` (`freeHeight`); `lerp` in `accents.ts` (rope 293 ×2, 300, 301, and `slide` x and yaw at 511), `props.ts` (festoon 325, sail curve 125), `scenery.ts` (`ropeAt` 312). Each `a + (b - a) * u` is the exact body of `lerp`; each clamp is `Math.max(lo, Math.min(hi, x))` with `lo ≤ hi` on every input (rows: hi ∈ {1,2,3}; spoon: hi = 0.45·body, body > 0; freeHeight: same expression order as `clamp`).
+**Kept as is**: `background.ts:64` `Math.max(0.001, Math.min(r/sin, (near-far)/2))` — when `(near-far)/2 < 0.001` the lower bound wins, `clamp` would return the upper one; `scene-engine.ts:313` and `kit.ts:34` are one-sided limits, not clamps; `portrait.ts:38` went into T041.
+**Evidence**: typecheck ✔ · `tests/unit/scenes` 1138/1138 ✔ · poses equal.
+**Removed tests**: none.
+
+### T041 — smoothstep and wrapAngle copies (engine only) (class G)
+**Searched**: `3 - 2 *`, `smooth`, `function wrapAngle` in engine/overlay → `portrait.ts:37`, `scene-engine.ts:122` (the brief's :108 had moved), `characters.ts:364`.
+**Changed**: `portrait.ts` `smooth` (clamp then cubic) → `easeInOut` (= `smoothstep(0, 1, x)`; `seg(0, 1, x)` is `x` exactly, so bit-identical). `scene-engine.ts` `smooth` (unclamped cubic) → `easeInOut`: its two callers only pass [0, 1] (hover `mix`, clamped each tick from monotone rAF time; fade `Math.max(0, progress)` with `progress < 1`), where clamping is a no-op. `characters.ts` private `wrapAngle` (same body) removed, imported from `domain/motion`.
+**Kept as is**: `bump` and `dance-circle/layout.ts:63` belong to lane S4-s.
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` 1138/1138 on three reruns (one earlier run showed 1 failure, see Concerns).
+**Removed tests**: none.
+
+### T044 — tinted, walkTime, hex parser (class G)
+**Searched**: `tinted`, `walkTime`, `parseInt(`, `Number.parseInt` in engine, director, domain; every hex literal in `src/**/*.ts(x)` (219, all `#rrggbb`); callers of both `paint()` (river, waterfall, stripes, rainbow tent — palette constants only); no runtime-built hex string reaches them.
+**Changed**:
+- `tinted`: `characters.ts`'s is exported; `accents.ts`'s became `flatTinted` (deletes uv and normal, then calls it). Both set the same `THREE.Color(hex)` r, g, b per vertex into a `Float32Array` `BufferAttribute(…, 3)`; attribute order unchanged.
+- Hex parser: new `rgbOf(hex): [r, g, b]` in `src/domain/contrast.ts` (the former body of `luminance`, which now uses it). `accents.ts` and `props.ts` `paint()` write `data.set(rgbOf(…), i)`. For `#rrggbb` the three old parsers give the same bytes.
+- New unit test `rgbOf reads #rgb, #rrggbb and drops an alpha suffix` in `tests/unit/contrast.test.ts`.
+**Kept as is**: `walkTime` — `ambiances.ts:289` is one walker, `WALK_V` 2.4, bounds [1.2, 3.4]; `living-festival/director.ts:66` is the farthest of a group, `WALK_V` 2.2, bounds [1.0, 3.4], 0 under 0.05. Different on purpose; `director.ts` not edited. The two `paint()` functions themselves stay (different filters and wrapT).
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` + contrast + bar-colors + skin 1206/1206 ✔ (contrast 57 with the new test).
+**Removed tests**: none.
+
+### T045 — sameCast (class G)
+**Searched**: `sameCast` in src, tests, book, specs → `engine/living-stage.ts:152`, `overlay/useStages.ts:70`, a doc comment in `src/domain/outfit.ts:206`, historical `specs/007-character-outfits/data-model.md:85`.
+**Changed**: not merged: the stage ignores `name`, the overlay compares it, so one definition would change when a stage rebuilds or a cast array is republished. Renamed `sameDrawnCast` (living-stage) and `sameCastAndNames` (useStages), each with a one-line why.
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` 1138 ✔ · `living-stage`, `use-stages-layout`, `stage-renderer` 88/88 ✔ · `layout-rules` 12 passed + 3 expected fail.
+**Removed tests**: none.
+
+
+### T040: inline clamps and lerps in scenarios/ (class G)
+**Searched**: `Math.(min|max)(…Math.(max|min)(` on one line, `a + (b - a) * u` and `a + u * (b - a)`, `x < a ? a : x > b ? b : x`, one-sided `Math.min(1, …)` / `Math.max(0, 1 - …)` (not clamps) → 7 scene folders, 25 candidate lines, 0 tests, 0 documents (no SCENE.md names these helpers).
+**Changed**: clamp: swim/layout.ts:70, swim/change.ts:160, spin-jam/group-acts.ts:210, living-festival/acts-group.ts:216,260, living-festival/index.ts:268, games/clicks.ts:78, games/small.ts:171,307, parade/dragon.ts:57,69. lerp: swim/effects.ts:90 (x, y, z), :97, living-festival/pose.ts:124-125 (`-ARM_REST + (z + ARM_REST) * keep` is `lerp(-ARM_REST, z, keep)` bit for bit, since x - (-y) = x + y), parade/dragon.ts:131.
+Proof: `Math.min(b, Math.max(a, x))` is exactly `clamp(x, a, b)`. `Math.max(a, Math.min(b, x))` is the same only when a ≤ b, so I converted it only where both bounds are constants in order or provably ordered: spin-jam 0.2 < 1.25 + 0.3n; parade:57 0.05 < 1.25 and 0.05 < 99.
+**Kept as is**: swim/layout.ts:89-90 (`max(b.left, min(x0, …))`, `max(p0 + 1.5, min(…))`). On a narrow stage the lower bound can pass the upper one, and there the max-outer form returns the lower bound while clamp returns the upper. dance-circle/layout.ts:103 (a three-argument min; the same ordering doubt). Every one-sided `Math.min(1, …)` / `Math.max(0, …)`: not a clamp. The goodbye formulas at dance-circle/reactions.ts:82 and games/reactions.ts:152 went to T042.
+**Evidence**: typecheck ✔ · poses equal after each of the 5 commits.
+**Removed tests**: none.
+
+### T041: `bump` in living-festival/pose.ts (class G)
+**Searched**: `bump` in living-festival (13 call sites, including director.ts).
+**Changed**: nothing in the code. I added a 2-line why-comment on the local `bump`.
+**Kept as is**: the local `bump`. It is **not** identical to `motion.bump`. Past `b` it returns `sin(PI)` ≈ 1.2e-16, where motion's returns an exact 0. The ola (acts-group.ts:284-300) branches on `up > 0`: arms up or bounce. I tried the swap and `npm run poses` failed: 66 values differ in `living-festival/510/8/during` (body scale 1.06 → 1.005, and others). I reverted it. dance-circle/layout.ts:63 (a different curve) also stays.
+**Evidence**: the failed attempt is reverted · poses equal on the commit.
+**Removed tests**: none.
+
+### T042: kit goodbye in dance-circle, games and living-festival (class G)
+**Searched**: `EXIT_MARGIN|LEAVE_SPEED|GOODBYE_SPEED|goodbyeTotal|= 3.2|= 0.6` across scenarios/ → 3 files to change. SCENE.md and scenes.md do not name them.
+**Changed**: dance-circle/reactions.ts: `total: goodbyeTotal(from, L.b, GOODBYE_WAVE_S, side)`. Same side, same `side * (width/2 + 0.6) - from.x`, same speed 3.2, same cap. The local LEAVE_SPEED and EXIT_MARGIN are removed, and `leaverAt` uses the kit's EXIT_MARGIN. games/reactions.ts: `goodbyeTotal(from, G.W.L.bounds, GOODBYE_WAVE_S, side)`. Its LEAVE_SPEED and EXIT_MARGIN are removed, and `offX` uses the kit's margin. living-festival/layout.ts: the kit's EXIT_MARGIN.
+**Kept as is**: camp already uses goodbyeTotal with its 0.9 s wave. swim/change.ts:160: a different formula (sink, BYE_WAVE_S, floor 0.6); now written with clamp. living-festival/index.ts:268: a different formula (0.15, LEAVE_UP_S, WALK_V, floor 1). dance-circle RUN_SPEED = 3.2: a different meaning (the soloist's run). spin-jam ENTRY_MARGIN 0.6 and swim OFFSTAGE 0.6: entry margins, and swim's exit is 0.8. parade GOODBYE_WAVE 0.6: a different value. GOODBYE_SPEED is not exported from kit.ts, and it was not needed once goodbyeTotal is used.
+**Evidence**: typecheck ✔ · poses equal.
+**Removed tests**: none.
+
+### T043: one camSide (class G)
+**Searched**: `camSide|cameraSide` → engine/scenario.ts:35, living-festival/pose.ts:59, spin-jam/act-kit.ts:90, parade/common.ts:54 (`cameraSide`, the same body under another name), dance-circle/acts.ts:153.
+**Changed**: the copies in spin-jam and parade are removed. Their callers import `camSide` from engine/scenario. living-festival callers import it from engine/scenario too. living-festival/pose.ts keeps `export { camSide } from '@/features/scenes/engine/scenario'` only because director.ts (S4-e's file) imports it from `./pose`.
+**Kept as is**: dance-circle/acts.ts:153 (a different signature and test: `side < 0`).
+**Evidence**: typecheck ✔ · poses equal.
+**Removed tests**: none.
+
+### T046: whole-file comparison, then merges proven identical (class G)
+**Searched**: I wrote a Babel-AST script that groups every top-level declaration of scenarios/*, engine/*, domain/motion.ts and tests/unit/scenes/* by its text with the name stripped. A second pass also renamed identifiers (alpha-equivalence). I also measured pairwise shared lines of the seven `decor.ts`, `layout.ts`, 4× `pose.ts` and 6× `reactions.ts` (the most shared: camp/dance-circle decor 22 lines, all imports and boilerplate; camp/living-festival layout 19, field lists), and diffed the four `*-harness.ts`.
+**Changed**:
+- spin-jam/act-kit.ts: `other` → engine `otherSide` (same body), and `S = CHARACTER_SCALE` → engine/scenery `S` (same value), in act-kit, group-acts, small-acts and big-acts.
+- New `tests/unit/scenes/scene-harness.ts`: SIZES and SIZE_NAMES (the same in all four harnesses), `castOf(n, colourShift = 0)` (spin-jam's version; at shift 0 it is bit-identical to the other three), `ids`, `leaving` and `joining` (games, parade and swim: identical), and the `Direct` interface (identical in all four). The four harnesses and 13 test files (plus pose-record.ts) now import these from it.
+**Kept as is** (the reason follows each item):
+- Whole files `decor.ts`, `layout.ts`, `pose.ts`, `reactions.ts`: no shared function. `Patch` / `patchAt` in camp and dance-circle differ (optional scale, colours, scaled height). NARROW_HALF is 2.65 in camp and 2.68 in living-festival.
+- engine/marks.ts `rect` = games/props.ts `rect`, and engine/kit.ts `HIDDEN` = parade/dragon-pose.ts `ZERO`: identical, but not exported from the engine (see concerns).
+- Module-scratch `new THREE.Vector3()` / `Matrix4` / `Quaternion`, and `UP` in parade/dragon-pose: per-module mutable scratch. Sharing them is a hazard.
+- `TWO_HAND_ACTS` (5 scenes, different contents), walk, wave and settle timings: different on purpose.
+- parade `actOf` / swim `actOf`, parade `mixArm` / motion `mixSpot`: the same shape but different types and values.
+- Harnesses: spin-jam `leaving` and `joining` (its `change()` throws and returns a non-null change), `spots` (swim adds pitch; parade and spin-jam are identical, but a shared `spots` next to swim's own variant of the same name would mislead), the four `direct()` (scene, outfit option and dress pass differ), `problems` and `jumps` (they differ per scene).
+- castOf, SIZES and the like in the non-harness test files (camp.test, dance-circle.test, living-festival.test, ambiances, *-outfits): outside the brief's scope (`*-harness.ts`). They could move to scene-harness.ts next.
+**Evidence**: typecheck ✔ · `npx vitest run tests/unit/scenes`: 24 files, 1138 tests ✔ · layout-rules 12 passed + 3 expected fail ✔ · poses equal after both commits.
+**Removed tests**: none.
+
+
+### T046 — camSide re-export (class G)
+**Changed**: `living-festival/director.ts` imports `camSide` from `engine/scenario`; the re-export in `living-festival/pose.ts` is gone. Only the shadcn components in `src/components/ui/` still use `export { … }`, and none of them re-exports from another module.
+**Evidence**: typecheck ✔ · poses equal.
+
+### T046 — rect, ZERO / HIDDEN (class G)
+**Changed**: `engine/marks.ts` exports `rect` and `games/props.ts` uses it. The bodies are the same: moveTo, three lineTo, closePath. `engine/kit.ts` exports `HIDDEN`. `parade/dragon-pose.ts` (`ZERO`, 4 uses) and `engine/batching.ts` (a third identical `HIDDEN`, found during the search) use it. All three were `new THREE.Matrix4().makeScale(0, 0, 0)`, read only through `setMatrixAt` and `toArray`, and never changed. batching → kit adds no import cycle (kit imports characters and the scenario types only).
+**Kept as is**: nothing.
+**Evidence**: typecheck ✔ · poses equal · `tests/unit/scenes` + living-stage + stage-renderer 1210/1210 ✔ · scene-batching 50/50 ✔.
+
+### T046 — wave 5 docs (class D)
+**Changed**:
+- `010-source-layout.md`: `calendar-surface.tsx` entry, the grid-dom `scrollToWeek` / `topPosition` / `restorePosition` / `CalendarPosition`, and `rgbOf` in `contrast.ts`.
+- `040-golden-hour-tokens.md:17`: adds `rgbOf`.
+- `src/domain/outfit.ts:206`: the comment now names `sameDrawnCast` and `sameCastAndNames`.
+- Header of `living-festival/layout.ts`: the "no three.js" claim is gone.
+- `tests/AGENTS.md`: new line for `tests/unit/scenes/scene-harness.ts`.
+**Kept as is**: `010-source-layout.md` lists `tests/unit/` only by family, not by file, so `scene-harness.ts` stays out of it. No `SCENE.md` names `rect`, `ZERO`, `HIDDEN` or `camSide`, so none changed. The harness file names they mention still exist.
+**Evidence**: every path and name above checked against the tree. `mdbook build` was not run: mdbook is not installed on this machine.
+
+
+### T054 — Split `RollingCalendar.tsx` by responsibility  (class U)
+**Searched**: `RollingCalendar`, `CalendarPosition`, `grid-dom`, `data-date="` in `src/`, `tests/`, `scripts/`, `book/src/`, `specs/020-*` → 3 source files (`RollingCalendar.tsx`, `shell/CalendarApp.tsx` imports `CalendarPosition` from it, `scenes/overlay/measure.ts` imports `grid-dom`), 4 tests (`app.test.tsx` mocks the path, `measure.test.ts` imports `grid-dom`, `f4-code-screen.spec.ts` regex on the chunk name, `layout-rules.test.ts` rule 6), 3 documents (`010-source-layout.md`, `050-scene-overlay.md`, ADR-0004). No path moved, so `vi.mock`, `check-bundle.mjs`, `quick-select.mjs` and the e2e regex need nothing.
+**Changed**: render callbacks and FullCalendar class constants (`BoardFestivalBar`, `renderEventContent`, `isWeekend`, `DAY_CHIP`, `DAY_TOP_CLASS`, `renderDayTop`, `dayHeaderClass`, `DAY_HEADER_INNER_CLASS`, `EVENT_CLASS`, `MORE_LINK_CLASS`, `POPOVER_CLASS`, `VIEW_CLASS`) moved verbatim to the new sibling `src/features/calendar/calendar-surface.tsx` (56 lines), with their comments. The position helpers (`dayCell` private, `scrollToWeek`, `position` renamed `topPosition`, `restorePosition`) and the `CalendarPosition` type moved to `src/lib/grid-dom.ts` (36 → 68 lines): they are DOM reads on the day grid, beside `visibleTop` / `topWeek` that they use, and the module header already names "the calendar (scroll position)" as its user. `lib/` imports only `@/domain`, so no feature import direction changes. `RollingCalendar.tsx` re-exports `type CalendarPosition`, so `CalendarApp.tsx` (outside the lane) is untouched. `RollingCalendar.tsx`: 452 → 378 lines.
+**Kept as is**: `PLUGINS` and the memoised `Calendar` stay in the component (FullCalendar wiring, not look); the nested `attempt` in `scrollToToday` and `apply` / `restore` in the effects capture refs and state, so they stay.
+**Evidence**: typecheck ✔ · unit files touching the calendar or grid (`measure`, `calendar-range`, `layout-rules`, `dots`, `quick-select`, `attendee-board`, `app`, `festival-bar`, `e2e-links`, `no-color-literals`): 80 passed, 3 expected fail ✔ · build + bundle ✔ (raw bytes identical, gzip entry +1 B, total JS gzip −12 B, CSS identical; chunk set unchanged) · e2e: full `npm run e2e` (desktop + phone @phone) 392 passed, 1 failed, 37 skipped — see below; calendar specs rerun on both projects (`f9-shirt-dot`, `us1-scroll`, `polish`, `f2-edit-drag`, `f2-fullpage`, `us2-add`, `us3-card`, `us4-attendance`): 84 passed, 6 skipped, 0 failed · captures not run (controller runs them at the wave gate, per brief) · poses not applicable (no scene module touched).
+**Removed tests**: none
+
+
+### T046 (gate) — Wave 5 gate  (class G)
+**Searched**: n/a
+**Changed**: fold of `26-scene-games-phone` as `layout-race` (197 px, box 294×342 at 64,251, max delta 201, pose offset of the front figures; byte-identical to the baseline when rerun alone twice), same family as spin-jam phone
+**Kept as is**: T041 `bump` (living-festival keeps its copy: not identical, the ola reads `up > 0`); T045 two `sameCast` renamed `sameDrawnCast` / `sameCastAndNames`; `walkTime` ×2, `background.ts:64` clamp, swim and dance-circle inline bounds
+**Evidence**: typecheck ✔ · unit 2343 ✔ (+1 `rgbOf` test) · e2e 430 titles equal (`f3-offline:39` timed out once at load 13, passed alone) · scenes 40 equal · check-bundle OK, JS gzip −0.07 %, entry 428 397 B · poses equal · bench within R4 on 4 runs except memoryScroll6Months after GL counts (see the bench check below) · captures 600, 0 differ after the fold (evidence `.superpowers/sdd/tasks/w5-gate.md`)
+**Removed tests**: none
