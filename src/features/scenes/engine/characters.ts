@@ -16,6 +16,7 @@ import {
   SUN_GLOW,
   WHITE,
 } from '@/domain/golden-hour'
+import { wrapAngle } from '@/domain/motion'
 import { outfitOfLook } from '@/domain/outfit'
 import type { CastMember } from '@/domain/scene-people'
 import { looksRng, pick } from '@/domain/seed'
@@ -359,10 +360,6 @@ function armOf(c: Chibi, side: Side): THREE.Group {
 /** Outward z sign per arm: + raises the right arm, - the left one. */
 function outward(side: Side): number {
   return side === 'L' ? -1 : 1
-}
-
-function wrapAngle(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a))
 }
 
 /**
