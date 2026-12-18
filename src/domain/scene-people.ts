@@ -92,11 +92,6 @@ export function peopleDiff(cast: readonly string[], change: PeopleChange | null)
   }
 }
 
-/** Seconds since the change (Infinity without one), for walk-in and goodbye timelines. */
-export function sinceChange(change: PeopleChange | null, time: number): number {
-  return change ? time - change.at : Infinity
-}
-
 /** Progress 0..1 of a `duration`-long move that started at the change (walk-in); 1 without change. */
 export function changeProgress(change: PeopleChange | null, time: number, duration: number): number {
   return change ? Math.min(1, Math.max(0, (time - change.at) / duration)) : 1

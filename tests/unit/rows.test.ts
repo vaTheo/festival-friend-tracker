@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { MIN_ROW, MIN_ROW_PHONE, computeRowHeight, visibleWeeks } from '@/domain/rows'
+import { MIN_ROW, MIN_ROW_PHONE, computeRowHeight } from '@/domain/rows'
 
 describe('computeRowHeight', () => {
   test('only a lower limit: rows never cap, so a tall window keeps 4 weeks (3 on phone)', () => {
@@ -34,18 +34,5 @@ describe('computeRowHeight', () => {
     expect(computeRowHeight(950, false)).toBe(237)
     expect(computeRowHeight(1300, false)).toBe(325)
     expect(computeRowHeight(900, true)).toBe(300)
-  })
-})
-
-describe('visibleWeeks', () => {
-  test('is 4 on desktop and 3 on phone between the limits', () => {
-    expect(visibleWeeks(600, computeRowHeight(600, false))).toBe(4)
-    expect(visibleWeeks(600, computeRowHeight(600, true))).toBe(3)
-  })
-
-  test('stays 4 in a tall window and follows the lower limit in a small one', () => {
-    expect(visibleWeeks(1300, computeRowHeight(1300, false))).toBe(4)
-    expect(visibleWeeks(288, computeRowHeight(288, false))).toBe(4)
-    expect(visibleWeeks(960, computeRowHeight(960, true))).toBe(3)
   })
 })

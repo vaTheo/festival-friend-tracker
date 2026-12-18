@@ -6,7 +6,7 @@ import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/use-media-query'
 import { MandalaWeb } from './Mandala'
 import { onScenesReady } from './page-ready'
 
-export type LoaderPhase = 'shown' | 'leaving' | 'gone'
+type LoaderPhase = 'shown' | 'leaving' | 'gone'
 
 /** Past this page age the calendar shows anyway, scenes ready or not (owner: "~5 s"). */
 const LOADER_MAX_MS = 5000

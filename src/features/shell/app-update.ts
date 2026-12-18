@@ -3,7 +3,7 @@
 // running on its own cached files. The worker only skips waiting when this page asks (SKIP_WAITING).
 
 /** What the updater needs from the browser (a fake in unit tests). */
-export interface UpdateEnv {
+interface UpdateEnv {
   container: Pick<ServiceWorkerContainer, 'register' | 'controller' | 'addEventListener'>
   document: Document
   reload: () => void

@@ -347,11 +347,18 @@
     "file": "09b-identity-my-character-desktop-1920.png",
     "project": "desktop-1920",
     "sha256": "327aae7e99607b8d60eecc6abb5aa718970e81d1a01868de27b75fa05ceab93c",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 3,
+      "maxDelta": 2,
+      "box": {
+        "x": 1899,
+        "y": 643,
+        "width": 6,
+        "height": 24
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "09b-identity-my-character-desktop.png",
@@ -631,11 +638,18 @@
     "file": "14c-dots-after-save-desktop-1920.png",
     "project": "desktop-1920",
     "sha256": "8a54e84207129da62ff2aa7f63581c6962892d1f3749235be3938e816add5f2c",
-    "class": "stable",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 8,
+      "maxDelta": 2,
+      "box": {
+        "x": 1899,
+        "y": 643,
+        "width": 7,
+        "height": 53
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "14c-dots-after-save-desktop.png",

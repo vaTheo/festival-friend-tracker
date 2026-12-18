@@ -11,7 +11,7 @@ import { festivalFormSchema, type FestivalFormInput, type FestivalFormValues } f
 import type { Festival, Person } from '@/domain/types'
 import { AttendeePicker } from '@/features/festival/AttendeePicker'
 
-export const emptyFestivalForm: FestivalFormInput = {
+const emptyFestivalForm: FestivalFormInput = {
   name: '',
   startDate: '',
   endDate: '',

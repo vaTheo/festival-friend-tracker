@@ -2,7 +2,7 @@
 // values set, or in dev builds only the Playwright override `window.__FFT_SYNC_CONFIG__`.
 import type { SyncConfig } from './types'
 
-export interface SyncEnv {
+interface SyncEnv {
   VITE_SUPABASE_URL?: string
   VITE_SUPABASE_KEY?: string
 }

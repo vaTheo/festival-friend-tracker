@@ -229,7 +229,7 @@ const attendanceV1Schema = z.object({
   personId: z.string().min(1),
 })
 
-export const attendanceSchema = attendanceV1Schema.extend({ updatedAt: z.iso.datetime() })
+const attendanceSchema = attendanceV1Schema.extend({ updatedAt: z.iso.datetime() })
 
 /**
  * The stored document (version 4; versions 2 and 3 have the same shape, without any `outfit`, and 2 without

@@ -12,8 +12,3 @@ export function computeRowHeight(available: number, isPhone: boolean): number {
   const min = isPhone ? MIN_ROW_PHONE : MIN_ROW
   return Math.max(min, Math.floor(available / (isPhone ? TARGET_WEEKS_PHONE : TARGET_WEEKS)))
 }
-
-/** How many weeks fit, possibly fractional (a partly visible last row). */
-export function visibleWeeks(available: number, rowHeight: number): number {
-  return available / rowHeight
-}
