@@ -273,6 +273,8 @@ async function pickLea(page: Page) {
 async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
   await scrollToWeek(page, monday)
   await expect(page.getByTestId('calendar-month-label')).toHaveText(month)
+  // Right after `openApp`: the engine can take longer to start than the poll's 5 s (tests/AGENTS.md).
+  await scenesReady(page)
   await expect
     .poll(async () => {
       const shown = await sceneStages(page)
