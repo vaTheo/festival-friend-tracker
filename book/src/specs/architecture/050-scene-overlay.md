@@ -114,7 +114,10 @@ createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), on
 
 - It throws when WebGL is unavailable.
 - `setStages` with a changed stage set reports `ready = false` synchronously, then `true` after
-  a complete draw: in still mode, the draw that leaves every visible still painted (item 3 below).
+  a complete draw. "Ready" means two things: in still mode, every visible still painted (the
+  final picture; see the still-painting bullet under "Renderer" below); in running
+  mode, the first complete draw, frozen stages still drawn directly being completed by the loop's
+  beats. A running-mode pixel test must not take readiness as the final picture.
 - `SceneStage` is imported with `import type`, so no static edge points into the lazy chunk.
 
 ## Motion and hover (006 R8)
@@ -248,8 +251,11 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   left unpainted (`unpainted`); while a still draw leaves any, the engine is not ready and asks one
   more frame, which draws again (past the "nothing moved" skip) and paints 2 more, until none is
   left; only then is it ready (2026-12 item 3: until then nothing drew again before a scroll, and
-  readiness came with up to 3 stages of 5 drawn directly on a phone). A running loop completes them
-  on its own beats.
+  readiness came with up to 3 stages of 5 drawn directly on a phone). That paint frame draws only
+  after a whole frame without another still draw: a measure pass (scroll, resize) can run after it
+  in the same frame, and a frame keeps one draw and at most 2 paints; during a gesture the measure
+  draws do the painting. A switch to running cancels it. A running loop completes them on its own
+  beats.
 - A still painted in a draw is blitted with the viewport and scissor the stage was placed at:
   three floors both when the paint switches back to the canvas, while `setViewport` and
   `setScissor` round them, so the paint sets them back (`still-picture.ts`). Otherwise the frame

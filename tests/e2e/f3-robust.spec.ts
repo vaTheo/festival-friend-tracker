@@ -113,18 +113,22 @@ async function cellsShowingPixels(page: Page): Promise<string[]> {
   return different
 }
 
+/** Resolves after two animation frames of the page. */
+function nextTwoFrames(page: Page): Promise<unknown> {
+  return page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
 /**
  * The scroller's picture, then its picture after a 1 px scroll down and back once the scenes are
  * ready again. A still picture reported ready is final: the two must be the same bytes (item 3).
  */
 async function pictureAroundNudge(page: Page): Promise<{ before: Buffer; after: Buffer }> {
-  const twoFrames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   const before = await scroller(page).screenshot({ animations: 'disabled' })
   const top = await scrollTop(page)
   for (const to of [top + 1, top]) {
     await scrollAndAwait(page, to)
     // The measure pass and its draw run on the frames after the scroll event.
-    await twoFrames()
+    await nextTwoFrames(page)
     await scenesReady(page)
   }
   return { before, after: await scroller(page).screenshot({ animations: 'disabled' }) }
