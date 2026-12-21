@@ -118,7 +118,7 @@
         },
         "rendererInfo": {
           "calendar": {
-            "geometries": 64,
+            "geometries": 63,
             "programs": 43,
             "textures": 49
           },
