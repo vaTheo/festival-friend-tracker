@@ -234,6 +234,27 @@ async function openHellfest(page: Page) {
   await expect(dialog(page)).toBeVisible()
 }
 
+/** The seeded calendar on the installed, paused clock, Hellfest's card open with its stage drawn. */
+async function openHellfestCardDriven(page: Page) {
+  await seed(page, { webgl: true, clock: 'install' })
+  await page.goto('/')
+  await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
+  await openHellfest(page)
+  await driveUntil(page, () => dialog(page).getByTestId('card-stage').getAttribute('data-scenes-ready'), 'true')
+}
+
+/** Hellfest's card switched to "Après" at a pinned page time: a pin inside the capture would end the cross-fade. */
+async function switchToAfter(page: Page) {
+  await openHellfestCardDriven(page)
+  // What shootDriven waits for before its pin: a font landing after the pin moves the layout.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  await driveUntil(page, () => page.getByTestId('scene-overlay').getAttribute('data-scenes-ready'), 'true')
+  await driveUntil(page, () => page.getByTestId('page-loader').count(), 0)
+  await pinClock(page)
+  await page.clock.runFor(100)
+  await dialog(page).getByRole('radio', { name: 'Après' }).click()
+}
+
 /** Hellfest card with the attendee picker open and Léa ticked, not saved yet. */
 async function pickLea(page: Page) {
   await openApp(page)
@@ -932,20 +953,23 @@ test.describe('screenshots @screenshots', () => {
       await shootDriven(page, '36-scene-hover-name', () => page.clock.runFor(300), { pin: false })
     })
 
-    // 006 T124: Hellfest's card under a date before the festival, the switch on "Avant"; then "Après" pressed
-    // and captured 150 ms into the 0.3 s cross-fade, and once it has settled.
-    test('37 ambiance switch', async ({ page }) => {
-      await seed(page, { webgl: true, clock: 'install' })
-      await page.goto('/')
-      await driveUntil(page, () => bars(page, festivals.hellfest.id).count().then((n) => n > 0), true)
-      await openHellfest(page)
-      const stage = dialog(page).getByTestId('card-stage')
-      await driveUntil(page, () => stage.getAttribute('data-scenes-ready'), 'true')
+    // 006 T124: Hellfest's card under a date before the festival, the switch on "Avant".
+    test('37 ambiance before', async ({ page }) => {
+      await openHellfestCardDriven(page)
       await shootDriven(page, '37-ambiance-before', () => page.clock.runFor(100))
-      // 37's capture pinned the clock: the cross-fade starts at a fixed page time, a new pin would end it.
-      await dialog(page).getByRole('radio', { name: 'Après' }).click()
+    })
+
+    // 006 T124: "Après" pressed and captured 150 ms into the 0.3 s cross-fade.
+    // One capture per test: 37 to 39 in one test, each with its 1920 copy, used 22 s of the 30 s budget alone.
+    test('38 ambiance crossfade', async ({ page }) => {
+      await switchToAfter(page)
       await shootDriven(page, '38-ambiance-crossfade', () => page.clock.runFor(150), { pin: false })
-      await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(600), { pin: false })
+    })
+
+    // 006 T124: "Après" pressed, once the cross-fade has settled (the same page time as after 38).
+    test('39 ambiance after', async ({ page }) => {
+      await switchToAfter(page)
+      await shootDriven(page, '39-ambiance-after', () => page.clock.runFor(750), { pin: false })
     })
 
     // 007 T163 (R31 F): a totem wearer in the circle's hand-holding act, the totem slung on the back
