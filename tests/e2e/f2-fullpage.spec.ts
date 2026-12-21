@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { emptyData, festivals, seed } from './fixtures'
-import { bars, scroller, scrollToWeek } from './helpers'
+import { bars, calendarReady, scroller, scrollToWeek } from './helpers'
 
 // Feature 002, Story 1: the calendar fills the whole page (FR-001 to FR-003, SC-001).
 
@@ -37,6 +37,8 @@ async function grid(page: Page): Promise<Grid> {
 
 /** The app opened on the week of today, web fonts applied and rows refitted. */
 async function settledOnToday(page: Page, testInfo: TestInfo) {
+  // First mount of the lazy calendar (data may be empty): the test budget, not the 5 s `expect`.
+  await page.getByTestId('calendar').locator('[data-date="2027-06-01"]').waitFor()
   await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await expect.poll(async () => (await grid(page)).weeks).toBeCloseTo(targetWeeks(testInfo), 0)
@@ -74,6 +76,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
       // Then the grid touches the bottom of the window, rows within the limits, no horizontal scroll
       await seed(page, { data, me: data ? null : undefined })
       await page.goto('/')
+      await page.getByTestId('calendar').locator('[data-date="2027-06-01"]').waitFor()
       await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
       await expectFullPage(page, testInfo)
     })
@@ -122,6 +125,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     // Then the same week stays at the top and the grid fills each new height
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
     await scrollToWeek(page, '2027-06-21')
     expect((await grid(page)).topWeek).toBe('2027-06-21')
@@ -143,6 +147,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     // Then the week of 14 June is still the top row
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
     await scrollToWeek(page, '2027-06-14')
     await page.evaluate(() => {
@@ -166,6 +171,7 @@ test.describe('Feature 002, Story 1: the calendar fills the page', () => {
     // Then the week of 14 June is still the top row
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
     await scrollToWeek(page, '2027-06-14')
     await bars(page, festivals.hellfest.id).first().click()
@@ -188,6 +194,7 @@ test.describe('Feature 002, Story 1 at 1920×1080', () => {
     // Then 4 rows fill the space (about 230 px each, not 6 rows capped at 160 px) and the grid touches the bottom
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(page.getByTestId('calendar').locator('[data-date="2027-06-01"]')).toBeVisible()
     const g = await grid(page)
     expect(g.rowHeight).toBeGreaterThan(200)

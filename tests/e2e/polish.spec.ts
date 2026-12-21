@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed } from './fixtures'
-import { bars, dayCell, dialog, scroller, scrollTop } from './helpers'
+import { bars, calendarReady, dayCell, dialog, scroller, scrollTop } from './helpers'
 
 // T047 fixes found in reviews and the screenshot loop.
 
@@ -39,6 +39,7 @@ test.describe('polish', () => {
     test.skip(testInfo.project.name !== 'phone', 'phone width only')
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
     await expectNoHorizontalScroll(page)
 
@@ -56,6 +57,7 @@ test.describe('polish', () => {
   test('month starts use a short label on phone so they fit their cell', { tag: '@phone' }, async ({ page }, testInfo) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     const label = dayCell(page, '2027-07-01').locator('[aria-hidden=true]').first()
     await expect(label).toHaveText(testInfo.project.name === 'phone' ? '1 juil.' : '1 juillet')
     // The label never runs wider than its cell.
@@ -109,6 +111,7 @@ test.describe('polish', () => {
   test('closing the people screen keeps the calendar scroll position', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
     await scroller(page).evaluate((el) => (el.scrollTop += 48))
     const before = await scrollTop(page)

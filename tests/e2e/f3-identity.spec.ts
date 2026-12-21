@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { festivals, people, seed, seedData } from './fixtures'
-import { bars, dayCell, dialog, rgbOf, scroller } from './helpers'
+import { bars, calendarReady, dayCell, dialog, rgbOf, scroller } from './helpers'
 import { dotColour } from '../../src/domain/outfit'
 
 // T020 (003 Story 1): the Golden Hour identity, read from computed styles (contracts/ui-delta.md
@@ -39,6 +39,7 @@ async function expectNoHorizontalScroll(page: Page, panel?: Locator) {
 async function openApp(page: Page) {
   await seed(page)
   await page.goto('/')
+  await calendarReady(page)
   await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
 }
 

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { emptyData, seed } from './fixtures'
-import { scroller } from './helpers'
+import { calendarReady, scroller } from './helpers'
 
 const label = (page: Page) => page.getByTestId('calendar-month-label')
 
@@ -45,6 +45,7 @@ test.describe('Story 1: rolling scroll calendar', () => {
     await seed(page, { data: emptyData, me: null })
     await page.goto('/')
     const calendar = page.getByTestId('calendar')
+    await calendar.waitFor()
     await expect(calendar).toBeVisible()
 
     const today = calendar.locator('[data-date="2027-06-01"]')
@@ -69,6 +70,7 @@ test.describe('Story 1: rolling scroll calendar', () => {
   }) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(label(page)).toHaveText('juin 2027')
 
     await wheelDown(page, 13)
@@ -86,6 +88,7 @@ test.describe('Story 1: rolling scroll calendar', () => {
   test('the range widens near both ends without jumping', async ({ page }) => {
     await seed(page, { data: emptyData, me: null })
     await page.goto('/')
+    await label(page).waitFor()
     await expect(label(page)).toHaveText('juin 2027')
     const firstBefore = await page.locator('[data-date]').first().getAttribute('data-date')
 

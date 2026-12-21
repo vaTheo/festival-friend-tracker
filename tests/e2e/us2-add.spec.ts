@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { festivals, people, seed, SEED_NOW, seedData } from './fixtures'
-import { barDays, bars, dayCell, dialog, scroller, scrollToWeek, storedData } from './helpers'
+import { barDays, bars, calendarReady, dayCell, dialog, scroller, scrollToWeek, storedData } from './helpers'
 
 const onlyTheo: AppData = { version: 2, festivals: [], people: [people.theo], attendance: [] }
 
@@ -71,6 +71,7 @@ test.describe('Story 2: add a festival', () => {
     expect((await storedData(page)).attendance).toContainEqual({ festivalId: id, personId: people.theo.id, updatedAt: SEED_NOW.toISOString() })
 
     await page.reload()
+    await calendarReady(page)
     await expect(bars(page, id)).toHaveCount(1)
     expect(await barDays(page, id)).toEqual(['2027-06-24', '2027-06-25', '2027-06-26', '2027-06-27'])
     await bars(page, id).click()

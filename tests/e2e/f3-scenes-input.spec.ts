@@ -16,7 +16,8 @@ const nuits = festivals.nuitsSonores
 async function openWithScenes(page: Page, festivalId: string, data: AppData = seedData) {
   await seed(page, { webgl: true, data })
   await page.goto('/')
-  // Fails fast (expect timeout) while no overlay exists, instead of the whole test timeout.
+  // First mount of the lazy calendar: the test budget, not the 5 s `expect`.
+  await overlay(page).waitFor({ state: 'attached' })
   await expect(overlay(page)).toBeAttached()
   await scenesReady(page)
   expect(['running', 'still']).toContain(await sceneState(page))

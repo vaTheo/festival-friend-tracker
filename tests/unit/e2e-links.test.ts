@@ -8,8 +8,6 @@ import { selectE2e } from '../../scripts/quick-select.mjs'
 // Specs no quick selection reaches, each with why that is fine. Keep it short: a new spec belongs here
 // only when it checks something every full run covers anyway.
 const ALLOWED: Record<string, string> = {
-  'tests/e2e/shell.spec.ts':
-    'checks the shell (src/features/shell, App.tsx) by role; any change there already gives a full run',
   'tests/e2e/f3-webgl-smoke.spec.ts':
     'checks the browser (SwiftShader flag of playwright.config.ts, a full-run file) on a blank page, no app screen',
 }

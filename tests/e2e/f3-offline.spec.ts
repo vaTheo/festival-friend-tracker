@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { seed } from './fixtures'
-import { isSceneEngineRequest, scenesReady } from './helpers'
+import { calendarReady, isSceneEngineRequest, scenesReady } from './helpers'
 
 const FAMILIES = ['Shrikhand', 'Bricolage Grotesque Variable']
 
@@ -43,6 +43,7 @@ test('every request from goto to scenes ready is same-origin, fonts included', a
   await page.goto('/', { waitUntil: 'load' })
 
   await test.step('Golden Hour fonts come from the bundle', async () => {
+    await calendarReady(page)
     await expect(page.getByRole('heading', { name: 'Festivals entre copaines' })).toBeVisible()
     expect(await fontStatus(page)).toEqual(FAMILIES.map((family) => ({ family, declared: true, loaded: true })))
   })

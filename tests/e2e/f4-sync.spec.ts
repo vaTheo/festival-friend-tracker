@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { FakeSupabase } from '../support/fake-supabase'
-import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, storedData } from './helpers'
+import { barDays, bars, calendarReady, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, storedData } from './helpers'
 import { enableSync, fakeRows, festivalId, groupServer, mockSupabase, openJoined, personId, rpcCalls, shared, syncByFocus, twoDevices } from './supabase-mock'
 
 // Feature 004 US2 (FR-009–FR-016, SC-001, SC-002): two joined devices share one calendar; every
@@ -267,6 +267,7 @@ test.describe('Feature 004 US2: everyone sees the same calendar', () => {
     await enableSync(tab2)
     await mockSupabase(tab2, fake)
     await tab2.goto('/')
+    await calendarReady(tab2)
     await expect(bars(tab2, HELLFEST).first()).toBeVisible()
     // Both tabs' start-up cycles are done before counting.
     await expect.poll(() => rpcCalls(fake, 'fft_pull').length).toBeGreaterThanOrEqual(1)
