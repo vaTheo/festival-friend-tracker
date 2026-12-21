@@ -379,7 +379,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
   }
   // The frame asked to paint the stills a still draw left unpainted (0: none asked).
   let painting = 0
-  // Still draws so far, and the count the paint frames last saw (-1: none seen since a layout draw).
+  // Still draws so far, and the count the last paint frame saw (-1: no paint frame has run yet).
   let stillDraws = 0
   let seen = -1
   const paintLater = () => {
