@@ -76,6 +76,8 @@ test.describe('007 invitation', () => {
   test('never blocks: no dialog at load, the other controls work', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    // Mounted first: before the lazy calendar, "no dialog" holds for any app.
+    await calendarReady(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('button', { name: 'Ajouter un festival' }).click()
     await expect(page.getByRole('dialog', { name: 'Ajouter un festival' })).toBeVisible()
