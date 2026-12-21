@@ -462,6 +462,28 @@ export interface SceneEngineRequest {
   startedAt: number
 }
 
+/**
+ * Holds every scene engine request (`isSceneEngineRequest`) until `release`: the stages then come in
+ * all at once, wherever the test moved the calendar meanwhile. Call before `page.goto`.
+ */
+export async function holdSceneEngine(page: Page): Promise<{ release: () => Promise<void> }> {
+  const held: Route[] = []
+  let released = false
+  await page.route(
+    (url) => isSceneEngineRequest(url.href),
+    async (route) => {
+      if (released) await route.continue()
+      else held.push(route)
+    },
+  )
+  return {
+    release: async () => {
+      released = true
+      await Promise.all(held.splice(0).map((route) => route.continue()))
+    },
+  }
+}
+
 /** Call before `page.goto`; the returned array fills as engine requests start. */
 export function trackSceneEngineRequests(page: Page): SceneEngineRequest[] {
   const requests: SceneEngineRequest[] = []

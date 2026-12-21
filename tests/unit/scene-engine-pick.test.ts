@@ -19,6 +19,7 @@ vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
     fake.options.push(options)
     return {
       draw: (items) => items.length,
+      unpainted: 0,
       compile: () => null,
       visibleCount: (items) => items.length,
       visible: () => true,

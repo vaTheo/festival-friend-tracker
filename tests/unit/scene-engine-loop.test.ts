@@ -32,6 +32,9 @@ const fake = vi.hoisted(() => ({
   // Festival ids whose stage lies outside the canvas (010 "off canvas").
   offCanvas: new Set<string>(),
   options: [] as StageRendererOptions[],
+  // Per still draw, the visible stages it leaves drawn directly (stills not painted yet); 0 when empty.
+  unpainted: [] as number[],
+  lastUnpainted: 0,
 }))
 
 vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
@@ -43,7 +46,11 @@ vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
         const still = fake.detail?.still === true
         const times = items.map((item) => (timeOf && !still ? timeOf(item) : null))
         fake.draws.push({ items, times, fades: items.map((item) => item.fade?.mix ?? null), periodMs, gapMs })
+        fake.lastUnpainted = fake.unpainted.shift() ?? 0
         return items.length
+      },
+      get unpainted() {
+        return fake.lastUnpainted
       },
       compile(stages) {
         fake.compiled += stages.length
@@ -121,6 +128,8 @@ beforeEach(() => {
   fake.visible = true
   fake.offCanvas = new Set()
   fake.options = []
+  fake.unpainted = []
+  fake.lastUnpainted = 0
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback))
@@ -206,6 +215,28 @@ describe('scene engine draws', () => {
     expect(fake.draws).toHaveLength(2)
     expect(fake.draws.every((draw) => draw.times.every((time) => time === null))).toBe(true)
     expect(frames).toHaveLength(0)
+    e.dispose()
+  })
+
+  // Given still scenes whose first draw leaves 3 stages drawn directly, the next one 1 (two stills painted per draw)
+  // When the engine draws them and the display frames run
+  // Then it is not ready and asks one frame per draw until a draw leaves none, then reports ready and asks nothing more
+  test('still mode is ready only once every visible still is painted', () => {
+    const { engine: e, states } = engine('still')
+    fake.unpainted = [3, 1]
+    e.setStages([stage(), stage({ left: 720, festivalId: 'other' })], 40)
+    expect(fake.draws).toHaveLength(1)
+    expect(states.at(-1)).toBe('still:false')
+    frameAt(now + 16)
+    expect(fake.draws).toHaveLength(2)
+    expect(states.at(-1)).toBe('still:false')
+    frameAt(now + 16)
+    expect(fake.draws).toHaveLength(3)
+    expect(states.at(-1)).toBe('still:true')
+    expect(frames).toHaveLength(0)
+    // Nothing moved since: the same layout draws nothing more.
+    e.setStages([stage(), stage({ left: 720, festivalId: 'other' })], 40)
+    expect(fake.draws).toHaveLength(3)
     e.dispose()
   })
 

@@ -534,6 +534,23 @@ describe('stage renderer draws (still + live)', () => {
     expect(views.map((view) => view.paints)).toEqual([1, 1, 1])
     renderer.dispose()
   })
+
+  // Given five visible stages with no still picture yet, and a sixth below the canvas
+  // When still frames are drawn one after the other
+  // Then each says how many visible stages it drew directly (3, 1, then 0), so the engine knows the picture is not final
+  test('a still draw reports the visible stages it left unpainted', () => {
+    const renderer = createStageRenderer(attached({ width: 3200, height: 400 }))
+    const views = ['a', 'b', 'c', 'd', 'e', 'off'].map((name) => fakeView(name))
+    const items = views.map((view, i) => (view.name === 'off' ? item(view, 0, 600) : item(view, i * 620)))
+    const unpainted: number[] = []
+    for (let i = 0; i < 4; i++) {
+      renderer.draw(items, 0, null)
+      unpainted.push(renderer.unpainted)
+    }
+    expect(unpainted).toEqual([3, 1, 0, 0])
+    expect(views.find((view) => view.name === 'off')?.paints).toBe(0)
+    renderer.dispose()
+  })
 })
 
 // 006 R8 option b (T132): while a stage is hovered the canvas runs at 30, but an ambient stage only
