@@ -28,7 +28,8 @@ import {
 import { newDevice } from './supabase-mock'
 
 // T056 (003 Story 4): calm and robust scenes (FR-023 to FR-027, SC-010). States are read on the
-// `scene-overlay` root (data-model.md "Runtime state"), never on the canvas pixels.
+// `scene-overlay` root (data-model.md "Runtime state"), never on the canvas pixels, but for
+// `cellsShowingPixels` and `pictureAroundNudge` (pictures the markers cannot see).
 
 const stageMarkers = (page: Page) => page.getByTestId('scene-stage')
 
@@ -86,8 +87,8 @@ async function showStagedWeek(page: Page, monday: string) {
 /**
  * Dates of the fully visible day cells whose lower inner area differs from the first cell of the
  * same kind (weekday or weekend). On a viewport without festival every such area is plain cell
- * background, so any difference is a scene left on the canvas. The only test reading pixels: the
- * stale picture is invisible to the overlay markers (it is the bug the markers cannot see).
+ * background, so any difference is a scene left on the canvas. It reads pixels: the stale picture is
+ * invisible to the overlay markers (it is the bug the markers cannot see).
  */
 async function cellsShowingPixels(page: Page): Promise<string[]> {
   const cells = await page.locator('[data-calendar-scroller]').evaluate((sc) => {
