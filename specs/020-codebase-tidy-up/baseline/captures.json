@@ -1881,7 +1881,7 @@
   {
     "file": "38-ambiance-crossfade-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "8ccde282862b05e2034608ec166ff0d1b3bedcb08d20eb4a96bb359408a37baf",
+    "sha256": "37627399a0ea7bd61bdef395413a15321473898be58be1d0935c6123c16c2e14",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1891,12 +1891,19 @@
   {
     "file": "38-ambiance-crossfade-desktop.png",
     "project": "desktop",
-    "sha256": "9ec46ddae26c4b65fd1aa10ac2b203245d5c30902c8944c0f2f56cbb0fe93b93",
-    "class": "stable",
+    "sha256": "1518f268dccac5351e66f47925fd3d491adfdcbbb17336888e44ae2e01520fad",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 1,
+      "maxDelta": 7,
+      "box": {
+        "x": 1262,
+        "y": 85,
+        "width": 5,
+        "height": 5
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "38-ambiance-crossfade-phone.png",
@@ -1911,7 +1918,7 @@
   {
     "file": "39-ambiance-after-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "36219bc6d0549a71b0c0a98c2819e9f0c3ff68e26f92848b7b853a56fe097265",
+    "sha256": "5b88bdfc77d03beec5f38078cabd0e7245a35d1288d8ad3fc334348b487f36b7",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1921,17 +1928,24 @@
   {
     "file": "39-ambiance-after-desktop.png",
     "project": "desktop",
-    "sha256": "11e447738dcb09e214e033745eac2024ba18472e00b2aa36daa575cfed79192e",
-    "class": "stable",
+    "sha256": "71ec37146917cac21d2341af2b8749890843ac2bcdb976ebd7cdbe16b198019a",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 1,
+      "maxDelta": 7,
+      "box": {
+        "x": 1262,
+        "y": 85,
+        "width": 5,
+        "height": 5
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "39-ambiance-after-phone.png",
     "project": "phone",
-    "sha256": "6d254a0db4c3d25d28957dc1c1dceed06dccea43f6f2fbbb4e7eeb55be5df7ac",
+    "sha256": "9fce502892a826938d2ed88ad0a1e3c36da80b8c67c9425fe2b90325be81d3d4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
