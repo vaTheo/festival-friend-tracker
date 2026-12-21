@@ -154,11 +154,15 @@ test.describe('Feature 016 @pwa: the app can be installed', () => {
 
 type Marked = Window & { __fftMarker?: number }
 
+const NEXT_VERSION = '\n// 016 e2e: next version\n'
+
 /** A deploy as the preview server sees it: sw.js changes on disk (the browser's update check bypasses routes). */
 async function withPublishedVersion(run: () => Promise<void>) {
   const swPath = path.join(dist, 'sw.js')
   const current = readFileSync(swPath, 'utf8')
-  writeFileSync(swPath, `${current}\n// 016 e2e: next version\n`)
+  // One sw.js for every worker: a second publish at the same time would restore the other's copy.
+  if (current.includes(NEXT_VERSION)) throw new Error('dist/sw.js already holds a published version: two tests are publishing at once')
+  writeFileSync(swPath, `${current}${NEXT_VERSION}`)
   try {
     await run()
   } finally {
@@ -178,6 +182,8 @@ const nothingWaiting = (page: Page) => page.evaluate(async () => !(await navigat
 const marker = (page: Page) => page.evaluate(() => (window as Marked).__fftMarker ?? null)
 
 test.describe('Feature 016 @pwa: a new version runs once the page is idle', () => {
+  // In order, one worker: both tests publish through the same dist/sw.js (fullyParallel ran them at once).
+  test.describe.configure({ mode: 'default' })
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'one sw.js on disk for both projects; the update does not depend on the screen')
   })
