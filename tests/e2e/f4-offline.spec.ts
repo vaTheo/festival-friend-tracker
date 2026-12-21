@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { FakeSupabase } from '../support/fake-supabase'
-import { barDays, bars, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, scroller, scrollToWeek, storedData, syncStatus } from './helpers'
+import { barDays, bars, calendarReady, dialog, drag, onBar, openCard, openPeople, peopleSheet, personRow, renameFestival, sameSpotIn, scroller, scrollToWeek, storedData, syncStatus } from './helpers'
 import { enableSync, fakeRows, festivalId, groupServer, mockSupabase, newDevice, openJoined, personId, rpcCalls, shared, syncByFocus } from './supabase-mock'
 
 // Feature 004 US3 (FR-017–FR-021, SC-002, SC-003, SC-009): a joined device keeps working without
@@ -79,6 +79,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await expect(page.getByRole('banner').getByRole('button', { name: 'Personnes' })).toBeInViewport({ ratio: 1 })
 
     await page.reload()
+    await calendarReady(page)
     await expect(bars(page, garorock).first()).toBeVisible()
     await expect(page.locator('[data-testid="attendee-dot"][title="Samuel"]').first()).toBeAttached()
     await expect(syncStatus(page)).toHaveText('Hors ligne · 3 modifications en attente')
@@ -222,6 +223,7 @@ test.describe('Feature 004 US3: keep working without signal', () => {
     await enableSync(tab2)
     await mockSupabase(tab2, fake)
     await tab2.goto('/')
+    await calendarReady(tab2)
     await expect(syncStatus(tab2)).toHaveAttribute('data-sync-state', 'synced')
     await syncByFocus(tab2, fake)
     await tab2.evaluate(() => {

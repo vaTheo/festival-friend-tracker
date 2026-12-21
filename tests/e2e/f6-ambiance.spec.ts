@@ -179,6 +179,8 @@ async function calendarFades(page: Page): Promise<(string | null)[]> {
 async function openDriven(page: Page) {
   await seed(page, { webgl: true, clock: 'install', now: DATES[0].now })
   await page.goto('/')
+  // driveUntil never waits for the lazy calendar chunk: its first mount is awaited in real time.
+  await calendarReady(page)
   await driveUntil(page, () => bars(page, hellfest.id).count().then((n) => n > 0), true)
   await scrollToWeek(page, WEEK)
   await driveUntil(page, () => calendarAmbiances(page), ['before', 'before'])

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { people, seed } from './fixtures'
-import { boxOf, picker, storedData } from './helpers'
+import { boxOf, calendarReady, picker, storedData } from './helpers'
 
 // 007 Story 1 (FR-021, contracts/ui.md "Invitation"): "Habille ton personnage" for "me" while they have
 // no saved outfit. WebGL is off (seed default). Seeded Théo is "me" and has no outfit.
@@ -15,6 +15,7 @@ test.describe('007 invitation', () => {
   test('shows in the header and on "me"\'s People line only', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(invite(page, 'header')).toBeVisible()
     await expect(invite(page, 'header')).toHaveAccessibleName('Habille ton personnage')
     await openPeople(page)
@@ -29,6 +30,7 @@ test.describe('007 invitation', () => {
   test('absent without identity', async ({ page }) => {
     await seed(page, { me: null })
     await page.goto('/')
+    await calendarReady(page)
     await expect(page.getByRole('button', { name: 'Qui es-tu ?' })).toBeVisible()
     await expect(page.getByTestId('outfit-invite')).toHaveCount(0)
     await openPeople(page)
@@ -74,6 +76,8 @@ test.describe('007 invitation', () => {
   test('never blocks: no dialog at load, the other controls work', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    // Mounted first: before the lazy calendar, "no dialog" holds for any app.
+    await calendarReady(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('button', { name: 'Ajouter un festival' }).click()
     await expect(page.getByRole('dialog', { name: 'Ajouter un festival' })).toBeVisible()
@@ -83,6 +87,7 @@ test.describe('007 invitation', () => {
   test('an outfit written by another tab hides it', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(invite(page, 'header')).toBeVisible()
     const data = await storedData(page)
     const dressed = { ...data, people: data.people.map((p) => (p.id === people.theo.id ? { ...p, outfit: { shirt: 'own', item: 'none' } } : p)) }

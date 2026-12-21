@@ -31,6 +31,7 @@ async function expectWhiteDot(dot: Locator) {
 async function open(page: Page, me: string = people.theo.id) {
   await seed(page, { data: topless, me })
   await page.goto('/')
+  await calendarReady(page)
   await expect(bars(page, festivals.eurockeennes.id).first()).toBeVisible()
 }
 
@@ -272,6 +273,7 @@ test.describe('cancel paths (US1-2, FR-004)', () => {
   test('every way out but "Enregistrer" leaves the stored document unchanged', { tag: '@phone' }, async ({ page }) => {
     await seed(page, { data: sceneData([people.lea, people.sam], [first]) })
     await page.goto('/')
+    await calendarReady(page)
     await expect(bars(page, first.id).first()).toBeVisible()
     const before = await rawOf(page)
     const exits: Array<[string, () => Promise<void>]> = [

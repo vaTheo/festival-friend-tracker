@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { festivals, people, seed, seedData, stamp } from './fixtures'
-import { barDays, bars, confirmDialog, dialog, openCardTitled, scroller, storedData } from './helpers'
+import { barDays, bars, calendarReady, confirmDialog, dialog, openCardTitled, scroller, storedData } from './helpers'
 
 test.describe('Story 6: edit or delete a festival', () => {
   test('editing the end date changes the bar length and the card, and survives a reload', async ({ page }) => {
@@ -84,6 +84,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     expect(data.festivals).toHaveLength(seedData.festivals.length - 1)
 
     await page.reload()
+    await calendarReady(page)
     await expect(bars(page, festivals.nuitsSonores.id).first()).toBeVisible()
     await expect(bars(page, id)).toHaveCount(0)
   })
@@ -101,6 +102,7 @@ test.describe('Story 6: edit or delete a festival', () => {
     expect(await storedData(page)).toEqual(seedData)
 
     await page.reload()
+    await calendarReady(page)
     await expect(bars(page, id).first()).toBeVisible()
   })
 })

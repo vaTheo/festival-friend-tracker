@@ -27,9 +27,12 @@ test.describe('seed() installs a clock paused at now', () => {
     const now = new Date(2001, 0, 15, 9, 30, 0)
     await seed(page, { clock: 'install', now })
     await page.goto('/')
+    // No bar in 2001: the first mount is awaited on the label itself, at the test budget.
+    await page.getByTestId('calendar-month-label').waitFor()
     await expect(page.getByTestId('calendar-month-label')).toBeVisible()
     expect(await pageNow(page)).toBe(now.getTime())
     await page.reload()
+    await page.getByTestId('calendar-month-label').waitFor()
     await expect(page.getByTestId('calendar-month-label')).toBeVisible()
     expect(await pageNow(page)).toBe(now.getTime())
   })

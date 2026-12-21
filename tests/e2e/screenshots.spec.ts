@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { SCENE_KEYS, type SceneKey } from '../../src/domain/scene-pick'
 import type { AppData, Outfit } from '../../src/domain/types'
 import { bigData, emptyData, festivals, hellfestOnlyData, people as seedPeople, seed, seedData, stamp } from './fixtures'
-import { bars, dialog, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
+import { bars, calendarReady, dialog, disableWebGL, driveUntil, hoverStage, sceneHeads, sceneStages, sceneState, scenesReady, scrollToWeek } from './helpers'
 import { FakeSupabase } from '../support/fake-supabase'
 import { CAST_KEYS, castData, castFestival, castPeople, UNDER_WAY, type CastName } from '../support/outfit-casts'
 import { HAIR_NAMES, ITEM_KEYS } from '../../src/domain/outfit'
@@ -226,6 +226,8 @@ async function hellfestCastBox(page: Page, ambiance: string) {
 async function openApp(page: Page, options: Parameters<typeof seed>[1] = {}) {
   await seed(page, { webgl: true, ...options })
   await page.goto('/')
+  // First mount of the lazy calendar (options may hold no bar): the test budget, not the 5 s `expect`.
+  await page.getByTestId('calendar-month-label').waitFor()
   await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
 }
 
@@ -1385,6 +1387,7 @@ test.describe('screenshots sync indicator @screenshots', () => {
     await enableSync(page)
     await mockSupabase(page, fake)
     await page.goto('/')
+    await calendarReady(page)
     await expect(page.getByTestId('sync-status')).toHaveAttribute('data-sync-state', offline ? 'offline' : 'synced')
   }
 

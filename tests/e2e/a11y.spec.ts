@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, seed } from './fixtures'
-import { bars, dialog } from './helpers'
+import { bars, calendarReady, dialog } from './helpers'
 
 // T049 accessibility pass.
 
@@ -42,6 +42,7 @@ test.describe('accessibility', () => {
   test('a bar names the people coming, not only their colours', async ({ page }) => {
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     const dots = bars(page, festivals.hellfest.id).first().getByRole('img')
     await expect(dots).toHaveAccessibleName('Viennent : Théo, Sam')
     await expect(dots.getByTestId('attendee-dot').first()).toHaveAttribute('title', 'Théo')

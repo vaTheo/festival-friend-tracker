@@ -6,7 +6,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { hellfestOnlyData, seed, SEED_NOW, type SeedOptions } from './fixtures'
-import { bars, scenesReady, storedData } from './helpers'
+import { bars, calendarReady, scenesReady, storedData } from './helpers'
 import { fillFake, GROUP_CODE, mockSupabase, rpcCalls, SYNC_URL, withUuids } from './supabase-mock'
 
 const dist = path.resolve(import.meta.dirname, '../../dist')
@@ -36,6 +36,7 @@ async function openJoinedOnline(page: Page, fake: FakeSupabase, options: SeedOpt
   await seed(page, { data, sync: { joined: true, token: fake.issueToken() }, ...options })
   await mockSupabase(page.context(), fake)
   await page.goto('/')
+  await calendarReady(page)
   await expect(bars(page, hellfest.id).first()).toBeVisible()
   await workerReady(page)
 }
@@ -61,6 +62,7 @@ test.describe('Feature 016 @pwa: the app opens offline', () => {
     await context.setOffline(true)
     const started = Date.now()
     await page.reload()
+    await calendarReady(page)
     await expect(bars(page, hellfest.id).first()).toBeVisible()
     expect(Date.now() - started, 'offline reload to the first bar (SC-002)').toBeLessThan(2000)
     await expect(page.getByRole('heading', { level: 1, name: 'Festivals entre copaines' })).toBeVisible()
@@ -92,6 +94,7 @@ test.describe('Feature 016 @pwa: the app opens offline', () => {
     await form.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.reload()
+    await calendarReady(page)
     await expect(page.locator('[data-testid="festival-bar"]', { hasText: 'Garorock' }).first()).toBeVisible()
     expect((await storedData(page)).festivals.map((f) => f.name)).toContain('Garorock')
   })

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { AppData, Festival } from '../../src/domain/types'
 import { festivals, people, seed, seedData } from './fixtures'
-import { barDays, barEdge, bars, dialog, drag, onBar, sameSpotIn, scroller, storedData, storedFestival } from './helpers'
+import { barDays, barEdge, bars, calendarReady, dialog, drag, onBar, sameSpotIn, scroller, storedData, storedFestival } from './helpers'
 
 // Feature 002, Story 3: "Modifier" at the top of the card, and on desktop
 // drag a bar to move a festival or stretch its edges (FR-009, FR-009b).
@@ -426,6 +426,7 @@ test.describe('Story 3 (002): edit a festival easily', () => {
     test('bars have no drag handles on phone', async ({ page }) => {
       await seed(page)
       await page.goto('/')
+      await calendarReady(page)
       await expect(bars(page, nuits.id).first()).toBeVisible()
       expect(await resizeHandles(page, nuits.id)).toBe(0)
     })

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivals, people, seed, SEED_NOW, seedData } from './fixtures'
-import { bars, storedData } from './helpers'
+import { bars, calendarReady, storedData } from './helpers'
 
 // Feature 004, local-only build (no Supabase configured): the calendar behaves as before and a
 // document written by an older app (version 1, no `updatedAt` on people and rows) keeps working.
@@ -22,6 +22,7 @@ test.describe('Feature 004: fft:data version 1 still opens', () => {
   test('a version 1 document shows its bars and is saved as the current version by « Je viens »', async ({ page }) => {
     await seed(page, { rawData: version1 })
     await page.goto('/')
+    await calendarReady(page)
     await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
     await expect(bars(page, festivals.nuitsSonores.id).first()).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem('fft:data'))).toBe(version1)
@@ -70,6 +71,7 @@ test.describe('Feature 004: a build without Supabase stays local-only (FR-007, S
     const requests = offOrigin(page)
     await seed(page)
     await page.goto('/')
+    await calendarReady(page)
     await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
     await expect(page.getByTestId('code-screen')).toHaveCount(0)
     await expect(page.getByTestId('sync-status')).toHaveCount(0)
@@ -87,6 +89,7 @@ test.describe('Feature 004: a build without Supabase stays local-only (FR-007, S
     await seed(page, { sync: { joined: true, token: null, notice: 'code-changed', lastOutcome: 'rejected' } })
     await page.goto('/')
     const before = await page.evaluate(() => localStorage.getItem('fft:sync'))
+    await calendarReady(page)
     await expect(bars(page, festivals.hellfest.id).first()).toBeVisible()
     await expect(page.getByTestId('code-screen')).toHaveCount(0)
     await expect(page.getByTestId('code-notice')).toHaveCount(0)

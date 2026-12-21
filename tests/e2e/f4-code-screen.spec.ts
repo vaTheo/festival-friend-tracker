@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { AppData } from '../../src/domain/types'
 import { FakeSupabase } from '../support/fake-supabase'
 import { bigData, festivals, seed, SEED_NOW, stamp, type SeedOptions } from './fixtures'
-import { bars, codeField, storedData } from './helpers'
+import { bars, calendarReady, codeField, storedData } from './helpers'
 import { enableSync, fillFake, GROUP_CODE, mockSupabase, openJoined, rpcCalls, withUuids } from './supabase-mock'
 
 // Feature 004 US1 (FR-001–FR-006, SC-004, SC-005): a configured build shows only the code screen until
@@ -142,6 +142,8 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
     await openConfigured(page, fake)
     await enter(page, GROUP_CODE)
 
+    // The calendar's first mount follows the code: the test budget, not the 5 s `expect`.
+    await calendarReady(page)
     await expect(bars(page, paleo.id).first()).toBeVisible()
     await expect(bars(page, cabaret.id).first()).toBeVisible()
     await expect(page.getByTestId('code-screen')).toHaveCount(0)
@@ -158,6 +160,7 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
     expect((await storedData(page)).festivals.map((f) => f.id).sort()).toEqual([paleo.id, cabaret.id].sort())
 
     await page.reload()
+    await calendarReady(page)
     await expect(bars(page, paleo.id).first()).toBeVisible()
     await expect(page.getByTestId('code-screen')).toHaveCount(0)
     expect(rpcCalls(fake, 'fft_check')).toHaveLength(1)
@@ -256,6 +259,7 @@ test.describe('Feature 004: code screen before the shared calendar', () => {
     expect(scripts.filter((url) => CALENDAR_CODE.test(url))).toEqual([])
 
     await enter(page, GROUP_CODE)
+    await calendarReady(page)
     await expect(bars(page, paleo.id).first()).toBeVisible()
     expect(scripts.some((url) => CALENDAR_CODE.test(url))).toBe(true)
   })

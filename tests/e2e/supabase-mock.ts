@@ -135,6 +135,8 @@ export async function openJoined(page: Page, fake: FakeSupabase, options: SeedOp
   await enableSync(page)
   await mockSupabase(page, fake)
   await page.goto('/')
+  // First mount of the lazy calendar: the test budget, not the 5 s `expect` (data may hold no bar).
+  await page.getByTestId('sync-status').waitFor({ state: 'attached' })
   await expect(page.getByTestId('sync-status')).toBeAttached()
 }
 
