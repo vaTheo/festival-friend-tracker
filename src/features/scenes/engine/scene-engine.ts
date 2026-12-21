@@ -364,14 +364,27 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       stillWidth = renderer.width
       stillHeight = renderer.height
       renderer.draw(items, viewTop, null)
-    } else {
-      stillItems = null
-      frameNow = nowMs
-      frameAt = performance.now()
-      renderer.draw(items, viewTop, timeOf, 1000 / loopFps(), gapMs)
+      // Stages drawn directly are not their final still (accents unposed): not ready, one more frame paints more.
+      drawn = renderer.unpainted === 0
+      if (!drawn) paintLater()
+      return true
     }
+    stillItems = null
+    frameNow = nowMs
+    frameAt = performance.now()
+    renderer.draw(items, viewTop, timeOf, 1000 / loopFps(), gapMs)
     drawn = true
     return true
+  }
+  // The frame asked to paint the stills a still draw left unpainted (0: none asked).
+  let painting = 0
+  const paintLater = () => {
+    if (painting !== 0) return
+    painting = requestAnimationFrame(() => {
+      painting = 0
+      // `drawn` false: the next still draw goes through even with the same items.
+      refresh()
+    })
   }
   const loop = createFrameLoop((now, gapMs) => {
     // Self-stopping guard: a pause no event announced still cancels rAF within a frame.
@@ -557,6 +570,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     dispose() {
       disposed = true
       loop.stop()
+      cancelAnimationFrame(painting)
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       document.removeEventListener('visibilitychange', onVisibility)

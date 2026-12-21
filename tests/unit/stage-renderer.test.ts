@@ -62,8 +62,15 @@ vi.mock('three', async (importOriginal) => {
     }
     clear() {}
     setScissorTest() {}
-    setViewport(x: number, y: number, w: number, h: number) {
-      this.viewport.set(x, y, w, h)
+    setViewport(x: number | InstanceType<typeof actual.Vector4>, y = 0, w = 0, h = 0) {
+      if (typeof x === 'number') this.viewport.set(x, y, w, h)
+      else this.viewport.copy(x)
+    }
+    getViewport(target: InstanceType<typeof actual.Vector4>) {
+      return target.copy(this.viewport)
+    }
+    getScissor(target: InstanceType<typeof actual.Vector4>) {
+      return target
     }
     getCurrentViewport(target: InstanceType<typeof actual.Vector4>) {
       return target.copy(this.viewport)

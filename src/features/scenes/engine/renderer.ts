@@ -25,7 +25,7 @@ function clip(area: Area, box: StageBox, viewTop: number, width: number, height:
 }
 
 // A switch to still mode with ~10 stages painted every still in one frame, ~0.9 s under SwiftShader:
-// each draw paints a few, draws the rest directly, and later draws complete them.
+// each draw paints a few, draws the rest directly (`unpainted`), and the engine draws again until none is left.
 const PAINTS_PER_DRAW = 2
 
 // A parallel compile that never reports (lost context) must not hold the first draw forever.
@@ -195,6 +195,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
   }
 
   let paintsLeft = 0
+  let unpainted = 0
   /** Draws one visible stage in the current viewport; true when its live part was rendered. */
   const drawStage = (item: DrawItem, time: number | null): boolean => {
     const { view, stillTime } = item
@@ -212,6 +213,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       paint(view, entry, frozen, stillTime)
     } else if (withStill && stale) {
       // No paint left in this frame: the same picture, drawn directly.
+      unpainted++
       view.still.updateMatrixWorld()
       render(view.still, view.camera)
       view.pose(time ?? stillTime, frozen || undefined)
@@ -258,6 +260,7 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
     let drawn = 0
     let live = 0
     paintsLeft = PAINTS_PER_DRAW
+    unpainted = 0
     for (const item of items) {
       // Asked of every item, drawn or not: the engine keeps per-stage state on it.
       const time = timeOf ? timeOf(item) : null
@@ -359,6 +362,9 @@ export function createStageRenderer(canvas: HTMLCanvasElement, opts: StageRender
       return detailOf(governor.level)
     },
     multiDraw: hasMultiDraw(renderer),
+    get unpainted() {
+      return unpainted
+    },
     get width() {
       return width
     },

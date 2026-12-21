@@ -541,6 +541,8 @@ test.describe('robust scenes (motion allowed)', () => {
     await driveUntil(page, () => sceneState(page), 'running')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await driveUntil(page, () => sceneState(page), 'still')
+    // Still pictures are painted a few per frame until ready (item 3); frames stop then.
+    await driveUntil(page, () => overlay(page).getAttribute('data-scenes-ready'), 'true')
     expect(await rafCallsOver500ms(page)).toBe(0)
   })
 

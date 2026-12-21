@@ -61,6 +61,8 @@ export interface StageRenderer {
   visibleCount(items: readonly DrawItem[], viewTop: number): number
   /** Some part of `box` is inside the canvas below `viewTop` (no layout read). */
   visible(box: StageBox, viewTop: number): boolean
+  /** Visible stages the last draw drew directly, their still not painted yet (paints per draw spent). */
+  readonly unpainted: number
   /** Canvas size in CSS pixels, as last observed. */
   readonly width: number
   readonly height: number

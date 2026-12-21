@@ -14,16 +14,39 @@ interface Call {
   color?: unknown
   depth?: unknown
   origin?: [number, number]
+  /** The canvas viewport and scissor in force (device pixels), on a canvas render. */
+  placed?: number[]
+}
+
+/** three rounds a viewport or scissor when set, but floors them when the canvas becomes the target again. */
+function devicePixels(css: THREE.Vector4, round: (n: number) => number): number[] {
+  return css.toArray().map(round)
 }
 
 function recorder() {
   const calls: Call[] = []
   let target: THREE.WebGLRenderTarget | null = null
+  const viewport = new THREE.Vector4()
+  const scissor = new THREE.Vector4()
+  let current = { viewport: [0, 0, 0, 0], scissor: [0, 0, 0, 0] }
   const renderer: StillRenderer = {
     getRenderTarget: () => target,
     setRenderTarget(next) {
       target = next as THREE.WebGLRenderTarget | null
+      if (!target) current = { viewport: devicePixels(viewport, Math.floor), scissor: devicePixels(scissor, Math.floor) }
       calls.push({ kind: 'target', target })
+    },
+    getViewport: (out) => out.copy(viewport),
+    getScissor: (out) => out.copy(scissor),
+    setViewport(x: number | THREE.Vector4, y?: number, width?: number, height?: number) {
+      if (typeof x === 'number') viewport.set(x, y ?? 0, width ?? 0, height ?? 0)
+      else viewport.copy(x)
+      current.viewport = devicePixels(viewport, Math.round)
+    },
+    setScissor(x: number | THREE.Vector4, y?: number, width?: number, height?: number) {
+      if (typeof x === 'number') scissor.set(x, y ?? 0, width ?? 0, height ?? 0)
+      else scissor.copy(x)
+      current.scissor = devicePixels(scissor, Math.round)
     },
     clear() {
       calls.push({ kind: 'clear', target })
@@ -39,6 +62,7 @@ function recorder() {
         color: blit.uniforms.tColor.value,
         depth: blit.uniforms.tDepth.value,
         origin: [origin.x, origin.y],
+        placed: target ? undefined : [...current.viewport, ...current.scissor],
       })
     },
   }
@@ -157,6 +181,28 @@ describe('createStillPicture', () => {
     expect(calls[0].depth).toBe(still.target?.depthTexture)
     expect(calls[0].origin).toEqual([160, 72])
     expect(calls[0].blending).toBe(THREE.NormalBlending)
+  })
+
+  // Given a stage placed on the canvas at a fractional box (three rounds it: 601 device pixels wide)
+  // When its still is painted, then blitted in the same frame, and blitted again in a later frame
+  // Then both blits cover the same pixels: the paint puts back the viewport and scissor three floored on leaving its target
+  test('a blit right after its paint covers the same pixels as a later one', () => {
+    const { renderer, calls } = recorder()
+    const still = createStillPicture()
+    const place = () => {
+      renderer.setViewport(100.4, 0, 600.7, 120)
+      renderer.setScissor(100.4, 0, 600.7, 120)
+    }
+    place()
+    still.paint(renderer, 601, 120, () => undefined)
+    still.blit(renderer, new THREE.Vector2(100, 0))
+    place()
+    still.blit(renderer, new THREE.Vector2(100, 0))
+    const blits = calls.filter((c) => c.kind === 'render' && c.target === null).map((c) => c.placed)
+    expect(blits).toEqual([
+      [100, 0, 601, 120, 100, 0, 601, 120],
+      [100, 0, 601, 120, 100, 0, 601, 120],
+    ])
   })
 
   test('blits at the given opacity, then restores 1 for the next blit', () => {
