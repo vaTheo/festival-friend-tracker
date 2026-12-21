@@ -62,8 +62,15 @@ vi.mock('three', async (importOriginal) => {
     }
     clear() {}
     setScissorTest() {}
-    setViewport(x: number, y: number, w: number, h: number) {
-      this.viewport.set(x, y, w, h)
+    setViewport(x: number | InstanceType<typeof actual.Vector4>, y = 0, w = 0, h = 0) {
+      if (typeof x === 'number') this.viewport.set(x, y, w, h)
+      else this.viewport.copy(x)
+    }
+    getViewport(target: InstanceType<typeof actual.Vector4>) {
+      return target.copy(this.viewport)
+    }
+    getScissor(target: InstanceType<typeof actual.Vector4>) {
+      return target
     }
     getCurrentViewport(target: InstanceType<typeof actual.Vector4>) {
       return target.copy(this.viewport)
@@ -532,6 +539,23 @@ describe('stage renderer draws (still + live)', () => {
     expect(gl.renders.filter((r) => r.target === null).map((r) => r.what)).toEqual(['blit', 'blit', 'c:still', 'c:live'])
     renderer.draw(items, 0, null)
     expect(views.map((view) => view.paints)).toEqual([1, 1, 1])
+    renderer.dispose()
+  })
+
+  // Given five visible stages with no still picture yet, and a sixth below the canvas
+  // When still frames are drawn one after the other
+  // Then each says how many visible stages it drew directly (3, 1, then 0), so the engine knows the picture is not final
+  test('a still draw reports the visible stages it left unpainted', () => {
+    const renderer = createStageRenderer(attached({ width: 3200, height: 400 }))
+    const views = ['a', 'b', 'c', 'd', 'e', 'off'].map((name) => fakeView(name))
+    const items = views.map((view, i) => (view.name === 'off' ? item(view, 0, 600) : item(view, i * 620)))
+    const unpainted: number[] = []
+    for (let i = 0; i < 4; i++) {
+      renderer.draw(items, 0, null)
+      unpainted.push(renderer.unpainted)
+    }
+    expect(unpainted).toEqual([3, 1, 0, 0])
+    expect(views.find((view) => view.name === 'off')?.paints).toBe(0)
     renderer.dispose()
   })
 })

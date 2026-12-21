@@ -266,6 +266,24 @@ async function pickLea(page: Page) {
   await dialog(page).getByTestId('attendee-picker').scrollIntoViewIfNeeded()
 }
 
+/** The People sheet open; Léa's line in it (007 T156). */
+async function leaInPeople(page: Page): Promise<Locator> {
+  await openApp(page)
+  await page.getByRole('button', { name: 'Personnes' }).click()
+  return dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+}
+
+/** Opens the outfit picker from `person`'s "Personnage" button and waits for its drawn preview. */
+async function openPicker(person: Locator): Promise<Locator> {
+  await person.getByRole('button', { name: 'Personnage' }).click()
+  const picker = person.page().getByTestId('outfit-picker')
+  await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+  return picker
+}
+
+/** The seeded document with everyone topless: every dot white with its ink ring (009). */
+const allTopless = (): AppData => ({ ...seedData, people: seedData.people.map((p) => ({ ...p, outfit: { shirt: 'bare', item: 'none' } })) })
+
 /**
  * Puts `monday`'s week on the top row and waits until each festival of `stages` has a stage of that
  * scene (any scene when null), so the capture is not taken on the previous scroll position's markers.
@@ -273,6 +291,8 @@ async function pickLea(page: Page) {
 async function showSceneWeek(page: Page, monday: string, month: string, stages: [string, string | null][]) {
   await scrollToWeek(page, monday)
   await expect(page.getByTestId('calendar-month-label')).toHaveText(month)
+  // Right after `openApp`: the engine can take longer to start than the poll's 5 s (tests/AGENTS.md).
+  await scenesReady(page)
   await expect
     .poll(async () => {
       const shown = await sceneStages(page)
@@ -628,14 +648,16 @@ test.describe('screenshots @screenshots', () => {
   // 007 T156: the outfit picker opened from Léa's "Personnage" button, on the plain look (her green
   // shirt, dot included) then dressed (elf hat, topless: white dot) after the arrows; desktop two columns, phone full screen.
   test('53 outfit picker', async ({ page }) => {
-    await openApp(page)
-    await page.getByRole('button', { name: 'Personnes' }).click()
-    const lea = dialog(page).getByRole('listitem').filter({ has: page.getByText('Léa', { exact: true }) })
+    const lea = await leaInPeople(page)
     await shoot(page, '53d-people-personnage')
-    await lea.getByRole('button', { name: 'Personnage' }).click()
-    const picker = page.getByTestId('outfit-picker')
-    await expect(picker.getByTestId('outfit-preview')).toHaveAttribute('data-preview', 'webgl')
+    await openPicker(lea)
     await shoot(page, '53-picker')
+  })
+
+  // Split from 53: every still is painted before each capture now, at both sizes (2026-12 item 3), and
+  // three captures with their 1920 copies passed the 30 s budget.
+  test('53b outfit picker dressed', async ({ page }) => {
+    const picker = await openPicker(await leaInPeople(page))
     await picker.getByRole('button', { name: 'Accessoire : suivant' }).click()
     // 009: "Torse nu" is five steps back from Léa's "Vert" (the 21 colours then "Torse nu").
     for (let i = 0; i < 5; i++) await picker.getByRole('button', { name: 'Haut : précédent' }).click()
@@ -707,14 +729,16 @@ test.describe('screenshots @screenshots', () => {
   // 56: everyone topless, so every dot is white with its ink ring, on the June bars (light and dark
   // ones through the festival-id colours) and in Nuits sonores' open card.
   test('56 white dots on light and dark bars', async ({ page }) => {
-    const data = { ...seedData, people: seedData.people.map((p) => ({ ...p, outfit: { shirt: 'bare', item: 'none' } })) }
-    await openApp(page, { data, me: seedPeople.lea.id })
+    await openApp(page, { data: allTopless(), me: seedPeople.lea.id })
     await shoot(page, '56-white-dots-bars')
     await bars(page, festivals.nuitsSonores.id).first().click()
     await expect(dialog(page)).toBeVisible()
     await shoot(page, '56-white-dots-card-nuits-sonores')
-    await page.keyboard.press('Escape')
-    await expect(dialog(page)).toHaveCount(0)
+  })
+
+  // Split from 56 for the 30 s budget, like 53b.
+  test('56b white dots in the Hellfest card', async ({ page }) => {
+    await openApp(page, { data: allTopless(), me: seedPeople.lea.id })
     await openHellfest(page)
     await shoot(page, '56-white-dots-card-hellfest')
   })

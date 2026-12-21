@@ -32,6 +32,9 @@ const fake = vi.hoisted(() => ({
   // Festival ids whose stage lies outside the canvas (010 "off canvas").
   offCanvas: new Set<string>(),
   options: [] as StageRendererOptions[],
+  // Per still draw, the visible stages it leaves drawn directly (stills not painted yet); 0 when empty.
+  unpainted: [] as number[],
+  lastUnpainted: 0,
 }))
 
 vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
@@ -43,7 +46,11 @@ vi.mock('@/features/scenes/engine/renderer', async (importOriginal) => {
         const still = fake.detail?.still === true
         const times = items.map((item) => (timeOf && !still ? timeOf(item) : null))
         fake.draws.push({ items, times, fades: items.map((item) => item.fade?.mix ?? null), periodMs, gapMs })
+        fake.lastUnpainted = fake.unpainted.shift() ?? 0
         return items.length
+      },
+      get unpainted() {
+        return fake.lastUnpainted
       },
       compile(stages) {
         fake.compiled += stages.length
@@ -121,11 +128,21 @@ beforeEach(() => {
   fake.visible = true
   fake.offCanvas = new Set()
   fake.options = []
+  fake.unpainted = []
+  fake.lastUnpainted = 0
   vi.spyOn(performance, 'now').mockImplementation(() => now)
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback))
-  vi.stubGlobal('cancelAnimationFrame', () => {
-    frames = []
+  // Ids as a browser gives them: cancelling one frame leaves the others queued.
+  const queued = new Map<number, FrameRequestCallback>()
+  let lastId = 0
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frames.push(callback)
+    queued.set(++lastId, callback)
+    return lastId
+  })
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    const callback = queued.get(id)
+    frames = frames.filter((queuedCallback) => queuedCallback !== callback)
   })
   vi.mocked(createLivingStage).mockClear()
 })
@@ -135,10 +152,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** Two stages of different festivals, moved down by `step` px. */
+const PAIR_STAGES = (step = 0) => [stage({ top: 200 + step }), stage({ left: 720, top: 200 + step, festivalId: 'other' })]
+
 function engine(mode: 'running' | 'still' = 'running', extra: Partial<SceneEngineOptions> = {}) {
   const states: string[] = []
   const statuses: StageStatuses[] = []
-  const created = createSceneEngine(document.createElement('canvas'), {
+  const canvas = document.createElement('canvas')
+  const created = createSceneEngine(canvas, {
     mode,
     prewarm: false,
     onState: (state, ready) => states.push(`${state}:${ready}`),
@@ -147,7 +168,7 @@ function engine(mode: 'running' | 'still' = 'running', extra: Partial<SceneEngin
   })
   /** Keys of the stages moving in the latest report. */
   const active = () => [...(statuses.at(-1) ?? new Map())].filter(([, s]) => s.active).map(([key]) => key).sort()
-  return { engine: created, states, statuses, active }
+  return { engine: created, states, statuses, active, canvas }
 }
 
 /** Scene time asked for stage `index` in the last draw (null: frozen). */
@@ -206,6 +227,95 @@ describe('scene engine draws', () => {
     expect(fake.draws).toHaveLength(2)
     expect(fake.draws.every((draw) => draw.times.every((time) => time === null))).toBe(true)
     expect(frames).toHaveLength(0)
+    e.dispose()
+  })
+
+  // Given still scenes whose first draw leaves 3 stages drawn directly, the next one 1 (two stills painted per draw)
+  // When the display frames run
+  // Then it waits one frame after the layout draw, then draws once a frame, not ready, until a draw leaves none; then ready, nothing more asked
+  test('still mode is ready only once every visible still is painted', () => {
+    const { engine: e, states } = engine('still')
+    fake.unpainted = [3, 1]
+    e.setStages(PAIR_STAGES(), 40)
+    expect([fake.draws.length, states.at(-1)]).toEqual([1, 'still:false'])
+    frameAt(now + 16)
+    expect([fake.draws.length, states.at(-1)]).toEqual([1, 'still:false'])
+    frameAt(now + 16)
+    expect([fake.draws.length, states.at(-1)]).toEqual([2, 'still:false'])
+    frameAt(now + 16)
+    expect([fake.draws.length, states.at(-1)]).toEqual([3, 'still:true'])
+    expect(frames).toHaveLength(0)
+    // Nothing moved since: the same layout draws nothing more.
+    e.setStages(PAIR_STAGES(), 40)
+    expect(fake.draws).toHaveLength(3)
+    e.dispose()
+  })
+
+  // Given still scenes with stills left unpainted (a resize or fling in still mode)
+  // When every display frame runs the paint frame and then a measure pass that moves the stages, then the gesture stops
+  // Then no frame holds more than one draw (so at most 2 paints), and the stills are finished after the gesture
+  test('still mode draws once per frame while layouts and paint frames land together', () => {
+    const { engine: e, states } = engine('still')
+    fake.unpainted = [3, 3, 3, 3, 3, 1]
+    e.setStages(PAIR_STAGES(), 40)
+    const perFrame: number[] = []
+    for (let i = 1; i <= 4; i++) {
+      const before = fake.draws.length
+      frameAt(now + 16)
+      e.setStages(PAIR_STAGES(i), 40)
+      perFrame.push(fake.draws.length - before)
+    }
+    while (frames.length > 0) {
+      const before = fake.draws.length
+      frameAt(now + 16)
+      perFrame.push(fake.draws.length - before)
+    }
+    expect(perFrame.every((count) => count <= 1)).toBe(true)
+    expect(perFrame.slice(0, 4)).toEqual([1, 1, 1, 1])
+    expect(states.at(-1)).toBe('still:true')
+    e.dispose()
+  })
+
+  // Given still scenes with a paint frame pending
+  // When the engine is disposed, or two layouts come before the frame
+  // Then dispose leaves no frame queued, and only one paint frame is ever queued
+  test('one paint frame at a time, cancelled by dispose', () => {
+    const { engine: e } = engine('still')
+    fake.unpainted = [3, 3]
+    e.setStages(PAIR_STAGES(), 40)
+    e.setStages(PAIR_STAGES(1), 40)
+    expect(fake.draws).toHaveLength(2)
+    expect(frames).toHaveLength(1)
+    e.dispose()
+    expect(frames).toHaveLength(0)
+  })
+
+  // Given still scenes with a paint frame pending
+  // When the graphics context is lost
+  // Then the completion stops: the frame draws nothing and asks no other frame, and the engine reads lost
+  test('a context loss ends the completion of the stills', () => {
+    const { engine: e, states, canvas } = engine('still')
+    fake.unpainted = [3, 3, 3]
+    e.setStages(PAIR_STAGES(), 40)
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    for (let i = 0; i < 3; i++) frameAt(now + 16)
+    expect(fake.draws).toHaveLength(1)
+    expect(frames).toHaveLength(0)
+    expect(states.at(-1)).toBe('lost:false')
+    e.dispose()
+  })
+
+  // Given still scenes with a paint frame pending
+  // When the mode turns to running (reduced motion off)
+  // Then the paint frame is cancelled: the next frame holds the loop's draw only
+  test('a switch to running cancels the pending paint frame', () => {
+    const { engine: e } = engine('still')
+    fake.unpainted = [3]
+    e.setStages(PAIR_STAGES(), 40)
+    e.setMode('running')
+    const before = fake.draws.length
+    frameAt(now + 100)
+    expect(fake.draws.length - before).toBe(1)
     e.dispose()
   })
 

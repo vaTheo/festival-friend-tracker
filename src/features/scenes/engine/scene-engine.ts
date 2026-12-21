@@ -364,14 +364,38 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
       stillWidth = renderer.width
       stillHeight = renderer.height
       renderer.draw(items, viewTop, null)
-    } else {
-      stillItems = null
-      frameNow = nowMs
-      frameAt = performance.now()
-      renderer.draw(items, viewTop, timeOf, 1000 / loopFps(), gapMs)
+      stillDraws++
+      // Stages drawn directly are not their final still (accents unposed): not ready, one more frame paints more.
+      drawn = renderer.unpainted === 0
+      if (!drawn) paintLater()
+      return true
     }
+    stillItems = null
+    frameNow = nowMs
+    frameAt = performance.now()
+    renderer.draw(items, viewTop, timeOf, 1000 / loopFps(), gapMs)
     drawn = true
     return true
+  }
+  // The frame asked to paint the stills a still draw left unpainted (0: none asked).
+  let painting = 0
+  // Still draws so far, and the count the last paint frame saw (-1: no paint frame has run yet).
+  let stillDraws = 0
+  let seen = -1
+  const paintLater = () => {
+    if (painting === 0) painting = requestAnimationFrame(onPaintFrame)
+  }
+  const onPaintFrame = () => {
+    painting = 0
+    // A layout draw (scroll, resize) can follow in this same frame: draw only after a whole frame
+    // without one, so a frame holds a single draw and at most 2 paints.
+    if (seen !== stillDraws) {
+      seen = stillDraws
+      return paintLater()
+    }
+    // `drawn` false: this still draw goes through even with the same items.
+    refresh()
+    seen = stillDraws
   }
   const loop = createFrameLoop((now, gapMs) => {
     // Self-stopping guard: a pause no event announced still cancels rAF within a frame.
@@ -543,6 +567,11 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     },
     setMode(next) {
       mode = next
+      // The loop draws every stage now: a pending paint frame would draw once more beside it.
+      if (next === 'running' && painting !== 0) {
+        cancelAnimationFrame(painting)
+        painting = 0
+      }
       refresh()
     },
     hover(key) {
@@ -557,6 +586,7 @@ export function createSceneEngine(canvas: HTMLCanvasElement, opts: SceneEngineOp
     dispose() {
       disposed = true
       loop.stop()
+      cancelAnimationFrame(painting)
       canvas.removeEventListener('webglcontextlost', onLost)
       canvas.removeEventListener('webglcontextrestored', onRestored)
       document.removeEventListener('visibilitychange', onVisibility)

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { SAND } from '../../src/domain/golden-hour'
 import { festivals, seed } from './fixtures'
 import {
@@ -7,8 +7,8 @@ import {
   disableWebGL,
   driveUntil,
   holdCalendar,
+  holdSceneEngine,
   hoverStage,
-  isSceneEngineRequest,
   loseContext,
   overlay,
   rafCallsOver500ms,
@@ -16,6 +16,9 @@ import {
   sceneStages,
   sceneState,
   scenesReady,
+  scrollAndAwait,
+  scroller,
+  scrollTop,
   scrollToWeek,
   setTabHidden,
   storedData,
@@ -25,13 +28,16 @@ import {
 import { newDevice } from './supabase-mock'
 
 // T056 (003 Story 4): calm and robust scenes (FR-023 to FR-027, SC-010). States are read on the
-// `scene-overlay` root (data-model.md "Runtime state"), never on the canvas pixels.
+// `scene-overlay` root (data-model.md "Runtime state"), never on the canvas pixels, but for
+// `cellsShowingPixels` and `pictureAroundNudge` (pictures the markers cannot see).
 
 const stageMarkers = (page: Page) => page.getByTestId('scene-stage')
 
 // Hellfest week: stages on 14–20 June 2027. March 2028 holds no festival at all, so a viewport
 // starting there shows no stage (the range reaches ~18 months ahead of SEED_NOW).
 const HELLFEST_WEEK = '2027-06-14'
+// Nuits sonores and Hellfest's first days: five stages on a phone, two of them decor only (capture 24).
+const JUNE_WEEK = '2027-06-07'
 const EMPTY_WEEK = '2028-03-06'
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]'
 
@@ -81,8 +87,8 @@ async function showStagedWeek(page: Page, monday: string) {
 /**
  * Dates of the fully visible day cells whose lower inner area differs from the first cell of the
  * same kind (weekday or weekend). On a viewport without festival every such area is plain cell
- * background, so any difference is a scene left on the canvas. The only test reading pixels: the
- * stale picture is invisible to the overlay markers (it is the bug the markers cannot see).
+ * background, so any difference is a scene left on the canvas. It reads pixels: the stale picture is
+ * invisible to the overlay markers (it is the bug the markers cannot see).
  */
 async function cellsShowingPixels(page: Page): Promise<string[]> {
   const cells = await page.locator('[data-calendar-scroller]').evaluate((sc) => {
@@ -105,6 +111,27 @@ async function cellsShowingPixels(page: Page): Promise<string[]> {
     else if (!shot.equals(first)) different.push(date)
   }
   return different
+}
+
+/** Resolves after two animation frames of the page. */
+function nextTwoFrames(page: Page): Promise<unknown> {
+  return page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
+/**
+ * The scroller's picture, then its picture after a 1 px scroll down and back once the scenes are
+ * ready again. A still picture reported ready is final: the two must be the same bytes (item 3).
+ */
+async function pictureAroundNudge(page: Page): Promise<{ before: Buffer; after: Buffer }> {
+  const before = await scroller(page).screenshot({ animations: 'disabled' })
+  const top = await scrollTop(page)
+  for (const to of [top + 1, top]) {
+    await scrollAndAwait(page, to)
+    // The measure pass and its draw run on the frames after the scroll event.
+    await nextTwoFrames(page)
+    await scenesReady(page)
+  }
+  return { before, after: await scroller(page).screenshot({ animations: 'disabled' }) }
 }
 
 /** Animations of the header mandala that are still playing (finished ones are not returned). */
@@ -347,6 +374,39 @@ test.describe('robust scenes (reduced motion)', () => {
     expect(await cellsShowingPixels(page)).toEqual([])
   })
 
+  // Given still scenes on the June week (capture 24: five stages on a phone, two decor only), reported ready
+  // When the calendar scrolls 1 px down and back
+  // Then the picture is the same: no stage was left drawn directly, its still unpainted, at readiness
+  test('a still picture reported ready does not change on a 1 px scroll and back', { tag: '@phone' }, async ({ page }) => {
+    await openApp(page)
+    await scrollToWeek(page, JUNE_WEEK)
+    await scenesReady(page)
+    await expect.poll(async () => (await sceneStages(page)).some((s) => s.festivalId === festivals.nuitsSonores.id)).toBe(true)
+    await scenesReady(page)
+    // Touch (010): the boost lands 300 ms after the last layout; the picture waits for it.
+    if ((await overlay(page).getAttribute('data-boost-mode')) === 'touch') {
+      await expect.poll(async () => (await sceneStages(page)).some((s) => s.boosted)).toBe(true)
+    }
+    const { before, after } = await pictureAroundNudge(page)
+    expect(after.equals(before), 'the picture changed after readiness').toBe(true)
+  })
+
+  // Given the scene engine held until the calendar shows the June week, so every stage is built and drawn in one draw
+  // When the engine arrives and reports ready
+  // Then more stages than one draw paints are all painted: a 1 px scroll and back changes no pixel
+  test('stages all built in one draw are painted before the scenes are ready', async ({ page }) => {
+    const engine = await holdSceneEngine(page)
+    await openApp(page)
+    await scrollToWeek(page, JUNE_WEEK)
+    await expect(page.getByTestId('calendar-month-label')).toHaveText('juin 2027')
+    await engine.release()
+    await scenesReady(page)
+    // Two stills are painted per draw (renderer PAINTS_PER_DRAW): three stages or more need later draws.
+    expect((await sceneStages(page)).length).toBeGreaterThan(2)
+    const { before, after } = await pictureAroundNudge(page)
+    expect(after.equals(before), 'the picture changed after readiness').toBe(true)
+  })
+
   // Given the calendar screen held past the 5 s `expect` default, as on a loaded machine
   // When the app opens through `openApp`
   // Then the open still waits for the first bar, and finishes once the calendar arrives (018 item 16)
@@ -486,6 +546,8 @@ test.describe('robust scenes (motion allowed)', () => {
     await driveUntil(page, () => sceneState(page), 'running')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await driveUntil(page, () => sceneState(page), 'still')
+    // Still pictures are painted a few per frame until ready (item 3); frames stop then.
+    await driveUntil(page, () => overlay(page).getAttribute('data-scenes-ready'), 'true')
     expect(await rafCallsOver500ms(page)).toBe(0)
   })
 
@@ -574,20 +636,9 @@ async function watchLoader(page: Page) {
  * paused clock the scenes could otherwise draw while the bars are being driven in.
  */
 async function openWithEngineHeld(page: Page): Promise<() => Promise<void>> {
-  const held: Route[] = []
-  let released = false
-  await page.route(
-    (url) => isSceneEngineRequest(url.href),
-    async (route) => {
-      if (released) await route.continue()
-      else held.push(route)
-    },
-  )
+  const engine = await holdSceneEngine(page)
   await openDriven(page)
-  return async () => {
-    released = true
-    await Promise.all(held.splice(0).map((route) => route.continue()))
-  }
+  return engine.release
 }
 
 const loaderSeen = (page: Page) =>

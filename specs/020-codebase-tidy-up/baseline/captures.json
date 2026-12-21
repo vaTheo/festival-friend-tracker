@@ -32,7 +32,7 @@
   {
     "file": "02-filled-calendar-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "f6028a3fbab1ea3896291e1daaed0edbdc846041d766403b82233e56a2244d04",
+    "sha256": "4b5f923ef3e7f99b6f64434a33128828e60581adcf73289772ce6266f97eb67a",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -42,7 +42,7 @@
   {
     "file": "02-filled-calendar-desktop.png",
     "project": "desktop",
-    "sha256": "ec51680a1c513c7bdc3e44597c92133227ed0432b6c4c0cf33d050b58e350218",
+    "sha256": "2b106b52f10ca0d98d28ae89b55a350a4af2abc20fddd19f0df08eae59748d10",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -52,7 +52,7 @@
   {
     "file": "02-filled-calendar-phone.png",
     "project": "phone",
-    "sha256": "21dfff02280594518b995d6370193ec7232dc3f180aed6ffb4d3f0762cc2d86b",
+    "sha256": "8333763f8a0bab0b8b71b328375c70b639b1570d00a55b2ccd1bef74d5c2b96d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -92,7 +92,7 @@
   {
     "file": "04-add-form-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "83e7e723fb997e4203b849fff2daa7b3961869ee25c776e59f2c4356b2fb3d0a",
+    "sha256": "6b2542e5cf6487db0ae0da641c4bfc0367b44a99472fd0f147d0193566f68801",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -102,7 +102,7 @@
   {
     "file": "04-add-form-desktop.png",
     "project": "desktop",
-    "sha256": "2a675344cc5e5f010b4a81b6fd55387f113d673a6a3fe94e792ed635c50d8294",
+    "sha256": "3bf82a474d2ce40af6661abb08cb96b45bf9e6ab64a0825be932c2fcce7684c4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -122,7 +122,7 @@
   {
     "file": "05-form-errors-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "64b2613f64ab94a285f1eef526e5b9310344f01cbfeaa2f72b994e0ff7173f5d",
+    "sha256": "00e0d78a0027c4b838314d827dd27a748b552a3bb9a8639d9194f4c9a59c248e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -132,7 +132,7 @@
   {
     "file": "05-form-errors-desktop.png",
     "project": "desktop",
-    "sha256": "ddcce85c55d7111da9815880a5ea88d4aa7ade9a8dd3b7efb1d4a1a838436d30",
+    "sha256": "345ba3bf535cee53bd4e61f2b351bcabd1a97c717aaf288d385afdc669ea79cb",
     "class": "noisy",
     "allowance": {
       "pixels": 1,
@@ -159,7 +159,7 @@
   {
     "file": "06-range-selection-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "05d5b91297b2f08e740bc909087d8e688a4dcc8dcf3468309b4deabd24dd5ef3",
+    "sha256": "1dd0897854c638e3c8bafc23ff51b6990c0d8714af74067cdf5b541ddb723c1b",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -169,7 +169,7 @@
   {
     "file": "06-range-selection-desktop.png",
     "project": "desktop",
-    "sha256": "3a2c53b2fb066957a1ea34cf2a239886534d433ef520c00fb6eb374de49d49ee",
+    "sha256": "32a8d15c9218343dac484931068f26119fa2b3c1c4200e467535362d9512953e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -179,7 +179,7 @@
   {
     "file": "06-range-selection-phone.png",
     "project": "phone",
-    "sha256": "334dd5bc200c4ee4e3e01054c5ed1d6d9681b01aa1808f788e00b4f55a9147ca",
+    "sha256": "eddc08578eaed72c98bdd782c62e250e18e65a891ff10cfa237d3fe2de16c557",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -189,7 +189,7 @@
   {
     "file": "06b-range-prefilled-form-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "1a5c26256adcf1f64aebbe80f6c7d38564cec8b5d6db6ad66ce4e743575305a7",
+    "sha256": "6b579cca6836cf5ff63d49bdec6e27cd2fc1e80b59574f0746656a5504cff6d3",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -199,7 +199,7 @@
   {
     "file": "06b-range-prefilled-form-desktop.png",
     "project": "desktop",
-    "sha256": "6cfec54c6dcff59cd6988ba8434d8fa274c7d0850c6b6834a90c8f41ba0754c4",
+    "sha256": "10f360e3396c4156353650b01d5e1ea5562a1ff44582234fc608ecc6fb8790a1",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -219,7 +219,7 @@
   {
     "file": "07-festival-card-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c60c254d7407c6f6539cbc43e6fc64cc4b486ef945f220b05575b69715c1b20c",
+    "sha256": "b676488ff80d557a1ae87310870de95222e04b1cd6ce2e5ff4efa6087af0ff09",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -229,7 +229,7 @@
   {
     "file": "07-festival-card-desktop.png",
     "project": "desktop",
-    "sha256": "4acc16a089a5c98a91def41fcdfc4f389e1abf9e64bba3e28cd5dc9cba1b43fa",
+    "sha256": "336fdf20bde12297f0d27e7bd037747380dfc66a26dd8a0df70895aa4947d4e4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -249,7 +249,7 @@
   {
     "file": "08-after-je-viens-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "4c909b59a14ae01a622da075dc85e0a32888495fd7c6575b24bbddc6c7dca551",
+    "sha256": "910931ee1f12b0c7a2080e89ad72213320bddaa4b7c3adbb114d686648497fe5",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -259,7 +259,7 @@
   {
     "file": "08-after-je-viens-desktop.png",
     "project": "desktop",
-    "sha256": "b5c76eb3672eb66687bc24e068b2bcdf6c023ca19514000945f7fa82e77df0ef",
+    "sha256": "120aeb78ae9a8df0b4735e754f6cac8515753690e65fce8af669ffae4343f08f",
     "class": "noisy",
     "allowance": {
       "pixels": 4,
@@ -286,17 +286,24 @@
   {
     "file": "08b-dots-on-calendar-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "04be86a54893c4c4438c0ec168b31ee6abdfaaafd7b75d5342e8727758582827",
-    "class": "stable",
+    "sha256": "b201ef809a76d2e192c952b14f4fe5d20913152f7ae72f2e1d2b0db2a1248af8",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 8,
+      "maxDelta": 2,
+      "box": {
+        "x": 1899,
+        "y": 643,
+        "width": 7,
+        "height": 53
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "08b-dots-on-calendar-desktop.png",
     "project": "desktop",
-    "sha256": "98facfd4946252c2180108e3d1bc04bd1c750f889e0ebe31896e2964538d21b2",
+    "sha256": "47d94ab90a84a9a3c53d261981e4665d2cc1f77cda5eb35569a51027cf4e57ab",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -306,7 +313,7 @@
   {
     "file": "08b-dots-on-calendar-phone.png",
     "project": "phone",
-    "sha256": "f26f1dc93459edc31d8f58041b81fe13578eb0b35862af88935f2212c337e182",
+    "sha256": "ed93d977b0f738ed943c81c2dfa6a220cdff7bfb88391aefe269fd4425d6e728",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -316,7 +323,7 @@
   {
     "file": "09-identity-picker-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "04fcfc6e415205085520543fac2726ae815c418563404af1f226566cf2c5d875",
+    "sha256": "8f3a47d1da8b9fa8d96379cf0bfbb4dab6e560c47e1bbc65e88f020482f8e740",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -326,7 +333,7 @@
   {
     "file": "09-identity-picker-desktop.png",
     "project": "desktop",
-    "sha256": "c79dbdce9dc543350fc91360fda25738341034cff047e06a252c5c084a15124d",
+    "sha256": "13b724e29623eb7e4f410556b25e1e0fee59df27b21dd1640ed9162c294fb1c3",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -336,7 +343,7 @@
   {
     "file": "09-identity-picker-phone.png",
     "project": "phone",
-    "sha256": "950f8f7be8c112b3419a64c23b19bd07de4228abde11047201ea45ae7240f238",
+    "sha256": "12c9262eace6caebaa761a614d9867bae1f0a68626f601f52986449eb1f0be86",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -346,7 +353,7 @@
   {
     "file": "09b-identity-my-character-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "327aae7e99607b8d60eecc6abb5aa718970e81d1a01868de27b75fa05ceab93c",
+    "sha256": "dd6667f1e0ef4c92ce6112bdf7f05dfab70983c5ce4c8fdabada16223b180f40",
     "class": "noisy",
     "allowance": {
       "pixels": 3,
@@ -363,7 +370,7 @@
   {
     "file": "09b-identity-my-character-desktop.png",
     "project": "desktop",
-    "sha256": "90fb4e7174e5f291e3e892694dbfa5512edca1dd1a6eb5c97bf1d3801c25c123",
+    "sha256": "9088e267c90cdae7cfe48451c441f445f572d8c5cccc17bd9fe0511173c84c55",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -383,7 +390,7 @@
   {
     "file": "10-people-screen-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a2a40f05de966946190507f8e4545ad649ea53c0035a7ec0c7e0c80366563403",
+    "sha256": "382b9ce40c09d01b4b8f49c494715440162b745c1b8fb5389adfeb5fb5a6a7eb",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -393,7 +400,7 @@
   {
     "file": "10-people-screen-desktop.png",
     "project": "desktop",
-    "sha256": "c2645a2d9a726b1ed7362c02773e00a3087e59111c7668ba81c1750b3e798c1b",
+    "sha256": "143bf0d10b6b2b1fe9524a646e512719dbf9b008475b6acfe4c3967b8fe03f91",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -413,7 +420,7 @@
   {
     "file": "11-delete-confirmation-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c6f1b34f0c8174ff3fd714ec165135b9555446055114969d447070d9f4bdd2b9",
+    "sha256": "cc120b642f085ec9ef07288b86cf155079595ef038585194e020f8fe75c4c44e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -423,7 +430,7 @@
   {
     "file": "11-delete-confirmation-desktop.png",
     "project": "desktop",
-    "sha256": "0bac2b2e8af3c9cdabd2e45cc9773c2a4d47237b476218a775f65ca2d064787e",
+    "sha256": "a736f88d66a0cb4368ee21b49a6b41d55a380e9669af910fde83fed25fd887a5",
     "class": "noisy",
     "allowance": {
       "pixels": 3,
@@ -450,27 +457,41 @@
   {
     "file": "12-storage-error-banner-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a1310dc9db9dd69fefd159968895d1318da812406af20d1ed9c94a9c1318abe3",
-    "class": "stable",
+    "sha256": "0a1a4da582b726bb445b317a4edcf22cf8ae78c7a899a21626467b85dc93c971",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 8,
+      "maxDelta": 2,
+      "box": {
+        "x": 1899,
+        "y": 666,
+        "width": 7,
+        "height": 53
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "12-storage-error-banner-desktop.png",
     "project": "desktop",
-    "sha256": "d8fa4b66744064a305cb078001c12fcf1712b90234102f263dd680347dbc61a2",
-    "class": "stable",
+    "sha256": "dede6d3eab8d325d527fa0112a96e70d37e64c49795d49b51b14a098d6d3290b",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 8,
+      "maxDelta": 2,
+      "box": {
+        "x": 1259,
+        "y": 526,
+        "width": 7,
+        "height": 53
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "12-storage-error-banner-phone.png",
     "project": "phone",
-    "sha256": "d4cc18994412fd5047ab55f5f2b5bc24500f467146a0a23498f418daf30de800",
+    "sha256": "bf40fe778e3e62d4fd570d674ea5f03433c07404a61503c5a1a1294ae32339c2",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -480,7 +501,7 @@
   {
     "file": "13-edit-form-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "5ec184641a7d1a53ca0651d45454f2672451422b13ca1ef13e4a1b591e0c4b9d",
+    "sha256": "cae47994f2cd688f93bd3e0c07f4cfed1f28e9be6c3b3fbd643d4f7cc0801d47",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -490,7 +511,7 @@
   {
     "file": "13-edit-form-desktop.png",
     "project": "desktop",
-    "sha256": "3d71f4e9820632dcaccfd7c3514229041c73a7a37f03fae0ec4fee2e60a5cf85",
+    "sha256": "aead4175ab479fd566e5c5eeba6f27e5a7336224d964dc0dbea13847a1bb67d4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -510,7 +531,7 @@
   {
     "file": "13b-edit-form-scene-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "5ec184641a7d1a53ca0651d45454f2672451422b13ca1ef13e4a1b591e0c4b9d",
+    "sha256": "cae47994f2cd688f93bd3e0c07f4cfed1f28e9be6c3b3fbd643d4f7cc0801d47",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -520,7 +541,7 @@
   {
     "file": "13b-edit-form-scene-desktop.png",
     "project": "desktop",
-    "sha256": "3d71f4e9820632dcaccfd7c3514229041c73a7a37f03fae0ec4fee2e60a5cf85",
+    "sha256": "aead4175ab479fd566e5c5eeba6f27e5a7336224d964dc0dbea13847a1bb67d4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -540,7 +561,7 @@
   {
     "file": "13c-card-scene-line-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c60c254d7407c6f6539cbc43e6fc64cc4b486ef945f220b05575b69715c1b20c",
+    "sha256": "b676488ff80d557a1ae87310870de95222e04b1cd6ce2e5ff4efa6087af0ff09",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -550,12 +571,19 @@
   {
     "file": "13c-card-scene-line-desktop.png",
     "project": "desktop",
-    "sha256": "4acc16a089a5c98a91def41fcdfc4f389e1abf9e64bba3e28cd5dc9cba1b43fa",
-    "class": "stable",
+    "sha256": "c5fcbdcf3ce6909efba5c2386cba6149ea6cda05f8f49af4a036d3b3570b6698",
+    "class": "noisy",
     "allowance": {
-      "pixels": 0,
-      "maxDelta": 0
-    }
+      "pixels": 55,
+      "maxDelta": 27,
+      "box": {
+        "x": 1134,
+        "y": 20,
+        "width": 127,
+        "height": 23
+      }
+    },
+    "cause": "antialias"
   },
   {
     "file": "13c-card-scene-line-phone.png",
@@ -570,7 +598,7 @@
   {
     "file": "14-card-attendee-picker-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "9c248d5e9fd359d0f7c979c981cf0207aa17c94bf1a582f8f855135b52f88ca1",
+    "sha256": "082c62050cf678bee255121020a3f53d785ce900fb403ab2e6be39bf23007217",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -580,7 +608,7 @@
   {
     "file": "14-card-attendee-picker-desktop.png",
     "project": "desktop",
-    "sha256": "ae4fb3406b1a37a3582e5bd2d70d42be9dac56ac4029715519616768a1ef47da",
+    "sha256": "ecf79a4c0d5ccd70067a1eede981b732400bd3f0bd91efafc4ead2a5a8f87070",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -600,7 +628,7 @@
   {
     "file": "14b-card-after-save-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "3082f0320a9a7b6ce19c5c0b5ce767e72eb15bb43b00058864efe27dab17b895",
+    "sha256": "4b1e5d292f0bd25d3259a54e8a4c59bc49e89942024a8c022b59d6534c2445a4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -610,7 +638,7 @@
   {
     "file": "14b-card-after-save-desktop.png",
     "project": "desktop",
-    "sha256": "fd6d985235a988573cdf35a4c0818ae07af9f96248c27333a6dd74097cc5ef0d",
+    "sha256": "0d08e5843347d5c3698096d595c56a451cd9c8c673a4ea099c88db9b13b89530",
     "class": "noisy",
     "allowance": {
       "pixels": 4,
@@ -637,7 +665,7 @@
   {
     "file": "14c-dots-after-save-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "8a54e84207129da62ff2aa7f63581c6962892d1f3749235be3938e816add5f2c",
+    "sha256": "d02081e18ca0efae77901b80b6ab471e1627e8b83f0a8be48629ca0721792b9d",
     "class": "noisy",
     "allowance": {
       "pixels": 8,
@@ -654,7 +682,7 @@
   {
     "file": "14c-dots-after-save-desktop.png",
     "project": "desktop",
-    "sha256": "82f4d8fe3e2c2a937eedb43a70eea9d8106469d0e727bef36ca584f2332f0705",
+    "sha256": "f838db380d7b89503a6036eef402afa9799e3d262f4e87337685dfc389884ca2",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -664,7 +692,7 @@
   {
     "file": "14c-dots-after-save-phone.png",
     "project": "phone",
-    "sha256": "8fabbb0291565013f3fd32aa0e9eb5ffe8215784b2f0714c6cdca4587c81b4df",
+    "sha256": "5ed37c7766ab6daeccea5ca910305701a52f8fcf2e4b4e3f2ea1ba150c2bfd8f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -674,7 +702,7 @@
   {
     "file": "15-add-form-qui-vient-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "83e7e723fb997e4203b849fff2daa7b3961869ee25c776e59f2c4356b2fb3d0a",
+    "sha256": "6b2542e5cf6487db0ae0da641c4bfc0367b44a99472fd0f147d0193566f68801",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -684,7 +712,7 @@
   {
     "file": "15-add-form-qui-vient-desktop.png",
     "project": "desktop",
-    "sha256": "f1a0e46a26cedf104cb48170564c110342a67eecf626d95e9490242d94014e22",
+    "sha256": "8afd5b69e5c211bccdc54426958724a906aa15be2d95a30c307a3545fb929e64",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -704,7 +732,7 @@
   {
     "file": "16-edit-form-qui-vient-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "5ec184641a7d1a53ca0651d45454f2672451422b13ca1ef13e4a1b591e0c4b9d",
+    "sha256": "cae47994f2cd688f93bd3e0c07f4cfed1f28e9be6c3b3fbd643d4f7cc0801d47",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -714,7 +742,7 @@
   {
     "file": "16-edit-form-qui-vient-desktop.png",
     "project": "desktop",
-    "sha256": "8450a519500edd12718ccef05a7bd76cfe4115bd34a4d1fb3a3b202a8e5954e6",
+    "sha256": "0a0f712d172a9406fcc94d9473d892b2650b9b3c4ab0d729a8722cfb70bb046f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -734,7 +762,7 @@
   {
     "file": "17-no-people-picker-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "8053e6847cab76d65beac2bb1b5c13d1832811be92116436d323b20879fd52ec",
+    "sha256": "5c6de6f931a58b7d17666eca97c9a66c2caab848e7c0ef2450e0f90495a00155",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -744,7 +772,7 @@
   {
     "file": "17-no-people-picker-desktop.png",
     "project": "desktop",
-    "sha256": "07154990ffbb30270b80a04c44e0cbd8b70704408448f8c1e79399dad6785297",
+    "sha256": "d4cdfcb486d648e1f7bebcc88a2859d064c7be4f45270b1d2b6813fcbaa784c9",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -764,7 +792,7 @@
   {
     "file": "18-long-people-list-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c31702320c0a39c5779d3d2f678a401fa86b4278924b7406e1f278ad8eee098c",
+    "sha256": "327cc8465aac9e137295702d9bb788754115829b245c4d77d5c6180a42a2d492",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -774,7 +802,7 @@
   {
     "file": "18-long-people-list-desktop.png",
     "project": "desktop",
-    "sha256": "311acd05708f486088137319e78ae682f5770cc43e2eadec17b57ab8b16dfd75",
+    "sha256": "4cad487a43e60f341a59a9646167686705cfd446253fa1e8ae246a252afe1f2e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -794,7 +822,7 @@
   {
     "file": "18b-long-people-list-scrolled-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "3cc065decca7579158a96a4d5303fce1fc9ec228c2e22f37668373fa0e833859",
+    "sha256": "581384459010d060101d2d7e44ced15c479d554bc11944195da72e3b1485e360",
     "class": "noisy",
     "allowance": {
       "pixels": 0,
@@ -806,7 +834,7 @@
   {
     "file": "18b-long-people-list-scrolled-desktop.png",
     "project": "desktop",
-    "sha256": "9e739aa7e5a6b4508f746588f90bac9c91e7633cc6c34dafbecebef9839d5a82",
+    "sha256": "250c149f5cbcb9bd7d436df2d2c74c051416ee307d04fb2d2e7971810e53e359",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -826,7 +854,7 @@
   {
     "file": "19-bar-mid-drag-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "2f034af5cea4727168822e86eda80350a3438602a7a7ca76b140516ba7da0558",
+    "sha256": "4bb6ecb1defe9cb19b8d0eea23de05a841ab48ce8cb42a4f266c4d6abc55afe0",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -836,7 +864,7 @@
   {
     "file": "19-bar-mid-drag-desktop.png",
     "project": "desktop",
-    "sha256": "ca8b7678bddde09995e8bc6f22695cd40fab7d82a88ecd8bd5ac3d5726d74ea3",
+    "sha256": "99c32f86a09566e102aaf58dd05480d1b666a6661565d7d09fc3b08c71a99731",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -846,7 +874,7 @@
   {
     "file": "19b-after-move-toast-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c1e1a34cee5781cdb5f0802de4d150aba9c6c898560b2e35752cca1b5e580d6b",
+    "sha256": "790f3aa507c7685d21e7f70f4ac8cc8a67ecd03d6df1a7a52015c61c9973715d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -856,7 +884,7 @@
   {
     "file": "19b-after-move-toast-desktop.png",
     "project": "desktop",
-    "sha256": "e05f2c19a732861c929af0ff415ac62ffb4d87679bd1761b323a7a31a5bd7a61",
+    "sha256": "e3fee64aa8d26be9189b083337cfa2179546d8265135e42ab480d21ee6fd1ffb",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -866,7 +894,7 @@
   {
     "file": "20-bar-edge-hover-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "ab000f39958486dba40a46fbec45bffb8f79b0bc220b5160b716da14a5a3af63",
+    "sha256": "6e93a88ee11fbe5ee2ba8b41e94d71216945ed7ce739f9128feaee0df77b579f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -876,7 +904,7 @@
   {
     "file": "20-bar-edge-hover-desktop.png",
     "project": "desktop",
-    "sha256": "56c6aee7874be25f3c9c34305959e5ca89482fbcd6efc22d6196d9afb686fe07",
+    "sha256": "6db05e609b90c4abfc9e6d77b3b46ff175a1f050b67902af821ced693aeb7203",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -886,7 +914,7 @@
   {
     "file": "20b-bar-mid-stretch-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "4eb2181266f116ed7ec4cbffc7dd423ae5cac46cfefae429f530f9cb5373861c",
+    "sha256": "b207c9ab43a7cae64f6bdfaa2651f9964c39fa3bf3606ad121ecdbebb776ea10",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -906,7 +934,7 @@
   {
     "file": "20c-dates-impossibles-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "79274278f2f1cc555c6f1dccd283bec548f1e848483f376355a2dfe27d24d0d7",
+    "sha256": "9d49aa309ac7179bfcd60c6b26381b470103495e04b5d07140212061c59d2508",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -926,7 +954,7 @@
   {
     "file": "21-card-header-long-name-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "5253c41484929aa2205e6d3d811fbee40b6dd533abc562fced662e46a2332c12",
+    "sha256": "27ce1ac6cbe57b8d8ea4adc136c61b57db833a6e26cebb615d739616a7bf2b60",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -936,7 +964,7 @@
   {
     "file": "21-card-header-long-name-desktop.png",
     "project": "desktop",
-    "sha256": "739e8b83908af71091d1328612f8e692d161b12510cf5ec73d24168e45c98cb4",
+    "sha256": "b8e466d6cbc4ef1ad7576b2008d0717e21d14791f3c5a73072e50735db1d2026",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -956,7 +984,7 @@
   {
     "file": "22-filled-calendar-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "f6028a3fbab1ea3896291e1daaed0edbdc846041d766403b82233e56a2244d04",
+    "sha256": "4b5f923ef3e7f99b6f64434a33128828e60581adcf73289772ce6266f97eb67a",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -966,7 +994,7 @@
   {
     "file": "22b-festival-card-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c60c254d7407c6f6539cbc43e6fc64cc4b486ef945f220b05575b69715c1b20c",
+    "sha256": "b676488ff80d557a1ae87310870de95222e04b1cd6ce2e5ff4efa6087af0ff09",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -976,7 +1004,7 @@
   {
     "file": "23-undo-refused-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a84b92a7c2ca0ade07dd2382ff485638bf184fed337ec29b5c51bdb7270d4e67",
+    "sha256": "fcb397c88b7ae89187eef10c0292e6bc24f773613f5cfcc3fe31efbac5c83f14",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -996,7 +1024,7 @@
   {
     "file": "24-scenes-june-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "10d7164edce080fd3870494b69cef6c68e3f48459a422a58aeedc12567978904",
+    "sha256": "bbabe5f3aba6bbfde4e79c3eb8746b898cd38792520bbd488a92314ff16e858e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1006,7 +1034,7 @@
   {
     "file": "24-scenes-june-desktop.png",
     "project": "desktop",
-    "sha256": "856e8880d322a794c03b87f6c91bbbe748f1d111e8baaf2d7a8de696c847a59e",
+    "sha256": "54ebfe860cf0d9c55f907c474156fd6bd76d935775bd17a52cd65ab23cece49e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1016,24 +1044,17 @@
   {
     "file": "24-scenes-june-phone.png",
     "project": "phone",
-    "sha256": "46dbdef114860cb65fbdf8912a323b613c95ab997acbc588453899b39e584e62",
-    "class": "noisy",
+    "sha256": "21e319693c12bd0282a4d091d0ac4800bbbb4d8e786b71dd682b3cc98fd6b034",
+    "class": "stable",
     "allowance": {
-      "pixels": 3354,
-      "maxDelta": 232,
-      "box": {
-        "x": 15,
-        "y": 247,
-        "width": 345,
-        "height": 563
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "25-scenes-crossing-week-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "c92033ef7a2950fbbe7702a454327b422bbcbb5b72928ca1a3e01b0ead327ebc",
+    "sha256": "469f68ec943dab8d024d89f91900b5250dc5fcc4da5f1137e15c3b69946d4f34",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1043,7 +1064,7 @@
   {
     "file": "25-scenes-crossing-week-desktop.png",
     "project": "desktop",
-    "sha256": "b418efe641fbc6696ec380f0ea16463853e9764e5aea90a67d46509780bfc3bb",
+    "sha256": "388d4f3d7557aeb702b02deaad9814db5b912720cf148cd6d257502a7300cb3f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1053,24 +1074,17 @@
   {
     "file": "25-scenes-crossing-week-phone.png",
     "project": "phone",
-    "sha256": "2c0a434fc9a093c279ec014f194d5fbdf54c4966a179faa546424e68afab3d13",
-    "class": "noisy",
+    "sha256": "cd00164c6da59ccae0ff9cf8993e3f1d943f3c10ecbc5f90a34fc017ab3a844f",
+    "class": "stable",
     "allowance": {
-      "pixels": 2028,
-      "maxDelta": 232,
-      "box": {
-        "x": 62,
-        "y": 270,
-        "width": 298,
-        "height": 326
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-camp-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "bacaa0507d4ecd35464e05bb353afb702399fa3f550ad67060be16ef8e72280f",
+    "sha256": "6f9a3d5a0f7a71afb179ed57cb537c65f4cf77f812cd88da0c462c4d2cc870d3",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1080,7 +1094,7 @@
   {
     "file": "26-scene-camp-desktop.png",
     "project": "desktop",
-    "sha256": "5209d9970f9a580606ba6322d4bebff77705c365bd912e5c226e8cac9fe65761",
+    "sha256": "11b6f8dd7d2b1c927f15108b7cd98ff9b6f2be468e6e69d8be503216e0e7401d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1090,7 +1104,7 @@
   {
     "file": "26-scene-camp-phone.png",
     "project": "phone",
-    "sha256": "317abee18d7b285dcca4e6eaf1800b2b69264e7aa3e3165dea5b3f3479c186ab",
+    "sha256": "d6d24f3f125c3d3c635bf77ea5f2df0354607bc0c3e103a57e5b03ec479bd8a5",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1100,7 +1114,7 @@
   {
     "file": "26-scene-dance-circle-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "64f034a33a5cfbd4b32ff689e7c83603e31ef441212189f05a3b90ccc825d533",
+    "sha256": "432cca105a91200d2c8132a97a96203ea1e21a40ae3398f57455fa0c0530cde8",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1110,24 +1124,17 @@
   {
     "file": "26-scene-dance-circle-desktop.png",
     "project": "desktop",
-    "sha256": "2ee8e416112c7cd61de11a32fdfcd54c895be4fb287f29a7f5fd039207d33a87",
-    "class": "noisy",
+    "sha256": "a8a4130802d1ddaaf4bff658fa2b47433ff8cdc388c8c75d3644ad74c02133d8",
+    "class": "stable",
     "allowance": {
-      "pixels": 49,
-      "maxDelta": 222,
-      "box": {
-        "x": 766,
-        "y": 252,
-        "width": 499,
-        "height": 58
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-dance-circle-phone.png",
     "project": "phone",
-    "sha256": "908e8a260afd5bf8fb43050fa62969690e43a7f34d0ec0b793e2285e8bba343a",
+    "sha256": "1c9c3cdae7ffd8e20646b8f516b8a45721ee21e85ee51ef0c8e26b9e78cb4143",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1137,7 +1144,7 @@
   {
     "file": "26-scene-dancefloor-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "202b25778beb02e0cff92dea37d0ad691a61c3d906d21d44d9f3cdc404ea6df0",
+    "sha256": "306d35f401d270f62eba93ebd42588ca8d9f81fade70f320b56e7d358b6d542f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1147,7 +1154,7 @@
   {
     "file": "26-scene-dancefloor-desktop.png",
     "project": "desktop",
-    "sha256": "c7c6bc92fb144242e35f09d57c1ace440d359317b1320e5c791b4bc4868475ab",
+    "sha256": "b18452dc9bd63e3088c9f266029a2d688816c0b3b26413a0ee36045b0b889027",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1157,7 +1164,7 @@
   {
     "file": "26-scene-dancefloor-phone.png",
     "project": "phone",
-    "sha256": "000b0d9bd988f1ab5f9090806c1d7e33e9b0f0919549ac374a82babde55aa2e9",
+    "sha256": "4e77d1f22b94b8cd003ac06e7fbec73905e83b2b206dec1c5d949bdb5cfa1244",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1167,7 +1174,7 @@
   {
     "file": "26-scene-games-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "5689320efab28dce02b60a185cc155bac3307c535f99619f4c473c890ac52070",
+    "sha256": "595140e9b55039ba62c9a0c8d59abaa89250c292ac825292ecdbee682a3ed448",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1177,41 +1184,27 @@
   {
     "file": "26-scene-games-desktop.png",
     "project": "desktop",
-    "sha256": "f2fc225586b2ad03c328f160cc291a84620528d13902e143e72c14b3e0f00b28",
-    "class": "noisy",
+    "sha256": "62bff9d5ebaa9e5b4ecb59566e9f84316609864913ab4a73d37104081fe01d1b",
+    "class": "stable",
     "allowance": {
-      "pixels": 47,
-      "maxDelta": 189,
-      "box": {
-        "x": 1260,
-        "y": 218,
-        "width": 5,
-        "height": 87
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-games-phone.png",
     "project": "phone",
-    "sha256": "e2a87bb1a0dc9152d413dcc721106c68fdc9a82a5f90d8e78d6f05677a886690",
-    "class": "noisy",
+    "sha256": "fb5850ab8ade8072cb4be78154d41545559e4c916f23130c1db9245729597ae7",
+    "class": "stable",
     "allowance": {
-      "pixels": 197,
-      "maxDelta": 201,
-      "box": {
-        "x": 62,
-        "y": 249,
-        "width": 298,
-        "height": 346
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-living-festival-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "063157d4acff3a3b9555ac854a4089945d4bf8cbcf0b66430a25194101102cc0",
+    "sha256": "898fd14365baf86436bfd6cfd71ed239fad1acfc79941f7dd747c0b193e17f51",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1221,7 +1214,7 @@
   {
     "file": "26-scene-living-festival-desktop.png",
     "project": "desktop",
-    "sha256": "d2f8e1ee5b4cbd3d4e14d7a3ed493e9b70b7d0f7f59ddf2ff0bcce533db1e221",
+    "sha256": "c3a3eb7c92fb8bbaf092dd1c8617d52bf4c3a6e0047e3d4ec34167ca5027b883",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1231,24 +1224,17 @@
   {
     "file": "26-scene-living-festival-phone.png",
     "project": "phone",
-    "sha256": "315ebab46655ab30e64de07dd43e0616cb026e4634cb7dc14d351be4b4e62416",
-    "class": "noisy",
+    "sha256": "a30b92e49ce90b6fa716f93de1fae4e832bbaae4bc3b52e58674fb5a288f14b9",
+    "class": "stable",
     "allowance": {
-      "pixels": 247,
-      "maxDelta": 221,
-      "box": {
-        "x": 62,
-        "y": 247,
-        "width": 298,
-        "height": 345
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-parade-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "dd0be6f8cb711bbc2128471b0ca04cd90fdb4b2bbb3803868903b405aff6c05e",
+    "sha256": "7d1b0a1d3c2b52033e13fb43b65fd725890bd51daef6ba4be3d4ff83d2065c10",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1258,24 +1244,17 @@
   {
     "file": "26-scene-parade-desktop.png",
     "project": "desktop",
-    "sha256": "abd6a99a07699fed60b460ce7b380a76f2ecffc15f413f424bedf7aa282dd0cb",
-    "class": "noisy",
+    "sha256": "ba132a36888bfc87a9f135f702a36a1644f3966812f5d92067262701ac4f748b",
+    "class": "stable",
     "allowance": {
-      "pixels": 48,
-      "maxDelta": 211,
-      "box": {
-        "x": 1260,
-        "y": 247,
-        "width": 5,
-        "height": 57
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-parade-phone.png",
     "project": "phone",
-    "sha256": "544840c796133c27cca9e9d6ae2c19ebb942315f6a7c1aa2835f96b277111b45",
+    "sha256": "da1b9225aa762de0a85a4f5b3563478d1f4034a083db9ef91736abb5e10db6ec",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1285,7 +1264,7 @@
   {
     "file": "26-scene-spin-jam-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "1651a13ec41d9fc562049b05c567540c9c641b084d6ed56cf5f1db9b8b8b24a0",
+    "sha256": "8f4eaa4c32fe37943f75a72bdcf8dd96e8bace3f973ce32d74ed83fe769bf37d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1295,7 +1274,7 @@
   {
     "file": "26-scene-spin-jam-desktop.png",
     "project": "desktop",
-    "sha256": "890dc788198fe8de6aff60f58facf0d8e66a8b857f0e2c98563dd0c72e4cf2ee",
+    "sha256": "03650de9e8643f5c0cfa9ae17d2ae8ae99804ad034043a6a817207c295c7a499",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1305,24 +1284,17 @@
   {
     "file": "26-scene-spin-jam-phone.png",
     "project": "phone",
-    "sha256": "f983df7d44027d25c136fcf93a3aa2740c5c377f84e615e9ce10244823f5dd52",
-    "class": "noisy",
+    "sha256": "d169e11b475ffedc3a56e8e46e1e8f930a39bbd7bd0196e40ad6aeb00703504e",
+    "class": "stable",
     "allowance": {
-      "pixels": 183,
-      "maxDelta": 206,
-      "box": {
-        "x": 62,
-        "y": 267,
-        "width": 298,
-        "height": 323
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26-scene-swim-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "6b684330746974790a9491a4909f6142494ca4b7bc4ddb7ae672ce3ba302a399",
+    "sha256": "f87d8f0f2590a5f7910d94505c0bbbe839e12c9c9f5ebb8c37fcd5acb7a5596c",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1332,7 +1304,7 @@
   {
     "file": "26-scene-swim-desktop.png",
     "project": "desktop",
-    "sha256": "6ba2dea39d0df89b8ec452258b0e779f3bb19db1dd586fd16d10d63440a7cd71",
+    "sha256": "849b56b8134ea15dbd096e3a5a0272e7f162b98a5cfc2d32722b0ffb22bc7f12",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1342,24 +1314,17 @@
   {
     "file": "26-scene-swim-phone.png",
     "project": "phone",
-    "sha256": "5d4719608bf7bdce9cf4e1fcb14a6b21a248d16a11f911b28f7f3ecc7e44a9f1",
-    "class": "noisy",
+    "sha256": "d631ca01a040737c7d40a40f7c51f1056537b45779176de39cae25a6ac212107",
+    "class": "stable",
     "allowance": {
-      "pixels": 214,
-      "maxDelta": 204,
-      "box": {
-        "x": 62,
-        "y": 225,
-        "width": 298,
-        "height": 360
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26b-full-outfit-cast-card-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "83b09979d140ff0ecbf72f149dd47e5dcdf5460e3ac09b7d486cdeb0b3c019c8",
+    "sha256": "dc7a8b0fa1653ded0563387455a894b0e99a4dc8cae94feaa156a6e61b50b3bb",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1369,7 +1334,7 @@
   {
     "file": "26b-full-outfit-cast-card-desktop.png",
     "project": "desktop",
-    "sha256": "9824c7c49e6188841e91fa69c9d5561ec92d4dacb1e9783950ec6f8428e43137",
+    "sha256": "d25e9355edcffc58a1f3a909b0eecf6921b63117d66e5c272136285a1f445461",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1389,7 +1354,7 @@
   {
     "file": "26b-full-outfit-cast-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a235ee6cdf3e0400769cc2f6e1d5a6821fde321bfe66f7fcbdd0c93acee5e029",
+    "sha256": "429dfb317563cdd5be3dab4e62c06d010c8c96ef443c8451240eb4fb7ef63c2f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1399,7 +1364,7 @@
   {
     "file": "26b-full-outfit-cast-desktop.png",
     "project": "desktop",
-    "sha256": "f17a1a0a99dac1c6f0a97d85633be98c02c10ca243adb3aa3a14ec3935a87b2b",
+    "sha256": "a10a82c90c974a191bb4a6f6565bfa137b5c194fedcf2459c85ffc7a5c54ed91",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1409,24 +1374,17 @@
   {
     "file": "26b-full-outfit-cast-phone.png",
     "project": "phone",
-    "sha256": "7d37b12f7a5ff71aaf58c085f40bfc5b26577862358939bcf0f76eebe4611a78",
-    "class": "noisy",
+    "sha256": "27212192fc0ced1b13243c7905c9eaad8dbe05b4eb9ad1d713d30bc3aae549b6",
+    "class": "stable",
     "allowance": {
-      "pixels": 256,
-      "maxDelta": 232,
-      "box": {
-        "x": 62,
-        "y": 278,
-        "width": 298,
-        "height": 315
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "26c-topless-dot-bars-header-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "3d342a078a6a98e50eb9cb49ae9767cbeac6b509cce0d52f6579fc62cc6959f0",
+    "sha256": "8707d23b7d1a8f4fa9f0152d0e14ff2569da0178439f2064b438dba8677dd65d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1436,7 +1394,7 @@
   {
     "file": "26c-topless-dot-bars-header-desktop.png",
     "project": "desktop",
-    "sha256": "5a8ce7ac302accbf0925f552e25cbd4031488de9d68aceb4e90d9ccb4fb9afe0",
+    "sha256": "678483a00843d02729028e7dfdae59c3ff3073f8e8febdb2b668218b67bbd076",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1446,7 +1404,7 @@
   {
     "file": "26c-topless-dot-bars-header-phone.png",
     "project": "phone",
-    "sha256": "0ac15d82b96ea1c7f7963902a8a066cf2567bbb0348799de93d4282d38d26c79",
+    "sha256": "1e8b1282cac7f35a35da26ad7e24cbbd249e7a8d769ac91060ffd59cd5cb7fb5",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1456,7 +1414,7 @@
   {
     "file": "26c-topless-dot-card-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "f8f0a856ae26be39160942d8215d74b12308c360275b1b1a81c319d0ca1cbfcd",
+    "sha256": "ff878bedabf3a34395c67b624abed49e693ad833b42eb7c911de652315d0b661",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1466,7 +1424,7 @@
   {
     "file": "26c-topless-dot-card-desktop.png",
     "project": "desktop",
-    "sha256": "1a4bfd8960ee0316dd4d1f0f99a74ef6f527976ffe2a14a33516de67d5def697",
+    "sha256": "77608f97fa383ef9d3aae4cee9b20611ce9f7761b83ed14a56daf686bae5c60e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -1604,36 +1562,29 @@
   {
     "file": "30-toast-undo-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "6cddca084d8307c46e042bf60f93af91a52cf25e19d84fec7e4ea421bb14177c",
-    "class": "noisy",
+    "sha256": "8d23e8af36309e922451633c90d595068de679357a1496442422a2946bc35a57",
+    "class": "stable",
     "allowance": {
-      "pixels": 42668,
-      "maxDelta": 251,
-      "box": {
-        "x": 15,
-        "y": 477,
-        "width": 1891,
-        "height": 601
-      }
-    },
-    "cause": "layout-race"
+      "pixels": 0,
+      "maxDelta": 0
+    }
   },
   {
     "file": "30-toast-undo-desktop.png",
     "project": "desktop",
-    "sha256": "9273c951a5b796fd08da91ee8cd9ad76ff5299256e065017a350b05c580ebdf2",
+    "sha256": "3fb21cfa104ea6e68f087e153b3d21961f2fe58d2972499895ce32edd3bb1e65",
     "class": "noisy",
     "allowance": {
-      "pixels": 43099,
-      "maxDelta": 232,
+      "pixels": 1,
+      "maxDelta": 2,
       "box": {
-        "x": 97,
-        "y": 390,
-        "width": 1185,
-        "height": 407
+        "x": 1259,
+        "y": 666,
+        "width": 5,
+        "height": 5
       }
     },
-    "cause": "layout-race"
+    "cause": "antialias"
   },
   {
     "file": "31-card-stage-desktop-1920.png",
@@ -1802,7 +1753,7 @@
   {
     "file": "35b-card-click-reaction-desktop.png",
     "project": "desktop",
-    "sha256": "599fccac683e5004b83aeb49993916971ed3d4c367cc058781dc5cf08c5bf1eb",
+    "sha256": "d4aa075692ebc90b7a84f2ef178f143230ff2b3b4ddf5fef4c0f001ec08f8bbc",
     "class": "noisy",
     "allowance": {
       "pixels": 1,
@@ -2167,7 +2118,7 @@
   {
     "file": "40-ambiance-camp-during-calendar-phone.png",
     "project": "phone",
-    "sha256": "7a02e3a1418214861f0b26db72532ec70e532ee7e266dc9782978626f5154c14",
+    "sha256": "9ee3fb5e82b46730f8d854473bbae328ecb1cd8c81d1efd868146728d7e55843",
     "class": "noisy",
     "allowance": {
       "pixels": 1218000,
@@ -2194,7 +2145,7 @@
   {
     "file": "40-ambiance-camp-during-calendar-stage-phone.png",
     "project": "phone",
-    "sha256": "5fbc9e3def0418ebeda557d72889430c99dc1d5bc02d8b4c86ba35c292832836",
+    "sha256": "4090e5185f0866f00fb5856ff2a27bd5907ab6d6d90f71be762b20e304c29383",
     "class": "noisy",
     "allowance": {
       "pixels": 124976,
@@ -2470,7 +2421,7 @@
   {
     "file": "40-ambiance-swim-during-calendar-phone.png",
     "project": "phone",
-    "sha256": "ffcac18440209667ae7d0e0abdf92c0eeb41a1c46c2417ae1b3e5856aafd9596",
+    "sha256": "78ba4d15f59f7434a91be0ba5eeeb36c169447c178367e16933e8d90a414c497",
     "class": "noisy",
     "allowance": {
       "pixels": 1218000,
@@ -2497,7 +2448,7 @@
   {
     "file": "40-ambiance-swim-during-calendar-stage-phone.png",
     "project": "phone",
-    "sha256": "781794063863ff1edbe9ce12a9abe48fab161d77399edcdc8c10910d3afc44b6",
+    "sha256": "b968fd7aa7de895edcf960fe9b2dbf9742230e83fcc3b084165763249486d5ff",
     "class": "noisy",
     "allowance": {
       "pixels": 124976,
@@ -2744,7 +2695,7 @@
   {
     "file": "42-code-wrong-phone.png",
     "project": "phone",
-    "sha256": "5f103bd65d656d972ed6e262c615828330b1adfc2c82b8a83de6d8f79ecdf524",
+    "sha256": "bf1ed59d0ea71fd125cc10c7b291ede5b82f5116d4ebf849731686ff0e2310fa",
     "class": "noisy",
     "allowance": {
       "pixels": 2,
@@ -2788,7 +2739,7 @@
   {
     "file": "43-code-offline-phone.png",
     "project": "phone",
-    "sha256": "19c6e943ef0cb906e547c28452e975a55adc6b2a4b05f6e3b44a7d276e90f1d1",
+    "sha256": "92ab259f87bd2a23221c9d8411a610fec7a0b3519908ad0862b2c8a337d2f5c4",
     "class": "noisy",
     "allowance": {
       "pixels": 2,
@@ -2832,7 +2783,7 @@
   {
     "file": "44-code-locked-phone.png",
     "project": "phone",
-    "sha256": "419c9786ef5d7f79a4d6f51a25b3db6c85ef09d208f5f4bf49dbb8c83a194964",
+    "sha256": "fcac03224135a1d9a9bcfdcc031f0436593bfa7e91f63052c4d456383e3bd86d",
     "class": "noisy",
     "allowance": {
       "pixels": 2,
@@ -2879,7 +2830,7 @@
   {
     "file": "46-sync-synced-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "055483479c0a00930b4fc3464aeb316820ed8ad74b37da01353a2739b2bcd5c2",
+    "sha256": "c7a2414971111da8bcf0e0fbb1a37eec8e30f8f7b2c8abfd97a6216fa006333d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2889,7 +2840,7 @@
   {
     "file": "46-sync-synced-desktop.png",
     "project": "desktop",
-    "sha256": "9e0373af2c295bf731c6a39fd3dfef597c8e7279a0b9af28da66ef257cff7974",
+    "sha256": "29cb8faeff07f25eab5a303a4ff801327ba4c67333cf77efc3a2254a93b8dd44",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2899,7 +2850,7 @@
   {
     "file": "46-sync-synced-phone.png",
     "project": "phone",
-    "sha256": "f5355a615f097610b8253e0e62a3b17f19ed3b6ee1beb7d7834d91c036c1e025",
+    "sha256": "d35fd4deae95ba78c9707b66e3ff5220f8a888bb47b69129b74e186299cf147d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2909,7 +2860,7 @@
   {
     "file": "47-sync-offline-pending-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "ca6f59bf2ddd01b96d13accbe3d32c16c79f0f91631d008155a8df39a26a6ae2",
+    "sha256": "e652ac8425480e01932ba937fdd0f39e20da1b5e107a30d0722def3c31aa1010",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2919,7 +2870,7 @@
   {
     "file": "47-sync-offline-pending-desktop.png",
     "project": "desktop",
-    "sha256": "538625468f32629bd666c1a00434f6ec8573091266ca342326c12c828d0fb212",
+    "sha256": "e6e82c0e28ad7d97c97dbbb7ccc0f94483163a9284e49fa5a09e7087f999c78b",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2929,7 +2880,7 @@
   {
     "file": "47-sync-offline-pending-phone.png",
     "project": "phone",
-    "sha256": "aae09cada76c92404882825181d80dfb491c6d1fd5ff6b98430304b11302557c",
+    "sha256": "1d2bc8dfcc48bc51dc5ae2943e4ea0b0a5be0f5330130114db17ee10d98f81b9",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2939,7 +2890,7 @@
   {
     "file": "47b-sync-offline-pending-768-desktop.png",
     "project": "desktop",
-    "sha256": "9e98fe46f7ffd60f269c448db1aadf4977019f570a3d3e92efe125045c766edc",
+    "sha256": "fe7974f84fcbd2b4e931a1d28f8a9682df7f04f76eebaa80a54f546edf72728c",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2949,7 +2900,7 @@
   {
     "file": "50-outfit-camp-a-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "e81fd34c624f8e318c2a672c3ead65b115f87961d7dcd65931c1071edb7c93a7",
+    "sha256": "2d60555aa3e5e8572e58fdd10c668a6dd55899149b60408b315d75e4891c6e53",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2959,7 +2910,7 @@
   {
     "file": "50-outfit-camp-a-desktop.png",
     "project": "desktop",
-    "sha256": "ea91501361ea86ddc4a5b1b2907d5f555adeb66703ce666e14ff931bbcc08552",
+    "sha256": "d132bd5f3f1f93321a1685f23295975b903da499b085934f3e621e0c1c4499e4",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2979,7 +2930,7 @@
   {
     "file": "50-outfit-camp-b-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "8964043968ff7a57a45b12eefdbdb4a0defee7cb93ddff7b0014db35537a6a1a",
+    "sha256": "73bb9dae20adf50b5c2158656d02762025f288c0f899b5a214438ee77e70c05e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -2989,7 +2940,7 @@
   {
     "file": "50-outfit-camp-b-desktop.png",
     "project": "desktop",
-    "sha256": "fb8f2739d15d4eeed7092e95e45f75030502d527abe6ce37438872333610ccf1",
+    "sha256": "4fc9cf2be54c700219be38051af8382c256cdbe5474ee17c4fd684c235f898b7",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3019,7 +2970,7 @@
   {
     "file": "50-outfit-dance-circle-a-desktop.png",
     "project": "desktop",
-    "sha256": "a1c0578a3ef7065f124a532f8a7911a8b2e8bb04d4831e316cb50bddab714d13",
+    "sha256": "ffd33f27af07c0cad316f4e13ff0db51a6cfae27195b245caa7c305bd0f27fd0",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3049,7 +3000,7 @@
   {
     "file": "50-outfit-dance-circle-b-desktop.png",
     "project": "desktop",
-    "sha256": "c0ae54648c06ffaf6e35a4d849673b0ce8d7501089b3d59a9e0af43d9d04a0b4",
+    "sha256": "8223ab328d71a793b39e04d7d4b60f9da2892e91770988864358c419f6ebde6d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3069,7 +3020,7 @@
   {
     "file": "50-outfit-games-a-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "36d611c23b8bcb4620308617cd5fc2a285e6aadfce712252c6835551917c0af1",
+    "sha256": "ac89136da699d2c73efc4f46dbb5e054480f831c0478889ad053c8870b218444",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3079,7 +3030,7 @@
   {
     "file": "50-outfit-games-a-desktop.png",
     "project": "desktop",
-    "sha256": "f76c2f4c14fd372e3cfccff3ad77ba9df1f43e8764e281a1416575a0ef725d02",
+    "sha256": "5290f98e5f7b3e283ed73deeac4292c9c99b2d9e45fd67f5bdc6c09a8900fef2",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3099,7 +3050,7 @@
   {
     "file": "50-outfit-games-b-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "0de193cc68c10411119db4dceefa1d656e689eed1d78192bccf48104971c318f",
+    "sha256": "1e81df87ab0c40acc783a15bcbde24fef2219e80673a399b9853ff397bc40535",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3109,7 +3060,7 @@
   {
     "file": "50-outfit-games-b-desktop.png",
     "project": "desktop",
-    "sha256": "f1c9d4964a54167c14de8d710a5d28c7145ca8f7108f584eaf625380ab8d0394",
+    "sha256": "d9f735c81f4873d2f98e8deb207e44932a541956869e1184a534a5f49487c81d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3139,7 +3090,7 @@
   {
     "file": "50-outfit-living-festival-a-desktop.png",
     "project": "desktop",
-    "sha256": "7695cf87efffd611b7a116af869a52701228b3e64840836a85ded70af6843419",
+    "sha256": "a80a98f4cf8118e167dff7990c402c60de048ef3c157382d0221a6487eb12ecf",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3169,7 +3120,7 @@
   {
     "file": "50-outfit-living-festival-b-desktop.png",
     "project": "desktop",
-    "sha256": "6a34010d60346a792f3c085e761269c72935c941795d90e2105ceff582de1731",
+    "sha256": "7ef98815f8c09a63f192fc25d8c6978610099b7703d41b74da05449a24a775dd",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3199,7 +3150,7 @@
   {
     "file": "50-outfit-parade-a-desktop.png",
     "project": "desktop",
-    "sha256": "d592bb5722654e77c0af90f23ec7b7cc2163387ca78f17534c2a0e0cb8457c71",
+    "sha256": "9d091965287d36b1e2f5ca91cd264a9e3b91d6ce48b38cc2f63e2743da19dc7c",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3229,7 +3180,7 @@
   {
     "file": "50-outfit-parade-b-desktop.png",
     "project": "desktop",
-    "sha256": "9a2b7766237391b5b98cb01bd66296fc0aff3d8433e419ad9c3d084132929fce",
+    "sha256": "c3811083dd1b187ec5bbda3b5d45c6d4b4648d505937ffae141d7e66b79386a9",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3259,7 +3210,7 @@
   {
     "file": "50-outfit-spin-jam-a-desktop.png",
     "project": "desktop",
-    "sha256": "ac02588c701e36e44f0a85b8a04f647c49c6502f8b26273e9abf6827a89946f0",
+    "sha256": "a1e4bcd7dc7f9758fa1c64033aa779dd9590abb09d5171b8e65c2e32b61de415",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3289,7 +3240,7 @@
   {
     "file": "50-outfit-spin-jam-b-desktop.png",
     "project": "desktop",
-    "sha256": "048603c36ac464e776581fac107c049f62a8429dceb47e334ebaebdbcffbf468",
+    "sha256": "bd9780805f929dcf1ff9fb43be566bdf271756d18ec533fd8b424ec5b738be7e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3319,7 +3270,7 @@
   {
     "file": "50-outfit-swim-a-desktop.png",
     "project": "desktop",
-    "sha256": "e8f25998d5ce20f87db3807f27425e34fcf545fbf4ac2f8965d163ef40b9bfe8",
+    "sha256": "a8d8b61d28399ac781a5cb6b2123ff72e862b174f9bd7384ef6b05deec6fea21",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3349,7 +3300,7 @@
   {
     "file": "50-outfit-swim-b-desktop.png",
     "project": "desktop",
-    "sha256": "e242ca0787402997b4322780927e4b1dec661af8064c8e0c539080ee32a05fc2",
+    "sha256": "4a67bf492450d34ea712f734fab290f23167fc63eefa093aabe42502fefdaabf",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3870,7 +3821,7 @@
   {
     "file": "53-picker-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "9add5f1d21db8cec9aea933e69ec6ac2c3620857c29c0cb33a2911ef19274d3f",
+    "sha256": "66b9df496510c39bed0f2150472884951b29591360d79888552c3e8536b9cc21",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3880,7 +3831,7 @@
   {
     "file": "53-picker-desktop.png",
     "project": "desktop",
-    "sha256": "db67c08bb582faac143b19d615d1bb820215ae3d1916e3971930d1bbc804290b",
+    "sha256": "3a46112361782f1e1fa53e6474bf2ffcbf5697c11cc2bdc303895a967c0b1d92",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3900,7 +3851,7 @@
   {
     "file": "53b-picker-elf-hat-topless-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "2efc06350cf10dc1cfab4b6e9bcb6de087392b05b9386b34aff7c261d5ab79f7",
+    "sha256": "f4c8c2c85827324d5e6934d3916d01f9f081c5d2f9f44c6ae603137b921756d9",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3910,7 +3861,7 @@
   {
     "file": "53b-picker-elf-hat-topless-desktop.png",
     "project": "desktop",
-    "sha256": "791ae6faca04d9c2c0553c61dba389d74ba3f6a1febd2457fbbddc2612eae7b4",
+    "sha256": "5ed76b9a4cde3032c4e2f3340c30df88f8be8c797809f09ab0b90f1b3dd94420",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3960,7 +3911,7 @@
   {
     "file": "53d-people-personnage-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a2a40f05de966946190507f8e4545ad649ea53c0035a7ec0c7e0c80366563403",
+    "sha256": "382b9ce40c09d01b4b8f49c494715440162b745c1b8fb5389adfeb5fb5a6a7eb",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -3970,7 +3921,7 @@
   {
     "file": "53d-people-personnage-desktop.png",
     "project": "desktop",
-    "sha256": "c2645a2d9a726b1ed7362c02773e00a3087e59111c7668ba81c1750b3e798c1b",
+    "sha256": "143bf0d10b6b2b1fe9524a646e512719dbf9b008475b6acfe4c3967b8fe03f91",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4090,7 +4041,7 @@
   {
     "file": "55-crowd-costly-desktop.png",
     "project": "desktop",
-    "sha256": "c26be79e6c99b7fa4be9339ba518057032e66d55ee8daa41bdfe85324c10d671",
+    "sha256": "9f418b4eb20626512b63e027709987f49a22bffdd043c7082f0a4ee93d7f214a",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4110,7 +4061,7 @@
   {
     "file": "56-white-dots-bars-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "02841afdaf3fa233357769cf54697e41b3b2a437b61c63691815c514d493a269",
+    "sha256": "4777c628aa656b0f371a6aae5b2ce5d395ee6b3b02767fe75c3f6070d20bdc37",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4120,7 +4071,7 @@
   {
     "file": "56-white-dots-bars-desktop.png",
     "project": "desktop",
-    "sha256": "c78e0a600f183211ebff168295077348f52720f03b7741ec9ad15c370ef02942",
+    "sha256": "94005da19321438e0ea9d7883ee2ef21c67b1d443d0713a0b197089e37a8f6cb",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4130,7 +4081,7 @@
   {
     "file": "56-white-dots-bars-phone.png",
     "project": "phone",
-    "sha256": "2aa9a8dce51ae345e42b87ef695868f291ffd334baa4d32e2266753a2eb90847",
+    "sha256": "c76ac50048305382d585397b58650c690028200a151f58e880ea44a245c5573e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4140,7 +4091,7 @@
   {
     "file": "56-white-dots-card-hellfest-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a94cae42dd33eaea7a142c53d89aa05e0fce59d102050738371fdaaa60df5e6c",
+    "sha256": "45c504fea85904a1d6543a6607cff063687ace9c7a6550031857efa0e8a1d61d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4150,7 +4101,7 @@
   {
     "file": "56-white-dots-card-hellfest-desktop.png",
     "project": "desktop",
-    "sha256": "2e48e97cc2b50df012790ec70e098870159c8e1b12507c2394ca713f0ad18290",
+    "sha256": "c3bcd3b7cc8939907c62699aaabbc50497b75fa666e4bb3f350706178916b0e8",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4170,7 +4121,7 @@
   {
     "file": "56-white-dots-card-nuits-sonores-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "ea770d24f816abdab98429bc2d30cd0ff0cc0bdcb7ecdf20c55fb1ef7375e311",
+    "sha256": "36c687301b65c9185ed6d8cf00f76949c4dba472aa5668f66d43c7e1ef904f68",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4180,7 +4131,7 @@
   {
     "file": "56-white-dots-card-nuits-sonores-desktop.png",
     "project": "desktop",
-    "sha256": "dbda5d2009eb6ccab5794c96effa703971a4b58dc3248689f48fa30876ba197a",
+    "sha256": "e2f325680a5afb05bd8393cc4fea5b0311b695a86e26394852cca831b9d752b7",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4200,7 +4151,7 @@
   {
     "file": "57-topless-me-header-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "363af0e8d587f55f50188ba6f264631aed26233b74d6b5f575a3a7b6f9c96889",
+    "sha256": "bd9fc4285ca3c0978c3eaea6781cc53cf1f6bc505cf60be5846e82bf7ecd74bd",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4210,7 +4161,7 @@
   {
     "file": "57-topless-me-header-desktop.png",
     "project": "desktop",
-    "sha256": "8f70857024e58a2c93e150745125a2f2637a9239b36ce0a96f26b87448f71f67",
+    "sha256": "26c8efa41e64b9e67c45e7bfca870312fb14bffad0decbcc2becb45ce9a5fafc",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4220,7 +4171,7 @@
   {
     "file": "57-topless-me-header-phone.png",
     "project": "phone",
-    "sha256": "671bd73782e9ceb1597f361dfc9c9d36d1bc2c1fc78243754b53baad5e7a7bbb",
+    "sha256": "42fd3e1edc8bc4a914e6c2ba4d62e69fb7fcb40d658635de297424ba35c6947f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4230,7 +4181,7 @@
   {
     "file": "57-topless-me-people-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "f30a4cdc9edebf013a62e0581a70470c05a1a870181012286ecad9f7d7748215",
+    "sha256": "ab3cb8acd0094caf2083fdbbd78a4731bd71cfd2b3fb322ff31128519e2ee11e",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4240,7 +4191,7 @@
   {
     "file": "57-topless-me-people-desktop.png",
     "project": "desktop",
-    "sha256": "7590447faf802827fbbd0b5914b8fbad427dccf2022ac4d1c2e800312ffce20f",
+    "sha256": "5aca7446f73aa32abdd26cf4dbff5a52e6c4ca2e68128d3ccaa26fc7a869ce55",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4260,7 +4211,7 @@
   {
     "file": "58-picker-chartreuse-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "b6f0d7de5fe470c1241e6ad49cfc79f802a7070b96153a671de1f916609562c3",
+    "sha256": "8ad121988b15173f90aab4042ff53ee9db573af3157a4f610446798c23887a73",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4270,7 +4221,7 @@
   {
     "file": "58-picker-chartreuse-desktop.png",
     "project": "desktop",
-    "sha256": "7ea9519624fac05664ff3486271449a1ac8e6aecb2b22e2f84fa7474e194d3d6",
+    "sha256": "469f97aec4af3475ee2aa3ca8c8349fbd36e1a856e7b16cece53fff2e0491d4f",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4290,7 +4241,7 @@
   {
     "file": "58-picker-lime-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "acf2734d0d99a157543bf09f78712dd286cad117d098fbeb7bbe218f8f8e3224",
+    "sha256": "cd69bb9cb256cde7f8d2d9e0d08285cfcee744ce7641a82668c666167b89789b",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4300,7 +4251,7 @@
   {
     "file": "58-picker-lime-desktop.png",
     "project": "desktop",
-    "sha256": "ff691da94c2862bf6ff09fcf5042ebc56186321222b74b4713637d2c3c53e64f",
+    "sha256": "12c3c6811a923379de4b5a89cd2d586d8195f05beaff6f7afa709a3c99521d50",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4320,7 +4271,7 @@
   {
     "file": "58-picker-topless-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a7f75b9a001d5d04824813bb119f8cc22ec14dd4a2f875f10a3a5bfec2a35bff",
+    "sha256": "63fbe74b60924af50cf9f88cb477877ef009203f93b49dbe848f71e238209bd9",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4330,7 +4281,7 @@
   {
     "file": "58-picker-topless-desktop.png",
     "project": "desktop",
-    "sha256": "6a49b5febe5a1ec0bf140357c74ff2ff5356af9acc400a7917f798db33a9d676",
+    "sha256": "2792e70962242dc52edeb873d0614c8a176f29ae2d9bc4f84143448a71cec637",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4350,7 +4301,7 @@
   {
     "file": "59-people-form-21-swatches-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "a2a40f05de966946190507f8e4545ad649ea53c0035a7ec0c7e0c80366563403",
+    "sha256": "382b9ce40c09d01b4b8f49c494715440162b745c1b8fb5389adfeb5fb5a6a7eb",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4360,7 +4311,7 @@
   {
     "file": "59-people-form-21-swatches-desktop.png",
     "project": "desktop",
-    "sha256": "c2645a2d9a726b1ed7362c02773e00a3087e59111c7668ba81c1750b3e798c1b",
+    "sha256": "143bf0d10b6b2b1fe9524a646e512719dbf9b008475b6acfe4c3967b8fe03f91",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4390,7 +4341,7 @@
   {
     "file": "59b-cast-of-21-desktop.png",
     "project": "desktop",
-    "sha256": "f19fceda17511328df4f70f9f482dd3067a4e866a10d8979c53fde4d8dad2994",
+    "sha256": "0112ebc1ea4a28616115848610afa3116fb30128548530aa5918854434b1694b",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4410,7 +4361,7 @@
   {
     "file": "60-light-dots-bars-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "8718aacf6702c4107d9f66e758513f55bbaf22b07fa03ea5b9a8116bb3f577f2",
+    "sha256": "0a3e9184d15466723c868ab13a998e3a6a1220aa9ea20f962fa76aaf77bdd209",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4420,7 +4371,7 @@
   {
     "file": "60-light-dots-bars-desktop.png",
     "project": "desktop",
-    "sha256": "68664442067ee3e3847b46e0c28983455c5f95a4bc4c4e3073b6a1b6be03197a",
+    "sha256": "0bded26addc40a3c9ce014720353184ffc6fcafc86249da8f1490a8f56105675",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4430,7 +4381,7 @@
   {
     "file": "60-light-dots-bars-phone.png",
     "project": "phone",
-    "sha256": "c15217ac85e10f1cfaecb3c54741b3738caad3a70c9d6dc786ea6d45afcb6088",
+    "sha256": "a3c3d3ee400816b55f90210b78e28a7f337b084c6439bee2c6ee724a92a1de97",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4440,7 +4391,7 @@
   {
     "file": "60-light-dots-card-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "5412dfd65ebbbe585a1881e80baa74b6b222509eaf122f79dc603b938e40a4e3",
+    "sha256": "b467b09575c077305eaf19a3a87bfd587d25cbc269e3c2c547f579ae5943d976",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4450,7 +4401,7 @@
   {
     "file": "60-light-dots-card-desktop.png",
     "project": "desktop",
-    "sha256": "b2d56cccc171d87eca2229a16ca48ea51358e315d34314bb3c84d884dd1234c0",
+    "sha256": "ce541e7e706a73cf5dede1202d5701bdfd6f46fa38da80a062d094433c78364b",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4470,7 +4421,7 @@
   {
     "file": "61-picker-skin-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "4ab573e928af8c028b455933af1d87e8a16fdf75e0e1034b179038bb50514647",
+    "sha256": "61d7e652771d28a0812bccc8948b2903b7840973d63d5b58c81accd7332543ba",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4480,7 +4431,7 @@
   {
     "file": "61-picker-skin-desktop.png",
     "project": "desktop",
-    "sha256": "8399d366ed8dba7e9bcb2758dfaa7b56c36a828cd4e9dd73323dcccce44c2076",
+    "sha256": "f10383ad8dd97564d58881b2cc7a8328ab3dd591b99916d7c2196400dd5ca8f0",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4500,7 +4451,7 @@
   {
     "file": "61b-picker-skin-680-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "4ab573e928af8c028b455933af1d87e8a16fdf75e0e1034b179038bb50514647",
+    "sha256": "61d7e652771d28a0812bccc8948b2903b7840973d63d5b58c81accd7332543ba",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4510,7 +4461,7 @@
   {
     "file": "61b-picker-skin-680-desktop.png",
     "project": "desktop",
-    "sha256": "774546e1565a0c889480afe3d078345be55b7180181498868855e4ce28fbdaf1",
+    "sha256": "297678d64d57c8c6d569d13d9fe4bc4945ab9b9dbaad95483f2b82610e03c77d",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4614,7 +4565,7 @@
   {
     "file": "63-picker-hair-desktop-1920.png",
     "project": "desktop-1920",
-    "sha256": "18bf5d116cd4a1f006a5a21fbaa13c1622562913614a467b4afa2fd7c7c9492c",
+    "sha256": "38294830f93a141ab999a5cc8b7dedb3082233d2b50ca1a58ad0e3f0a66f01da",
     "class": "stable",
     "allowance": {
       "pixels": 0,
@@ -4624,7 +4575,7 @@
   {
     "file": "63-picker-hair-desktop.png",
     "project": "desktop",
-    "sha256": "c3fc67a95d3be4a703c53d5225c707d4dd993dd3a7e972672ebdd46df5161090",
+    "sha256": "53e5be2970159913055207c2453ca5492d3fbc0486387dcea0c79f002d6163b3",
     "class": "stable",
     "allowance": {
       "pixels": 0,

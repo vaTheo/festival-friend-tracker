@@ -6,7 +6,10 @@ import * as THREE from 'three'
 export const STILL_SAMPLES = 4
 
 /** What a still needs from the renderer (a recording stand-in in unit tests). */
-export type StillRenderer = Pick<THREE.WebGLRenderer, 'getRenderTarget' | 'setRenderTarget' | 'clear' | 'render'>
+export type StillRenderer = Pick<
+  THREE.WebGLRenderer,
+  'getRenderTarget' | 'setRenderTarget' | 'clear' | 'render' | 'getViewport' | 'setViewport' | 'getScissor' | 'setScissor'
+>
 
 let material: THREE.ShaderMaterial | null = null
 
@@ -95,6 +98,10 @@ export interface StillPicture {
   dispose(): void
 }
 
+// The canvas viewport and scissor (CSS pixels) as set before a paint.
+const placed = new THREE.Vector4()
+const scissor = new THREE.Vector4()
+
 export function createStillPicture(samples: number = STILL_SAMPLES): StillPicture {
   let kept: THREE.WebGLRenderTarget | null = null
   return {
@@ -110,6 +117,8 @@ export function createStillPicture(samples: number = STILL_SAMPLES): StillPictur
         kept = stillTarget(width, height, 0)
       }
       const previous = renderer.getRenderTarget()
+      renderer.getViewport(placed)
+      renderer.getScissor(scissor)
       const multi = samples > 0 ? stillTarget(width, height, samples) : null
       renderer.setRenderTarget(multi ?? kept)
       renderer.clear()
@@ -122,6 +131,11 @@ export function createStillPicture(samples: number = STILL_SAMPLES): StillPictur
         freeTarget(multi)
       }
       renderer.setRenderTarget(previous)
+      if (previous) return
+      // Back on the canvas three floors the viewport and scissor it rounded when set: this frame's
+      // blit would lose the fractional edge column every later blit of the same still shows.
+      renderer.setViewport(placed)
+      renderer.setScissor(scissor)
     },
     blit(renderer, origin, opacity = 1) {
       if (!kept) return false

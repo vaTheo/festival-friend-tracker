@@ -114,7 +114,10 @@ createSceneEngine(canvas, { mode: 'running' | 'still', onState(state, ready), on
 
 - It throws when WebGL is unavailable.
 - `setStages` with a changed stage set reports `ready = false` synchronously, then `true` after
-  a complete draw.
+  a complete draw. "Ready" means two things: in still mode, every visible still painted (the
+  final picture; see the still-painting bullet under "Renderer" below); in running
+  mode, the first complete draw, frozen stages still drawn directly being completed by the loop's
+  beats. A running-mode pixel test must not take readiness as the final picture.
 - `SceneStage` is imported with `import type`, so no static edge points into the lazy chunk.
 
 ## Motion and hover (006 R8)
@@ -241,8 +244,22 @@ The files under `engine/` are the only importers of `three`, all inside the lazy
   the pause. A stopped loop resumes only through `setStages`, `visibilitychange`, `setMode`,
   `hover`, `webglcontextrestored` or a governor step.
 - A draw paints at most 2 stills and draws the other stale stages directly (still part, then the
-  live part, on the canvas: same picture); later draws complete them. A switch to still mode with
-  ~10 stages used to fill every picture in one frame, ~0.9 s under SwiftShader (T061).
+  live part, on the canvas). A switch to still mode with ~10 stages used to fill every picture in
+  one frame, ~0.9 s under SwiftShader (T061). A direct draw is not the finished picture: the still
+  accents of a decor-only stage (smoke, waterfall, dog) are posed only by the paint, and its edges
+  go through the canvas antialiasing. So the renderer reports how many visible stages the last draw
+  left unpainted (`unpainted`); while a still draw leaves any, the engine is not ready and asks one
+  more frame, which draws again (past the "nothing moved" skip) and paints 2 more, until none is
+  left; only then is it ready (2026-12 item 3: until then nothing drew again before a scroll, and
+  readiness came with up to 3 stages of 5 drawn directly on a phone). That paint frame draws only
+  after a whole frame without another still draw: a measure pass (scroll, resize) can run after it
+  in the same frame, and a frame keeps one draw and at most 2 paints; during a gesture the measure
+  draws do the painting. A switch to running cancels it. A running loop completes them on its own
+  beats.
+- A still painted in a draw is blitted with the viewport and scissor the stage was placed at:
+  three floors both when the paint switches back to the canvas, while `setViewport` and
+  `setScissor` round them, so the paint sets them back (`still-picture.ts`). Otherwise the frame
+  that paints a still lost its fractional right edge column, which every later blit shows.
 - Prewarm (T061, 006 T108): at creation, and again after a context restore, the engine lays out
   two sample living stages (`sampleStages(multiDraw)`: Le cercle with five friends, one wide and
   one narrow, so both layouts' decor, accents and the cast batch or instances are in) and
