@@ -158,7 +158,20 @@ Effets :
 ## Quand le projet gratuit se met en pause
 
 Supabase met en pause un projet gratuit après environ une semaine de faible activité (un e-mail
-d'avertissement arrive avant). Pendant la pause :
+d'avertissement arrive avant).
+
+Pour l'éviter, le workflow `.github/workflows/keepalive.yml` appelle la base une fois par jour
+(vers 5 h 17 UTC, et à la demande : onglet **Actions** → **Supabase keepalive** → **Run
+workflow**). Il lit les deux variables de l'étape 5, appelle `fft_pull` avec un jeton inconnu et
+attend la réponse `rejected` : la base travaille, rien n'est écrit, et aucun essai de code n'est
+compté. Sans les variables, il ne fait rien. Deux limites :
+
+- si l'appel échoue (projet déjà en pause, fonction absente), le passage est rouge et GitHub vous
+  envoie un e-mail ;
+- GitHub désactive les workflows planifiés d'un dépôt public resté 60 jours sans activité (un
+  e-mail prévient) : réactivez-le alors dans l'onglet **Actions**.
+
+Si le projet se met quand même en pause :
 
 - le site continue de fonctionner : chaque appareil affiche son calendrier et l'indicateur passe à
   « Hors ligne » ; les modifications attendent sur l'appareil ;
@@ -218,3 +231,5 @@ update check_brake set locked_until = null;
   https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
 - GitHub, variables de dépôt (**Settings → Secrets and variables → Actions → Variables**,
   contexte `vars`) : https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables
+- GitHub, workflows planifiés (désactivés après 60 jours sans activité sur un dépôt public) :
+  https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows

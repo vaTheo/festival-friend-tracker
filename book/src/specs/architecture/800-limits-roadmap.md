@@ -11,9 +11,10 @@
   - A new version is applied a few seconds after the app opens or comes back on screen, by one
     reload; it waits while a dialog, a picker or a text field is in use.
 - Sync (feature 004, [Multi-device Sync](060-multi-device-sync.md)):
-  - Supabase's free plan pauses a project after about a week without activity; the app then shows
-    "Hors ligne" and keeps working on its local copy until the owner resumes the project
-    ([owner guide](../dev-guide/004-supabase-setup.md)).
+  - Supabase's free plan pauses a project after about a week without activity; a daily GitHub
+    workflow (`.github/workflows/keepalive.yml`) calls the database to prevent it. If the project
+    pauses anyway, the app shows "Hors ligne" and keeps working on its local copy until the owner
+    resumes the project ([owner guide](../dev-guide/004-supabase-setup.md)).
   - Latest save wins per item, with device clocks: a skew of up to 5 minutes ahead is accepted (and
     further ahead is capped), so a device with a wrong clock can win or lose a close race.
   - Two friends adding the same festival offline get two festivals; duplicates are removed by hand.
