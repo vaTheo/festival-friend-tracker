@@ -396,6 +396,10 @@ On baisse le parallélisme plutôt que d'augmenter les délais.
 - `deploy` attend `build` et `e2e` : une suite de navigateur rouge ne publie pas le site.
 - Un nouveau push sur une pull request annule son ancien passage ; sur `main`, le passage en cours va au bout et seul le plus récent en attente le suit (GitHub n'en garde qu'un par groupe).
 
+`.github/workflows/keepalive.yml` n'est pas un test : une fois par jour, il appelle le projet
+Supabase du site pour qu'il ne se mette pas en pause
+([guide Supabase](004-supabase-setup.md#quand-le-projet-gratuit-se-met-en-pause)).
+
 ## Performance
 
 ```bash
